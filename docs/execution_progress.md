@@ -1,7 +1,7 @@
 # E02 · AgentStudio 执行进度账本
 
 - 当前里程碑：M1 底座与账号
-- 当前任务：无（M1-01 已解除阻塞，下一轮领取）
+- 当前任务：M1-01 `done`（下一轮领取 M1-02）
 - 当前分支：`develop`（跟踪 `origin/develop`）
 - 最近更新时间：2026-12-21（云主机依赖已安装、2 家模型 Key 实调通过；用户确认登录改为邮箱验证码；M1-01 ready）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
@@ -14,7 +14,7 @@
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行；M1-04 已改为邮箱验证码登录，阿里云 DirectMail API 通道已打通（发信成功），M1-04 无外部阻塞 |
+| M1 底座与账号 | 1 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行；M1-04 已改为邮箱验证码登录，阿里云 DirectMail API 通道已打通（发信成功），M1-04 无外部阻塞 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -103,8 +103,8 @@
 
 | 任务 ID | 任务 | 当前状态 | 前置与解除条件 |
 |---|---|---|---|
-| M1-01 | Monorepo 脚手架与技术栈锁版 | `ready` | 运行环境已就绪，下一轮领取 |
-| M1-02 | 远程 CI 质量门禁与分支保护 | `todo` | 依赖 M1-01；GitHub 已就绪 |
+| M1-01 | Monorepo 脚手架与技术栈锁版 | `done` | 脚手架已建立并通过 typecheck/lint/build/vitest |
+| M1-02 | 远程 CI 质量门禁与分支保护 | `ready` | 依赖 M1-01（已 done）；下一轮领取 |
 | M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `todo` | 依赖 M1-01，且需环境内数据库/缓存/对象存储可用 |
 | M1-04 | 邮箱验证码登录、会话与频控 | `todo` | 依赖 M1-03；阿里云 DirectMail API 通道已打通（`noreply@mail.odopen.top` → `odyssey_666@qq.com` 实发成功），无外部阻塞 |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
@@ -269,6 +269,7 @@
 - 2026-12-21（SMTP 排障四）｜M1 预备｜无任务领取｜用户按建议在控制台设置全新 SMTP 密码（截图证实输入并提交，值不落盘文档），已更新未入库 `.env.test`（600）｜新密码在 465/80 端口经 2 分钟生效等待后复测仍返回 `535 Authentication failure[0] [@ud010301]`；结合三轮不同密码、三端口、双认证机制全部失败，判定为 DirectMail 账号级 SMTP 认证异常；未发送测试邮件｜阻塞：①建议提阿里云工单；②改走 DirectMail API（需用户提供仅授权邮件推送的 RAM 子账号 AccessKey，对应 TD-20261221-05 候选②）｜下一步：凭 AccessKey 切换 API 发信；同时按队列执行 M1-01、M1-03、M1-04
 - 2026-12-21（API 通道切换与根因定位）｜M1 预备｜无任务领取｜用户提供 RAM 子账号 AccessKey（`agentstudio-mail`，仅授权 AliyunDirectMailFullAccess），已写入未入库 `.env.test`（600）｜DirectMail API 签名认证通过（HMAC-SHA1 OK、RAM 授权 OK），但 `SingleSendMail` 返回 404 `InvalidMailAddress.NotFound`（发信地址未找到）；结合 SMTP 三密码三端口双机制全部 535，判定根因为服务端发信地址记录异常（控制台可见但后端无有效记录）｜阻塞：需用户在控制台新建一个发信地址（触发邮件类型，如 `noreply2@mail.odopen.top`）并设置 SMTP 密码后联调，或提工单｜下一步：新发信地址创建后重试 SMTP/API 发信；同时按队列执行 M1-01、M1-03、M1-04
 - 2026-12-21（邮件通道打通）｜M1 预备｜无任务领取｜用户新建发信地址 `noreply@mail.odopen.top`（注意真实域名为 odopen.top，此前文档误记 odopen.top），DirectMail API `SingleSendMail` 实测 HTTP 200 并返回 EnvId，真实测试邮件已发送至 `odyssey_666@qq.com`（等待用户确认收件）｜发信通道打通：API 方案（TD-20261221-05 候选②）正式生效，`MAIL_PROVIDER` 切换为 `aliyun_directmail_api`；AccessKey 存未入库 `.env.test`（600），仓库敏感扫描 0 命中；旧地址 `noreply@mail.odopen.top` 服务端记录异常弃用｜阻塞：无（待确认收件）｜下一步：确认收件后 M1-04 邮件前置全部就绪，按队列执行 M1-01、M1-03、M1-04；文档中 odopen.top 拼写需在 M1-01 前统一修正为 odopen.top
+- 2026-12-21（M1-01 完成）｜M1-01｜1 个任务完成｜发现云主机运行环境被重置（Node26/pnpm12/tsc7/PG19/Redis8.12/MinIO/Vault 全部丢失，仅余失效符号链接）；按既有授权重装核心工具链 Node `v26.15.1`（/opt/nodejs/26）、pnpm `12.30.1`、TypeScript `7.1.2`；建立 pnpm workspace：`apps/api`（NestJS 12.7.3+Fastify 5.12.10+健康检查）、`apps/worker`（BullMQ 6.9.0 骨架）、`apps/web`（React 19.3.1+Vite 8.4.4）、`packages/contracts`（Zod 4.6.7 契约）；未引入 ORM/Python/Qdrant；`@types/react(-dom)` 锁 19.3.0（19.3.1 不存在）、`@types/node` 26、pnpm `allowBuilds` 放行 `msgpackr-extract` 原生构建；门禁证据：干净安装（删 node_modules 重装）→ `tsc --noEmit` 4/4 通过 → oxlint 4 包 0 错误 → vitest 2/2 通过 → web `vite build` 产物 218.64 kB 与 api/worker tsc 构建通过 → prettier 全部匹配；lockfile 已提交｜环境重置事件与版本偏差修正已记录；PG/Redis/MinIO/Vault 需在 M1-03 前重装（下一轮处理）｜下一任务：M1-02 CI 门禁
 
 ## 外部阻塞清单
 

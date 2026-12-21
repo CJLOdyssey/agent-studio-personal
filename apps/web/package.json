@@ -1,0 +1,29 @@
+{
+  "name": "@agentstudio/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@agentstudio/contracts": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
+    "dompurify": "3.5.2",
+    "marked": "18.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
+    "react-router": "8.5.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.1.4",
+    "vite": "8.4.4"
+  }
+}
