@@ -170,6 +170,16 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
        VALUES ($1, $2, $3, 'deepseek-chat', 'DeepSeek', 'chat', $4, 10, 20, 'succeeded')`,
       [dueUser.id, `delete-${stamp}`, modelRow.rows[0]!.id, conversationRow.rows[0]!.id],
     )
+    await pool.query(
+      `INSERT INTO usage_monthly_budget_counters (user_id, month, tokens_used)
+       VALUES ($1, to_char(now() AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM'), 30)`,
+      [dueUser.id],
+    )
+    await pool.query(
+      `INSERT INTO notifications (user_id, type, title, body)
+       VALUES ($1, 'warning', '预算提醒', '测试账单清洗')`,
+      [dueUser.id],
+    )
     const dueJob = await insertJob(dueUser.id)
     const otherJob = await insertJob(dueUser.id, { type: 'kb_ingest', status: 'succeeded' })
 
@@ -245,6 +255,8 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       conversations: 1,
       messages: 1,
       usage_events: 1,
+      usage_monthly_budget_counters: 1,
+      notifications: 1,
     })
     const remainingModelRows = await pool.query(
       `SELECT (SELECT count(*)::int FROM providers WHERE user_id = $1) AS providers,

@@ -34,7 +34,7 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET / PATCH | `/settings` | 读取/更新设置（白名单字段：`theme, default_model_id, global_instructions, memory_enabled, sensitive_filter_enabled, auto_cleanup_enabled, auto_cleanup_days, monthly_token_budget, budget_hard_limit, audit_retention_days`）；预算/硬限制变更需 `confirm=true`，否则 `400 CONFIRMATION_REQUIRED` |
+| GET / PATCH | `/settings` | 读取/更新设置（白名单字段：`theme, default_model_id, global_instructions, memory_enabled, sensitive_filter_enabled, auto_cleanup_enabled, auto_cleanup_days, monthly_token_budget, budget_hard_limit, audit_retention_days`，另可传 `confirm`；返回 `version,updated_at`；可选 `If-Match` 版本冲突返回 `409 CONFLICT`）；预算/硬限制变更需 `confirm=true`，否则 `400 CONFIRMATION_REQUIRED`；预算为 0 时硬限制禁止设为 true |
 | GET / POST | `/settings/memories` | 列表 / 新增 `{content}`（3–120 字，≤20 条） |
 | DELETE | `/settings/memories/{id}` | 删除记忆 |
 | POST | `/settings/reset` | 恢复默认偏好设置（`theme/global_instructions/memory_enabled/sensitive_filter_enabled/auto_cleanup_*`；`default_model_id、monthly_token_budget、budget_hard_limit、audit_retention_days` 保留；长期记忆清空；不动业务数据） |
@@ -139,7 +139,7 @@
 | POST | `/chat/stream` | **SSE** 发起对话；body `{conversation_id?, project_id?, agent_id?, model_id?, content, attachment_file_ids?:[]}`；`conversation_id` 空则创建；响应 `text/event-stream` |
 | POST | `/conversations/{id}/stop` | 停止生成 `{message_id}` → `204`（对非 streaming 幂等） |
 | POST | `/conversations/{id}/messages/{message_id}/retry` | 对失败的助手消息重试，SSE |
-| GET | `/usage/summary` | `range=month/7d/30d&model&source` → `{totals,by_model,by_day,budget}` |
+| GET | `/usage/summary` | `range=month/7d/30d&model&source` → `{totals,by_model,by_day,budget}`；`budget` 含 `monthly_token_budget/used_tokens/hard_limit/ratio/status(normal|warning|exceeded_hard|exceeded_soft)/remaining_tokens` |
 | GET | `/usage/events` | 调用明细游标分页（`range,model,source`） |
 | POST | `/usage/export` | 导出当前筛选 CSV → `202 Job`（`result.download_url`） |
 | GET | `/notifications` | 列表（`filter=all/unread/success/info/warning/danger`） |

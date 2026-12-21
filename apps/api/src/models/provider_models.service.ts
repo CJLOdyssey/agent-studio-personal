@@ -539,6 +539,11 @@ export class ProviderModelsService {
         userId,
       ])
       const globalInstructions = settings.rows[0]?.global_instructions ?? ''
+      const unavailable = (reason: string): AppError =>
+        new AppError(503, 'MODEL_UNAVAILABLE', '当前模型不可用，请启用模型或更换其他模型。', {
+          reason,
+          action: { label: '去配置模型服务', route: '/models' },
+        })
       let model: ModelRow | undefined
       if (requestedModelId) {
         const res = await client.query<ModelRow>(
@@ -546,18 +551,15 @@ export class ProviderModelsService {
           [requestedModelId, userId],
         )
         model = res.rows[0]
-        if (!model || model.type !== 'chat') {
-          throw new AppError(503, 'MODEL_UNAVAILABLE', '模型不可用，请检查模型配置')
-        }
+        if (!model) throw unavailable('requested_model_not_found')
+        if (model.type !== 'chat') throw unavailable('requested_model_not_chat')
       } else if (settings.rows[0]?.default_model_id) {
         const res = await client.query<ModelRow>(
           `SELECT ${MODEL_COLUMNS} FROM models WHERE id = $1 AND user_id = $2`,
           [settings.rows[0].default_model_id, userId],
         )
         model = res.rows[0]
-        if (!model) {
-          throw new AppError(503, 'MODEL_UNAVAILABLE', '默认对话模型不可用，请检查模型配置')
-        }
+        if (!model) throw unavailable('default_model_not_found')
       } else {
         const res = await client.query<ModelRow>(
           `SELECT ${MODEL_COLUMNS} FROM models
@@ -568,8 +570,9 @@ export class ProviderModelsService {
         )
         model = res.rows[0]
       }
-      if (!model || model.type !== 'chat' || model.status !== 'enabled') {
-        throw new AppError(503, 'MODEL_UNAVAILABLE', '模型不可用，请检查模型配置')
+      if (!model) throw unavailable('no_available_chat_model')
+      if (model.type !== 'chat' || model.status !== 'enabled') {
+        throw unavailable('model_disabled')
       }
       const providerRes = await client.query<ProviderRow>(
         `SELECT ${PROVIDER_COLUMNS} FROM providers WHERE id = $1 AND user_id = $2`,
@@ -577,10 +580,17 @@ export class ProviderModelsService {
       )
       const provider = providerRes.rows[0]
       if (!provider || provider.key_status === 'disabled') {
-        throw new AppError(503, 'MODEL_UNAVAILABLE', '模型所属供应商已停用，请检查模型配置')
+        throw unavailable('provider_disabled')
       }
       if (provider.key_status === 'invalid') {
-        throw new AppError(502, 'PROVIDER_AUTH_FAILED', '供应商鉴权失败，请检查 API Key')
+        throw new AppError(
+          502,
+          'PROVIDER_AUTH_FAILED',
+          '供应商密钥无效或已过期，请到「模型服务」更新密钥。',
+          {
+            action: { label: '去配置模型服务', route: '/models' },
+          },
+        )
       }
       return {
         modelId: model.id,

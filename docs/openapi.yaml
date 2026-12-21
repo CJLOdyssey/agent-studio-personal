@@ -5773,6 +5773,17 @@ components:
               type: boolean
             ratio:
               type: number
+            status:
+              type: string
+              enum:
+              - normal
+              - warning
+              - exceeded_hard
+              - exceeded_soft
+            remaining_tokens:
+              type:
+              - integer
+              - 'null'
     Notification:
       type: object
       required:

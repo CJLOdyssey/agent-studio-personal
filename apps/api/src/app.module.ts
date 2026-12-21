@@ -20,6 +20,13 @@ import {
 import type { ProviderModelsService } from './models/provider_models.service.js'
 import { CHAT_SERVICE, ChatController } from './chat/chat.controller.js'
 import type { ChatService } from './chat/chat.service.js'
+import { SETTINGS_SERVICE, SettingsController } from './settings/settings.controller.js'
+import type { SettingsService } from './settings/settings.service.js'
+import {
+  NOTIFICATIONS_SERVICE,
+  NotificationsController,
+} from './notifications/notifications.controller.js'
+import type { NotificationsService } from './notifications/notifications.service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -51,6 +58,8 @@ export class AppModule {
     dataRights: DataRightsService,
     providerModels: ProviderModelsService,
     chat: ChatService,
+    settings: SettingsService,
+    notifications: NotificationsService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -64,6 +73,8 @@ export class AppModule {
         ProvidersController,
         ModelsController,
         ChatController,
+        SettingsController,
+        NotificationsController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -74,6 +85,8 @@ export class AppModule {
         { provide: DATA_RIGHTS_SERVICE, useValue: dataRights },
         { provide: PROVIDER_MODELS_SERVICE, useValue: providerModels },
         { provide: CHAT_SERVICE, useValue: chat },
+        { provide: SETTINGS_SERVICE, useValue: settings },
+        { provide: NOTIFICATIONS_SERVICE, useValue: notifications },
       ],
     }
   }

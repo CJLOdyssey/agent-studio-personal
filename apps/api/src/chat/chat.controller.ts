@@ -126,8 +126,15 @@ export class ChatController {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     const input = parseWith(chatStreamBodySchema, body)
     const idempotencyKey = parseIdempotencyKey(getHeader(req, 'idempotency-key'))
-    const prepared = await this.chat.prepareChatStream(userId, input, idempotencyKey, requestedAt)
-    await this.writePrepared(reply, prepared, requestContext(req))
+    const context = requestContext(req)
+    const prepared = await this.chat.prepareChatStream(
+      userId,
+      input,
+      idempotencyKey,
+      requestedAt,
+      context,
+    )
+    await this.writePrepared(reply, prepared, context)
   }
 
   @Post('conversations/:id/stop')
@@ -157,13 +164,15 @@ export class ChatController {
     requireUuidParam(id, 'id')
     requireUuidParam(messageId, 'message_id')
     const idempotencyKey = parseIdempotencyKey(getHeader(req, 'idempotency-key'))
+    const context = requestContext(req)
     const prepared = await this.chat.prepareRetry(
       userId,
       id,
       messageId,
       idempotencyKey,
       requestedAt,
+      context,
     )
-    await this.writePrepared(reply, prepared, requestContext(req))
+    await this.writePrepared(reply, prepared, context)
   }
 }

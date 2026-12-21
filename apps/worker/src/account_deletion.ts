@@ -26,6 +26,8 @@ export const ACCOUNT_DELETION_TABLES = [
   'messages',
   'conversations',
   'usage_events',
+  'usage_monthly_budget_counters',
+  'notifications',
   'auth_sessions',
   'files',
 ] as const

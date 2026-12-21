@@ -23,6 +23,9 @@ import { DataJobQueue } from './infra/data_job_queue.js'
 import { ProviderModelsService } from './models/provider_models.service.js'
 import { ChatService } from './chat/chat.service.js'
 import { ChatStreamRegistry } from './chat/chat_stream_registry.js'
+import { SensitiveContentFilter } from './chat/sensitive_filter.js'
+import { SettingsService } from './settings/settings.service.js'
+import { NotificationsService } from './notifications/notifications.service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 
 const { Pool } = pg
@@ -39,6 +42,8 @@ export interface ChatRuntimeOptions {
   streamTimeouts?: Partial<ChatStreamTimeouts>
   retryDelayMs?: number
   heartbeatMs?: number
+  /** Optional hot-reloaded JSON custom-term rules file for privacy filtering tests. */
+  sensitiveRulesPath?: string
 }
 
 export interface CreateAppOptions {
@@ -110,6 +115,14 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const dataRights = new DataRightsService({ pool, audit, storage, queue: dataJobQueue })
   const providerModels = new ProviderModelsService({ pool, audit, config })
   const chatRegistry = new ChatStreamRegistry()
+  const sensitiveFilter = new SensitiveContentFilter({
+    ...(options.chat?.sensitiveRulesPath
+      ? { rulesPath: options.chat.sensitiveRulesPath }
+      : process.env.SENSITIVE_FILTER_RULES_PATH
+        ? { rulesPath: process.env.SENSITIVE_FILTER_RULES_PATH }
+        : {}),
+    logger,
+  })
   const chat = new ChatService({
     pool,
     redis,
@@ -121,7 +134,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     streamTimeouts: options.chat?.streamTimeouts,
     retryDelayMs: options.chat?.retryDelayMs,
     heartbeatMs: options.chat?.heartbeatMs,
+    sensitiveFilter,
   })
+  const settings = new SettingsService({ pool, audit, logger })
+  const notifications = new NotificationsService(pool)
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(
@@ -133,6 +149,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       dataRights,
       providerModels,
       chat,
+      settings,
+      notifications,
     ),
     adapter,
   )

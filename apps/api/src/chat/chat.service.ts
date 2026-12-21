@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
@@ -26,6 +26,15 @@ import {
 import { ChatStreamRegistry, type ActiveChatStream } from './chat_stream_registry.js'
 import type { SseSink } from './sse.js'
 import { estimateTokens } from './token_estimate.js'
+import { SensitiveContentFilter, type SensitiveDetection } from './sensitive_filter.js'
+import { SensitiveStreamBuffer } from './sensitive_stream.js'
+import {
+  applyBudgetUsage,
+  releaseBudgetReservation,
+  reserveBudget,
+  type BudgetReservation,
+  type BudgetSnapshot,
+} from '../usage/budget.js'
 
 export interface RequestContext {
   requestId: string
@@ -125,6 +134,8 @@ export interface PreparedStream {
   startedAt: number
   idempotencyRedisKey: string
   idempotencyHash: string
+  budgetReservation: BudgetReservation
+  sensitiveFilterEnabled: boolean
 }
 
 export interface PreparedReplay {
@@ -168,6 +179,30 @@ interface IdemRecord {
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
 const HISTORY_LIMIT = 20
 const MAX_MESSAGE_CHARS = 200_000
+export const CHAT_RATE_LIMIT_MAX = 30
+export const CHAT_RATE_LIMIT_WINDOW_MS = 60_000
+
+const CHAT_RATE_LIMIT_LUA = `
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local member = ARGV[4]
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+  local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+  local retry = 1
+  if oldest and oldest[2] then
+    retry = math.ceil(((tonumber(oldest[2]) + window) - now) / 1000)
+    if retry < 1 then retry = 1 end
+  end
+  return {0, retry, count}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, window)
+return {1, 0, count + 1}
+`
 
 const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id,
   c.agent_name_snapshot, c.model_name_snapshot, c.task_id, c.source_todo_id, c.title,
@@ -292,6 +327,7 @@ export interface ChatServiceDeps {
   streamTimeouts?: Partial<ChatStreamTimeouts>
   retryDelayMs?: number
   heartbeatMs?: number
+  sensitiveFilter?: SensitiveContentFilter
 }
 
 export class ChatService {
@@ -304,6 +340,7 @@ export class ChatService {
   private readonly registry: ChatStreamRegistry
   private readonly streamTimeouts?: Partial<ChatStreamTimeouts>
   private readonly retryDelayMs: number
+  private readonly sensitiveFilter: SensitiveContentFilter
   readonly heartbeatMs: number
 
   constructor(deps: ChatServiceDeps) {
@@ -317,6 +354,14 @@ export class ChatService {
     this.streamTimeouts = deps.streamTimeouts
     this.retryDelayMs = deps.retryDelayMs ?? 1000
     this.heartbeatMs = deps.heartbeatMs ?? 15_000
+    this.sensitiveFilter =
+      deps.sensitiveFilter ??
+      new SensitiveContentFilter({
+        ...(process.env.SENSITIVE_FILTER_RULES_PATH
+          ? { rulesPath: process.env.SENSITIVE_FILTER_RULES_PATH }
+          : {}),
+        logger: deps.logger,
+      })
   }
 
   private async withUserContext<T>(
@@ -526,6 +571,119 @@ export class ChatService {
   }
 
   // ---------------------------------------------------------------------------
+  // Preflight protections: rate limit, sensitive filter, budget
+  // ---------------------------------------------------------------------------
+
+  private async enforceChatRateLimit(userId: string): Promise<void> {
+    const now = Date.now()
+    const raw = await this.redis.eval(
+      CHAT_RATE_LIMIT_LUA,
+      1,
+      `chat:rl:${userId}`,
+      String(now),
+      String(CHAT_RATE_LIMIT_WINDOW_MS),
+      String(CHAT_RATE_LIMIT_MAX),
+      `${now}:${randomUUID()}`,
+    )
+    const result = Array.isArray(raw) ? raw : []
+    const allowed = Number(result[0] ?? 1)
+    if (allowed === 1) return
+    const retryAfter = Math.max(1, Number(result[1] ?? 1))
+    throw new AppError(
+      429,
+      'RATE_LIMITED',
+      '操作太频繁，请稍后再试。',
+      { scope: 'chat_rate_limit', retry_after: retryAfter },
+      retryAfter,
+    )
+  }
+
+  private async loadSensitiveFilterEnabled(userId: string): Promise<boolean> {
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ sensitive_filter_enabled: boolean }>(
+        'SELECT sensitive_filter_enabled FROM user_settings WHERE user_id = $1',
+        [userId],
+      )
+      return res.rows[0]?.sensitive_filter_enabled ?? true
+    })
+  }
+
+  private async logSensitiveAudit(
+    userId: string,
+    detection: SensitiveDetection,
+    surface: 'input' | 'output',
+    target: string | null,
+    context: RequestContext,
+  ): Promise<void> {
+    await this.audit.log({
+      userId,
+      category: '安全',
+      action: surface === 'input' ? 'sensitive_input_blocked' : 'sensitive_output_redacted',
+      result: 'blocked',
+      requestId: context.requestId,
+      target,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        hit_categories: detection.categories,
+        hit_category: detection.categories[0] ?? null,
+        rule_version: detection.ruleVersion,
+        surface,
+      },
+    })
+  }
+
+  private sensitiveBlockedError(detection: SensitiveDetection): AppError {
+    return new AppError(
+      400,
+      'SENSITIVE_CONTENT_BLOCKED',
+      '发送前隐私保护已拦截：输入或附件中可能包含敏感信息，请修改后再发送，或到「系统设置」关闭该保护。',
+      {
+        hit_categories: detection.categories,
+        rule_version: detection.ruleVersion,
+      },
+    )
+  }
+
+  private promptTokenEstimate(messages: ChatMessage[]): number {
+    return estimateTokens(messages.map((message) => message.content).join('\n'))
+  }
+
+  private async quotaBlockedAudit(
+    userId: string,
+    budget: BudgetSnapshot,
+    context: RequestContext,
+    modelName?: string,
+  ): Promise<void> {
+    await this.audit.log({
+      userId,
+      category: '用量统计',
+      action: 'chat_blocked_quota',
+      result: 'blocked',
+      requestId: context.requestId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        monthly_token_budget: budget.monthly_token_budget,
+        used_tokens: budget.used_tokens,
+        hard_limit: budget.hard_limit,
+        ...(modelName ? { model_name: modelName } : {}),
+      },
+    })
+  }
+
+  private async maybeAuditQuotaError(
+    userId: string,
+    err: unknown,
+    context: RequestContext,
+  ): Promise<void> {
+    if (!(err instanceof AppError) || err.code !== 'QUOTA_EXCEEDED') return
+    const budget = (err.details as { budget?: BudgetSnapshot } | undefined)?.budget
+    if (!budget) return
+    await this.quotaBlockedAudit(userId, budget, context).catch(() => undefined)
+  }
+
+  // ---------------------------------------------------------------------------
   // Idempotency
   // ---------------------------------------------------------------------------
 
@@ -673,6 +831,7 @@ export class ChatService {
     input: ChatStreamInput,
     idempotencyKey: string,
     requestedAt: number,
+    context: RequestContext = { requestId: 'internal' },
   ): Promise<PreparedChatResult> {
     const attachmentIds = input.attachment_file_ids ?? []
     if (attachmentIds.length > 0) {
@@ -695,7 +854,15 @@ export class ChatService {
       return { type: 'replay', replay: await this.buildChatReplay(userId, existing) }
     }
     try {
-      const prepared = await this.buildChatPrepared(userId, input, redisKey, hash, requestedAt)
+      await this.enforceChatRateLimit(userId)
+      const prepared = await this.buildChatPrepared(
+        userId,
+        input,
+        redisKey,
+        hash,
+        requestedAt,
+        context,
+      )
       await this.storeIdem(redisKey, {
         status: 'processing',
         hash,
@@ -706,6 +873,7 @@ export class ChatService {
       })
       return { type: 'stream', stream: prepared }
     } catch (err) {
+      await this.maybeAuditQuotaError(userId, err, context)
       await this.redis.del(redisKey).catch(() => undefined)
       throw err
     }
@@ -717,6 +885,7 @@ export class ChatService {
     redisKey: string,
     hash: string,
     requestedAt: number,
+    context: RequestContext,
   ): Promise<PreparedStream> {
     let existing: ConversationRow | undefined
     if (input.conversation_id) {
@@ -731,6 +900,15 @@ export class ChatService {
       if (!existing) throw new AppError(404, 'NOT_FOUND', '对话不存在')
       if (existing.status === 'replying') {
         throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
+      }
+    }
+
+    const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
+    if (sensitiveFilterEnabled) {
+      const detection = this.sensitiveFilter.detect(input.content)
+      if (detection) {
+        await this.logSensitiveAudit(userId, detection, 'input', existing?.id ?? null, context)
+        throw this.sensitiveBlockedError(detection)
       }
     }
 
@@ -754,6 +932,22 @@ export class ChatService {
           throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
         }
         history = await this.loadHistoryBefore(client, userId, lockedConv.id)
+      } else {
+        history = []
+      }
+
+      const promptMessages = this.buildPromptMessages(
+        model.globalInstructions,
+        history,
+        input.content,
+      )
+      const budgetReservation = await reserveBudget(
+        client,
+        userId,
+        this.promptTokenEstimate(promptMessages),
+      )
+
+      if (existing) {
         const updated = await client.query<ConversationRow>(
           `UPDATE conversations c
            SET model_id = $1, model_name_snapshot = $2,
@@ -768,13 +962,12 @@ export class ChatService {
             model.modelName,
             input.project_id ?? null,
             input.agent_id ?? null,
-            lockedConv.id,
+            existing.id,
             userId,
           ],
         )
         conversation = updated.rows[0]!
       } else {
-        history = []
         const inserted = await client.query<ConversationRow>(
           `INSERT INTO conversations
              (user_id, project_id, agent_id, model_id, model_name_snapshot, title, status, last_message_at)
@@ -819,7 +1012,7 @@ export class ChatService {
          WHERE id = $2 AND user_id = $3`,
         [assistantMessage.created_at, conversation.id, userId],
       )
-      return { conversation, userMessage, assistantMessage, history }
+      return { conversation, userMessage, assistantMessage, promptMessages, budgetReservation }
     })
 
     return {
@@ -830,14 +1023,12 @@ export class ChatService {
       userMessageId: created.userMessage.id,
       model,
       agentId: created.conversation.agent_id,
-      promptMessages: this.buildPromptMessages(
-        model.globalInstructions,
-        created.history,
-        input.content,
-      ),
+      promptMessages: created.promptMessages,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
       idempotencyHash: hash,
+      budgetReservation: created.budgetReservation,
+      sensitiveFilterEnabled,
     }
   }
 
@@ -847,6 +1038,7 @@ export class ChatService {
     messageId: string,
     idempotencyKey: string,
     requestedAt: number,
+    context: RequestContext = { requestId: 'internal' },
   ): Promise<PreparedChatResult> {
     const hash = sha256({ conversation_id: conversationId, message_id: messageId })
     const scope = `conversations/${conversationId}/messages/${messageId}/retry`
@@ -856,6 +1048,7 @@ export class ChatService {
       return { type: 'replay', replay: await this.buildChatReplay(userId, existing) }
     }
     try {
+      await this.enforceChatRateLimit(userId)
       const prepared = await this.buildRetryPrepared(
         userId,
         conversationId,
@@ -863,6 +1056,7 @@ export class ChatService {
         redisKey,
         hash,
         requestedAt,
+        context,
       )
       await this.storeIdem(redisKey, {
         status: 'processing',
@@ -874,6 +1068,7 @@ export class ChatService {
       })
       return { type: 'stream', stream: prepared }
     } catch (err) {
+      await this.maybeAuditQuotaError(userId, err, context)
       await this.redis.del(redisKey).catch(() => undefined)
       throw err
     }
@@ -886,6 +1081,7 @@ export class ChatService {
     redisKey: string,
     hash: string,
     requestedAt: number,
+    context: RequestContext,
   ): Promise<PreparedStream> {
     const loaded = await this.withUserContext(userId, async (client) => {
       const convRes = await client.query<ConversationRow>(
@@ -907,8 +1103,24 @@ export class ChatService {
           { field: 'message_id', reason: 'not_retryable' },
         ])
       }
-      return { conversation, message }
+      const history = await this.loadHistoryBefore(client, userId, conversationId, message.id)
+      const lastHistory = history[history.length - 1]
+      if (!lastHistory || lastHistory.role !== 'user') {
+        throw new AppError(409, 'CONFLICT', '未找到可重试的用户消息', [
+          { field: 'message_id', reason: 'missing_user_message' },
+        ])
+      }
+      return { conversation, message, history, lastHistory }
     })
+
+    const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
+    if (sensitiveFilterEnabled) {
+      const detection = this.sensitiveFilter.detect(loaded.lastHistory.content)
+      if (detection) {
+        await this.logSensitiveAudit(userId, detection, 'input', conversationId, context)
+        throw this.sensitiveBlockedError(detection)
+      }
+    }
 
     const model = await this.providerModels.resolveChatModel(
       userId,
@@ -942,6 +1154,13 @@ export class ChatService {
           { field: 'message_id', reason: 'missing_user_message' },
         ])
       }
+      const promptMessages = this.buildPromptMessages(model.globalInstructions, history)
+      const budgetReservation = await reserveBudget(
+        client,
+        userId,
+        this.promptTokenEstimate(promptMessages),
+      )
+
       const assistantUpdate = await client.query<MessageRow>(
         `UPDATE messages
          SET content = '', status = 'streaming', finish_reason = NULL,
@@ -964,7 +1183,7 @@ export class ChatService {
          WHERE id = $3 AND user_id = $4`,
         [model.modelId, model.modelName, conversationId, userId],
       )
-      return { assistantMessage, history }
+      return { assistantMessage, promptMessages, budgetReservation }
     })
 
     return {
@@ -975,10 +1194,12 @@ export class ChatService {
       userMessageId: null,
       model,
       agentId: loaded.conversation.agent_id,
-      promptMessages: this.buildPromptMessages(model.globalInstructions, updated.history),
+      promptMessages: updated.promptMessages,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
       idempotencyHash: hash,
+      budgetReservation: updated.budgetReservation,
+      sensitiveFilterEnabled,
     }
   }
 
@@ -1093,6 +1314,14 @@ export class ChatService {
             usageEstimated,
           ],
         )
+        await applyBudgetUsage(
+          client,
+          prepared.userId,
+          prepared.budgetReservation,
+          inputTokens + outputTokens,
+        )
+      } else {
+        await releaseBudgetReservation(client, prepared.userId, prepared.budgetReservation)
       }
     })
   }
@@ -1124,6 +1353,7 @@ export class ChatService {
          WHERE id = $1 AND user_id = $2`,
         [prepared.conversationId, prepared.userId],
       )
+      await releaseBudgetReservation(client, prepared.userId, prepared.budgetReservation)
     })
   }
 
@@ -1142,6 +1372,7 @@ export class ChatService {
          WHERE id = $1 AND user_id = $2`,
         [prepared.conversationId, prepared.userId],
       )
+      await releaseBudgetReservation(client, prepared.userId, prepared.budgetReservation)
     })
   }
 
@@ -1172,12 +1403,16 @@ export class ChatService {
     }
 
     let content = ''
+    const streamBuffer = prepared.sensitiveFilterEnabled
+      ? new SensitiveStreamBuffer(this.sensitiveFilter, MAX_MESSAGE_CHARS)
+      : null
     let providerUsage: { input_tokens: number; output_tokens: number } | null = null
     let finishReason: 'stop' | 'length' = 'stop'
     let outcome: 'completed' | 'failed' | 'stopped' = 'failed'
     let outcomeErrorCode: string | undefined
     let metaLatencyMs = 0
     let ttftMs: number | null = null
+    let sensitiveHit: SensitiveDetection | null = null
 
     try {
       write('meta', {
@@ -1221,17 +1456,32 @@ export class ChatService {
             }
             if (chunk.type === 'text_delta') {
               if (chunk.text.length === 0) continue
-              const remaining = MAX_MESSAGE_CHARS - content.length
+              const currentLength = streamBuffer ? streamBuffer.rawLength : content.length
+              const remaining = MAX_MESSAGE_CHARS - currentLength
               if (remaining <= 0) {
                 finishReason = 'length'
                 break
               }
               const text =
                 chunk.text.length > remaining ? chunk.text.slice(0, remaining) : chunk.text
-              content += text
               emitted = true
-              if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
-              write('delta', { text })
+              if (streamBuffer) {
+                const safeDelta = streamBuffer.push(text)
+                if (safeDelta.length > 0) {
+                  content = streamBuffer.content
+                  if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+                  write('delta', { text: safeDelta })
+                }
+                if (streamBuffer.hit) {
+                  sensitiveHit = streamBuffer.hit
+                  finishReason = 'stop'
+                  break
+                }
+              } else {
+                content += text
+                if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+                write('delta', { text })
+              }
               if (text.length < chunk.text.length) {
                 finishReason = 'length'
                 break
@@ -1252,6 +1502,18 @@ export class ChatService {
                   'provider content policy blocked',
                 )
               } else finishReason = 'stop'
+            }
+          }
+          if (streamBuffer) {
+            const flushed = streamBuffer.finish()
+            if (flushed.text.length > 0) {
+              content = streamBuffer.content
+              if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+              write('delta', { text: flushed.text })
+            }
+            if (flushed.hit && !sensitiveHit) {
+              sensitiveHit = flushed.hit
+              finishReason = 'stop'
             }
           }
           completed = true
@@ -1282,7 +1544,9 @@ export class ChatService {
       const inputTokens =
         providerUsage?.input_tokens ??
         estimateTokens(prepared.promptMessages.map((message) => message.content).join('\n'))
-      const outputTokens = providerUsage?.output_tokens ?? estimateTokens(content)
+      const outputTokens =
+        providerUsage?.output_tokens ??
+        estimateTokens(streamBuffer ? streamBuffer.rawText : content)
       const usageEstimated = providerUsage === null
       const durationMs = Date.now() - prepared.startedAt
 
@@ -1296,6 +1560,15 @@ export class ChatService {
         connection.providerName,
         context.requestId,
       )
+      if (sensitiveHit) {
+        await this.logSensitiveAudit(
+          prepared.userId,
+          sensitiveHit,
+          'output',
+          prepared.conversationId,
+          context,
+        ).catch(() => undefined)
+      }
       write('usage', {
         input_tokens: inputTokens,
         output_tokens: outputTokens,
@@ -1324,10 +1597,18 @@ export class ChatService {
     } catch (err) {
       if (err instanceof ClientStoppedError || internals.stopRequested || internals.clientClosed) {
         outcome = 'stopped'
+        if (streamBuffer) {
+          const flushed = streamBuffer.finish()
+          if (flushed.hit && !sensitiveHit) sensitiveHit = flushed.hit
+          content = streamBuffer.content
+          if (flushed.text.length > 0 && sink.isOpen() && !internals.clientClosed) {
+            write('delta', { text: flushed.text })
+          }
+        }
         const inputTokens = estimateTokens(
           prepared.promptMessages.map((message) => message.content).join('\n'),
         )
-        const outputTokens = estimateTokens(content)
+        const outputTokens = estimateTokens(streamBuffer ? streamBuffer.rawText : content)
         const durationMs = Date.now() - prepared.startedAt
         await this.persistStopped(prepared, content, inputTokens, outputTokens).catch(
           (persistErr: unknown) =>
@@ -1339,6 +1620,15 @@ export class ChatService {
               'failed to persist stopped message',
             ),
         )
+        if (sensitiveHit) {
+          await this.logSensitiveAudit(
+            prepared.userId,
+            sensitiveHit,
+            'output',
+            prepared.conversationId,
+            context,
+          ).catch(() => undefined)
+        }
         if (sink.isOpen() && !internals.clientClosed) {
           write('usage', {
             input_tokens: inputTokens,
@@ -1434,6 +1724,8 @@ export class ChatService {
           sse_ttft_ms: ttftMs,
           sse_duration_ms: Date.now() - prepared.startedAt,
           sse_aborted: outcome === 'stopped',
+          sensitive_redacted: sensitiveHit !== null,
+          sensitive_hit_categories: sensitiveHit?.categories ?? [],
         },
         'chat stream finished',
       )

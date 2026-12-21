@@ -70,6 +70,7 @@
 | `monthly_token_budget` | bigint 默认 0 | 0–100,000,000,000 |
 | `budget_hard_limit` | boolean 默认 false；用户设置预算 >0 时默认置 true | 预算为 0 时必须 false；关闭时需二次确认 |
 | `audit_retention_days` | smallint 默认 180 | ∈ {90,180,365} |
+| `version` | integer 默认 1 | ≥1；PATCH `/settings` 乐观锁 `If-Match` 与响应返回，每次实际变更 +1 |
 
 ### 2.4 `assistant_memories`
 `id`、`user_id`、`content varchar(120)`（3–120 字，去除首尾空白）、`created_at`、`updated_at`。同一用户最多 20 条（事务内 `SELECT count(*) FOR UPDATE` 用户行或 `user_settings` 行）；重复内容拒绝。
@@ -383,7 +384,7 @@
 `id`、`message_id`（级联删除）、`user_id`、`ref_index smallint`、`kb_id uuid NULL`、`kb_name varchar(30)`、`doc_id uuid NULL`、`doc_name varchar(80)`、`chunk_id uuid NULL`、`chunk_seq integer NULL`、`score numeric(6,4)`、`excerpt varchar(500)`、`created_at`。知识库删除后保留快照字段（`kb_id/doc_id/chunk_id` 外键 `ON DELETE SET NULL`）。
 
 ### 8.4 `notifications`
-`id`、`user_id`、`type notification_type`、`title varchar(80)`、`body varchar(300)`、`read_at timestamptz NULL`、`link jsonb NULL`（`{view, tab, task_id, artifact_id, conversation_id, todo_id, project_id, kb_id}` 白名单键；`view` 为前端白名单视图字符串，`tab` 为页签字符串，其余为 UUID）、`idempotency_key varchar(120) NULL`、`created_at`。索引 `(user_id, read_at, created_at DESC)`。保留最近 200 条或 90 天。
+`id uuid PK DEFAULT uuidv7()`、`user_id FK users ON DELETE CASCADE`、`type notification_type`（`success/info/warning/danger`）、`title varchar(80)`（非空）、`body varchar(300) NULL`、`read_at timestamptz NULL`、`link jsonb NULL`（对象，`{view, tab, task_id, artifact_id, conversation_id, todo_id, project_id, kb_id}` 白名单键；`view` 为前端白名单视图字符串，`tab` 为页签字符串，其余为 UUID）、`idempotency_key varchar(120) NULL`、`created_at timestamptz`。部分唯一索引 `(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL` 用于预算 80%/100% 每用户每日每阈值最多一次提醒；列表索引 `(user_id, read_at, created_at DESC, id DESC)` 与 `(user_id, created_at DESC, id DESC)`；启用 RLS（仅本人）并授予 `agentstudio_app` CRUD。`POST /notifications/{id}/read` 跨用户或不存在返回 404；保留最近 200 条或 90 天。
 
 ## 9. 用量、审计与任务
 
@@ -414,8 +415,8 @@
 ### 9.3 `async_jobs`
 `id`、`user_id`、`type enum(kb_ingest,kb_reindex,kb_export,kb_import,backup_import,user_export,usage_export,audit_export,data_clear,account_delete)`、`status job_status(queued,running,succeeded,failed,canceled)`、`progress smallint 0–100`、`payload jsonb`（仅 ID 与参数，不放密钥）、`result jsonb NULL`、`error_code/error_message NULL`、`attempt smallint`、`max_attempts smallint`、`run_after timestamptz`、`started_at/finished_at NULL`、`created_at/updated_at`。索引 `(status, run_after)`、`(user_id, type, created_at DESC)`；唯一部分索引 `(user_id) WHERE type='account_delete' AND status IN ('queued','running')` 保证同一用户同时只有一个待执行/执行中的注销清理任务。`async_jobs` 启用 RLS（按 `app.user_id` 隔离），运行时角色仅 `SELECT/INSERT/UPDATE`（无 `DELETE`）；维护 Worker 通过独立 `MAINTENANCE_DATABASE_URL` 执行清理。`account_delete` 任务在注销申请时创建（`max_attempts=5`、`run_after=deletion_due_at`），成功后 `result={job_id, completed_at, deleted_counts, retained:["audit_logs","users.email_hash"]}`：删除 `assistant_memories`、`auth_sessions` 与其他用户任务，`users` 转为匿名墓碑（`status='deleted'`、`email=''`，保留 `email_hash`、`created_at` 与注销时间），`audit_logs` 按留存期保留并追加 `account_delete_completed` 完成记录；撤销注销时把 `queued/running` 任务置 `canceled`。 数据权利任务：导出/导入任务的 `payload` 记录 `idempotency_key` 与 `request_hash`（同用户同类型 24 小时内幂等重放，请求体不一致返回 `409 CONFLICT`）；`user_export` 成功 `result={file_id, expires_at, size_bytes, sha256, download_url, download_url_expires_at, expired, bundle_id, counts, exported_at}`，`audit_export` 结果附加 `filter` 与 `row_count`，`backup_import` 结果 `{bundle_id, imported_counts, skipped_duplicates, imported_at, note}`；`files` 中导出/备份文件 24 小时过期后由维护 Worker 删除对象并置 `status='expired'`，追加 `export_file_expired` 审计。
 
-### 9.4 `usage_monthly_budget_counters`（可选缓存）
-若不为性能建此表，则实时聚合；若建：`user_id, month char(7), tokens_used bigint, updated_at`，主键 `(user_id, month)`；通过事务 `INSERT ... ON CONFLICT DO UPDATE SET tokens_used = tokens_used + EXCLUDED` 实现硬限制原子检查，月切换以 `Asia/Shanghai` 计算。
+### 9.4 `usage_monthly_budget_counters`
+`user_id uuid FK users ON DELETE CASCADE`、`month char(7)`（`YYYY-MM`，Asia/Shanghai 自然月）、`tokens_used bigint ≥0`（已完成计费 Token）、`reserved_tokens bigint ≥0`（进行中请求的预占 Token）、`reserved_updated_at timestamptz NULL`（15 分钟未更新的预占视为过期归零）、`created_at/updated_at timestamptz`，主键 `(user_id, month)`；RLS 仅本人，`agentstudio_app` 具 CRUD。预检在 `user_settings` 行锁与 counter 行锁事务内按 `usage_events` 对账后预占 `min(剩余可用, 估计输入 Token)`，完成时同事务把预占转为实际用量并写 80%/100% 通知，失败/停止释放预占；月切换以 `Asia/Shanghai` 计算。
 
 ### 9.5 `outbox`（事务性发件箱）
 `id bigserial PK`、`aggregate_type varchar(40)`、`aggregate_id uuid`、`event_type varchar(60)`、`payload jsonb`（仅 ID 与参数，不放密钥/正文）、`status enum(pending,published,failed)` 默认 `pending`、`attempt smallint` 默认 0、`available_at timestamptz` 默认 `now()`、`published_at timestamptz NULL`、`last_error varchar(300) NULL`、`created_at`。索引 `(status, available_at)`；投递器至少一次投递，业务消费者以幂等键去重。
