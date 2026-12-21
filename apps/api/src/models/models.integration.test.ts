@@ -303,14 +303,30 @@ describe.skipIf(!enabled)('M2-01 providers, models, KMS credentials and SSRF int
     expect(stored.key_hint).toBe('••••9876')
 
     const cipher = new ProviderCredentialCipher(new VaultTransitKms(runtime.config))
-    const decrypted = await cipher.decrypt(provider.id, {
-      ciphertext: stored.credential_ciphertext,
-      iv: stored.credential_iv,
-      tag: stored.credential_tag,
-      dekWrapped: stored.credential_dek_wrapped,
-      kmsKeyId: stored.credential_kms_key_id,
-    })
+    const envelope = {
+      ciphertext: stored.credential_ciphertext!,
+      iv: stored.credential_iv!,
+      tag: stored.credential_tag!,
+      dekWrapped: stored.credential_dek_wrapped!,
+      kmsKeyId: stored.credential_kms_key_id!,
+    }
+    const decrypted = await cipher.decrypt(provider.id, envelope)
     expect(decrypted).toBe(API_KEY)
+
+    // M2-03: real Vault + AES-GCM rejects row swaps, tampered payloads and tampered DEKs.
+    await expect(cipher.decrypt('00000000-0000-7000-8000-000000000000', envelope)).rejects.toThrow()
+    const tamperedCipher = Buffer.from(envelope.ciphertext)
+    tamperedCipher[0] = (tamperedCipher[0] ?? 0) ^ 1
+    await expect(
+      cipher.decrypt(provider.id, { ...envelope, ciphertext: tamperedCipher }),
+    ).rejects.toThrow()
+    const tamperedTag = Buffer.from(envelope.tag)
+    tamperedTag[0] = (tamperedTag[0] ?? 0) ^ 1
+    await expect(cipher.decrypt(provider.id, { ...envelope, tag: tamperedTag })).rejects.toThrow()
+    const tamperedDek = `${envelope.dekWrapped.slice(0, -2)}xx`
+    await expect(
+      cipher.decrypt(provider.id, { ...envelope, dekWrapped: tamperedDek }),
+    ).rejects.toThrow()
 
     const duplicate = await createProvider({
       vendor_option: 'deepseek',
@@ -780,5 +796,69 @@ describe.skipIf(!enabled)('M2-01 providers, models, KMS credentials and SSRF int
     expect(serialized).not.toContain(secret)
     expect(audits.rows.some((row) => row.result === 'success')).toBe(false)
     expect(secret).not.toBe('')
+  })
+
+  it('rejects an invalid key on verified provider creation without persisting it', async () => {
+    const secret = 'sk-invalid-create-secret-1234567890'
+    const alias = `invalid-verify-${stamp}`
+    let verifyCalls = 0
+    const transport: HttpTransport = async () => {
+      verifyCalls += 1
+      return {
+        status: 401,
+        headers: {},
+        body: Buffer.from('{"error":{"message":"invalid api key"}}'),
+      }
+    }
+    const service = new ProviderModelsService({
+      pool: appPool,
+      audit: new AuditService({
+        config: runtime.config,
+        pool: appPool,
+        logger: {
+          error: () => undefined,
+        } as unknown as import('pino').Logger,
+      }),
+      config: runtime.config,
+      adapter: new OpenAICompatibleAdapter(transport),
+      dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    })
+
+    await expect(
+      service.createProvider(
+        userAId,
+        {
+          vendor_option: 'custom_openai_compatible',
+          alias,
+          base_url: 'https://api.example.com/v1',
+          api_key: secret,
+          verify: true,
+        },
+        { requestId: `m203-${stamp}` },
+      ),
+    ).rejects.toMatchObject({ status: 502, code: 'PROVIDER_AUTH_FAILED' })
+    expect(verifyCalls).toBe(1)
+
+    const rows = await adminPool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM providers WHERE user_id = $1 AND name = $2',
+      [userAId, alias],
+    )
+    expect(rows.rows[0]?.count).toBe(0)
+
+    const audits = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown> | null
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND action = 'provider_added' AND target = $2`,
+      [userAId, alias],
+    )
+    expect(audits.rows).toHaveLength(1)
+    expect(audits.rows[0]?.result).toBe('failed')
+    expect(audits.rows[0]?.metadata).toMatchObject({
+      vendor_option: 'custom_openai_compatible',
+      error_code: 'PROVIDER_AUTH_FAILED',
+    })
+    expect(JSON.stringify(audits.rows[0]?.metadata)).not.toContain(secret)
   })
 })
