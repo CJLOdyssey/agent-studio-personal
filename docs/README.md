@@ -77,7 +77,7 @@
 
 | 编号 | 待确认事项 | 未确认时默认方案 | 责任角色 | 详见 |
 |---|---|---|---|---|
-| OQ-01 | 首发邮件发送服务（发信域名/发信地址） | 用户已确认邮箱验证码登录并提供阿里云服务器与邮件发送能力；具体服务类型（邮件推送 DirectMail / 企业邮箱 SMTP）与凭据待确认，发信域名完成 SPF/DKIM 验证前仅内测白名单 | 项目负责人/运营 | D06/N03 |
+| OQ-01 | 首发邮件发送服务（发信域名/发信地址） | 已确认使用阿里云邮件推送 DirectMail（华东1 杭州）：发信域名 `mail.opoden.top` 验证通过，发信地址 `noreply@mail.opoden.top` 状态正常，SMTP `smtpdm.aliyun.com:465`；待 SMTP 密码（或 RAM AccessKey）与测试收件邮箱后完成真实发信联调 | 项目负责人/运营 | D06/N03 |
 | OQ-02 | 首发可用模型供应商清单与地区 | 仅启用完成合规评估的供应商；境外供应商默认关闭，需单独告知与同意 | 法务/产品 | D11/D21/N02 |
 | OQ-03 | 是否在首发开放工具执行、第三方 MCP、代码沙箱 | **已关闭：首发完整真实开放（A 方案）**；`TOOL_EXECUTION_ENABLED=true` 默认开启，仅保留运维故障断路器；支持 HTTP/OpenAPI/自定义工具、MCP Streamable HTTP/SSE、gVisor 代码沙箱；不做持久化 VM、stdio MCP、后台预授权副作用工具 | 产品/技术 | D01/D13 |
 | OQ-04 | 生成式 AI 服务备案/算法备案适用性 | 由法务在上线前完成评估并取得所需材料 | 法务 | N02 |
@@ -123,7 +123,7 @@
 
 第八轮（2026-12-21 登录方式变更：邮箱验证码替代手机号登录）发现并同步的问题：
 
-- **产品决定**：用户确认首发登录方式由“手机号 + 短信验证码”改为“邮箱 + 邮箱验证码”，不再依赖短信服务商、短信签名与模板；用户具备阿里云服务器与邮件发送能力，具体使用阿里云邮件推送 DirectMail 还是企业邮箱 SMTP、发信域名/发信地址/凭据待确认。
+- **产品决定**：用户确认首发登录方式由“手机号 + 短信验证码”改为“邮箱 + 邮箱验证码”，不再依赖短信服务商、短信签名与模板；用户具备阿里云服务器与邮件发送能力；截图已确认使用阿里云邮件推送 DirectMail（华东1 杭州，发信域名 `mail.opoden.top` 验证通过，发信地址 `noreply@mail.opoden.top` 状态正常，SMTP `smtpdm.aliyun.com:465`），待 SMTP 密码与测试收件邮箱。
 - **账号、数据与接口**：D06 账号字段与验证码流程、D07 `users`（`phone_e164/phone_hash` → `email/email_hash`）、D08 `api_contract.md` 与 `openapi.yaml`（`/auth/sms/send|verify` → `/auth/email/send|verify`，User `phone_masked` → `email_masked`，OpenAPI v1.2.0）、D04 AC-01～AC-03、D02 登录/账号页面、D19/D21/D22/D23 脱敏与测试口径同步为邮箱验证码；掩码示例统一为 `a***@example.com`。
 - **环境与治理**：D10 环境变量 `PHONE_HMAC_KEY/SMS_PROVIDER_CONFIG` → `EMAIL_HMAC_KEY/MAIL_PROVIDER_CONFIG/MAIL_FROM_ADDRESS`；D13/D24/N01/N02/N03/E01/E03/G01 同步为邮件发信与发信域名 SPF/DKIM 合规；PRD 中“任务通知邮件/短信/Webhook”仍列为非目标，D03/D21 的敏感内容过滤仍检测对话中的手机号（用户内容 PII，与登录方式无关）。
 - **验证**：`openapi.yaml` 保持 94 paths / 134 operations / 52 schemas、无缺失 `$ref`；全库 grep 检查剩余“手机号/短信”仅保留在敏感过滤、非目标通知与变更说明语境。
