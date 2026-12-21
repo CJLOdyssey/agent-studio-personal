@@ -5,6 +5,7 @@ import { Redis } from 'ioredis'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { Logger } from 'pino'
 import { createLogger, loadConfig, type AppConfig } from '@agentstudio/platform'
 import { AppModule } from './app.module.js'
 import { HealthService } from './infra/health.service.js'
@@ -32,15 +33,19 @@ export interface ApiRuntime {
 export interface CreateAppOptions {
   /** Test-only override; production uses createMailProvider(config). */
   mailProvider?: MailProvider
+  /** Test-only override for capturing structured logs during integration checks. */
+  logger?: Logger
 }
 
 export async function createApp(options: CreateAppOptions = {}): Promise<ApiRuntime> {
   const config = loadConfig()
-  const logger = createLogger({
-    service: 'agentstudio-api',
-    env: config.NODE_ENV,
-    level: config.LOG_LEVEL,
-  })
+  const logger =
+    options.logger ??
+    createLogger({
+      service: 'agentstudio-api',
+      env: config.NODE_ENV,
+      level: config.LOG_LEVEL,
+    })
   const pool = new Pool({ connectionString: config.DATABASE_URL, max: 10 })
   const redis = new Redis(config.REDIS_URL, {
     maxRetriesPerRequest: 1,

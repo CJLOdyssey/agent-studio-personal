@@ -1302,8 +1302,8 @@ export class ProviderModelsService {
         input.capabilities ?? model.capabilities
       const res = await client.query<ModelRow>(
         `UPDATE models
-         SET name = $3, model_key = $4, status = $5, capabilities = $6::jsonb,
-             tested_at = CASE WHEN model_key <> $4 THEN NULL ELSE tested_at END,
+         SET name = $3, model_key = $4::text, status = $5, capabilities = $6::jsonb,
+             tested_at = CASE WHEN model_key <> $4::text THEN NULL ELSE tested_at END,
              updated_at = now()
          WHERE id = $1 AND user_id = $2
          RETURNING ${MODEL_COLUMNS}`,

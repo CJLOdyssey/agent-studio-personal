@@ -5989,7 +5989,9 @@ components:
           - 'null'
           maxLength: 300
         result:
-          type: object
+          type:
+          - object
+          - 'null'
           additionalProperties: true
           description: 导出任务含 file_id、expires_at、download_url 等
         created_at:
