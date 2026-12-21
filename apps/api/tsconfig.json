@@ -2,7 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "outDir": "dist",
+    "rootDir": "src"
   },
-  "include": ["src", "../../packages/contracts/src"]
+  "include": ["src"]
 }

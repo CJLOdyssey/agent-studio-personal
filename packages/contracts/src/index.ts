@@ -1,12 +1,27 @@
 import { z } from 'zod'
 
-export const healthResponseSchema = z.object({
-  status: z.literal('ok'),
-  service: z.string(),
-  version: z.string(),
-  uptimeSeconds: z.number().nonnegative(),
+export const SERVICE_NAME = 'agentstudio-api' as const
+
+export const dependencyCheckSchema = z.object({
+  status: z.enum(['ok', 'error']),
+  latencyMs: z.number().nonnegative(),
+  error: z.string().optional(),
 })
-export type HealthResponse = z.infer<typeof healthResponseSchema>
+export type DependencyCheck = z.infer<typeof dependencyCheckSchema>
+
+export const liveHealthSchema = z.object({ status: z.literal('ok') })
+export type LiveHealth = z.infer<typeof liveHealthSchema>
+
+export const readyHealthSchema = z.object({
+  status: z.enum(['ok', 'error']),
+  checks: z.object({
+    postgres: dependencyCheckSchema,
+    redis: dependencyCheckSchema,
+    objectStorage: dependencyCheckSchema,
+    kms: dependencyCheckSchema,
+  }),
+})
+export type ReadyHealth = z.infer<typeof readyHealthSchema>
 
 export const apiErrorSchema = z.object({
   code: z.string(),
@@ -14,5 +29,3 @@ export const apiErrorSchema = z.object({
   request_id: z.string().optional(),
 })
 export type ApiError = z.infer<typeof apiErrorSchema>
-
-export const SERVICE_NAME = 'agentstudio-api' as const

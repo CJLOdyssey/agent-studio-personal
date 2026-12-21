@@ -6,17 +6,28 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src",
-    "build": "tsc --noEmit",
-    "dev": "node --experimental-strip-types src/main.ts"
+    "build": "tsc -p tsconfig.build.json",
+    "migrate": "node --env-file=../../.env.test dist/infra/migrate-cli.js",
+    "storage:smoke": "node --env-file=../../.env.test dist/infra/storage-smoke.js",
+    "start": "node --env-file=../../.env.test dist/main.js"
   },
   "dependencies": {
     "@agentstudio/contracts": "workspace:*",
+    "@agentstudio/platform": "workspace:*",
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@aws-sdk/s3-request-presigner": "3.1194.0",
     "@nestjs/common": "12.7.3",
     "@nestjs/core": "12.7.3",
     "@nestjs/platform-fastify": "12.7.3",
     "fastify": "5.12.10",
+    "ioredis": "6.2.0",
+    "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
   }
 }

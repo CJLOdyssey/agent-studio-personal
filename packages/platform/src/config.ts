@@ -1,0 +1,54 @@
+import { z } from 'zod'
+
+const booleanFromEnv = z.preprocess((value) => {
+  if (typeof value === 'string') {
+    return ['true', '1', 'yes', 'on'].includes(value.trim().toLowerCase())
+  }
+  return value
+}, z.boolean())
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
+  S3_ENDPOINT: z.string().min(1, 'S3_ENDPOINT is required'),
+  S3_BUCKET: z.string().min(1, 'S3_BUCKET is required'),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_FORCE_PATH_STYLE: booleanFromEnv.default(true),
+  S3_ACCESS_KEY_ID: z.string().min(1, 'S3_ACCESS_KEY_ID is required'),
+  S3_SECRET_ACCESS_KEY: z.string().min(1, 'S3_SECRET_ACCESS_KEY is required'),
+  VAULT_ADDR: z.string().min(1, 'VAULT_ADDR is required'),
+  VAULT_TOKEN: z.string().min(1, 'VAULT_TOKEN is required'),
+  KMS_KEY_ID: z.string().min(1, 'KMS_KEY_ID is required'),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().min(1).optional(),
+})
+
+export type AppConfig = z.infer<typeof envSchema>
+
+export class ConfigError extends Error {
+  readonly fields: string[]
+
+  constructor(fields: string[]) {
+    super(`Invalid environment configuration: ${fields.join('; ')}`)
+    this.name = 'ConfigError'
+    this.fields = fields
+  }
+}
+
+/**
+ * Validates environment variables and fails fast without echoing values.
+ * Issue paths/messages only; secret values never appear in the error.
+ */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.safeParse(env)
+  if (!parsed.success) {
+    const fields = parsed.error.issues.map((issue) => {
+      const key = issue.path.join('.') || '(root)'
+      return `${key}: ${issue.message}`
+    })
+    throw new ConfigError(fields)
+  }
+  return parsed.data
+}

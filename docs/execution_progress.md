@@ -1,20 +1,20 @@
 # E02 · AgentStudio 执行进度账本
 
 - 当前里程碑：M1 底座与账号
-- 当前任务：M1-02 `blocked`（CI 已绿，分支保护受 GitHub 套餐限制）；下一轮领取 M1-03
+- 当前任务：M1-03 `done`；下一轮领取 M1-04 邮箱验证码登录
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-21（M1-01 完成；M1-02 CI 首跑成功，分支保护受 GitHub 免费私有仓库限制）
+- 最近更新时间：2026-12-21（M1-01、M1-03 完成；M1-02 CI 成功、分支保护受 GitHub 免费私有仓库限制 blocked；本地依赖已重装）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
 - 当前外部阻塞：阿里云邮件推送 DirectMail 配置已确认（华东1 杭州，发信域名 `mail.odopen.top` 验证通过，发信地址 `noreply@mail.odopen.top` 状态正常，SMTP `smtpdm.aliyun.com:465` 从云主机 TLS 连通），邮件通道已打通：RAM 子账号 AccessKey + DirectMail API `SingleSendMail` 实测 HTTP 200，真实测试邮件已发至 `odyssey_666@qq.com`；`MAIL_PROVIDER=aliyun_directmail_api`（TD-20261221-05 候选②生效）；旧 SMTP 通道因旧发信地址服务端记录异常弃用；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
-- 下一可领取任务：M1-03 PostgreSQL/Redis/对象存储/配置与可观测性基线（需先重装被重置的本地依赖）
+- 下一可领取任务：M1-04 邮箱验证码登录、会话与频控（邮件通道已打通）
 
 ## 里程碑看板
 
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 1 / 8 | **进行中** | M1-01 `done`；M1-02 远程 CI 首跑成功（run 50761159861，42s），分支保护因 GitHub 私有免费仓库不支持而 `blocked`；云主机依赖被重置，M1-03 需先重装 PG19/pgvector、Redis 8.12、MinIO、Vault；M1-04 邮件通道已打通 |
+| M1 底座与账号 | 2 / 8 | **进行中** | M1-01、M1-03 `done`；M1-02 远程 CI 成功，分支保护因 GitHub 私有免费仓库不支持而 `blocked`；M1-04 邮件通道已打通，下一轮领取 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -105,8 +105,8 @@
 |---|---|---|---|
 | M1-01 | Monorepo 脚手架与技术栈锁版 | `done` | 脚手架已建立并通过 typecheck/lint/build/vitest |
 | M1-02 | 远程 CI 质量门禁与分支保护 | `blocked` | CI 工作流已建立并首跑成功；分支保护/rulesets 受 GitHub 私有免费仓库限制（403 需 Pro 或公开），待人类动作 |
-| M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `ready` | 依赖 M1-01（已 done）；下一轮领取，先重装本地依赖 |
-| M1-04 | 邮箱验证码登录、会话与频控 | `todo` | 依赖 M1-03；阿里云 DirectMail API 通道已打通（`noreply@mail.odopen.top` → `odyssey_666@qq.com` 实发成功），无外部阻塞 |
+| M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `done` | 配置校验、迁移、BullMQ Worker、S3 适配器、pino 脱敏、真实健康检查均验证通过 |
+| M1-04 | 邮箱验证码登录、会话与频控 | `ready` | 依赖 M1-03（已 done）；阿里云 DirectMail API 通道已打通，下一轮领取 |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
 | M1-06 | 越权、RLS 与审计基础测试 | `todo` | 依赖 M1-04 |
 | M1-07 | 账号注销、撤销与数据删除骨架 | `todo` | 依赖 M1-04 |
@@ -174,8 +174,8 @@
 | M0-05 | done | 复核通过：docs 实际 35 文件与 README 一致；E03 75 任务唯一、AC-01～58 覆盖 58/58、0 遗漏；全仓敏感信息扫描 0 命中、无 `.env`/私钥文件；工作区干净；启动阻塞报告见下方「启动基线复核与启动阻塞报告（M0-05）」 | 已完成；M0 门禁通过，M1-01 阻塞 |
 | M1-01 | ready | 环境阻塞已解除：Node `v26.15.1`、pnpm `12.30.1`、tsc `7.1.2`、PostgreSQL 19.0 + pgvector 1.0.0（`uuidv7()` 可用）、Redis 8.12.2、MinIO 健康检查 200、Vault 2.2.2 transit 就绪；2 家模型 Key 实调通过；详见「环境安装与模型实调更新（2026-12-21）」 | 下一轮领取；按 D10 建立 pnpm workspace、锁定依赖版本并提交 lockfile |
 | M1-02 | blocked | 远程 CI 首跑成功：run 50761159861（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50761159861），42s，quality-gate 全绿；分支保护 API 返回 403「Upgrade to GitHub Pro or make this repository public」 | 需人类：升级 GitHub Pro 或改公开仓库或提供支持保护分支的远程；CI 部分已满足 |
-| M1-03 | ready | — | 下一轮领取；云主机 PG19/Redis/MinIO/Vault 需重装 |
-| M1-04 | todo | — | — |
+| M1-03 | done | ① Zod 环境 schema 校验 fail-fast 不输出密钥值；② 迁移 `0001_init.sql` 在全新 PG19+pgvector 1.0 执行成功、二次执行 skipped、advisory lock+checksum 防并发/漂移；③ BullMQ 6.9.0 Worker 在 Redis 8.12.2 完成 smoke 任务（jobId=1）；④ S3 适配器对真实 MinIO 桶写入/读取/预签名 URL(≤5min)/删除全部通过；⑤ pino 10.4.0 对 Authorization/Cookie/apiKey/token/password 脱敏单测通过；`/health/live` 200，`/health/ready` 在依赖齐全时 200 全 ok、MinIO 未启动时 503 且 objectStorage=error、其余 ok（构建产物在 `apps/api/dist`） | 无 |
+| M1-04 | ready | 邮件通道已打通（API 实发 200 EnvId `600000382387569441`）；下一轮领取 | 依赖 M1-03 完成 |
 | M1-05 | todo | — | — |
 | M1-06 | todo | — | — |
 | M1-07 | todo | — | — |
@@ -271,6 +271,7 @@
 - 2026-12-21（邮件通道打通）｜M1 预备｜无任务领取｜用户新建发信地址 `noreply@mail.odopen.top`（注意真实域名为 odopen.top，此前文档误记 odopen.top），DirectMail API `SingleSendMail` 实测 HTTP 200 并返回 EnvId，真实测试邮件已发送至 `odyssey_666@qq.com`（等待用户确认收件）｜发信通道打通：API 方案（TD-20261221-05 候选②）正式生效，`MAIL_PROVIDER` 切换为 `aliyun_directmail_api`；AccessKey 存未入库 `.env.test`（600），仓库敏感扫描 0 命中；旧地址 `noreply@mail.odopen.top` 服务端记录异常弃用｜阻塞：无（待确认收件）｜下一步：确认收件后 M1-04 邮件前置全部就绪，按队列执行 M1-01、M1-03、M1-04；文档中 odopen.top 拼写需在 M1-01 前统一修正为 odopen.top
 - 2026-12-21（M1-01 完成）｜M1-01｜1 个任务完成｜发现云主机运行环境被重置（Node26/pnpm12/tsc7/PG19/Redis8.12/MinIO/Vault 全部丢失，仅余失效符号链接）；按既有授权重装核心工具链 Node `v26.15.1`（/opt/nodejs/26）、pnpm `12.30.1`、TypeScript `7.1.2`；建立 pnpm workspace：`apps/api`（NestJS 12.7.3+Fastify 5.12.10+健康检查）、`apps/worker`（BullMQ 6.9.0 骨架）、`apps/web`（React 19.3.1+Vite 8.4.4）、`packages/contracts`（Zod 4.6.7 契约）；未引入 ORM/Python/Qdrant；`@types/react(-dom)` 锁 19.3.0（19.3.1 不存在）、`@types/node` 26、pnpm `allowBuilds` 放行 `msgpackr-extract` 原生构建；门禁证据：干净安装（删 node_modules 重装）→ `tsc --noEmit` 4/4 通过 → oxlint 4 包 0 错误 → vitest 2/2 通过 → web `vite build` 产物 218.64 kB 与 api/worker tsc 构建通过 → prettier 全部匹配；lockfile 已提交｜环境重置事件与版本偏差修正已记录；PG/Redis/MinIO/Vault 需在 M1-03 前重装（下一轮处理）｜下一任务：M1-02 CI 门禁
 - 2026-12-21（M1-02 CI 门禁）｜M1-02｜部分完成（分支保护 blocked）｜提交 `.github/workflows/ci.yml`（commit `82cae82`）：develop/main push 与 PR 触发，pnpm 12.30.1 + Node 26.15.1，执行 format:check → lint → typecheck → test → build；GitHub Actions 首次运行 `50761159861`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50761159861）状态 success，42s，quality-gate 全绿｜分支保护与 rulesets API 均返回 403（私有免费仓库需 GitHub Pro 或改公开），无法代码侧绕过，标 `blocked` 待人类；M1-03 依赖仅 M1-01，按优先级继续｜下一任务：M1-03（先重装 PG19/pgvector、Redis 8.12、MinIO、Vault）
+- 2026-12-21（M1-03 完成）｜M1-03｜1 个任务完成｜环境重装：PostgreSQL `19.0-2.pgdg22.04+1` + `pgvector 1.0.0`、Redis `8.12.2`（源码构建，核心通过；可选模块 redisearch/redisjson 构建失败不影响 M1）、MinIO `RELEASE.2025-10-15T17-29-55Z`（Go 1.27.5 源码构建，health 200）、Vault `2.2.2` dev（transit key `agent-studio-local`）；代码：新增 `packages/platform`（Zod 4.6.7 配置 schema + pino 10.4.0 脱敏日志），API 接入 `pg 8.23.1`、`ioredis 6.2.0`、`@aws-sdk/client-s3 3.1194.0`、S3 presigner，迁移 runner 带 advisory lock+checksum，`0001_init.sql` 启用 pgvector；构建改为 `tsc` 真实产出 dist，CI 顺序调整为 build→typecheck→test｜证据：迁移首跑 applied `0001_init.sql`、复跑 skipped 且扩展 `1.0.0`；Worker smoke `{"ok":true,"queue":"agentstudio-tasks","jobId":"1"}`；Storage smoke `{"ok":true,"bucket":"agent-studio-local","roundtrip":true,"presigned":true}`；`/health/live` `{"status":"ok"}`；`/health/ready` 全依赖就绪返回 200 + 4 项 latency，MinIO 未启动时返回 503 且 objectStorage=error（真实故障探测）；lint 5 包 0 错、typecheck 5/5、build 5/5、prettier 通过、定向单测 6/6；本地未跑全量测试（按用户偏好交远程 CI）｜阻塞：无（M1-02 分支保护仍 blocked 待人类处理，不阻塞 M1-04）｜下一任务：M1-04 邮箱验证码登录、会话与频控
 
 ## 外部阻塞清单
 

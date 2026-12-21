@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { ConfigError, loadConfig } from './config.js'
+
+const baseEnv = {
+  NODE_ENV: 'test',
+  PORT: '8080',
+  LOG_LEVEL: 'silent',
+  DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/db',
+  REDIS_URL: 'redis://127.0.0.1:6379',
+  S3_ENDPOINT: 'http://127.0.0.1:9000',
+  S3_BUCKET: 'bucket',
+  S3_REGION: 'us-east-1',
+  S3_FORCE_PATH_STYLE: 'true',
+  S3_ACCESS_KEY_ID: 'key-id',
+  S3_SECRET_ACCESS_KEY: 'super-secret-value',
+  VAULT_ADDR: 'http://127.0.0.1:8200',
+  VAULT_TOKEN: 'vault-token-value',
+  KMS_KEY_ID: 'agent-studio-local',
+}
+
+describe('loadConfig', () => {
+  it('parses valid environment and applies defaults', () => {
+    const cfg = loadConfig({ ...baseEnv, PORT: undefined, NODE_ENV: undefined })
+    expect(cfg.PORT).toBe(8080)
+    expect(cfg.NODE_ENV).toBe('development')
+    expect(cfg.S3_FORCE_PATH_STYLE).toBe(true)
+  })
+
+  it('fails fast without echoing secret values', () => {
+    try {
+      loadConfig({ ...baseEnv, S3_SECRET_ACCESS_KEY: '', VAULT_TOKEN: '' })
+      throw new Error('expected ConfigError')
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigError)
+      const message = (err as ConfigError).message
+      expect(message).toContain('S3_SECRET_ACCESS_KEY')
+      expect(message).toContain('VAULT_TOKEN')
+      expect(message).not.toContain('super-secret-value')
+      expect(message).not.toContain('vault-token-value')
+    }
+  })
+})

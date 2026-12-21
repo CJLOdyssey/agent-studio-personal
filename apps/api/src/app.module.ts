@@ -1,18 +1,34 @@
-import { Controller, Get, Module } from '@nestjs/common'
-import { SERVICE_NAME, healthResponseSchema } from '@agentstudio/contracts'
+import { Controller, Get, Inject, Module, Res } from '@nestjs/common'
+import type { DynamicModule } from '@nestjs/common'
+import type { FastifyReply } from 'fastify'
+import type { HealthService } from './infra/health.service.js'
 
-@Controller('v1')
+export const HEALTH_SERVICE = 'HEALTH_SERVICE'
+
+@Controller('health')
 export class HealthController {
-  @Get('health')
-  health() {
-    return healthResponseSchema.parse({
-      status: 'ok',
-      service: SERVICE_NAME,
-      version: '0.1.0',
-      uptimeSeconds: process.uptime(),
-    })
+  constructor(@Inject(HEALTH_SERVICE) private readonly health: HealthService) {}
+
+  @Get('live')
+  live() {
+    return this.health.live()
+  }
+
+  @Get('ready')
+  async ready(@Res({ passthrough: true }) reply: FastifyReply) {
+    const result = await this.health.ready()
+    if (result.status !== 'ok') reply.status(503)
+    return result
   }
 }
 
-@Module({ controllers: [HealthController] })
-export class AppModule {}
+@Module({})
+export class AppModule {
+  static register(health: HealthService): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [HealthController],
+      providers: [{ provide: HEALTH_SERVICE, useValue: health }],
+    }
+  }
+}

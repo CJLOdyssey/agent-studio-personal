@@ -31,11 +31,11 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
+      - name: Build workspace packages and apps
+        run: pnpm run build
+
       - name: Typecheck
         run: pnpm run typecheck
 
       - name: Unit & contract tests
         run: pnpm run test
-
-      - name: Build
-        run: pnpm run build
