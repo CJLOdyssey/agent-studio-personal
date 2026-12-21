@@ -153,6 +153,23 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       dueUser.id,
       modelRow.rows[0]!.id,
     ])
+    const conversationRow = await pool.query<{ id: string }>(
+      `INSERT INTO conversations (user_id, model_id, title)
+       VALUES ($1, $2, $3) RETURNING id`,
+      [dueUser.id, modelRow.rows[0]!.id, `删除测试对话-${stamp}`],
+    )
+    await pool.query(
+      `INSERT INTO messages (user_id, conversation_id, role, status, content)
+       VALUES ($1, $2, 'user', 'complete', '你好')`,
+      [dueUser.id, conversationRow.rows[0]!.id],
+    )
+    await pool.query(
+      `INSERT INTO usage_events
+         (user_id, request_id, model_id, model_name, provider_name, source, conversation_id,
+          input_tokens, output_tokens, status)
+       VALUES ($1, $2, $3, 'deepseek-chat', 'DeepSeek', 'chat', $4, 10, 20, 'succeeded')`,
+      [dueUser.id, `delete-${stamp}`, modelRow.rows[0]!.id, conversationRow.rows[0]!.id],
+    )
     const dueJob = await insertJob(dueUser.id)
     const otherJob = await insertJob(dueUser.id, { type: 'kb_ingest', status: 'succeeded' })
 
@@ -225,6 +242,9 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       user_settings: 1,
       models: 1,
       providers: 1,
+      conversations: 1,
+      messages: 1,
+      usage_events: 1,
     })
     const remainingModelRows = await pool.query(
       `SELECT (SELECT count(*)::int FROM providers WHERE user_id = $1) AS providers,

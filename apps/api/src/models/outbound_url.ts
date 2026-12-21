@@ -25,7 +25,7 @@ export class OutboundUrlError extends Error {
 }
 
 export type OutboundRequestErrorCode =
-  'TIMEOUT' | 'TLS' | 'NETWORK' | 'RESPONSE_TOO_LARGE' | 'REDIRECT'
+  'TIMEOUT' | 'TLS' | 'NETWORK' | 'RESPONSE_TOO_LARGE' | 'REDIRECT' | 'ABORTED'
 
 export class OutboundRequestError extends Error {
   constructor(
@@ -54,6 +54,7 @@ export interface SafeRequestOptions {
   timeoutMs?: number
   maxBytes?: number
   dnsLookup?: DnsLookupFn
+  signal?: AbortSignal
 }
 
 export interface SafeHttpResponse {
@@ -61,6 +62,19 @@ export interface SafeHttpResponse {
   headers: Record<string, string | string[] | undefined>
   body: Buffer
 }
+
+/** Incremental response returned by the streaming outbound transport (D11 SSE). */
+export interface OutboundStreamResponse {
+  status: number
+  headers: Record<string, string | string[] | undefined>
+  body: AsyncIterable<Buffer>
+  abort: () => void
+}
+
+export type OutboundStreamTransport = (
+  url: string,
+  options: SafeRequestOptions,
+) => Promise<OutboundStreamResponse>
 
 const BLOCKED_SUBNETS_V4: Array<[string, number]> = [
   ['0.0.0.0', 8],
@@ -232,12 +246,24 @@ function rawRequest(
 
     let settled = false
     let timedOut = false
+    let aborted = false
+    const onAbort = () => {
+      aborted = true
+      req.destroy()
+      fail(new OutboundRequestError('ABORTED', 'upstream request aborted'))
+    }
     const fail = (error: OutboundRequestError) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      options.signal?.removeEventListener('abort', onAbort)
       reject(error)
     }
+    if (options.signal?.aborted) {
+      reject(new OutboundRequestError('ABORTED', 'upstream request aborted'))
+      return
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
 
     const req = https.request(
       {
@@ -266,13 +292,14 @@ function rawRequest(
           if (settled) return
           settled = true
           clearTimeout(timer)
+          options.signal?.removeEventListener('abort', onAbort)
           resolve({
             status: res.statusCode ?? 0,
             headers: res.headers,
             body: Buffer.concat(chunks),
           })
         })
-        res.on('error', (err: Error) => fail(mapRequestError(err, timedOut)))
+        res.on('error', (err: Error) => fail(mapRequestError(err, timedOut, aborted)))
       },
     )
 
@@ -282,13 +309,14 @@ function rawRequest(
       fail(new OutboundRequestError('TIMEOUT', 'upstream request timeout'))
     }, timeoutMs)
 
-    req.on('error', (err: Error) => fail(mapRequestError(err, timedOut)))
+    req.on('error', (err: Error) => fail(mapRequestError(err, timedOut, aborted)))
     if (bodyBuffer) req.write(bodyBuffer)
     req.end()
   })
 }
 
-function mapRequestError(err: Error, timedOut: boolean): OutboundRequestError {
+function mapRequestError(err: Error, timedOut: boolean, aborted = false): OutboundRequestError {
+  if (aborted) return new OutboundRequestError('ABORTED', 'upstream request aborted')
   if (timedOut) return new OutboundRequestError('TIMEOUT', 'upstream request timeout')
   const code = (err as NodeJS.ErrnoException).code ?? ''
   if (
@@ -305,6 +333,233 @@ function mapRequestError(err: Error, timedOut: boolean): OutboundRequestError {
     return new OutboundRequestError('TIMEOUT', 'upstream request timeout')
   }
   return new OutboundRequestError('NETWORK', 'upstream network error')
+}
+
+function rawStreamRequest(
+  target: ValidatedOutboundTarget,
+  options: SafeRequestOptions,
+): Promise<OutboundStreamResponse> {
+  return new Promise((resolve, reject) => {
+    const timeoutMs = options.timeoutMs ?? 30_000
+    const maxBytes = options.maxBytes ?? 5 * 1024 * 1024
+    const first = target.addresses.find((record) => record.family === 4) ?? target.addresses[0]
+    if (!first) {
+      reject(new OutboundRequestError('NETWORK', 'no validated address'))
+      return
+    }
+    if (options.signal?.aborted) {
+      reject(new OutboundRequestError('ABORTED', 'upstream request aborted'))
+      return
+    }
+    const lookup = ((
+      _hostname: string,
+      lookupOptions: dns.LookupOptions,
+      callback: (...args: unknown[]) => void,
+    ) => {
+      if (typeof lookupOptions === 'object' && lookupOptions.all) {
+        const ordered = [
+          ...target.addresses.filter((record) => record.family === 4),
+          ...target.addresses.filter((record) => record.family === 6),
+        ]
+        callback(
+          null,
+          ordered.map((record) => ({ address: record.address, family: record.family })),
+        )
+        return
+      }
+      callback(null, first.address, first.family)
+    }) as unknown as import('node:https').RequestOptions['lookup']
+
+    const headers: Record<string, string> = { ...options.headers }
+    const bodyBuffer = options.body === undefined ? undefined : Buffer.from(options.body, 'utf8')
+    if (bodyBuffer) headers['content-length'] = String(bodyBuffer.byteLength)
+
+    let settled = false
+    let timedOut = false
+    let aborted = false
+    let activeRes: import('node:http').IncomingMessage | null = null
+    let activeReq: import('node:http').ClientRequest | null = null
+    const abortUpstream = () => {
+      activeRes?.destroy()
+      activeReq?.destroy()
+    }
+    const onAbort = () => {
+      aborted = true
+      abortUpstream()
+      fail(new OutboundRequestError('ABORTED', 'upstream request aborted'))
+    }
+    const cleanup = () => {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', onAbort)
+    }
+    const fail = (error: OutboundRequestError) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(error)
+    }
+
+    const req = https.request(
+      {
+        hostname: target.url.hostname,
+        port: 443,
+        path: `${target.url.pathname}${target.url.search}`,
+        method: options.method,
+        headers: { ...headers, accept: headers.accept ?? 'text/event-stream' },
+        servername: target.url.hostname,
+        lookup,
+      },
+      (res) => {
+        activeRes = res
+        if (settled) {
+          res.destroy()
+          return
+        }
+        settled = true
+        clearTimeout(timer)
+        const status = res.statusCode ?? 0
+        const responseHeaders = res.headers
+        const abort = () => {
+          res.destroy()
+          req.destroy()
+        }
+        const body = (async function* iterate(): AsyncGenerator<Buffer> {
+          const queue: Buffer[] = []
+          let ended = false
+          let total = 0
+          let failure: OutboundRequestError | null = null
+          let wake: (() => void) | null = null
+          const notify = () => {
+            const fn = wake
+            wake = null
+            fn?.()
+          }
+          const onData = (chunk: Buffer | string) => {
+            const buffer = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
+            total += buffer.byteLength
+            if (total > maxBytes) {
+              failure = new OutboundRequestError(
+                'RESPONSE_TOO_LARGE',
+                'upstream response too large',
+              )
+              res.destroy()
+              notify()
+              return
+            }
+            queue.push(buffer)
+            res.pause()
+            notify()
+          }
+          const onEnd = () => {
+            ended = true
+            notify()
+          }
+          const onError = (err: Error) => {
+            failure = mapRequestError(err, timedOut, aborted || options.signal?.aborted === true)
+            ended = true
+            notify()
+          }
+          const onClose = () => {
+            if (!ended) {
+              failure ??= new OutboundRequestError(
+                aborted ? 'ABORTED' : 'NETWORK',
+                aborted ? 'upstream request aborted' : 'upstream connection closed',
+              )
+              ended = true
+              notify()
+            }
+          }
+          res.on('data', onData)
+          res.on('end', onEnd)
+          res.on('error', onError)
+          res.on('close', onClose)
+          try {
+            while (true) {
+              if (queue.length > 0) {
+                const chunk = queue.shift()!
+                yield chunk
+                if (queue.length === 0 && !ended) res.resume()
+                continue
+              }
+              if (failure) throw failure
+              if (ended) return
+              await new Promise<void>((resolveWake) => {
+                wake = resolveWake
+              })
+            }
+          } finally {
+            res.off('data', onData)
+            res.off('end', onEnd)
+            res.off('error', onError)
+            res.off('close', onClose)
+            options.signal?.removeEventListener('abort', onAbort)
+            if (!ended) res.destroy()
+          }
+        })()
+        resolve({ status, headers: responseHeaders, body, abort })
+      },
+    )
+    activeReq = req
+    const timer = setTimeout(() => {
+      timedOut = true
+      req.destroy()
+      fail(new OutboundRequestError('TIMEOUT', 'upstream request timeout'))
+    }, timeoutMs)
+    if (options.signal?.aborted) {
+      onAbort()
+      return
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+    req.on('error', (err: Error) =>
+      fail(mapRequestError(err, timedOut, aborted || options.signal?.aborted === true)),
+    )
+    if (bodyBuffer) req.write(bodyBuffer)
+    req.end()
+  })
+}
+
+/**
+ * Streaming outbound transport used by the model gateway. Applies the same pinned-DNS and
+ * HTTPS:443 SSRF validation as safeHttpRequest, follows at most two same-origin redirects, and
+ * exposes an abort handle so stopping a chat immediately releases the upstream connection (D11/D21).
+ */
+export async function safeHttpRequestStream(
+  initialUrl: string,
+  options: SafeRequestOptions,
+): Promise<OutboundStreamResponse> {
+  let target = await validateOutboundUrl(initialUrl, { dnsLookup: options.dnsLookup })
+  let method = options.method
+  let body = options.body
+  const origin = target.url.origin
+  for (let hop = 0; hop <= 2; hop += 1) {
+    const response = await rawStreamRequest(target, { ...options, method, body })
+    const location = response.headers.location
+    if (
+      [301, 302, 303, 307, 308].includes(response.status) &&
+      typeof location === 'string' &&
+      location.length > 0
+    ) {
+      response.abort()
+      if (hop === 2) {
+        throw new OutboundRequestError('REDIRECT', 'too many redirects')
+      }
+      const nextUrl = new URL(location, target.url)
+      if (nextUrl.origin !== origin) {
+        throw new OutboundRequestError('REDIRECT', 'cross-origin redirect blocked')
+      }
+      target = await validateOutboundUrl(nextUrl.toString(), { dnsLookup: options.dnsLookup })
+      if (
+        response.status === 303 ||
+        ((response.status === 301 || response.status === 302) && method === 'POST')
+      ) {
+        method = 'GET'
+        body = undefined
+      }
+      continue
+    }
+    return response
+  }
+  throw new OutboundRequestError('REDIRECT', 'too many redirects')
 }
 
 /**

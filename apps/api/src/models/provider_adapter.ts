@@ -1,7 +1,12 @@
+import { StringDecoder } from 'node:string_decoder'
 import { suggestModelType, type ModelCapabilities, type ModelType } from '@agentstudio/contracts'
 import {
   OutboundRequestError,
+  OutboundUrlError,
   safeHttpRequest,
+  safeHttpRequestStream,
+  type OutboundStreamResponse,
+  type OutboundStreamTransport,
   type SafeHttpResponse,
   type SafeRequestOptions,
 } from './outbound_url.js'
@@ -14,6 +19,7 @@ export type ProviderAdapterErrorCode =
   | 'VALIDATION_ERROR'
   | 'MODEL_UNAVAILABLE'
   | 'EMBEDDING_DIM_MISMATCH'
+  | 'CONTENT_POLICY_BLOCKED'
 
 export class ProviderAdapterError extends Error {
   constructor(
@@ -80,6 +86,8 @@ function mapErrorCode(code: ProviderAdapterErrorCode, message: string): string {
       return '模型不可用，请检查模型配置'
     case 'EMBEDDING_DIM_MISMATCH':
       return '嵌入向量维度与模型配置不一致'
+    case 'CONTENT_POLICY_BLOCKED':
+      return '内容未通过供应商安全策略'
     case 'VALIDATION_ERROR':
       return message
   }
@@ -152,12 +160,249 @@ async function requestJson(
   }
 }
 
+export type ChatRole = 'system' | 'user' | 'assistant'
+
+export interface ChatMessage {
+  role: ChatRole
+  content: string
+}
+
+export interface ChatStreamRequest {
+  model_key: string
+  messages: ChatMessage[]
+  max_tokens?: number
+  temperature?: number
+}
+
+export interface ChatStreamTimeouts {
+  connectMs: number
+  firstTokenMs: number
+  idleMs: number
+  totalMs: number
+}
+
+export const DEFAULT_CHAT_STREAM_TIMEOUTS: Readonly<ChatStreamTimeouts> = {
+  connectMs: 10_000,
+  firstTokenMs: 30_000,
+  idleMs: 30_000,
+  totalMs: 300_000,
+}
+
+export interface ChatStreamCallOptions {
+  signal?: AbortSignal
+  timeouts?: Partial<ChatStreamTimeouts>
+}
+
+export type ChatFinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other'
+
+export type ChatStreamChunk =
+  | { type: 'text_delta'; text: string }
+  | { type: 'reasoning_delta'; text: string }
+  | { type: 'usage'; input_tokens: number; output_tokens: number }
+  | { type: 'finish_reason'; finish_reason: ChatFinishReason }
+
+function normalizeFinishReason(raw: string): ChatFinishReason {
+  if (raw === 'stop') return 'stop'
+  if (raw === 'length') return 'length'
+  if (raw === 'tool_calls' || raw === 'function_call') return 'tool_calls'
+  if (raw === 'content_filter') return 'content_filter'
+  return 'other'
+}
+
+function parseStreamUsage(raw: unknown): { input_tokens: number; output_tokens: number } | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const usage = raw as Record<string, unknown>
+  const input = usage.prompt_tokens ?? usage.input_tokens
+  const output = usage.completion_tokens ?? usage.output_tokens
+  if (
+    typeof input !== 'number' ||
+    typeof output !== 'number' ||
+    !Number.isFinite(input) ||
+    !Number.isFinite(output) ||
+    input < 0 ||
+    output < 0
+  ) {
+    return null
+  }
+  return {
+    input_tokens: Math.min(Number.MAX_SAFE_INTEGER, Math.floor(input)),
+    output_tokens: Math.min(Number.MAX_SAFE_INTEGER, Math.floor(output)),
+  }
+}
+
+function streamErrorFromPayload(raw: unknown): ProviderAdapterError {
+  const payload = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  const code = String(payload.code ?? payload.type ?? '').toLowerCase()
+  const message = String(payload.message ?? '').toLowerCase()
+  const combined = `${code} ${message}`
+  if (/rate|too many requests|throttl/.test(combined)) {
+    return new ProviderAdapterError('PROVIDER_RATE_LIMITED', 'provider rate limited')
+  }
+  if (/auth|unauthorized|invalid.*api.?key|incorrect.*api.?key|permission/.test(combined)) {
+    return new ProviderAdapterError('PROVIDER_AUTH_FAILED', 'provider auth failed')
+  }
+  if (/timeout|timed out/.test(combined)) {
+    return new ProviderAdapterError('PROVIDER_TIMEOUT', 'provider timeout')
+  }
+  if (/content[ _-]?policy|content[ _-]?filter|safety|sensitive/.test(combined)) {
+    return new ProviderAdapterError('CONTENT_POLICY_BLOCKED', 'provider content policy blocked')
+  }
+  if (/model.*(not|does not).*(exist|found)|model_not_found|no such model/.test(combined)) {
+    return new ProviderAdapterError('MODEL_UNAVAILABLE', 'model unavailable')
+  }
+  return new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream error')
+}
+
+interface SseParseState {
+  sawEvent: boolean
+  sawFinish: boolean
+  done: boolean
+}
+
+function extractDeltaText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    let text = ''
+    for (const part of content) {
+      if (
+        typeof part === 'object' &&
+        part !== null &&
+        (part as { type?: unknown }).type === 'text' &&
+        typeof (part as { text?: unknown }).text === 'string'
+      ) {
+        text += (part as { text: string }).text
+      }
+    }
+    return text
+  }
+  return ''
+}
+
+function parseSsePayload(payload: string, state: SseParseState): ChatStreamChunk[] {
+  if (payload === '[DONE]') {
+    state.done = true
+    return []
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(payload)
+  } catch {
+    throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned invalid SSE JSON')
+  }
+  if (typeof parsed !== 'object' || parsed === null) {
+    throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned invalid SSE payload')
+  }
+  const object = parsed as Record<string, unknown>
+  if (object.error !== undefined && object.error !== null) {
+    throw streamErrorFromPayload(object.error)
+  }
+  state.sawEvent = true
+  const chunks: ChatStreamChunk[] = []
+  const usage = parseStreamUsage(object.usage)
+  if (usage) chunks.push({ type: 'usage', ...usage })
+  const choices = object.choices
+  if (Array.isArray(choices) && choices.length > 0) {
+    const choice = choices[0]
+    if (typeof choice === 'object' && choice !== null) {
+      const delta = (choice as { delta?: unknown }).delta
+      if (typeof delta === 'object' && delta !== null) {
+        const deltaObject = delta as Record<string, unknown>
+        const text = extractDeltaText(deltaObject.content)
+        if (text.length > 0) chunks.push({ type: 'text_delta', text })
+        const reasoning = deltaObject.reasoning_content ?? deltaObject.reasoning
+        if (typeof reasoning === 'string' && reasoning.length > 0) {
+          chunks.push({ type: 'reasoning_delta', text: reasoning })
+        }
+      }
+      const finish = (choice as { finish_reason?: unknown }).finish_reason
+      if (typeof finish === 'string' && finish.length > 0) {
+        state.sawFinish = true
+        chunks.push({ type: 'finish_reason', finish_reason: normalizeFinishReason(finish) })
+      }
+    }
+  }
+  return chunks
+}
+
+function mapStreamTransportError(err: unknown, externallyAborted: boolean): ProviderAdapterError {
+  if (err instanceof ProviderAdapterError) return err
+  if (err instanceof OutboundUrlError) {
+    return new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider base url rejected')
+  }
+  if (err instanceof OutboundRequestError) {
+    if (err.code === 'ABORTED') {
+      return externallyAborted
+        ? new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted')
+        : new ProviderAdapterError('PROVIDER_TIMEOUT', 'provider request aborted')
+    }
+    if (err.code === 'TIMEOUT')
+      return new ProviderAdapterError('PROVIDER_TIMEOUT', 'provider timeout')
+    return new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider network or TLS failure')
+  }
+  return new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+}
+
+async function nextWithTimeout<T>(
+  iterator: AsyncIterator<T>,
+  waitMs: number,
+  signal: AbortSignal,
+): Promise<IteratorResult<T>> {
+  if (signal.aborted) {
+    throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted')
+  }
+  let timer: NodeJS.Timeout | undefined
+  let onAbort: (() => void) | undefined
+  try {
+    return await Promise.race([
+      iterator.next(),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => {
+            reject(new ProviderAdapterError('PROVIDER_TIMEOUT', 'provider timeout'))
+          },
+          Math.max(1, waitMs),
+        )
+        onAbort = () => {
+          reject(new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted'))
+        }
+        signal.addEventListener('abort', onAbort, { once: true })
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+    if (onAbort) signal.removeEventListener('abort', onAbort)
+  }
+}
+
+async function awaitWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted')
+  }
+  let onAbort: (() => void) | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        onAbort = () => {
+          reject(new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted'))
+        }
+        signal.addEventListener('abort', onAbort, { once: true })
+      }),
+    ])
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort)
+  }
+}
+
 /**
  * OpenAI-compatible provider adapter (D11). All requests go through the pinned-DNS SSRF guard;
  * response bodies are validated and never echoed to callers.
  */
 export class OpenAICompatibleAdapter {
-  constructor(private readonly transport: HttpTransport = safeHttpRequest) {}
+  constructor(
+    private readonly transport: HttpTransport = safeHttpRequest,
+    private readonly streamTransport: OutboundStreamTransport = safeHttpRequestStream,
+  ) {}
 
   async verifyCredential(connection: ProviderConnection): Promise<void> {
     await requestJson(this.transport, connection, 'GET', '/models')
@@ -263,6 +508,192 @@ export class OpenAICompatibleAdapter {
         'PROVIDER_UNAVAILABLE',
         'provider returned invalid rerank list',
       )
+    }
+  }
+
+  /**
+   * Streams an OpenAI-compatible chat completion (D11). Enforces connect/first-token/idle/total
+   * deadlines, parses SSE incrementally, drops reasoning deltas to callers, and maps upstream
+   * errors to the AC-11 provider codes. Stop/disconnect aborts the pinned HTTPS request.
+   */
+  async *chatStream(
+    connection: ProviderConnection,
+    request: ChatStreamRequest,
+    options: ChatStreamCallOptions = {},
+  ): AsyncGenerator<ChatStreamChunk> {
+    const timeouts: ChatStreamTimeouts = {
+      ...DEFAULT_CHAT_STREAM_TIMEOUTS,
+      ...options.timeouts,
+    }
+    const started = Date.now()
+    let externallyAborted = false
+    const controller = new AbortController()
+    const onExternalAbort = () => {
+      externallyAborted = true
+      controller.abort()
+    }
+    if (options.signal?.aborted) {
+      externallyAborted = true
+      controller.abort()
+    } else {
+      options.signal?.addEventListener('abort', onExternalAbort, { once: true })
+    }
+
+    let response: OutboundStreamResponse | null = null
+    let iterator: AsyncIterator<Buffer> | null = null
+    let ended = false
+    const abortUpstream = () => {
+      try {
+        response?.abort()
+      } catch {
+        // The upstream socket may already be closed.
+      }
+      controller.abort()
+      if (iterator && typeof iterator.return === 'function') {
+        void iterator.return().catch(() => undefined)
+      }
+    }
+
+    try {
+      if (controller.signal.aborted) {
+        throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted')
+      }
+      const url = `${connection.baseUrl.replace(/\/+$/, '')}/chat/completions`
+      const body: Record<string, unknown> = {
+        model: request.model_key,
+        messages: request.messages,
+        stream: true,
+        stream_options: { include_usage: true },
+      }
+      if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
+      if (request.temperature !== undefined) body.temperature = request.temperature
+
+      try {
+        response = await awaitWithAbort(
+          this.streamTransport(url, {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${connection.apiKey}`,
+              accept: 'text/event-stream',
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify(body),
+            timeoutMs: Math.min(timeouts.connectMs, timeouts.totalMs),
+            maxBytes: 5 * 1024 * 1024,
+            signal: controller.signal,
+          }),
+          controller.signal,
+        )
+      } catch (err) {
+        throw mapStreamTransportError(err, externallyAborted)
+      }
+
+      if (response.status < 200 || response.status >= 300) {
+        const status = response.status
+        const retryAfter = response.headers['retry-after']
+        abortUpstream()
+        throw statusError(status, retryAfter)
+      }
+
+      iterator = response.body[Symbol.asyncIterator]()
+      const decoder = new StringDecoder('utf8')
+      const lineQueue: string[] = []
+      let lineBuffer = ''
+      const dataLines: string[] = []
+      const state: SseParseState = { sawEvent: false, sawFinish: false, done: false }
+      let firstChunkSeen = false
+      let idleDeadline = started + timeouts.firstTokenMs
+
+      const pushDecoded = (text: string) => {
+        lineBuffer += text
+        let index = lineBuffer.indexOf('\n')
+        while (index !== -1) {
+          lineQueue.push(lineBuffer.slice(0, index).replace(/\r$/, ''))
+          lineBuffer = lineBuffer.slice(index + 1)
+          index = lineBuffer.indexOf('\n')
+        }
+      }
+
+      const dispatchLines = function* (flushRemaining: boolean): Generator<ChatStreamChunk> {
+        while (lineQueue.length > 0) {
+          const line = lineQueue.shift()!
+          if (line === '') {
+            if (dataLines.length > 0) {
+              const payload = dataLines.join('\n').trim()
+              dataLines.length = 0
+              if (payload.length > 0) {
+                for (const chunk of parseSsePayload(payload, state)) yield chunk
+              }
+            }
+            if (state.done) return
+            continue
+          }
+          if (line.startsWith(':')) continue
+          if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).replace(/^ /, ''))
+          }
+        }
+        if (flushRemaining && dataLines.length > 0) {
+          const payload = dataLines.join('\n').trim()
+          dataLines.length = 0
+          if (payload.length > 0) {
+            for (const chunk of parseSsePayload(payload, state)) yield chunk
+          }
+        }
+      }
+
+      while (!state.done) {
+        for (const chunk of dispatchLines(false)) yield chunk
+        if (state.done) break
+        const now = Date.now()
+        const totalRemain = started + timeouts.totalMs - now
+        const phaseRemain = firstChunkSeen
+          ? idleDeadline - now
+          : started + timeouts.firstTokenMs - now
+        const waitMs = Math.min(totalRemain, phaseRemain)
+        if (waitMs <= 0) {
+          throw new ProviderAdapterError('PROVIDER_TIMEOUT', 'provider timeout')
+        }
+        const next = await nextWithTimeout(iterator, waitMs, controller.signal)
+        if (next.done) {
+          ended = true
+          break
+        }
+        firstChunkSeen = true
+        idleDeadline = Date.now() + timeouts.idleMs
+        const text = decoder.write(next.value)
+        if (text.length > 0) pushDecoded(text)
+      }
+
+      if (ended || state.done) {
+        const tail = decoder.end()
+        if (tail.length > 0) pushDecoded(tail)
+        if (lineBuffer.length > 0) {
+          lineQueue.push(lineBuffer.replace(/\r$/, ''))
+          lineBuffer = ''
+        }
+        for (const chunk of dispatchLines(true)) yield chunk
+      }
+
+      if (!state.sawEvent) {
+        throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned no stream data')
+      }
+      if (!state.done && !state.sawFinish) {
+        throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream ended early')
+      }
+    } catch (err) {
+      abortUpstream()
+      throw mapStreamTransportError(err, externallyAborted)
+    } finally {
+      options.signal?.removeEventListener('abort', onExternalAbort)
+      try {
+        response?.abort()
+      } catch {
+        // Ignore double close.
+      }
+      if (!ended && iterator && typeof iterator.return === 'function') {
+        void iterator.return().catch(() => undefined)
+      }
     }
   }
 }

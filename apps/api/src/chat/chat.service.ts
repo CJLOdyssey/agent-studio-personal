@@ -1,0 +1,1489 @@
+import { createHash } from 'node:crypto'
+import type { Pool, PoolClient } from 'pg'
+import type { Redis } from 'ioredis'
+import type { Logger } from 'pino'
+import type { AuditService } from '../audit/audit.service.js'
+import { AppError } from '../errors.js'
+import type {
+  ChatModelResolution,
+  ProviderModelsService,
+} from '../models/provider_models.service.js'
+import {
+  OpenAICompatibleAdapter,
+  ProviderAdapterError,
+  adapterErrorMessage,
+  type ChatMessage,
+  type ChatStreamTimeouts,
+} from '../models/provider_adapter.js'
+import {
+  decodeChatCursor,
+  defaultConversationTitle,
+  encodeChatCursor,
+  type ChatStreamInput,
+  type ConversationListQuery,
+  type MessageListQuery,
+} from './chat_validation.js'
+import { ChatStreamRegistry, type ActiveChatStream } from './chat_stream_registry.js'
+import type { SseSink } from './sse.js'
+import { estimateTokens } from './token_estimate.js'
+
+export interface RequestContext {
+  requestId: string
+  ip?: string
+  userAgent?: string
+}
+
+interface ConversationRow {
+  id: string
+  user_id: string
+  project_id: string | null
+  agent_id: string | null
+  model_id: string | null
+  agent_name_snapshot: string | null
+  model_name_snapshot: string | null
+  task_id: string | null
+  source_todo_id: string | null
+  title: string
+  status: 'idle' | 'replying' | 'replied' | 'failed'
+  last_message_at: Date | null
+  version: number
+  created_at: Date
+  updated_at: Date
+  message_count?: number
+  cursor_ts?: string
+}
+
+interface MessageRow {
+  id: string
+  user_id: string
+  conversation_id: string
+  role: 'user' | 'assistant'
+  content: string
+  status: 'streaming' | 'complete' | 'stopped' | 'failed'
+  finish_reason: 'stop' | 'stopped' | 'length' | 'error' | null
+  model_name_snapshot: string | null
+  agent_name_snapshot: string | null
+  attachments: unknown
+  citations: unknown
+  run_steps: unknown
+  input_tokens: number | null
+  output_tokens: number | null
+  usage_estimated: boolean
+  attempt: number
+  created_at: Date
+  updated_at: Date
+  cursor_ts?: string
+}
+
+export interface ConversationView {
+  id: string
+  title: string
+  project_id: string | null
+  agent_id: string | null
+  model_id: string | null
+  agent_name_snapshot: string | null
+  model_name_snapshot: string | null
+  task_id: string | null
+  source_todo_id: string | null
+  status: 'idle' | 'replying' | 'replied' | 'failed'
+  message_count: number
+  last_message_at: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export interface MessageView {
+  id: string
+  conversation_id: string
+  role: 'user' | 'assistant'
+  status: 'streaming' | 'complete' | 'stopped' | 'failed'
+  content: string
+  finish_reason: 'stop' | 'stopped' | 'length' | 'error' | null
+  model_name_snapshot: string | null
+  agent_name_snapshot: string | null
+  attachments: unknown[]
+  citations: unknown[]
+  run_steps: unknown[]
+  input_tokens: number | null
+  output_tokens: number | null
+  usage_estimated: boolean
+  attempt: number
+  created_at: string
+  updated_at: string
+}
+
+export interface PreparedStream {
+  kind: 'chat' | 'retry'
+  userId: string
+  conversationId: string
+  assistantMessageId: string
+  userMessageId: string | null
+  model: ChatModelResolution
+  agentId: string | null
+  promptMessages: ChatMessage[]
+  startedAt: number
+  idempotencyRedisKey: string
+  idempotencyHash: string
+}
+
+export interface PreparedReplay {
+  conversationId: string
+  messageId: string
+  modelName: string
+  agentId: string | null
+  content: string
+  outcome: 'completed' | 'failed' | 'stopped'
+  finishReason: string
+  inputTokens: number
+  outputTokens: number
+  usageEstimated: boolean
+  errorCode: string | null
+  errorMessage: string | null
+  retryable: boolean
+  durationMs: number
+}
+
+export type PreparedChatResult =
+  { type: 'stream'; stream: PreparedStream } | { type: 'replay'; replay: PreparedReplay }
+
+interface IdemRecord {
+  status: 'processing' | 'done'
+  hash: string
+  conversation_id?: string
+  message_id?: string
+  model_name?: string
+  agent_id?: string | null
+  outcome?: 'completed' | 'failed' | 'stopped'
+  finish_reason?: string
+  input_tokens?: number
+  output_tokens?: number
+  usage_estimated?: boolean
+  error_code?: string
+  error_message?: string
+  retryable?: boolean
+  duration_ms?: number
+}
+
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
+const HISTORY_LIMIT = 20
+const MAX_MESSAGE_CHARS = 200_000
+
+const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id,
+  c.agent_name_snapshot, c.model_name_snapshot, c.task_id, c.source_todo_id, c.title,
+  c.status, c.last_message_at, c.version, c.created_at, c.updated_at`
+
+const MESSAGE_COLUMNS = `id, user_id, conversation_id, role, content, status, finish_reason,
+  model_name_snapshot, agent_name_snapshot, attachments, citations, run_steps,
+  input_tokens, output_tokens, usage_estimated, attempt, created_at, updated_at`
+
+class ClientStoppedError extends Error {
+  constructor() {
+    super('chat stream stopped')
+    this.name = 'ClientStoppedError'
+  }
+}
+
+function iso(value: Date | string | null): string | null {
+  if (value === null) return null
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
+}
+
+function mapConversation(row: ConversationRow): ConversationView {
+  return {
+    id: row.id,
+    title: row.title,
+    project_id: row.project_id,
+    agent_id: row.agent_id,
+    model_id: row.model_id,
+    agent_name_snapshot: row.agent_name_snapshot,
+    model_name_snapshot: row.model_name_snapshot,
+    task_id: row.task_id,
+    source_todo_id: row.source_todo_id,
+    status: row.status,
+    message_count: row.message_count ?? 0,
+    last_message_at: iso(row.last_message_at),
+    version: row.version,
+    created_at: iso(row.created_at) ?? new Date(0).toISOString(),
+    updated_at: iso(row.updated_at) ?? new Date(0).toISOString(),
+  }
+}
+
+function mapMessage(row: MessageRow): MessageView {
+  return {
+    id: row.id,
+    conversation_id: row.conversation_id,
+    role: row.role,
+    status: row.status,
+    content: row.content,
+    finish_reason: row.finish_reason,
+    model_name_snapshot: row.model_name_snapshot,
+    agent_name_snapshot: row.agent_name_snapshot,
+    attachments: asArray(row.attachments),
+    citations: asArray(row.citations),
+    run_steps: asArray(row.run_steps),
+    input_tokens: row.input_tokens,
+    output_tokens: row.output_tokens,
+    usage_estimated: row.usage_estimated,
+    attempt: row.attempt,
+    created_at: iso(row.created_at) ?? new Date(0).toISOString(),
+    updated_at: iso(row.updated_at) ?? new Date(0).toISOString(),
+  }
+}
+
+function sha256(value: unknown): string {
+  return createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex')
+}
+
+function escapeLike(raw: string): string {
+  return raw.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
+function retryableForCode(code: string): boolean {
+  return (
+    code === 'PROVIDER_RATE_LIMITED' ||
+    code === 'PROVIDER_TIMEOUT' ||
+    code === 'PROVIDER_UNAVAILABLE'
+  )
+}
+
+function mapStreamFailure(err: unknown): {
+  code: string
+  message: string
+  retryable: boolean
+  providerAuthFailed: boolean
+} {
+  if (err instanceof ProviderAdapterError) {
+    return {
+      code: err.code,
+      message: adapterErrorMessage(err),
+      retryable: retryableForCode(err.code),
+      providerAuthFailed: err.code === 'PROVIDER_AUTH_FAILED',
+    }
+  }
+  if (err instanceof AppError) {
+    return {
+      code: err.code,
+      message: err.message,
+      retryable: retryableForCode(err.code),
+      providerAuthFailed: false,
+    }
+  }
+  return {
+    code: 'PROVIDER_UNAVAILABLE',
+    message: '供应商服务暂不可用，请稍后重试',
+    retryable: true,
+    providerAuthFailed: false,
+  }
+}
+
+export interface ChatServiceDeps {
+  pool: Pool
+  redis: Redis
+  audit: AuditService
+  providerModels: ProviderModelsService
+  logger: Logger
+  adapter?: OpenAICompatibleAdapter
+  registry?: ChatStreamRegistry
+  streamTimeouts?: Partial<ChatStreamTimeouts>
+  retryDelayMs?: number
+  heartbeatMs?: number
+}
+
+export class ChatService {
+  private readonly pool: Pool
+  private readonly redis: Redis
+  private readonly audit: AuditService
+  private readonly providerModels: ProviderModelsService
+  private readonly logger: Logger
+  private readonly adapter: OpenAICompatibleAdapter
+  private readonly registry: ChatStreamRegistry
+  private readonly streamTimeouts?: Partial<ChatStreamTimeouts>
+  private readonly retryDelayMs: number
+  readonly heartbeatMs: number
+
+  constructor(deps: ChatServiceDeps) {
+    this.pool = deps.pool
+    this.redis = deps.redis
+    this.audit = deps.audit
+    this.providerModels = deps.providerModels
+    this.logger = deps.logger
+    this.adapter = deps.adapter ?? new OpenAICompatibleAdapter()
+    this.registry = deps.registry ?? new ChatStreamRegistry()
+    this.streamTimeouts = deps.streamTimeouts
+    this.retryDelayMs = deps.retryDelayMs ?? 1000
+    this.heartbeatMs = deps.heartbeatMs ?? 15_000
+  }
+
+  private async withUserContext<T>(
+    userId: string,
+    fn: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.user_id', $1, true)", [userId])
+      const result = await fn(client)
+      await client.query('COMMIT')
+      return result
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Conversations
+  // ---------------------------------------------------------------------------
+
+  async listConversations(
+    userId: string,
+    query: ConversationListQuery,
+  ): Promise<{ items: ConversationView[]; next_cursor: string | null }> {
+    const cursor = decodeChatCursor(query.cursor)
+    return this.withUserContext(userId, async (client) => {
+      const values: unknown[] = [userId]
+      const conditions = ['c.user_id = $1']
+      if (query.project_id) {
+        values.push(query.project_id)
+        conditions.push(`c.project_id = $${values.length}::uuid`)
+      } else if (query.scope === 'project') {
+        conditions.push('c.project_id IS NOT NULL')
+      }
+      const q = query.q?.trim()
+      if (q) {
+        values.push(`%${escapeLike(q)}%`)
+        conditions.push(`c.title ILIKE $${values.length} ESCAPE '\\'`)
+      }
+      if (cursor) {
+        values.push(cursor.ts, cursor.id)
+        conditions.push(
+          `(c.updated_at, c.id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`,
+        )
+      }
+      values.push(query.limit + 1)
+      const res = await client.query<ConversationRow>(
+        `SELECT ${CONVERSATION_COLUMNS},
+          (SELECT count(*)::int FROM messages m
+            WHERE m.conversation_id = c.id AND m.user_id = c.user_id) AS message_count,
+          to_char(c.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_ts
+         FROM conversations c
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY c.updated_at DESC, c.id DESC
+         LIMIT $${values.length}`,
+        values,
+      )
+      const hasMore = res.rows.length > query.limit
+      const rows = res.rows.slice(0, query.limit)
+      const last = rows[rows.length - 1]
+      return {
+        items: rows.map(mapConversation),
+        next_cursor:
+          hasMore && last
+            ? encodeChatCursor(last.cursor_ts ?? new Date(last.updated_at).toISOString(), last.id)
+            : null,
+      }
+    })
+  }
+
+  private async loadConversationView(
+    client: PoolClient,
+    userId: string,
+    conversationId: string,
+  ): Promise<ConversationView | undefined> {
+    const res = await client.query<ConversationRow>(
+      `SELECT ${CONVERSATION_COLUMNS},
+        (SELECT count(*)::int FROM messages m
+          WHERE m.conversation_id = c.id AND m.user_id = c.user_id) AS message_count
+       FROM conversations c
+       WHERE c.id = $1 AND c.user_id = $2`,
+      [conversationId, userId],
+    )
+    const row = res.rows[0]
+    return row ? mapConversation(row) : undefined
+  }
+
+  async getConversation(userId: string, conversationId: string): Promise<ConversationView> {
+    return this.withUserContext(userId, async (client) => {
+      const view = await this.loadConversationView(client, userId, conversationId)
+      if (!view) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      return view
+    })
+  }
+
+  async patchConversation(
+    userId: string,
+    conversationId: string,
+    title: string,
+    context: RequestContext,
+  ): Promise<ConversationView> {
+    const updated = await this.withUserContext(userId, async (client) => {
+      const existing = await client.query<{ id: string }>(
+        `SELECT id FROM conversations WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [conversationId, userId],
+      )
+      if (existing.rowCount === 0) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      await client.query(
+        `UPDATE conversations
+         SET title = $1, version = version + 1, updated_at = now()
+         WHERE id = $2 AND user_id = $3`,
+        [title, conversationId, userId],
+      )
+      const view = await this.loadConversationView(client, userId, conversationId)
+      if (!view) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      return view
+    })
+    await this.audit.log({
+      userId,
+      category: '助手',
+      action: 'conversation_renamed',
+      result: 'success',
+      requestId: context.requestId,
+      target: conversationId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+    })
+    return updated
+  }
+
+  async deleteConversation(
+    userId: string,
+    conversationId: string,
+    context: RequestContext,
+  ): Promise<void> {
+    await this.withUserContext(userId, async (client) => {
+      const existing = await client.query<{ id: string }>(
+        `SELECT id FROM conversations WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [conversationId, userId],
+      )
+      if (existing.rowCount === 0) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      this.registry.abortConversation(conversationId, userId)
+      await client.query(`DELETE FROM conversations WHERE id = $1 AND user_id = $2`, [
+        conversationId,
+        userId,
+      ])
+    })
+    await this.audit.log({
+      userId,
+      category: '助手',
+      action: 'conversation_deleted',
+      result: 'success',
+      requestId: context.requestId,
+      target: conversationId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+    })
+  }
+
+  async listMessages(
+    userId: string,
+    conversationId: string,
+    query: MessageListQuery,
+  ): Promise<{ items: MessageView[]; next_cursor: string | null }> {
+    const cursor = decodeChatCursor(query.cursor)
+    return this.withUserContext(userId, async (client) => {
+      const conv = await client.query(
+        'SELECT 1 FROM conversations WHERE id = $1 AND user_id = $2',
+        [conversationId, userId],
+      )
+      if (conv.rowCount === 0) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      const values: unknown[] = [conversationId, userId]
+      let cursorClause = ''
+      if (cursor) {
+        values.push(cursor.ts, cursor.id)
+        cursorClause = `AND (created_at, id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`
+      }
+      values.push(query.limit + 1)
+      const res = await client.query<MessageRow>(
+        `SELECT ${MESSAGE_COLUMNS},
+          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_ts
+         FROM messages
+         WHERE conversation_id = $1 AND user_id = $2 ${cursorClause}
+         ORDER BY created_at DESC, id DESC
+         LIMIT $${values.length}`,
+        values,
+      )
+      const hasMore = res.rows.length > query.limit
+      const rows = res.rows.slice(0, query.limit)
+      const oldest = rows[rows.length - 1]
+      return {
+        items: rows.reverse().map(mapMessage),
+        next_cursor:
+          hasMore && oldest
+            ? encodeChatCursor(
+                oldest.cursor_ts ?? new Date(oldest.created_at).toISOString(),
+                oldest.id,
+              )
+            : null,
+      }
+    })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Idempotency
+  // ---------------------------------------------------------------------------
+
+  private idempotencyKey(userId: string, scope: string, key: string): string {
+    return `chat:idem:${userId}:${scope}:${key}`
+  }
+
+  private async readIdem(redisKey: string): Promise<IdemRecord | null> {
+    const raw = await this.redis.get(redisKey)
+    if (!raw) return null
+    try {
+      const parsed = JSON.parse(raw) as IdemRecord
+      if (typeof parsed?.hash !== 'string' || !parsed.status) return null
+      return parsed
+    } catch {
+      return null
+    }
+  }
+
+  private async reserveIdempotency(redisKey: string, hash: string): Promise<IdemRecord | null> {
+    const existing = await this.readIdem(redisKey)
+    if (existing) {
+      if (existing.hash !== hash) {
+        throw new AppError(409, 'CONFLICT', '幂等键已用于不同请求')
+      }
+      if (existing.status === 'processing') {
+        throw new AppError(409, 'REQUEST_IN_PROGRESS', '相同请求正在处理中，请稍候')
+      }
+      return existing
+    }
+    const initial: IdemRecord = { status: 'processing', hash }
+    const set = await this.redis.set(
+      redisKey,
+      JSON.stringify(initial),
+      'PX',
+      IDEMPOTENCY_TTL_MS,
+      'NX',
+    )
+    if (set === 'OK') return null
+    const raced = await this.readIdem(redisKey)
+    if (!raced) {
+      throw new AppError(409, 'REQUEST_IN_PROGRESS', '相同请求正在处理中，请稍候')
+    }
+    if (raced.hash !== hash) throw new AppError(409, 'CONFLICT', '幂等键已用于不同请求')
+    if (raced.status === 'processing') {
+      throw new AppError(409, 'REQUEST_IN_PROGRESS', '相同请求正在处理中，请稍候')
+    }
+    return raced
+  }
+
+  private async storeIdem(redisKey: string, record: IdemRecord): Promise<void> {
+    await this.redis
+      .set(redisKey, JSON.stringify(record), 'PX', IDEMPOTENCY_TTL_MS)
+      .catch(() => undefined)
+  }
+
+  private async buildChatReplay(userId: string, record: IdemRecord): Promise<PreparedReplay> {
+    if (!record.conversation_id || !record.message_id) {
+      throw new AppError(409, 'CONFLICT', '幂等请求的结果已不可用')
+    }
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<MessageRow>(
+        `SELECT ${MESSAGE_COLUMNS} FROM messages
+         WHERE id = $1 AND conversation_id = $2 AND user_id = $3`,
+        [record.message_id, record.conversation_id, userId],
+      )
+      return res.rows[0]
+    })
+    if (!row) throw new AppError(409, 'CONFLICT', '幂等请求的结果已不可用')
+    return {
+      conversationId: row.conversation_id,
+      messageId: row.id,
+      modelName: record.model_name ?? row.model_name_snapshot ?? '',
+      agentId: record.agent_id ?? null,
+      content: row.content,
+      outcome:
+        record.outcome ??
+        (row.status === 'complete' ? 'completed' : row.status === 'stopped' ? 'stopped' : 'failed'),
+      finishReason: record.finish_reason ?? row.finish_reason ?? 'stop',
+      inputTokens: record.input_tokens ?? row.input_tokens ?? 0,
+      outputTokens: record.output_tokens ?? row.output_tokens ?? 0,
+      usageEstimated: record.usage_estimated ?? row.usage_estimated,
+      errorCode: record.error_code ?? null,
+      errorMessage: record.error_message ?? null,
+      retryable: record.retryable ?? false,
+      durationMs: record.duration_ms ?? 0,
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chat / retry preparation
+  // ---------------------------------------------------------------------------
+
+  private buildPromptMessages(
+    globalInstructions: string,
+    history: Array<{ role: 'user' | 'assistant'; content: string }>,
+    newUserContent?: string,
+  ): ChatMessage[] {
+    const messages: ChatMessage[] = []
+    const instructions = globalInstructions.trim()
+    if (instructions.length > 0) {
+      messages.push({ role: 'system', content: instructions.slice(0, 2000) })
+    }
+    for (const item of history) {
+      if (item.role !== 'user' && item.role !== 'assistant') continue
+      if (item.content.length === 0) continue
+      messages.push({ role: item.role, content: item.content })
+    }
+    if (newUserContent !== undefined) {
+      messages.push({ role: 'user', content: newUserContent })
+    }
+    return messages
+  }
+
+  private async loadHistoryBefore(
+    client: PoolClient,
+    userId: string,
+    conversationId: string,
+    beforeMessageId?: string,
+  ): Promise<Array<{ role: 'user' | 'assistant'; content: string }>> {
+    const values: unknown[] = [conversationId, userId]
+    let extra = ''
+    if (beforeMessageId) {
+      values.push(beforeMessageId)
+      // Compare against the stored timestamptz inside SQL to preserve microsecond precision.
+      extra = `AND (created_at, id) < (
+        SELECT a.created_at, a.id FROM messages a
+        WHERE a.id = $${values.length} AND a.conversation_id = $1 AND a.user_id = $2
+      )`
+    }
+    values.push(HISTORY_LIMIT)
+    const res = await client.query<{ role: 'user' | 'assistant'; content: string }>(
+      `SELECT role, content FROM messages
+       WHERE conversation_id = $1 AND user_id = $2
+         AND status IN ('complete', 'stopped') AND content <> '' ${extra}
+       ORDER BY created_at DESC, id DESC
+       LIMIT $${values.length}`,
+      values,
+    )
+    return res.rows.reverse()
+  }
+
+  async prepareChatStream(
+    userId: string,
+    input: ChatStreamInput,
+    idempotencyKey: string,
+    requestedAt: number,
+  ): Promise<PreparedChatResult> {
+    const attachmentIds = input.attachment_file_ids ?? []
+    if (attachmentIds.length > 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', '附件上传将在对话页版本支持', [
+        { field: 'attachment_file_ids', reason: 'not_available' },
+      ])
+    }
+    const normalized = {
+      conversation_id: input.conversation_id ?? null,
+      project_id: input.project_id ?? null,
+      agent_id: input.agent_id ?? null,
+      model_id: input.model_id ?? null,
+      content: input.content,
+      attachment_file_ids: attachmentIds,
+    }
+    const hash = sha256(normalized)
+    const redisKey = this.idempotencyKey(userId, 'chat/stream', idempotencyKey)
+    const existing = await this.reserveIdempotency(redisKey, hash)
+    if (existing) {
+      return { type: 'replay', replay: await this.buildChatReplay(userId, existing) }
+    }
+    try {
+      const prepared = await this.buildChatPrepared(userId, input, redisKey, hash, requestedAt)
+      await this.storeIdem(redisKey, {
+        status: 'processing',
+        hash,
+        conversation_id: prepared.conversationId,
+        message_id: prepared.assistantMessageId,
+        model_name: prepared.model.modelName,
+        agent_id: prepared.agentId,
+      })
+      return { type: 'stream', stream: prepared }
+    } catch (err) {
+      await this.redis.del(redisKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  private async buildChatPrepared(
+    userId: string,
+    input: ChatStreamInput,
+    redisKey: string,
+    hash: string,
+    requestedAt: number,
+  ): Promise<PreparedStream> {
+    let existing: ConversationRow | undefined
+    if (input.conversation_id) {
+      existing = await this.withUserContext(userId, async (client) => {
+        const res = await client.query<ConversationRow>(
+          `SELECT ${CONVERSATION_COLUMNS} FROM conversations c
+           WHERE c.id = $1 AND c.user_id = $2`,
+          [input.conversation_id, userId],
+        )
+        return res.rows[0]
+      })
+      if (!existing) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      if (existing.status === 'replying') {
+        throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
+      }
+    }
+
+    const model = await this.providerModels.resolveChatModel(
+      userId,
+      input.model_id ?? existing?.model_id ?? undefined,
+    )
+
+    const created = await this.withUserContext(userId, async (client) => {
+      let conversation: ConversationRow
+      let history: Array<{ role: 'user' | 'assistant'; content: string }>
+      if (existing) {
+        const locked = await client.query<ConversationRow>(
+          `SELECT ${CONVERSATION_COLUMNS} FROM conversations c
+           WHERE c.id = $1 AND c.user_id = $2 FOR UPDATE`,
+          [existing.id, userId],
+        )
+        const lockedConv = locked.rows[0]
+        if (!lockedConv) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+        if (lockedConv.status === 'replying') {
+          throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
+        }
+        history = await this.loadHistoryBefore(client, userId, lockedConv.id)
+        const updated = await client.query<ConversationRow>(
+          `UPDATE conversations c
+           SET model_id = $1, model_name_snapshot = $2,
+               project_id = COALESCE($3::uuid, project_id),
+               agent_id = COALESCE($4::uuid, agent_id),
+               status = 'replying', last_message_at = clock_timestamp(),
+               version = version + 1, updated_at = now()
+           WHERE c.id = $5 AND c.user_id = $6
+           RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
+          [
+            model.modelId,
+            model.modelName,
+            input.project_id ?? null,
+            input.agent_id ?? null,
+            lockedConv.id,
+            userId,
+          ],
+        )
+        conversation = updated.rows[0]!
+      } else {
+        history = []
+        const inserted = await client.query<ConversationRow>(
+          `INSERT INTO conversations
+             (user_id, project_id, agent_id, model_id, model_name_snapshot, title, status, last_message_at)
+           VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, 'replying', clock_timestamp())
+           RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
+          [
+            userId,
+            input.project_id ?? null,
+            input.agent_id ?? null,
+            model.modelId,
+            model.modelName,
+            defaultConversationTitle(input.content),
+          ],
+        )
+        conversation = inserted.rows[0]!
+      }
+
+      const userMessageRes = await client.query<MessageRow>(
+        `INSERT INTO messages
+           (user_id, conversation_id, role, content, status, attachments, created_at, updated_at)
+         VALUES ($1, $2, 'user', $3, 'complete', '[]'::jsonb, clock_timestamp(), clock_timestamp())
+         RETURNING ${MESSAGE_COLUMNS}`,
+        [userId, conversation.id, input.content],
+      )
+      const userMessage = userMessageRes.rows[0]!
+      const assistantRes = await client.query<MessageRow>(
+        `INSERT INTO messages
+           (user_id, conversation_id, role, content, status, model_name_snapshot,
+            created_at, updated_at)
+         SELECT $1, $2, 'assistant', '', 'streaming', $3,
+                GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond'),
+                GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond')
+         FROM messages m
+         WHERE m.id = $4 AND m.conversation_id = $2 AND m.user_id = $1
+         RETURNING ${MESSAGE_COLUMNS}`,
+        [userId, conversation.id, model.modelName, userMessage.id],
+      )
+      const assistantMessage = assistantRes.rows[0]!
+      await client.query(
+        `UPDATE conversations
+         SET last_message_at = $1, updated_at = now()
+         WHERE id = $2 AND user_id = $3`,
+        [assistantMessage.created_at, conversation.id, userId],
+      )
+      return { conversation, userMessage, assistantMessage, history }
+    })
+
+    return {
+      kind: 'chat',
+      userId,
+      conversationId: created.conversation.id,
+      assistantMessageId: created.assistantMessage.id,
+      userMessageId: created.userMessage.id,
+      model,
+      agentId: created.conversation.agent_id,
+      promptMessages: this.buildPromptMessages(
+        model.globalInstructions,
+        created.history,
+        input.content,
+      ),
+      startedAt: requestedAt,
+      idempotencyRedisKey: redisKey,
+      idempotencyHash: hash,
+    }
+  }
+
+  async prepareRetry(
+    userId: string,
+    conversationId: string,
+    messageId: string,
+    idempotencyKey: string,
+    requestedAt: number,
+  ): Promise<PreparedChatResult> {
+    const hash = sha256({ conversation_id: conversationId, message_id: messageId })
+    const scope = `conversations/${conversationId}/messages/${messageId}/retry`
+    const redisKey = this.idempotencyKey(userId, scope, idempotencyKey)
+    const existing = await this.reserveIdempotency(redisKey, hash)
+    if (existing) {
+      return { type: 'replay', replay: await this.buildChatReplay(userId, existing) }
+    }
+    try {
+      const prepared = await this.buildRetryPrepared(
+        userId,
+        conversationId,
+        messageId,
+        redisKey,
+        hash,
+        requestedAt,
+      )
+      await this.storeIdem(redisKey, {
+        status: 'processing',
+        hash,
+        conversation_id: prepared.conversationId,
+        message_id: prepared.assistantMessageId,
+        model_name: prepared.model.modelName,
+        agent_id: prepared.agentId,
+      })
+      return { type: 'stream', stream: prepared }
+    } catch (err) {
+      await this.redis.del(redisKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  private async buildRetryPrepared(
+    userId: string,
+    conversationId: string,
+    messageId: string,
+    redisKey: string,
+    hash: string,
+    requestedAt: number,
+  ): Promise<PreparedStream> {
+    const loaded = await this.withUserContext(userId, async (client) => {
+      const convRes = await client.query<ConversationRow>(
+        `SELECT ${CONVERSATION_COLUMNS} FROM conversations c
+         WHERE c.id = $1 AND c.user_id = $2`,
+        [conversationId, userId],
+      )
+      const conversation = convRes.rows[0]
+      if (!conversation) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      const msgRes = await client.query<MessageRow>(
+        `SELECT ${MESSAGE_COLUMNS} FROM messages
+         WHERE id = $1 AND conversation_id = $2 AND user_id = $3`,
+        [messageId, conversationId, userId],
+      )
+      const message = msgRes.rows[0]
+      if (!message) throw new AppError(404, 'NOT_FOUND', '消息不存在')
+      if (message.role !== 'assistant' || message.status !== 'failed') {
+        throw new AppError(409, 'CONFLICT', '仅失败的助手消息可重试', [
+          { field: 'message_id', reason: 'not_retryable' },
+        ])
+      }
+      return { conversation, message }
+    })
+
+    const model = await this.providerModels.resolveChatModel(
+      userId,
+      loaded.conversation.model_id ?? undefined,
+    )
+
+    const updated = await this.withUserContext(userId, async (client) => {
+      const convLock = await client.query<ConversationRow>(
+        `SELECT ${CONVERSATION_COLUMNS} FROM conversations c
+         WHERE c.id = $1 AND c.user_id = $2 FOR UPDATE`,
+        [conversationId, userId],
+      )
+      const conversation = convLock.rows[0]
+      if (!conversation) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      const target = await client.query<MessageRow>(
+        `SELECT ${MESSAGE_COLUMNS} FROM messages
+         WHERE id = $1 AND conversation_id = $2 AND user_id = $3 FOR UPDATE`,
+        [messageId, conversationId, userId],
+      )
+      const message = target.rows[0]
+      if (!message) throw new AppError(404, 'NOT_FOUND', '消息不存在')
+      if (message.role !== 'assistant' || message.status !== 'failed') {
+        throw new AppError(409, 'CONFLICT', '仅失败的助手消息可重试', [
+          { field: 'message_id', reason: 'not_retryable' },
+        ])
+      }
+      const history = await this.loadHistoryBefore(client, userId, conversationId, message.id)
+      const lastHistory = history[history.length - 1]
+      if (!lastHistory || lastHistory.role !== 'user') {
+        throw new AppError(409, 'CONFLICT', '未找到可重试的用户消息', [
+          { field: 'message_id', reason: 'missing_user_message' },
+        ])
+      }
+      const assistantUpdate = await client.query<MessageRow>(
+        `UPDATE messages
+         SET content = '', status = 'streaming', finish_reason = NULL,
+             model_name_snapshot = $1, input_tokens = NULL, output_tokens = NULL,
+             usage_estimated = false, attempt = attempt + 1, updated_at = clock_timestamp()
+         WHERE id = $2 AND conversation_id = $3 AND user_id = $4 AND status = 'failed'
+         RETURNING ${MESSAGE_COLUMNS}`,
+        [model.modelName, messageId, conversationId, userId],
+      )
+      const assistantMessage = assistantUpdate.rows[0]
+      if (!assistantMessage) {
+        throw new AppError(409, 'CONFLICT', '仅失败的助手消息可重试', [
+          { field: 'message_id', reason: 'not_retryable' },
+        ])
+      }
+      await client.query(
+        `UPDATE conversations
+         SET model_id = $1, model_name_snapshot = $2, status = 'replying',
+             last_message_at = clock_timestamp(), version = version + 1, updated_at = now()
+         WHERE id = $3 AND user_id = $4`,
+        [model.modelId, model.modelName, conversationId, userId],
+      )
+      return { assistantMessage, history }
+    })
+
+    return {
+      kind: 'retry',
+      userId,
+      conversationId,
+      assistantMessageId: updated.assistantMessage.id,
+      userMessageId: null,
+      model,
+      agentId: loaded.conversation.agent_id,
+      promptMessages: this.buildPromptMessages(model.globalInstructions, updated.history),
+      startedAt: requestedAt,
+      idempotencyRedisKey: redisKey,
+      idempotencyHash: hash,
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Stop
+  // ---------------------------------------------------------------------------
+
+  async stopMessage(userId: string, conversationId: string, messageId: string): Promise<void> {
+    const status = await this.withUserContext(userId, async (client) => {
+      const conv = await client.query(
+        'SELECT 1 FROM conversations WHERE id = $1 AND user_id = $2',
+        [conversationId, userId],
+      )
+      if (conv.rowCount === 0) throw new AppError(404, 'NOT_FOUND', '对话不存在')
+      const msgRes = await client.query<{ role: 'user' | 'assistant'; status: string }>(
+        `SELECT role, status FROM messages
+         WHERE id = $1 AND conversation_id = $2 AND user_id = $3`,
+        [messageId, conversationId, userId],
+      )
+      const message = msgRes.rows[0]
+      if (!message) throw new AppError(404, 'NOT_FOUND', '消息不存在')
+      if (message.role !== 'assistant') {
+        throw new AppError(400, 'VALIDATION_ERROR', '仅可停止助手消息', [
+          { field: 'message_id', reason: 'not_assistant' },
+        ])
+      }
+      return message.status as MessageRow['status']
+    })
+    if (this.registry.requestStop(messageId)) return
+    if (status !== 'streaming') return
+    await this.withUserContext(userId, async (client) => {
+      const updated = await client.query(
+        `UPDATE messages
+         SET status = 'stopped', finish_reason = 'stopped', usage_estimated = true,
+             updated_at = now()
+         WHERE id = $1 AND conversation_id = $2 AND user_id = $3 AND status = 'streaming'`,
+        [messageId, conversationId, userId],
+      )
+      if ((updated.rowCount ?? 0) > 0) {
+        await client.query(
+          `UPDATE conversations
+           SET status = 'replied', version = version + 1, updated_at = now()
+           WHERE id = $1 AND user_id = $2`,
+          [conversationId, userId],
+        )
+      }
+    })
+  }
+
+  // ---------------------------------------------------------------------------
+  // SSE streaming
+  // ---------------------------------------------------------------------------
+
+  private async sleep(ms: number): Promise<void> {
+    if (ms <= 0) return
+    await new Promise<void>((resolve) => setTimeout(resolve, ms))
+  }
+
+  private async persistCompleted(
+    prepared: PreparedStream,
+    content: string,
+    finishReason: 'stop' | 'length',
+    inputTokens: number,
+    outputTokens: number,
+    usageEstimated: boolean,
+    providerName: string,
+    requestId: string,
+  ): Promise<void> {
+    await this.withUserContext(prepared.userId, async (client) => {
+      await client.query(
+        `UPDATE messages
+         SET content = $1, status = 'complete', finish_reason = $2::message_finish_reason,
+             input_tokens = $3, output_tokens = $4, usage_estimated = $5, updated_at = now()
+         WHERE id = $6 AND conversation_id = $7 AND user_id = $8`,
+        [
+          content,
+          finishReason,
+          inputTokens,
+          outputTokens,
+          usageEstimated,
+          prepared.assistantMessageId,
+          prepared.conversationId,
+          prepared.userId,
+        ],
+      )
+      await client.query(
+        `UPDATE conversations
+         SET status = 'replied', version = version + 1, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [prepared.conversationId, prepared.userId],
+      )
+      // Confirm the conversation row is visible before writing the ledger row (RLS + FK safety).
+      const exists = await client.query(
+        'SELECT 1 FROM conversations WHERE id = $1 AND user_id = $2',
+        [prepared.conversationId, prepared.userId],
+      )
+      if (exists.rowCount === 1) {
+        await client.query(
+          `INSERT INTO usage_events
+             (user_id, request_id, model_id, model_name, provider_name, source, conversation_id,
+              input_tokens, output_tokens, calls, usage_estimated, cost_estimate, status)
+           VALUES ($1, $2, $3, $4, $5, 'chat', $6, $7, $8, 1, $9, 0, 'succeeded')`,
+          [
+            prepared.userId,
+            requestId.slice(0, 64),
+            prepared.model.modelId,
+            prepared.model.modelName,
+            providerName.slice(0, 40),
+            prepared.conversationId,
+            inputTokens,
+            outputTokens,
+            usageEstimated,
+          ],
+        )
+      }
+    })
+  }
+
+  private async persistStopped(
+    prepared: PreparedStream,
+    content: string,
+    inputTokens: number,
+    outputTokens: number,
+  ): Promise<void> {
+    await this.withUserContext(prepared.userId, async (client) => {
+      await client.query(
+        `UPDATE messages
+         SET content = $1, status = 'stopped', finish_reason = 'stopped',
+             input_tokens = $2, output_tokens = $3, usage_estimated = true, updated_at = now()
+         WHERE id = $4 AND conversation_id = $5 AND user_id = $6 AND status = 'streaming'`,
+        [
+          content,
+          inputTokens,
+          outputTokens,
+          prepared.assistantMessageId,
+          prepared.conversationId,
+          prepared.userId,
+        ],
+      )
+      await client.query(
+        `UPDATE conversations
+         SET status = 'replied', version = version + 1, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [prepared.conversationId, prepared.userId],
+      )
+    })
+  }
+
+  private async persistFailed(prepared: PreparedStream, content: string): Promise<void> {
+    await this.withUserContext(prepared.userId, async (client) => {
+      await client.query(
+        `UPDATE messages
+         SET content = $1, status = 'failed', finish_reason = 'error',
+             input_tokens = NULL, output_tokens = NULL, usage_estimated = false, updated_at = now()
+         WHERE id = $2 AND conversation_id = $3 AND user_id = $4`,
+        [content, prepared.assistantMessageId, prepared.conversationId, prepared.userId],
+      )
+      await client.query(
+        `UPDATE conversations
+         SET status = 'failed', version = version + 1, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [prepared.conversationId, prepared.userId],
+      )
+    })
+  }
+
+  async streamPrepared(
+    prepared: PreparedStream,
+    sink: SseSink,
+    context: RequestContext,
+  ): Promise<void> {
+    const stream: ActiveChatStream = this.registry.register({
+      messageId: prepared.assistantMessageId,
+      conversationId: prepared.conversationId,
+      userId: prepared.userId,
+    })
+    const internals = stream as ActiveChatStream & {
+      stopRequested: boolean
+      clientClosed: boolean
+    }
+    sink.onClose(() => {
+      internals.clientClosed = true
+      stream.abort.abort()
+    })
+
+    let sequence = 0
+    const write = (event: string, data: Record<string, unknown>): void => {
+      sequence += 1
+      if (!sink.isOpen()) return
+      sink.write({ event, data: { seq: sequence, ...data } })
+    }
+
+    let content = ''
+    let providerUsage: { input_tokens: number; output_tokens: number } | null = null
+    let finishReason: 'stop' | 'length' = 'stop'
+    let outcome: 'completed' | 'failed' | 'stopped' = 'failed'
+    let outcomeErrorCode: string | undefined
+    let metaLatencyMs = 0
+    let ttftMs: number | null = null
+
+    try {
+      write('meta', {
+        conversation_id: prepared.conversationId,
+        message_id: prepared.assistantMessageId,
+        model: prepared.model.modelName,
+        agent_id: prepared.agentId,
+      })
+      metaLatencyMs = Date.now() - prepared.startedAt
+
+      if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+
+      let connection
+      try {
+        connection = await this.providerModels.resolveChatProviderConnection(
+          prepared.userId,
+          prepared.model.providerId,
+        )
+      } catch (err) {
+        throw err instanceof AppError
+          ? err
+          : new AppError(503, 'PROVIDER_UNAVAILABLE', '供应商服务暂不可用，请稍后重试')
+      }
+      if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+
+      let completed = false
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        let emitted = false
+        try {
+          const generator = this.adapter.chatStream(
+            { baseUrl: connection.baseUrl, apiKey: connection.apiKey },
+            {
+              model_key: prepared.model.modelKey,
+              messages: prepared.promptMessages,
+            },
+            { signal: stream.abort.signal, timeouts: this.streamTimeouts },
+          )
+          for await (const chunk of generator) {
+            if (internals.stopRequested || internals.clientClosed || stream.abort.signal.aborted) {
+              throw new ClientStoppedError()
+            }
+            if (chunk.type === 'text_delta') {
+              if (chunk.text.length === 0) continue
+              const remaining = MAX_MESSAGE_CHARS - content.length
+              if (remaining <= 0) {
+                finishReason = 'length'
+                break
+              }
+              const text =
+                chunk.text.length > remaining ? chunk.text.slice(0, remaining) : chunk.text
+              content += text
+              emitted = true
+              if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+              write('delta', { text })
+              if (text.length < chunk.text.length) {
+                finishReason = 'length'
+                break
+              }
+            } else if (chunk.type === 'reasoning_delta') {
+              // Reasoning deltas are intentionally discarded and never shown or persisted.
+              continue
+            } else if (chunk.type === 'usage') {
+              providerUsage = {
+                input_tokens: chunk.input_tokens,
+                output_tokens: chunk.output_tokens,
+              }
+            } else if (chunk.type === 'finish_reason') {
+              if (chunk.finish_reason === 'length') finishReason = 'length'
+              else if (chunk.finish_reason === 'content_filter') {
+                throw new ProviderAdapterError(
+                  'CONTENT_POLICY_BLOCKED',
+                  'provider content policy blocked',
+                )
+              } else finishReason = 'stop'
+            }
+          }
+          completed = true
+          break
+        } catch (err) {
+          if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+          const mapped =
+            err instanceof ProviderAdapterError
+              ? err
+              : err instanceof AppError && retryableForCode(err.code)
+                ? err
+                : new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+          const retryable = retryableForCode(mapped.code)
+          const canRetry = attempt === 0 && !emitted && content.length === 0 && retryable
+          if (canRetry) {
+            await this.sleep(this.retryDelayMs)
+            if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+            continue
+          }
+          throw mapped
+        }
+      }
+      if (!completed) {
+        throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+      }
+
+      outcome = 'completed'
+      const inputTokens =
+        providerUsage?.input_tokens ??
+        estimateTokens(prepared.promptMessages.map((message) => message.content).join('\n'))
+      const outputTokens = providerUsage?.output_tokens ?? estimateTokens(content)
+      const usageEstimated = providerUsage === null
+      const durationMs = Date.now() - prepared.startedAt
+
+      await this.persistCompleted(
+        prepared,
+        content,
+        finishReason,
+        inputTokens,
+        outputTokens,
+        usageEstimated,
+        connection.providerName,
+        context.requestId,
+      )
+      write('usage', {
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        usage_estimated: usageEstimated,
+        cost_estimate: 0,
+      })
+      write('done', {
+        message_id: prepared.assistantMessageId,
+        finish_reason: finishReason,
+        duration_ms: durationMs,
+      })
+      await this.storeIdem(prepared.idempotencyRedisKey, {
+        status: 'done',
+        hash: prepared.idempotencyHash,
+        conversation_id: prepared.conversationId,
+        message_id: prepared.assistantMessageId,
+        model_name: prepared.model.modelName,
+        agent_id: prepared.agentId,
+        outcome: 'completed',
+        finish_reason: finishReason,
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        usage_estimated: usageEstimated,
+        duration_ms: durationMs,
+      })
+    } catch (err) {
+      if (err instanceof ClientStoppedError || internals.stopRequested || internals.clientClosed) {
+        outcome = 'stopped'
+        const inputTokens = estimateTokens(
+          prepared.promptMessages.map((message) => message.content).join('\n'),
+        )
+        const outputTokens = estimateTokens(content)
+        const durationMs = Date.now() - prepared.startedAt
+        await this.persistStopped(prepared, content, inputTokens, outputTokens).catch(
+          (persistErr: unknown) =>
+            this.logger.error(
+              {
+                request_id: context.requestId,
+                error: persistErr instanceof Error ? persistErr.name : 'unknown',
+              },
+              'failed to persist stopped message',
+            ),
+        )
+        if (sink.isOpen() && !internals.clientClosed) {
+          write('usage', {
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            usage_estimated: true,
+            cost_estimate: 0,
+          })
+          write('done', {
+            message_id: prepared.assistantMessageId,
+            finish_reason: 'stopped',
+            duration_ms: durationMs,
+          })
+        }
+        await this.storeIdem(prepared.idempotencyRedisKey, {
+          status: 'done',
+          hash: prepared.idempotencyHash,
+          conversation_id: prepared.conversationId,
+          message_id: prepared.assistantMessageId,
+          model_name: prepared.model.modelName,
+          agent_id: prepared.agentId,
+          outcome: 'stopped',
+          finish_reason: 'stopped',
+          input_tokens: inputTokens,
+          output_tokens: outputTokens,
+          usage_estimated: true,
+          duration_ms: durationMs,
+        })
+      } else {
+        outcome = 'failed'
+        const failure = mapStreamFailure(err)
+        outcomeErrorCode = failure.code
+        if (failure.providerAuthFailed) {
+          await this.providerModels
+            .markProviderAuthFailed(prepared.userId, prepared.model.providerId)
+            .catch(() => undefined)
+        }
+        await this.persistFailed(prepared, content).catch((persistErr: unknown) =>
+          this.logger.error(
+            {
+              request_id: context.requestId,
+              error: persistErr instanceof Error ? persistErr.name : 'unknown',
+            },
+            'failed to persist failed message',
+          ),
+        )
+        if (sink.isOpen() && !internals.clientClosed) {
+          write('error', {
+            code: failure.code,
+            message: failure.message,
+            retryable: failure.retryable,
+            request_id: context.requestId,
+          })
+        }
+        await this.storeIdem(prepared.idempotencyRedisKey, {
+          status: 'done',
+          hash: prepared.idempotencyHash,
+          conversation_id: prepared.conversationId,
+          message_id: prepared.assistantMessageId,
+          model_name: prepared.model.modelName,
+          agent_id: prepared.agentId,
+          outcome: 'failed',
+          finish_reason: 'error',
+          input_tokens: 0,
+          output_tokens: 0,
+          usage_estimated: false,
+          error_code: failure.code,
+          error_message: failure.message,
+          retryable: failure.retryable,
+          duration_ms: Date.now() - prepared.startedAt,
+        })
+        await this.audit.log({
+          userId: prepared.userId,
+          category: '模型服务',
+          action: 'chat_stream_failed',
+          result: 'failed',
+          requestId: context.requestId,
+          target: prepared.conversationId,
+          ip: context.ip,
+          userAgent: context.userAgent,
+          metadata: { error_code: failure.code, model_name: prepared.model.modelName },
+        })
+      }
+    } finally {
+      this.logger.info(
+        {
+          request_id: context.requestId,
+          conversation_id: prepared.conversationId,
+          message_id: prepared.assistantMessageId,
+          model_name: prepared.model.modelName,
+          outcome,
+          error_code: outcomeErrorCode ?? null,
+          sse_meta_latency_ms: metaLatencyMs,
+          sse_ttft_ms: ttftMs,
+          sse_duration_ms: Date.now() - prepared.startedAt,
+          sse_aborted: outcome === 'stopped',
+        },
+        'chat stream finished',
+      )
+      this.registry.release(stream)
+      sink.end()
+    }
+  }
+
+  streamReplay(replay: PreparedReplay, sink: SseSink, requestId: string): void {
+    let sequence = 0
+    const write = (event: string, data: Record<string, unknown>): void => {
+      sequence += 1
+      if (!sink.isOpen()) return
+      sink.write({ event, data: { seq: sequence, ...data } })
+    }
+    try {
+      write('meta', {
+        conversation_id: replay.conversationId,
+        message_id: replay.messageId,
+        model: replay.modelName,
+        agent_id: replay.agentId,
+      })
+      if (replay.content.length > 0) {
+        const chars = Array.from(replay.content)
+        for (let offset = 0; offset < chars.length; offset += 200) {
+          write('delta', { text: chars.slice(offset, offset + 200).join('') })
+        }
+      }
+      if (replay.outcome === 'failed') {
+        write('error', {
+          code: replay.errorCode ?? 'PROVIDER_UNAVAILABLE',
+          message: replay.errorMessage ?? '供应商服务暂不可用，请稍后重试',
+          retryable: replay.retryable,
+          request_id: requestId,
+        })
+      } else {
+        write('usage', {
+          input_tokens: replay.inputTokens,
+          output_tokens: replay.outputTokens,
+          usage_estimated: replay.usageEstimated,
+          cost_estimate: 0,
+        })
+        write('done', {
+          message_id: replay.messageId,
+          finish_reason: replay.finishReason,
+          duration_ms: replay.durationMs,
+        })
+      }
+    } finally {
+      sink.end()
+    }
+  }
+}

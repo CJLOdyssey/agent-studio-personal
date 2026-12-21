@@ -18,6 +18,8 @@ import {
   ProvidersController,
 } from './models/provider_models.controller.js'
 import type { ProviderModelsService } from './models/provider_models.service.js'
+import { CHAT_SERVICE, ChatController } from './chat/chat.controller.js'
+import type { ChatService } from './chat/chat.service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -48,6 +50,7 @@ export class AppModule {
     auditQuery: AuditQueryService,
     dataRights: DataRightsService,
     providerModels: ProviderModelsService,
+    chat: ChatService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -60,6 +63,7 @@ export class AppModule {
         DataRightsController,
         ProvidersController,
         ModelsController,
+        ChatController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -69,6 +73,7 @@ export class AppModule {
         { provide: AUDIT_QUERY_SERVICE, useValue: auditQuery },
         { provide: DATA_RIGHTS_SERVICE, useValue: dataRights },
         { provide: PROVIDER_MODELS_SERVICE, useValue: providerModels },
+        { provide: CHAT_SERVICE, useValue: chat },
       ],
     }
   }

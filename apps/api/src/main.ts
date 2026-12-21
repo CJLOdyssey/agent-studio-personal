@@ -21,6 +21,9 @@ import { AuditQueryService } from './audit/audit_query.service.js'
 import { DataRightsService } from './data_rights/data_rights.service.js'
 import { DataJobQueue } from './infra/data_job_queue.js'
 import { ProviderModelsService } from './models/provider_models.service.js'
+import { ChatService } from './chat/chat.service.js'
+import { ChatStreamRegistry } from './chat/chat_stream_registry.js'
+import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 
 const { Pool } = pg
 
@@ -30,11 +33,20 @@ export interface ApiRuntime {
   close: () => Promise<void>
 }
 
+export interface ChatRuntimeOptions {
+  /** Test-only adapter override (e.g. deterministic SSE contract upstream). */
+  adapter?: OpenAICompatibleAdapter
+  streamTimeouts?: Partial<ChatStreamTimeouts>
+  retryDelayMs?: number
+  heartbeatMs?: number
+}
+
 export interface CreateAppOptions {
   /** Test-only override; production uses createMailProvider(config). */
   mailProvider?: MailProvider
   /** Test-only override for capturing structured logs during integration checks. */
   logger?: Logger
+  chat?: ChatRuntimeOptions
 }
 
 export async function createApp(options: CreateAppOptions = {}): Promise<ApiRuntime> {
@@ -97,9 +109,31 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const dataJobQueue = new DataJobQueue(config.REDIS_URL, logger)
   const dataRights = new DataRightsService({ pool, audit, storage, queue: dataJobQueue })
   const providerModels = new ProviderModelsService({ pool, audit, config })
+  const chatRegistry = new ChatStreamRegistry()
+  const chat = new ChatService({
+    pool,
+    redis,
+    audit,
+    providerModels,
+    logger,
+    adapter: options.chat?.adapter ?? new OpenAICompatibleAdapter(),
+    registry: chatRegistry,
+    streamTimeouts: options.chat?.streamTimeouts,
+    retryDelayMs: options.chat?.retryDelayMs,
+    heartbeatMs: options.chat?.heartbeatMs,
+  })
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register(health, auth, memories, account, auditQuery, dataRights, providerModels),
+    AppModule.register(
+      health,
+      auth,
+      memories,
+      account,
+      auditQuery,
+      dataRights,
+      providerModels,
+      chat,
+    ),
     adapter,
   )
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance

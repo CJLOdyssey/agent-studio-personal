@@ -361,7 +361,7 @@
 ## 8. 对话与通知
 
 ### 8.1 `conversations`
-`id`、`user_id`、`project_id uuid NULL ON DELETE SET NULL`、`agent_id uuid NULL ON DELETE SET NULL`、`agent_name_snapshot varchar(30) NULL`、`model_id uuid NULL ON DELETE SET NULL`、`model_name_snapshot varchar(100) NULL`、`task_id uuid NULL ON DELETE SET NULL`、`source_todo_id uuid NULL ON DELETE SET NULL`、`title varchar(60)`（默认首条文本前 30 字/附件名）、`status conversation_status 默认 idle`、`last_message_at timestamptz NULL`、`created_at`、`updated_at`、`version`。索引 `(user_id, project_id, updated_at DESC)`、`(user_id, updated_at DESC)`。
+`id`、`user_id`、`project_id uuid NULL`（项目/智能体/任务/待办表在后续里程碑创建后补 `ON DELETE SET NULL` 外键）、`agent_id uuid NULL`、`agent_name_snapshot varchar(30) NULL`、`model_id uuid NULL ON DELETE SET NULL`、`model_name_snapshot varchar(100) NULL`、`task_id uuid NULL`、`source_todo_id uuid NULL`、`title varchar(60)`（默认首条文本前 30 字/附件名）、`status conversation_status 默认 idle`、`last_message_at timestamptz NULL`、`created_at`、`updated_at`、`version`。索引 `(user_id, project_id, updated_at DESC)`、`(user_id, updated_at DESC)`。
 
 ### 8.2 `messages`
 | 字段 | 类型/约束 | 说明 |
@@ -375,7 +375,7 @@
 | `run_steps` | jsonb 默认 `[]` | 真实步骤：`{step:"retrieve_knowledge/query_rewrite/rerank/generate/tool_call",status:"done/skipped/failed/denied",duration_ms,kb_names?,hit_count?,tool_call_id?,tool_name?,source?,risk_level?}`；`tool_call` 仅来自 `tool_calls` 真实记录，不得伪造 |
 | `finish_reason` | `stop/stopped/length/error/NULL` | — |
 | `model_name_snapshot` | varchar(100) NULL | — |
-| `input_tokens` / `output_tokens` | integer 默认 0 | 供应商返回或估算，`usage_estimated boolean 默认 false` |
+| `input_tokens` / `output_tokens` | integer NULL | 流式生成中/失败时为 NULL；完成或停止时写入供应商返回或估算值，`usage_estimated boolean 默认 false`（缺失供应商 usage 置 true） |
 | `attempt` | smallint 默认 1 | 失败重试次数 |
 | `created_at` / `updated_at` | timestamptz | — |
 

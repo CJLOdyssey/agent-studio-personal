@@ -142,6 +142,24 @@ export interface ModelTestResult {
   error_code?: string
 }
 
+export interface ChatModelResolution {
+  modelId: string
+  modelName: string
+  modelKey: string
+  modelCapabilities: ModelCapabilities
+  providerId: string
+  providerName: string
+  providerKeyStatus: ProviderKeyStatus
+  globalInstructions: string
+}
+
+export interface ChatProviderConnection {
+  providerId: string
+  providerName: string
+  baseUrl: string
+  apiKey: string
+}
+
 interface ReferenceCleanup {
   affectedAgents: number
   affectedKnowledgeBases: number
@@ -505,6 +523,113 @@ export class ProviderModelsService {
     const row = res.rows[0]
     if (!row) throw new AppError(404, 'NOT_FOUND', '供应商不存在')
     return mapProvider(row)
+  }
+
+  /**
+   * Resolves the chat model used by the conversation gateway without decrypting its credential.
+   * Explicit model_id must belong to the caller and be an enabled chat model; otherwise the
+   * user's default chat model is used (falling back to the earliest enabled chat model).
+   */
+  async resolveChatModel(userId: string, requestedModelId?: string): Promise<ChatModelResolution> {
+    return this.withUserContext(userId, async (client) => {
+      const settings = await client.query<{
+        default_model_id: string | null
+        global_instructions: string
+      }>(`SELECT default_model_id, global_instructions FROM user_settings WHERE user_id = $1`, [
+        userId,
+      ])
+      const globalInstructions = settings.rows[0]?.global_instructions ?? ''
+      let model: ModelRow | undefined
+      if (requestedModelId) {
+        const res = await client.query<ModelRow>(
+          `SELECT ${MODEL_COLUMNS} FROM models WHERE id = $1 AND user_id = $2`,
+          [requestedModelId, userId],
+        )
+        model = res.rows[0]
+        if (!model || model.type !== 'chat') {
+          throw new AppError(503, 'MODEL_UNAVAILABLE', '模型不可用，请检查模型配置')
+        }
+      } else if (settings.rows[0]?.default_model_id) {
+        const res = await client.query<ModelRow>(
+          `SELECT ${MODEL_COLUMNS} FROM models WHERE id = $1 AND user_id = $2`,
+          [settings.rows[0].default_model_id, userId],
+        )
+        model = res.rows[0]
+        if (!model) {
+          throw new AppError(503, 'MODEL_UNAVAILABLE', '默认对话模型不可用，请检查模型配置')
+        }
+      } else {
+        const res = await client.query<ModelRow>(
+          `SELECT ${MODEL_COLUMNS} FROM models
+           WHERE user_id = $1 AND type = 'chat' AND status = 'enabled'
+           ORDER BY created_at ASC, id ASC
+           LIMIT 1`,
+          [userId],
+        )
+        model = res.rows[0]
+      }
+      if (!model || model.type !== 'chat' || model.status !== 'enabled') {
+        throw new AppError(503, 'MODEL_UNAVAILABLE', '模型不可用，请检查模型配置')
+      }
+      const providerRes = await client.query<ProviderRow>(
+        `SELECT ${PROVIDER_COLUMNS} FROM providers WHERE id = $1 AND user_id = $2`,
+        [model.provider_id, userId],
+      )
+      const provider = providerRes.rows[0]
+      if (!provider || provider.key_status === 'disabled') {
+        throw new AppError(503, 'MODEL_UNAVAILABLE', '模型所属供应商已停用，请检查模型配置')
+      }
+      if (provider.key_status === 'invalid') {
+        throw new AppError(502, 'PROVIDER_AUTH_FAILED', '供应商鉴权失败，请检查 API Key')
+      }
+      return {
+        modelId: model.id,
+        modelName: model.name,
+        modelKey: model.model_key,
+        modelCapabilities: model.capabilities ?? {},
+        providerId: provider.id,
+        providerName: provider.name,
+        providerKeyStatus: provider.key_status,
+        globalInstructions,
+      }
+    })
+  }
+
+  /** Decrypts the provider credential after the SSE meta event, just before the upstream call. */
+  async resolveChatProviderConnection(
+    userId: string,
+    providerId: string,
+  ): Promise<ChatProviderConnection> {
+    return this.withUserContext(userId, async (client) => {
+      const provider = await this.loadProvider(client, userId, providerId)
+      if (!provider) throw new AppError(404, 'NOT_FOUND', '供应商不存在')
+      if (provider.key_status === 'disabled') {
+        throw new AppError(503, 'MODEL_UNAVAILABLE', '模型所属供应商已停用，请检查模型配置')
+      }
+      if (provider.key_status === 'invalid' || provider.credential_ciphertext === null) {
+        throw new AppError(502, 'PROVIDER_AUTH_FAILED', '供应商鉴权失败，请检查 API Key')
+      }
+      const apiKey = await this.decryptProviderKey(provider)
+      return {
+        providerId: provider.id,
+        providerName: provider.name,
+        baseUrl: this.runtimeBaseUrl(provider),
+        apiKey,
+      }
+    })
+  }
+
+  /** Marks a provider key invalid after a real upstream 401/403 (D11). */
+  async markProviderAuthFailed(userId: string, providerId: string): Promise<void> {
+    await this.withUserContext(userId, async (client) => {
+      await client.query(
+        `UPDATE providers
+         SET key_status = 'invalid', last_error_code = 'PROVIDER_AUTH_FAILED',
+             version = version + 1, updated_at = now()
+         WHERE id = $1 AND user_id = $2 AND key_status <> 'disabled'`,
+        [providerId, userId],
+      )
+    })
   }
 
   async listProviders(userId: string): Promise<{ items: ProviderView[] }> {
