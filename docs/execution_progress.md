@@ -3,10 +3,10 @@
 - 当前里程碑：M1 底座与账号
 - 当前任务：无（M1-01 已解除阻塞，下一轮领取）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-21（云主机依赖已安装，2 家模型测试 Key 实调通过；M1-01 转 ready）
+- 最近更新时间：2026-12-21（云主机依赖已安装、2 家模型 Key 实调通过；用户确认登录改为邮箱验证码；M1-01 ready）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
-- 当前外部阻塞：短信测试凭据/签名/模板缺失（M1-04 前）；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
+- 当前外部阻塞：邮件发送服务具体类型与发信域名/发信地址/凭据待确认（M1-04 前，用户已确认改用邮箱登录并具备阿里云服务器与邮件发送能力）；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
 - 下一可领取任务：M1-01 Monorepo 脚手架与技术栈锁版（运行环境与 2 家模型 Key 已就绪）
 
 ## 里程碑看板
@@ -14,7 +14,7 @@
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行 |
+| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行；M1-04 已改为邮箱验证码登录，需确认阿里云邮件发送方式 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -89,7 +89,7 @@
 | 敏感信息扫描 | 仓库无 `.env`/`.pem`/`.key`/私钥文件；`git grep` 扫描 `sk-`、`AKIA`、`ghp_`、`xox*`、私钥头模式 0 命中；无明文凭据 | 通过 |
 | 工作区 | `git status --porcelain` 为空 | 干净 |
 
-### 启动阻塞报告（按人类最小动作排序）
+### 启动阻塞报告（M0-05 历史快照；环境与模型 Key 已解决，登录方式已改为邮箱）
 
 | 优先级 | 阻塞项 | 影响任务 | 人类最小动作 | 状态 |
 |---|---|---|---|---|
@@ -103,10 +103,10 @@
 
 | 任务 ID | 任务 | 当前状态 | 前置与解除条件 |
 |---|---|---|---|
-| M1-01 | Monorepo 脚手架与技术栈锁版 | `blocked` | 运行环境就绪后即 `ready`（当前唯一解锁点） |
+| M1-01 | Monorepo 脚手架与技术栈锁版 | `ready` | 运行环境已就绪，下一轮领取 |
 | M1-02 | 远程 CI 质量门禁与分支保护 | `todo` | 依赖 M1-01；GitHub 已就绪 |
 | M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `todo` | 依赖 M1-01，且需环境内数据库/缓存/对象存储可用 |
-| M1-04 | 手机号登录、验证码、会话与频控 | `todo` | 依赖 M1-03，且需短信测试凭据 |
+| M1-04 | 邮箱验证码登录、会话与频控 | `todo` | 依赖 M1-03，且需确认阿里云邮件发送方式/发信域名/凭据（用户已确认用邮箱替代手机号） |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
 | M1-06 | 越权、RLS 与审计基础测试 | `todo` | 依赖 M1-04 |
 | M1-07 | 账号注销、撤销与数据删除骨架 | `todo` | 依赖 M1-04 |
@@ -132,7 +132,7 @@
 | Docker / 容器 | 本地依赖容器化运行 | `docker 29.1.3`、`docker compose 2.40.3` 已安装；但当前主机 `/sys/fs/cgroup` 只读，`runc` 创建容器失败 | **部分可用** | 该主机无法启动容器；M1 本地依赖改用同版本原生进程运行，不替换 D10 技术栈；CI 使用 GitHub 托管 runner；详见技术决策记录 TD-20261221-02 |
 | gVisor / Firecracker | gVisor（runsc）或经 ADR 批准的 Firecracker | 无 `runsc`/`firecracker`；`/dev/kvm` 不存在；容器 cgroup 只读 | **missing（M4 前）** | 需人类提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限；不阻塞 M1～M3 |
 | 域名 / HTTPS | 测试域名 + TLS 证书 | 无项目测试域名/证书 | **missing** | 需人类提供测试域名与 HTTPS 证书/签发权限（M1 验收/预发前） |
-| 短信 | 服务商测试凭据、签名/模板 | 无 | **missing** | 需人类提供短信测试账号、签名与模板（M1-04 前） |
+| 邮件发送服务 | 阿里云邮件推送 DirectMail 或企业邮箱 SMTP + 发信域名/发信地址 | 用户已确认具备阿里云服务器与邮件发送能力；具体服务类型、发信域名/地址与凭据待确认 | **待确认（M1-04 前）** | 无需短信签名/模板；需确认发送方式并提供非敏感发信信息及未入库凭据；发信域名需完成 SPF/DKIM 验证 |
 | Git / 仓库 | develop + 远端可写 | `origin` 指向私有仓库，`develop` 跟踪 `origin/develop`；工作区干净 | **ready** | 本轮文档更新提交后推送 `develop` |
 
 ### 模型测试 Key 与真实调用核验
@@ -144,7 +144,17 @@
 
 **模型 Key 结论**：2 家供应商真实测试 Key 均可用，满足 M2-02“至少 2 家适配器真实冒烟”的前置；M1 阶段不把 Key 写入仓库或日志。**安全提醒**：用户本轮在聊天中发送了完整 Key，联调完成后建议在供应商控制台轮换，并避免在对话中再发送完整凭据。
 
-**本轮环境结论**：`M1-01` 的 P0 环境阻塞解除（Node 26.15.1 / pnpm 12.30.1 / TS 7.1.2 / PG 19.0 + pgvector 1.0.0 / Redis 8.12.2 / MinIO / Vault 均已就绪）；`M1-01` 转为 `ready`。剩余人类阻塞为短信凭据、测试域名/HTTPS、M4 沙箱节点与 M5 法务/发布审批，均不阻塞 M1-01～M1-03。
+**本轮环境结论**：`M1-01` 的 P0 环境阻塞解除（Node 26.15.1 / pnpm 12.30.1 / TS 7.1.2 / PG 19.0 + pgvector 1.0.0 / Redis 8.12.2 / MinIO / Vault 均已就绪）；`M1-01` 转为 `ready`。用户已确认登录改为邮箱验证码，短信签名/模板不再需要；剩余人类阻塞为阿里云邮件发送方式配置与凭据（M1-04 前）、测试域名/HTTPS、M4 沙箱节点与 M5 法务/发布审批，均不阻塞 M1-01～M1-03。
+
+## 登录方式变更：邮箱验证码替代手机号登录（2026-12-21）
+
+> 依据：用户回复“1.可以邮箱　我有阿里云的服务器和开通邮箱发送信息”，并在澄清中确认选择“改为邮箱验证码登录（推荐）”；阿里云邮件发送方式选择“不确定或其他”，待确认。
+
+- **产品决定**：首发登录方式改为 **邮箱 + 6 位邮箱验证码**，取消手机号/短信验证码登录及短信签名/模板外部依赖；账号模型、接口、验收、UI 与测试口径同步改为邮箱。
+- **已同步文档**：`prd.md`、`page_inventory.md`、`acceptance_criteria.md`（AC-01～03）、`account_and_permissions.md`、`data_dictionary.md`（`users.email/email_hash`）、`api_contract.md` + `openapi.yaml`（`/auth/email/send|verify`，User `email_masked`，OpenAPI v1.2.0，仍 94 paths/134 operations/52 schemas）、`architecture_and_deployment.md`（`EMAIL_HMAC_KEY`、`MAIL_PROVIDER_CONFIG`、`MAIL_FROM_ADDRESS`）、`ai_integration_spec.md`、`prompt_agent_tool_spec.md`、`backend_engineering_spec.md`、`frontend_engineering_spec.md`、`layout_accessibility_spec.md`、`security_compliance_spec.md`、`legal_compliance_pack.md`、`scheduled_jobs_async_spec.md`、`test_quality_spec.md`、`release_rollback_runbook.md`、`vendor_and_cost_register.md`、`project_plan.md`、`prototype_baseline.md`、`traceability_matrix.md`、`README.md`、E01 v2.3、E02、E03 v2.3。
+- **保留说明**：敏感内容过滤仍检测用户输入/输出中的“手机号”（属于内容 PII 规则，与登录方式无关）；PRD 非目标“任务通知邮件/短信/Webhook”不变。
+- **待确认的邮件发送信息**（无需在聊天发送密钥）① 服务类型：阿里云邮件推送 DirectMail 还是企业邮箱 SMTP；② 发信域名与发信地址（如 `no-reply@example.com`）；③ 如 DirectMail：Region、RAM 子账号 AccessKey（最小 `SendMail` 权限）或 SMTP 用户名/密码；④ 如企业邮箱 SMTP：SMTP 主机/端口/发件账号/授权码；⑤ 发信域名是否已完成 SPF/DKIM 验证。
+- **阻塞与下一步**：M1-04 仍为 `todo`，待邮件发送方式确认后打通真实验证码发送；M1-01（脚手架）不受此阻塞，仍为 `ready`。
 
 ## 任务状态表（任务定义、依赖与验收标准见 E03 `task_breakdown.md`）
 
@@ -241,12 +251,14 @@
 | 2026-12-21 | 环境/M0 路径 | MinIO 社区二进制下载返回 `410 Gone`，本地对象存储如何安装 | ① 旧版二进制/归档镜像；② 从归档源码构建社区版；③ 使用非 MinIO 的本地 S3 替代 | 选 ② 从官方归档源码构建社区版，保持 D10 的 S3 兼容与 MinIO 本地基线；③ 需额外 ADR 且偏离锁定示例；① 不可得且无安全更新 | 验证：`/minio/health/live` 200，M1-03 用 `@aws-sdk/client-s3` 验证真实桶创建/上传/签名下载；回滚：切换托管 OSS/COS 或新 MinIO 构建，不改变应用 S3 适配器接口；生产不得使用自建归档社区版 |
 | 2026-12-21 | 环境/M0 路径 | 当前云主机 Docker 已安装但只读 `/sys/fs/cgroup` 导致无法创建容器，M1 本地依赖如何运行 | ① 修复 cgroup 并强制 Docker；② 在当前主机用同版本原生进程运行 PG19/Redis8.12/MinIO；③ 等待更换云环境 | 选 ②：原生进程与 D10 版本完全一致，不降级、不替换技术栈，可立即推进 M1；① 当前沙箱权限无法 remount；③ 阻塞交付且非必需 | 验证：PG `SELECT version()`/`vector 1.0.0`、Redis `PONG`、MinIO health 200；回滚：环境允许容器时改用 Docker Compose 启动同版本服务；CI 使用 GitHub runner 服务容器；M4 gVisor 仍需独立节点 |
 | 2026-12-21 | 环境/M0 路径 | 本地测试 KMS 能力如何提供 | ① 本地 Vault Transit 服务；② 应用内自写本地 KEK（仅环境变量）；③ 使用真实云 KMS | 选 ①：Vault Transit 真实提供 AES-256-GCM 信封加密接口，贴近生产 KMS 适配器；② 易把测试路径写进生产代码；③ 凭据与付费未提供 | 验证：Vault `sealed=false`、transit key `agent-studio-local` 可加解密（M2-01 集成测试）；回滚：应用只依赖 `KmsProvider` 接口，生产替换云端 KMS/Vault 集群；dev 模式仅限本地测试 |
+| 2026-12-21 | 产品/账号（M1-04） | 缺少短信测试账号/签名/模板，登录验证码通道如何解决 | ① 等待短信服务商凭据；② 手机号+邮箱双通道；③ 邮箱验证码替换手机号登录；④ 保留手机号、邮箱仅通知 | 用户确认选 ③：用户已有阿里云服务器与邮件发送能力，可移除短信签名/模板外部阻塞；② 维护两套认证与测试面更大；① 阻断 M1-04；④ 仍依赖短信 | 验证：D01/D02/D04/D06/D07/D08/openapi/D10/D19/D21/D22/D23/D24/N01–N03/E03/G01/G02 全量同步，grep 剩余“手机号/短信”仅见敏感过滤/非目标/变更说明；M1-04 按新验收实现；回滚：若邮件通道联调失败则记录 blocked 并继续其他任务，不伪造发送成功，不擅自恢复手机号登录 |
 
 ## 执行日志
 
 - 2026-12-21 初始化：切换方案 A「进度拉动 + 2 小时定时心跳」；E03 改为 M0–M5 里程碑任务编号，共 75 个任务；尚未开始 AI 执行，无代码/测试证据，AC 通过 0/58。
 - 后续每轮日志格式：`时间｜里程碑｜任务 ID｜已完成｜验收证据｜未完成｜阻塞与人类动作｜下一步`；时间仅记录实际执行，不作为排期。
-- 2026-12-21（人工触发环境准备）｜M1 预备｜无任务领取（M1-01 转 ready）｜完成当前云主机安装与 2 家模型 Key 实调｜Node 26.15.1/pnpm 12.30.1/tsc 7.1.2；PG 19.0+pgvector 1.0.0（uuidv7 可用）；Redis 8.12.2 PONG；MinIO health 200；Vault 2.2.2 transit 就绪；AMD DeepSeek-V4.1-Flash 200、Qwen3-Embedding-8B 4096 维 200；天翼 xing4.1-preview 200；`.env.test` 600 未入库｜未提交业务代码｜剩余阻塞：短信凭据、测试域名/HTTPS、M4 gVisor 节点、M5 法务｜下一步：M1-01
+- 2026-12-21（人工触发环境准备）｜M1 预备｜无任务领取（M1-01 转 ready）｜完成当前云主机安装与 2 家模型 Key 实调｜Node 26.15.1/pnpm 12.30.1/tsc 7.1.2；PG 19.0+pgvector 1.0.0（uuidv7 可用）；Redis 8.12.2 PONG；MinIO health 200；Vault 2.2.2 transit 就绪；AMD DeepSeek-V4.1-Flash 200、Qwen3-Embedding-8B 4096 维 200；天翼 xing4.1-preview 200；`.env.test` 600 未入库｜未提交业务代码｜剩余阻塞：邮件发送配置、测试域名/HTTPS、M4 gVisor 节点、M5 法务｜下一步：M1-01
+- 2026-12-21（需求变更）｜M1 预备｜无任务领取｜用户确认登录方式改为邮箱验证码，取消短信签名/模板依赖；同步 D01–D04/D06–D08/D10/D13/D19/D21–D24/N01–N03/E01/E03/G01/G02/G00｜OpenAPI v1.2.0 校验 94 paths/134 operations/52 schemas，无缺失 `$ref`；文档改写后敏感信息扫描 0 命中｜业务代码未开始｜待确认阿里云邮件发送方式（DirectMail 或企业邮箱 SMTP）及发信域名/发信地址/凭据｜下一步：M1-01，随后 M1-03、M1-04
 
 ## 外部阻塞清单
 
@@ -256,7 +268,7 @@
 | GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 待配置 |
 | 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 2026-12-21 已在当前云主机安装：Node 26.15.1、pnpm 12.30.1、TS 7.1.2、PostgreSQL 19.0 + pgvector 1.0.0、Redis 8.12.2、MinIO（源码构建）、Vault 2.2.2；Docker 29.1.3 已装但容器受只读 cgroup 限制，本地用同版本原生进程 | 已解决（本地 M1 可用） |
 | 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 已提供并实调通过 2 家：AMD（`DeepSeek-V4.1-Flash` 对话、`Qwen3-Embedding-8B` 嵌入 4096 维）、天翼 AI（`xing4.1-preview` 对话）；密钥仅存未入库 `.env.test`（600） | 已解决（建议联调后轮换聊天中暴露的 Key） |
-| 短信测试账号、签名、模板 | M0-03、M1-04 起 | 项目负责人/运营提供短信服务商测试账号、签名与模板（密钥不进仓库） | **缺失（当前人类阻塞，M1-04 前）** |
+| 邮件发送服务配置（阿里云邮件推送 DirectMail 或企业邮箱 SMTP） | M1-04 起 | 用户已确认用邮箱验证码替代短信并具备阿里云服务器与邮件发送能力；待确认：服务类型、发信域名、发信地址、Region/SMTP 主机端口、发信域名 SPF/DKIM 状态；AccessKey/SMTP 授权码等密钥请写入未入库文件或本地环境变量，不贴聊天（如已贴请联调后轮换） | **待确认（当前人类阻塞，M1-04 前）** |
 | 测试域名 / HTTPS | M0-03、M1 验收/预发起 | 项目负责人提供测试域名与 HTTPS 证书/自动签发权限 | **缺失（不阻塞 M1-01～M1-03）** |
 | gVisor/Firecracker 节点池与隔离基线 | M0-02、M4-19 起 | 当前主机无 `/dev/kvm` 且容器 cgroup 只读，无法运行沙箱；需提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限 | **缺失（M4 前，不阻塞 M1～M3）** |
 | 生产 KMS / 托管对象存储 | M5 上线前 | 本地测试已有 Vault dev 与 MinIO；生产需云 KMS/Vault 集群与托管 OSS/COS/S3 凭据（不进仓库） | 待确认（M5 前） |

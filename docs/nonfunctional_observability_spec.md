@@ -55,7 +55,7 @@
 
 ### 4.1 结构化日志
 - 应用使用 `pino 10.4` 输出 JSON 到 stdout，由日志平台采集；字段：`ts, level, service, env, request_id, trace_id, span_id, user_id_hash, route, method, status, duration_ms, error_code, job_id?, task_id?, run_id?`。
-- 禁止记录：Authorization/Cookie/API Key、工具/MCP 凭据、OAuth token、验证码、手机号明文、请求响应正文、文档内容、系统提示词、工具参数/结果正文、OpenAPI 原文；手机号如需关联仅用 `user_id_hash`。工具相关日志仅记录 `tool_call_id/tool_source/tool_name/status/duration_ms/error_code/result_bytes`。
+- 禁止记录：Authorization/Cookie/API Key、工具/MCP 凭据、OAuth token、验证码、邮箱明文、请求响应正文、文档内容、系统提示词、工具参数/结果正文、OpenAPI 原文；邮箱如需关联仅用 `user_id_hash`。工具相关日志仅记录 `tool_call_id/tool_source/tool_name/status/duration_ms/error_code/result_bytes`。
 - 级别：ERROR（需人工关注）、WARN（可恢复异常、降级）、INFO（状态变更摘要，不含正文）、DEBUG 仅开发环境。
 - 日志保留：热存 30 天，归档 180 天；导出/下载日志本身需授权与审计。
 
@@ -88,7 +88,7 @@
 - P1：核心 API 5xx 比例 5 分钟 >2%；SSE 建立失败率 5 分钟 >5%；数据库主库不可用；调度延迟 P95 >60s 持续 5 分钟，或 `scheduled` 队列积压 >100 / 最老任务 >5 分钟；对象存储写入失败率 >1%；**工具/MCP 审计写入失败或补偿日志积压 >0**；出站 SSRF 拦截突增（如 5 分钟 >20 次或较 7 日均值 5 倍）。
 - P2：登录验证码成功率 10 分钟 <95%；其他队列最老任务 >10 分钟；文档/重建失败率 15 分钟 >10%；单供应商熔断打开；磁盘使用 >80%；备份任务失败；**工具调用错误率 10 分钟 >20%；沙箱超时率 10 分钟 >10%；MCP 连接失败率 10 分钟 >20%；tool-runner 不可用但 API 仍可服务**。
 - P3：预算阻断次数突增（较 7 日均值 3 倍）；死信 >0；证书 14 天内到期。
-- 告警必须包含：现象、影响、仪表盘链接、处置手册链接；禁止在告警消息中携带用户正文或手机号。
+- 告警必须包含：现象、影响、仪表盘链接、处置手册链接；禁止在告警消息中携带用户正文或邮箱。
 
 ## 6. 健康检查与状态
 

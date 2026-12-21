@@ -20,8 +20,8 @@
 
 | 方法 | 路径 | 说明 | 成功 |
 |---|---|---|---|
-| POST | `/auth/sms/send` | 发送登录验证码；body `{phone, captcha_token?}` | `200 {expires_in:300, retry_after:60}` |
-| POST | `/auth/sms/verify` | 校验并登录/注册；body `{phone, code, agree_terms, terms_version, privacy_version, ai_notice_version}` | `200 {access_token, token_type:"bearer", expires_in:900, user}` + 设置刷新 Cookie |
+| POST | `/auth/email/send` | 发送登录验证码；body `{email, captcha_token?}` | `200 {expires_in:300, retry_after:60}` |
+| POST | `/auth/email/verify` | 校验并登录/注册；body `{email, code, agree_terms, terms_version, privacy_version, ai_notice_version}` | `200 {access_token, token_type:"bearer", expires_in:900, user}` + 设置刷新 Cookie |
 | POST | `/auth/refresh` | 刷新访问令牌（Cookie） | `200 {access_token, expires_in}` + 轮换 Cookie |
 | POST | `/auth/logout` | 退出当前会话 | `204` |
 | GET | `/me` | 当前用户 | `200 User` |

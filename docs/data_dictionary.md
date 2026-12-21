@@ -43,8 +43,8 @@
 | 字段 | 类型/约束 | 说明 |
 |---|---|---|
 | `id` | uuid PK | 用户 |
-| `phone_e164` | varchar(20) UNIQUE NOT NULL | 如 `+8613800000000`；仅在需要联系时解密，界面脱敏 |
-| `phone_hash` | bytea UNIQUE NOT NULL | 手机号 HMAC-SHA256，用于查重/风控，注销后保留哈希 |
+| `email` | varchar(254) UNIQUE NOT NULL | 标准化小写邮箱，应用层加密存储；仅在发送验证码/安全通知时解密，界面脱敏为 `a***@example.com` |
+| `email_hash` | bytea UNIQUE NOT NULL | 邮箱 HMAC-SHA256（KMS pepper），用于查重/风控，注销后保留哈希 |
 | `status` | enum `active/disabled/pending_deletion/deleted`，默认 `active` | — |
 | `terms_version` / `privacy_version` / `ai_notice_version` | varchar(20) NULL | 最近同意版本 |
 | `agreed_at` | timestamptz NULL | 同意时间 |

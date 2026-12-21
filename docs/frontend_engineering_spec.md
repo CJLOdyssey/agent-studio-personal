@@ -69,7 +69,7 @@ src/
 3. 文件下载/预览 URL 一律使用后端接口或短时签名链接，不拼接用户字符串为 HTML。
 4. 不使用 `eval`、`new Function`、动态远程脚本；第三方脚本仅限错误监控且禁止发送 DOM/正文（隐私白名单）。
 5. 所有用户可见文本通过 React 文本节点渲染，默认转义；`href` 白名单协议校验；`target` 不混用。
-6. 不在 `console.log`、埋点、错误上报中输出 API Key、Token、OAuth token、工具/MCP 凭据、对话正文、文档原文、手机号完整值；错误上报 `beforeSend` 过滤。
+6. 不在 `console.log`、埋点、错误上报中输出 API Key、Token、OAuth token、工具/MCP 凭据、对话正文、文档原文、邮箱完整值；错误上报 `beforeSend` 过滤。
 7. 工具/MCP 名称、描述、列出工具、参数摘要、结果摘要和确认卡片均按不可信文本渲染（React 文本节点/Markdown 白名单净化），禁止用 `dangerouslySetInnerHTML` 拼接；工具来源、风险级别与确认按钮样式不得仅依赖外部返回的字段决定，必须按服务端 `risk_level/confirmation_required` 渲染固定文案。
 
 ## 5. 结构与可维护性

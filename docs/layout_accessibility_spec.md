@@ -62,7 +62,7 @@
 
 ### 3.5 触控与输入
 - 触控目标最小 44×44px（移动），相邻可点击元素间距 ≥8px；桌面最小 36×36px。
-- 输入框 `inputmode`：手机号 `tel`、验证码 `numeric`、预算 `numeric`；验证码支持粘贴与自动填充 `autocomplete="one-time-code"`；密码框 `autocomplete="new-password"`。
+- 输入框 `inputmode`：邮箱 `email`、验证码 `numeric`、预算 `numeric`；邮箱使用 `autocomplete="email"`；验证码支持粘贴与自动填充 `autocomplete="one-time-code"`；密码框 `autocomplete="new-password"`。
 - 错误提示与字段就近关联；不使用仅占位符作为标签。
 
 ## 4. 自动化与人工验收

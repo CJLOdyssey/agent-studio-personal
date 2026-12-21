@@ -76,7 +76,7 @@ src/
 
 - 配置集中在 `config` 模块，启动时校验必填变量，缺失即失败退出；功能默认值安全但不关闭已定范围能力（工具/MCP 默认开启，生产须配置 `TOOL_RUNNER_URL`/`TOOL_EGRESS_PROXY_URL`/KMS）。
 - 配置默认值：`TOOL_EXECUTION_ENABLED=true`（运维故障断路器，默认开启；设为 false 时仅拒绝新工具调用并返回 503，资源管理可用）；`TOOL_CONFIRM_TTL_SECONDS=120`、`TOOL_CALLS_PER_HOUR=120`、`TOOL_MAX_CONCURRENCY=2`、`TOOL_RESULT_MAX_BYTES=32768`。
-- 使用 `pino 10.4` 输出结构化 JSON 日志到 stdout（禁止在生产使用 `console.*` 输出业务日志）：`ts, level, service, request_id, user_id_hash, route, method, status, duration_ms, error_code`；**禁止**打印请求正文、响应正文、Authorization、Cookie、API Key、工具/MCP 凭据、OAuth token、验证码、手机号明文、文档内容、工具参数/结果正文。
+- 使用 `pino 10.4` 输出结构化 JSON 日志到 stdout（禁止在生产使用 `console.*` 输出业务日志）：`ts, level, service, request_id, user_id_hash, route, method, status, duration_ms, error_code`；**禁止**打印请求正文、响应正文、Authorization、Cookie、API Key、工具/MCP 凭据、OAuth token、验证码、邮箱明文、文档内容、工具参数/结果正文。
 - 用户 ID 在日志中用不可逆短哈希（便于排障但降低直接识别）；IP 仅存哈希用于风控，审计记录存哈希。
 - 指标埋点见 D22；OpenTelemetry trace 传播 `traceparent`，span 属性不含正文。
 

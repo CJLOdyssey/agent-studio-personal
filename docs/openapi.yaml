@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: AgentStudio 个人版 API
-  version: 1.1.0
+  version: 1.2.0
   description: AgentStudio 个人版正式上线接口契约（对应 docs/api_contract.md 与 D01–D24）。除 /v1/auth/* 与 /v1/oauth/mcp/callback（由一次性 state 保护）外，其余接口使用 Bearer
     access_token。错误响应统一为 Error 包装；SSE 端点返回 text/event-stream，事件序列见 api_contract.md 第 4 节。工具执行、沙箱与 MCP（Streamable HTTP/SSE、API Key/OAuth 2.0）首发完整开放；资源库四类资源均可创建与管理。
 servers:
@@ -15,7 +15,7 @@ security:
 - bearerAuth: []
 tags:
 - name: Auth
-  description: 手机号验证码登录、会话与注销
+  description: 邮箱验证码登录、会话与注销
 - name: Account
   description: 当前用户与数据权利
 - name: Settings
@@ -51,7 +51,7 @@ tags:
 - name: Tools
   description: 工具调用确认与 MCP OAuth 回调
 paths:
-  /auth/sms/send:
+  /auth/email/send:
     post:
       tags:
       - Auth
@@ -65,11 +65,13 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - phone
+              - email
               properties:
-                phone:
+                email:
                   type: string
-                  description: 中国大陆手机号（11 位，按服务端统一格式校验）
+                  format: email
+                  maxLength: 254
+                  description: 标准邮箱地址（去除首尾空白并转小写后校验，≤254 字符）
                 captcha_token:
                   type: string
                   maxLength: 256
@@ -96,7 +98,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
-  /auth/sms/verify:
+  /auth/email/verify:
     post:
       tags:
       - Auth
@@ -110,15 +112,17 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - phone
+              - email
               - code
               - agree_terms
               - terms_version
               - privacy_version
               - ai_notice_version
               properties:
-                phone:
+                email:
                   type: string
+                  format: email
+                  maxLength: 254
                 code:
                   type: string
                   minLength: 6
@@ -4189,16 +4193,16 @@ components:
       type: object
       required:
       - id
-      - phone_masked
+      - email_masked
       - status
       - created_at
       properties:
         id:
           type: string
           format: uuid
-        phone_masked:
+        email_masked:
           type: string
-          example: 138****8000
+          example: a***@example.com
         status:
           type: string
           enum:

@@ -22,7 +22,7 @@
    ├─ [对象存储 S3 兼容]                      ← 上传文件、导出包、备份（服务端加密、私有桶）
    ├─ [Worker（≥2 副本，BullMQ 6）]            ← 文档解析/分块/嵌入、重建索引、定时任务执行、导出/导入/清理、重试；复用同一工具/MCP 执行模块
    ├─ [tool-runner（内部专用，gVisor/Firecracker）] ← 一次性代码沙箱，无公网入口、无出站网络、无数据库/Redis/密钥
-   └─ [外呼出口网关 / 固定出口 IP + 工具出站代理] → 模型供应商 API、重排 API、短信服务、用户配置的 HTTPS 工具/MCP/OAuth 端点（每次 SSRF 校验）
+   └─ [外呼出口网关 / 固定出口 IP + 工具出站代理] → 模型供应商 API、重排 API、邮件发送服务、用户配置的 HTTPS 工具/MCP/OAuth 端点（每次 SSRF 校验）
 ```
 
 - 所有模型与嵌入/重排调用必须由 API 服务或 Worker 内的**模型网关**发起，前端不接触供应商域名与密钥。
@@ -73,7 +73,7 @@
 ## 4. 网络与安全边界
 
 1. **入口**：TLS 1.3 优先、最低 TLS 1.2，HSTS；WAF 开启常见注入/路径穿越规则；仅 443 对外，管理端口与数据库/Redis 不暴露公网。
-2. **出站**：模型网关与 Worker 经固定出口/NAT，仅允许白名单域名（供应商 API、短信）；模型自定义 Base URL、用户配置的 HTTP 工具、OpenAPI 文档 URL、MCP 服务、OAuth 授权/令牌端点统一走工具出站代理：仅 HTTPS/443、解析全部 A/AAAA 后校验为公网地址（禁止 RFC1918、127/8、169.254/16、::1、fc00::/7、链路本地、组播及云元数据地址），拒绝 IP 字面量与内嵌认证，TLS 保留 SNI，重定向最多 2 跳且每跳重新校验；连接超时 10 秒、响应体上限 2 MB。`tool-runner` 完全无外网访问（含 DNS）。见 D13/D21。
+2. **出站**：模型网关与 Worker 经固定出口/NAT，仅允许白名单域名（供应商 API、邮件发送服务）；模型自定义 Base URL、用户配置的 HTTP 工具、OpenAPI 文档 URL、MCP 服务、OAuth 授权/令牌端点统一走工具出站代理：仅 HTTPS/443、解析全部 A/AAAA 后校验为公网地址（禁止 RFC1918、127/8、169.254/16、::1、fc00::/7、链路本地、组播及云元数据地址），拒绝 IP 字面量与内嵌认证，TLS 保留 SNI，重定向最多 2 跳且每跳重新校验；连接超时 10 秒、响应体上限 2 MB。`tool-runner` 完全无外网访问（含 DNS）。见 D13/D21。
 3. **对象存储**：私有桶、禁止公共读、服务端加密；上传统一通过 API（multipart，服务端校验与隔离存储，首发不开放预签名直传）；下载用短时预签名（≤5 分钟）或 API 代理鉴权。
 4. **CSP**：`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`。不允许第三方分析与广告脚本读取正文；如接入错误上报，仅发送脱敏元数据且不包含消息/文档内容。React 19.3 已支持 Trusted Types，是否启用 `require-trusted-types-for 'script'` 需在预发完成兼容性验证后作为加固项上线，未验证前不强制。
 
@@ -106,7 +106,7 @@
 - 容器镜像：`web`（Vite 8 静态产物 + Nginx/CDN）、`api`、`worker`、`scheduler`（可与 worker 同镜像不同入口）、`tool-runner`（独立镜像，内无业务密钥/数据库凭证）；API/Worker 基于 **Node.js 26.15 LTS**，NestJS 12 ESM 构建，镜像扫描无高危漏洞；非 root 运行、只读根文件系统（临时目录除外）；生产镜像固定 digest。`tool-runner` 必须运行在启用 gVisor（runsc）的 RuntimeClass 或经 ADR 批准的 Firecracker microVM 节点池，固定镜像 digest，部署 CI 增加 gVisor 兼容性与逃逸基线检查。
 - 数据库：PostgreSQL 19 托管实例或容器，安装 **pgvector 1.0.0** 并在发布前核对扩展版本；中文全文检索不安装额外分词扩展。
 - 数据库迁移：版本化 SQL 迁移，向前兼容（先加列/双写/切读/删旧列），禁止发布时自动执行不可逆 DDL；`uuidv7()` 由 PostgreSQL 19 内置。
-- 必需环境变量（示例，不含真实值）：`DATABASE_URL`、`REDIS_URL`、`S3_ENDPOINT/BUCKET/ACCESS_KEY_SECRET`、`KMS_KEY_ID`、`JWT_SIGNING_KEY`、`PHONE_HMAC_KEY`、`SMS_PROVIDER_CONFIG`、`EGRESS_PROXY_URL`、`TOOL_EGRESS_PROXY_URL`、`TOOL_RUNNER_URL`、`TOOL_RUNNER_MTLS_CERT`、`TOOL_EXECUTION_ENABLED=true`、`TOOL_CONFIRM_TTL_SECONDS=120`、`TOOL_CALLS_PER_HOUR=120`、`TOOL_MAX_CONCURRENCY=2`、`TOOL_RESULT_MAX_BYTES=32768`、`MAX_UPLOAD_MB=500`、`BUDGET_DEFAULT_TOKENS=0`、`BUDGET_HARD_LIMIT_WHEN_BUDGET_SET=true`、`OTEL_EXPORTER_OTLP_ENDPOINT`。
+- 必需环境变量（示例，不含真实值）：`DATABASE_URL`、`REDIS_URL`、`S3_ENDPOINT/BUCKET/ACCESS_KEY_SECRET`、`KMS_KEY_ID`、`JWT_SIGNING_KEY`、`EMAIL_HMAC_KEY`、`MAIL_PROVIDER_CONFIG`、`MAIL_FROM_ADDRESS`、`EGRESS_PROXY_URL`、`TOOL_EGRESS_PROXY_URL`、`TOOL_RUNNER_URL`、`TOOL_RUNNER_MTLS_CERT`、`TOOL_EXECUTION_ENABLED=true`、`TOOL_CONFIRM_TTL_SECONDS=120`、`TOOL_CALLS_PER_HOUR=120`、`TOOL_MAX_CONCURRENCY=2`、`TOOL_RESULT_MAX_BYTES=32768`、`MAX_UPLOAD_MB=500`、`BUDGET_DEFAULT_TOKENS=0`、`BUDGET_HARD_LIMIT_WHEN_BUDGET_SET=true`、`OTEL_EXPORTER_OTLP_ENDPOINT`。
 - 健康检查：`/health/live`（进程存活）、`/health/ready`（数据库/Redis 可用）；`tool-runner` 与工具出站代理使用独立内部探针与指标，其故障降级为工具/沙箱错误（明确提示），不使核心 API 变为 not ready；不对外暴露详细依赖信息。
 
 ## 8. 备份、容灾与数据生命周期
