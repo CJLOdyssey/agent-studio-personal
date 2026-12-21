@@ -138,6 +138,21 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
        VALUES ($1, '账号', 'login', 'd***@example.test', 'success', $2)`,
       [dueUser.id, `login-${stamp}`],
     )
+    const providerRow = await pool.query<{ id: string }>(
+      `INSERT INTO providers (user_id, name, vendor_option, key_status)
+       VALUES ($1, $2, 'deepseek', 'invalid') RETURNING id`,
+      [dueUser.id, `删除测试供应商-${stamp}`],
+    )
+    const providerId = providerRow.rows[0]!.id
+    const modelRow = await pool.query<{ id: string }>(
+      `INSERT INTO models (user_id, provider_id, name, model_key, type)
+       VALUES ($1, $2, $3, 'deepseek-chat', 'chat') RETURNING id`,
+      [dueUser.id, providerId, `删除测试模型-${stamp}`],
+    )
+    await pool.query(`INSERT INTO user_settings (user_id, default_model_id) VALUES ($1, $2)`, [
+      dueUser.id,
+      modelRow.rows[0]!.id,
+    ])
     const dueJob = await insertJob(dueUser.id)
     const otherJob = await insertJob(dueUser.id, { type: 'kb_ingest', status: 'succeeded' })
 
@@ -207,7 +222,17 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       auth_sessions: 2,
       files: 0,
       async_jobs: 1,
+      user_settings: 1,
+      models: 1,
+      providers: 1,
     })
+    const remainingModelRows = await pool.query(
+      `SELECT (SELECT count(*)::int FROM providers WHERE user_id = $1) AS providers,
+              (SELECT count(*)::int FROM models WHERE user_id = $1) AS models,
+              (SELECT count(*)::int FROM user_settings WHERE user_id = $1) AS settings`,
+      [dueUser.id],
+    )
+    expect(remainingModelRows.rows[0]).toEqual({ providers: 0, models: 0, settings: 0 })
     expect(finished.result.retained).toEqual(['audit_logs', 'users.email_hash'])
 
     const tombstone = await pool.query<{

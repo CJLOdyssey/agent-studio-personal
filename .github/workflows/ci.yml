@@ -170,5 +170,12 @@ jobs:
           apps/api/src/account/account_deletion_integration.test.ts
           apps/api/src/data_rights/data_rights_integration.test.ts
 
+      - name: M2-01 models integration tests (real PostgreSQL/Vault)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/models/models.integration.test.ts
+
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

@@ -84,9 +84,11 @@
 | `name` | varchar(40) | 显示名，用户内唯一（不区分大小写）；预设厂商用固定显示名，自定义为别名 |
 | `alias` | varchar(24) NULL | 自定义别名，≤24，禁 `" ' < > \``；预设为 NULL |
 | `vendor_option` | varchar(40) | 目录键：`openai`、`deepseek`、`custom_openai_compatible` 等 |
-| `base_url` | varchar(2048) NULL | 自定义必填；HTTPS 公网地址，经 SSRF 校验；预设为空使用适配器默认地址 |
-| `credential_ciphertext` | bytea NULL | AES-256-GCM 密文（含 DEK 封装，禁止明文/可逆编码） |
-| `credential_iv` / `credential_tag` | bytea NULL | 若未并入信封可拆列 |
+| `base_url` | varchar(2048) NULL | 自定义必填；HTTPS 443 公网地址，禁止 IP/内网/私网解析，每次出站固定已校验 IP；预设为空使用适配器默认地址 |
+| `credential_ciphertext` | bytea NULL | AES-256-GCM 密文（禁止明文/可逆编码） |
+| `credential_iv` / `credential_tag` | bytea NULL | 12 字节 nonce / 16 字节 GCM tag，拆分存储 |
+| `credential_dek_wrapped` | text NULL | Vault Transit 封装的随机 DEK（`vault:vN:...`） |
+| `credential_kms_key_id` | varchar(100) NULL | 封装 DEK 使用的 KMS key 标识；轮换后用于识别旧信封 |
 | `key_hint` | varchar(24) NULL | 仅末 4 位，如 `••••5.4`；不可还原 |
 | `key_status` | `active/disabled/invalid`，默认 `active` | 替代原型 `credential.status` |
 | `verified_at` | timestamptz NULL | 最近校验成功时间 |

@@ -747,12 +747,34 @@ paths:
     delete:
       tags:
       - Providers
-      summary: 删除供应商（被对话模型/知识库引用时返回 409 MODEL_IN_USE）
+      summary: 删除供应商（返回受影响数量；最后对话模型返回 409 LAST_CHAT_MODEL_REQUIRED，知识库引用返回 409 MODEL_IN_USE）
       parameters:
       - $ref: '#/components/parameters/Id'
       responses:
-        '204':
+        '200':
           description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - deleted
+                - affected_count
+                - default_model_id
+                - affected_knowledge_bases
+                properties:
+                  deleted:
+                    type: boolean
+                  affected_count:
+                    type: integer
+                    description: 受影响智能体数量（无 agents 表阶段为 0）
+                  default_model_id:
+                    type:
+                    - string
+                    - 'null'
+                    format: uuid
+                  affected_knowledge_bases:
+                    type: integer
         '409':
           $ref: '#/components/responses/Conflict'
         default:
@@ -851,11 +873,26 @@ paths:
                     type: array
                     items:
                       type: object
+                      required:
+                      - model_key
+                      - display_name
+                      - suggested_type
+                      - embedding_dim
                       properties:
                         model_key:
                           type: string
                         display_name:
                           type: string
+                        suggested_type:
+                          type: string
+                          enum:
+                          - chat
+                          - embedding
+                          - rerank
+                        embedding_dim:
+                          type:
+                          - integer
+                          - 'null'
         default:
           $ref: '#/components/responses/Error'
   /models:
@@ -4386,6 +4423,18 @@ components:
         updated_at:
           type: string
           format: date-time
+        affected_count:
+          type: integer
+          description: 停用密钥时受影响的智能体数量（仅 PATCH credential 停用时返回）
+        default_model_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 停用密钥后回退的默认模型（仅停用时返回）
+        affected_knowledge_bases:
+          type: integer
+          description: 解绑对话/视觉模型的受影响知识库数量（仅停用时返回）
     Model:
       type: object
       required:

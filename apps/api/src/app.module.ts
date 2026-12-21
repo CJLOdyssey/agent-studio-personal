@@ -12,6 +12,12 @@ import { AUDIT_QUERY_SERVICE, AuditController } from './audit/audit.controller.j
 import type { AuditQueryService } from './audit/audit_query.service.js'
 import { DATA_RIGHTS_SERVICE, DataRightsController } from './data_rights/data_rights.controller.js'
 import type { DataRightsService } from './data_rights/data_rights.service.js'
+import {
+  ModelsController,
+  PROVIDER_MODELS_SERVICE,
+  ProvidersController,
+} from './models/provider_models.controller.js'
+import type { ProviderModelsService } from './models/provider_models.service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -41,6 +47,7 @@ export class AppModule {
     account: AccountService,
     auditQuery: AuditQueryService,
     dataRights: DataRightsService,
+    providerModels: ProviderModelsService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -51,6 +58,8 @@ export class AppModule {
         AccountController,
         AuditController,
         DataRightsController,
+        ProvidersController,
+        ModelsController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -59,6 +68,7 @@ export class AppModule {
         { provide: ACCOUNT_SERVICE, useValue: account },
         { provide: AUDIT_QUERY_SERVICE, useValue: auditQuery },
         { provide: DATA_RIGHTS_SERVICE, useValue: dataRights },
+        { provide: PROVIDER_MODELS_SERVICE, useValue: providerModels },
       ],
     }
   }

@@ -52,10 +52,10 @@
 | POST | `/providers` | 添加供应商：`{vendor_option, alias?, base_url?, api_key, verify?:true, model?:{name, model_key, type, embedding_dim?}}`；`verify=true`（默认）真实校验后再落库 |
 | GET | `/providers` | 列表（含 `key_hint,key_status,verified_at,model_count`，绝不含密钥） |
 | PATCH | `/providers/{id}` | 修改别名/Base URL（`base_url` 修改重新走 SSRF 校验）；修改后 `key_status` 保持 |
-| PATCH | `/providers/{id}/credential` | 更新/停用密钥：`{api_key?, key_status?}`；新密钥先校验再替换 |
+| PATCH | `/providers/{id}/credential` | 更新/停用密钥：`{api_key?, key_status?}`（二选一）；新密钥先真实校验，失败保留旧密钥并返回 `502 PROVIDER_AUTH_FAILED`；`disabled` 受 D03 2.6 保护，响应 `Provider` 附带 `affected_count/default_model_id/affected_knowledge_bases` |
 | POST | `/providers/{id}/verify` | 校验现有密钥（或 body 临时 `{api_key?}` 仅校验不保存） |
-| GET | `/providers/{id}/remote-models` | 真实拉取供应商模型列表（发现），不落库 |
-| DELETE | `/providers/{id}` | 删除（受保护规则，见 D03 2.6） |
+| GET | `/providers/{id}/remote-models` | 真实拉取供应商模型列表（发现），不落库；每项返回 `{model_key,display_name,suggested_type,embedding_dim}`；`invalid` 返回 `502 PROVIDER_AUTH_FAILED`，`disabled` 返回 `503 MODEL_UNAVAILABLE`，均不发起上游请求 |
+| DELETE | `/providers/{id}` | 删除（受 D03 2.6 保护）：仅剩可用对话模型返回 `409 LAST_CHAT_MODEL_REQUIRED`，嵌入/重排模型被知识库引用返回 `409 MODEL_IN_USE`；成功返回 `200 {deleted,affected_count,default_model_id,affected_knowledge_bases}` |
 | GET / POST | `/models` | 列出（`type`/`provider_id`/`q` 筛选）/ 添加（`{name, provider_id, model_key, type, embedding_dim?, capabilities?, status?}`） |
 | PATCH / DELETE | `/models/{id}` | 更新（类型不可改；被引用嵌入维度不可改）/ 删除 |
 | POST | `/models/{id}/test` | 连接测试：chat 发送固定极短消息或 embedding 生成一次向量；返回 `{ok,duration_ms,error_code?}`，不返回模型原文 |
