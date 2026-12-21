@@ -1,20 +1,20 @@
 # E02 · AgentStudio 执行进度账本
 
 - 当前里程碑：M1 底座与账号
-- 当前任务：M1-04 `done`；下一轮领取 M1-05 基础工程与认证定向测试
+- 当前任务：M1-02 `done`（仓库转公开并启用分支保护）；下一轮领取 M1-05 基础工程与认证定向测试
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-21（M1-01、M1-03、M1-04 完成；M1-02 CI 成功、分支保护受 GitHub 免费私有仓库限制 blocked；本地依赖已重装）
+- 最近更新时间：2026-12-21（M1-01、M1-02、M1-03、M1-04 完成；仓库已转公开并在 develop/main 启用 quality-gate 必需检查）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
 - 当前外部阻塞：阿里云邮件推送 DirectMail 配置已确认（华东1 杭州，发信域名 `mail.odopen.top` 验证通过，发信地址 `noreply@mail.odopen.top` 状态正常，SMTP `smtpdm.aliyun.com:465` 从云主机 TLS 连通），邮件通道已打通：RAM 子账号 AccessKey + DirectMail API `SingleSendMail` 实测 HTTP 200，真实测试邮件已发至 `odyssey_666@qq.com`；`MAIL_PROVIDER=aliyun_directmail_api`（TD-20261221-05 候选②生效）；旧 SMTP 通道因旧发信地址服务端记录异常弃用；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
-- 下一可领取任务：M1-05 基础工程与认证定向测试（M1-04 已完成；M1-02 分支保护仍 blocked 待人类动作）
+- 下一可领取任务：M1-05 基础工程与认证定向测试（M1-02 分支保护已解除并完成）
 
 ## 里程碑看板
 
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 3 / 8 | **进行中** | M1-01、M1-03、M1-04 `done`；M1-02 远程 CI 成功，分支保护因 GitHub 私有免费仓库不支持而 `blocked`；下一轮 M1-05 |
+| M1 底座与账号 | 4 / 8 | **进行中** | M1-01、M1-02、M1-03、M1-04 `done`；develop/main 分支保护已启用并要求 quality-gate 通过；下一轮 M1-05 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -104,7 +104,7 @@
 | 任务 ID | 任务 | 当前状态 | 前置与解除条件 |
 |---|---|---|---|
 | M1-01 | Monorepo 脚手架与技术栈锁版 | `done` | 脚手架已建立并通过 typecheck/lint/build/vitest |
-| M1-02 | 远程 CI 质量门禁与分支保护 | `blocked` | CI 工作流已建立并首跑成功；分支保护/rulesets 受 GitHub 私有免费仓库限制（403 需 Pro 或公开），待人类动作 |
+| M1-02 | 远程 CI 质量门禁与分支保护 | `done` | CI 工作流已在 develop/main push 与 PR 稳定运行；仓库已转公开，develop/main 启用经典分支保护：必需检查 `quality-gate`（strict）、禁止强制推送与删除，管理员可直推以便自动化推进 |
 | M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `done` | 配置校验、迁移、BullMQ Worker、S3 适配器、pino 脱敏、真实健康检查均验证通过 |
 | M1-04 | 邮箱验证码登录、会话与频控 | `done` | 真实 DirectMail 适配器、验证码/频控/会话/刷新轮换/注销、`/v1/me`、加密落库与最小登录页均已实现；API 集成 smoke、真实发信与 Playwright E2E 通过 |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
@@ -173,7 +173,7 @@
 | M0-04 | done | AC 覆盖核对：75 任务、AC-01～58 全部至少映射 1 个任务，0 遗漏；E02 75 行任务与 E03 ID 完全一致、状态合法；M1 进入条件核对见下方「AC 映射与 M1 进入条件核对（M0-04）」 | M1 进入条件 blocked（环境版本不符/依赖缺失/模型 Key 缺失）；下一步 M0-05 |
 | M0-05 | done | 复核通过：docs 实际 35 文件与 README 一致；E03 75 任务唯一、AC-01～58 覆盖 58/58、0 遗漏；全仓敏感信息扫描 0 命中、无 `.env`/私钥文件；工作区干净；启动阻塞报告见下方「启动基线复核与启动阻塞报告（M0-05）」 | 已完成；M0 门禁通过，M1-01 阻塞 |
 | M1-01 | ready | 环境阻塞已解除：Node `v26.15.1`、pnpm `12.30.1`、tsc `7.1.2`、PostgreSQL 19.0 + pgvector 1.0.0（`uuidv7()` 可用）、Redis 8.12.2、MinIO 健康检查 200、Vault 2.2.2 transit 就绪；2 家模型 Key 实调通过；详见「环境安装与模型实调更新（2026-12-21）」 | 下一轮领取；按 D10 建立 pnpm workspace、锁定依赖版本并提交 lockfile |
-| M1-02 | blocked | 远程 CI 首跑成功：run 50761159861（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50761159861），42s，quality-gate 全绿；分支保护 API 返回 403「Upgrade to GitHub Pro or make this repository public」 | 需人类：升级 GitHub Pro 或改公开仓库或提供支持保护分支的远程；CI 部分已满足 |
+| M1-02 | done | ① `.github/workflows/ci.yml` 在 develop/main push 与 PR 触发 format/lint/build/typecheck/test，quality-gate 稳定通过（run `50770142753`、`50770298639` success）；② 用户确认将仓库设为公开：`CJLOdyssey/agent-studio-personal` visibility=public；③ 已在 `develop` 与 `main` 通过 REST API 启用经典分支保护：`required_status_checks.strict=true`、contexts=`quality-gate`、`allow_force_pushes=false`、`allow_deletions=false`、`enforce_admins=false`（保留自动化直推）；④ 公开前扫描 git 历史无真实 API Key/最新凭据，仅早期已废弃 SMTP 排障密码与测试邮箱存在历史记录（已提示用户） | 无外部阻塞；测试域名/HTTPS 仍为 M1 验收前 P1 项 |
 | M1-03 | done | ① Zod 环境 schema 校验 fail-fast 不输出密钥值；② 迁移 `0001_init.sql` 在全新 PG19+pgvector 1.0 执行成功、二次执行 skipped、advisory lock+checksum 防并发/漂移；③ BullMQ 6.9.0 Worker 在 Redis 8.12.2 完成 smoke 任务（jobId=1）；④ S3 适配器对真实 MinIO 桶写入/读取/预签名 URL(≤5min)/删除全部通过；⑤ pino 10.4.0 对 Authorization/Cookie/apiKey/token/password 脱敏单测通过；`/health/live` 200，`/health/ready` 在依赖齐全时 200 全 ok、MinIO 未启动时 503 且 objectStorage=error、其余 ok（构建产物在 `apps/api/dist`） | 无；CI run `50765652700`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50765652700）success |
 | M1-04 | done | ① `0002_auth.sql` 建 `users`/`auth_sessions`，邮箱经 Vault Transit 应用层加密落库、`email_hash` HMAC-SHA256 查重、刷新令牌仅存 SHA-256 哈希；② `POST /v1/auth/email/send`、`/verify`、`/refresh`、`/logout` 与 `GET /v1/me`，统一错误信封 + `X-Request-Id`；③ 验证码 6 位/5 分钟/5 次错误锁 15 分钟/60 秒重发，邮箱与 IP 小时/日频控及设备指纹日限，Redis Lua 原子执行；④ 真实 `AliyunDirectMailProvider` 实发成功 RequestId `01A297E7-44C5-5D72-8969-58DD1D57FC8D`；⑤ API 集成 smoke 10 项全过（含 AC-01～04 核心、刷新复用吊销会话族、注销、锁定、IP 20/h 限制）；⑥ 前端最小 `/login` + `/chat`，Playwright 实测登录、脱敏邮箱 `u***@example.test`、刷新恢复会话、退出与未登录跳转；定向单测 3 文件 11/11、lint 5/5 0 警告、typecheck 5/5、build 5/5；详见执行日志 | 最小登录页为功能实现，未做 V-01 高保真视觉验收（归 M2-07/M5-02） |
 | M1-05 | todo | — | — |
@@ -280,7 +280,7 @@
 | 阻塞项 | 影响任务 | 需要谁提供什么 | 状态 |
 |---|---|---|---|
 | Git 仓库与写权限 | M0-01 | 已创建私有仓库 `CJLOdyssey/agent-studio-personal` 并推送 `develop` 基线 `5637505` | 已解决 |
-| GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 待配置 |
+| GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 已解决：CI 工作流运行成功；仓库已公开，develop/main 已启用 `quality-gate` 必需检查、禁止 force push/删除 |
 | 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 2026-12-21 已在当前云主机安装：Node 26.15.1、pnpm 12.30.1、TS 7.1.2、PostgreSQL 19.0 + pgvector 1.0.0、Redis 8.12.2、MinIO（源码构建）、Vault 2.2.2；Docker 29.1.3 已装但容器受只读 cgroup 限制，本地用同版本原生进程 | 已解决（本地 M1 可用） |
 | 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 已提供并实调通过 2 家：AMD（`DeepSeek-V4.1-Flash` 对话、`Qwen3-Embedding-8B` 嵌入 4096 维）、天翼 AI（`xing4.1-preview` 对话）；密钥仅存未入库 `.env.test`（600） | 已解决（建议联调后轮换聊天中暴露的 Key） |
 | 邮件发送凭据与测试收件邮箱（阿里云 DirectMail） | M1-04 起 | 已确认 DirectMail 华东1（杭州）、发信域名 `mail.odopen.top`（验证通过）、发信地址 `noreply@mail.odopen.top`、SMTP `smtpdm.aliyun.com:465` SSL；已收到 SMTP 密码并实测 AUTH 失败 `535`（等待 65s 后复测仍失败），需在控制台「SMTP 设置」重设 SMTP 专用密码（或提供仅发信权限 RAM AccessKey ID/Secret）；另需完整测试收件邮箱（`odyssey111.com` 缺 `@` 本地部分）。密钥写入未入库 `.env.test` 或私密文件，不贴聊天（已贴出的凭据请联调后轮换） | **已解决（M1-04 完成）**：改用 DirectMail API + RAM 子账号 AccessKey，发信地址 `noreply@mail.odopen.top` 实发 200；SMTP 535 废弃 |
@@ -290,3 +290,4 @@
 | 工具 HTTP/OpenAPI、MCP Streamable HTTP/SSE、OAuth PKCE 契约测试桩 | M0-03、M4-13～M4-18 起 | 由执行 AI 在 M4 测试代码中实现真实协议对端；若需真实第三方 OAuth，人类提供 Client ID/Secret/回调地址 | 计划内（非人类前置） |
 | 法务/备案/隐私政策、渗透测试与性能/评测环境 | M0-03、M5-09 起 | 法务/安全提供书面结论与报告 | 待确认 |
 | 发布 go/no-go 与生产操作批准 | M5-13～M5-16 | Release Owner/项目负责人明确批准 | 待确认 |
+- 2026-12-21（M1-02 解除阻塞并完成）｜M1-02｜1 个任务完成｜用户指示将仓库设为公开；GitHub API PATCH `private=false` 后确认 `visibility=public`；为 `develop` 与 `main` 启用分支保护（必需检查 `quality-gate`、strict=true、禁止 force push 与删除、不强制管理员；未开启必须 PR，以保留当前自动化直接推送 develop 的流程），GET 复核通过｜验收证据：仓库公开状态 `private=false`；两分支 protection contexts=`quality-gate`；随后 docs 提交直推 develop 成功并触发 CI，证明现有流程未被阻断；公开前已扫描 git 历史：无 RAM AccessKey/最新 SMTP 密码入库，早期 commit 7325868 中已移除的旧 SMTP 排障密码与测试邮箱仍存在于历史（旧 SMTP 密码已废弃，测试邮箱为个人邮箱；已提示用户可轮换/脱敏）｜未完成：测试域名/HTTPS 待提供（P1）｜下一步：M1-05 基础工程与认证定向测试
