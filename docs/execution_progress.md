@@ -264,6 +264,7 @@
 - 2026-12-21（邮件通道确认）｜M1 预备｜无任务领取｜用户上传阿里云 DirectMail 控制台截图，确认发信域名 `mail.opoden.top` 验证通过、发信地址 `noreply@mail.opoden.top` 正常、SMTP `smtpdm.aliyun.com:465`；已写入非敏感配置到 `.env.test` 并记录技术决策 TD-20261221-05｜云主机实测 SMTP TLSv1.3 握手成功、EHLO 250、AUTH 可用；API 域名可达；仓库敏感扫描 0 命中｜待 SMTP 密码（或 RAM AccessKey）与测试收件邮箱｜下一步：M1-01，随后 M1-03、M1-04
 - 2026-12-21（SMTP 凭据校验）｜M1 预备｜无任务领取｜用户提供 SMTP 密码与测试邮箱域字符串；密码已存未入库 `.env.test`（600）｜SMTP AUTH 实测 `535 Authentication failure[0] [@ud010301]`，等待 65s 重试仍失败；测试邮箱 `odyssey111.com` 不是完整邮箱地址，未发送邮件；仓库敏感扫描 0 命中｜阻塞：需重设 DirectMail SMTP 专用密码（或 RAM AccessKey）+ 完整测试收件邮箱｜下一步：M1-01 继续，凭据补齐后 M1-04
 - 2026-12-21（SMTP 凭据复测）｜M1 预备｜无任务领取｜用户提供完整测试收件邮箱 `odyssey_666@qq.com`，已写入未入库 `.env.test`（600）｜复测 SMTP AUTH 仍返回 `535 Authentication failure[0] [@ud010301]`，未发送测试邮件；仓库敏感扫描 0 命中｜阻塞：仅剩 DirectMail SMTP 专用密码（或 RAM AccessKey）待修正｜下一步：凭据修正后先做真实发信测试，再按队列执行 M1-01、M1-03、M1-04
+- 2026-12-21（SMTP 密码二次校验）｜M1 预备｜无任务领取｜用户提供新的 SMTP 密码候选并写入未入库 `.env.test`（600）｜经历一次 TLS 握手套接超时后连续复测，且覆盖 >2 分钟生效等待窗口，AUTH 仍返回 `535 Authentication failure[0] [@ud010301]`；未发送测试邮件；仓库敏感扫描 0 命中｜阻塞：SMTP 凭据不匹配，需用户确认在 DirectMail 控制台「发信地址 → SMTP 设置」实际设置成功（非账号登录密码），或改用 RAM AccessKey｜下一步：凭据生效后真实发信；同时按队列执行 M1-01、M1-03、M1-04
 
 ## 外部阻塞清单
 
