@@ -1,20 +1,20 @@
 # E02 · AgentStudio 执行进度账本
 
 - 当前里程碑：M1 底座与账号
-- 当前任务：无（M1-01 阻塞，等待运行环境授权/配置）
+- 当前任务：无（M1-01 已解除阻塞，下一轮领取）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-21（M0-05 完成；M0 门禁通过，M1-01 标 blocked）
+- 最近更新时间：2026-12-21（云主机依赖已安装，2 家模型测试 Key 实调通过；M1-01 转 ready）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
-- 当前外部阻塞：运行环境未就绪（Node 22.24/pnpm 11.7/tsc 6.0.3 与 D10 不符；无 PostgreSQL 19/pgvector、Redis 8.12、对象存储、KMS、Docker/gVisor）；模型测试 Key≥2 缺失；短信/域名/HTTPS 缺失；法务/备案/渗透测试待 M5
-- 下一可领取任务：无（M1-01 `blocked`：运行环境不匹配/依赖缺失；解除后 M1-01 转为 `ready`）
+- 当前外部阻塞：短信测试凭据/签名/模板缺失（M1-04 前）；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
+- 下一可领取任务：M1-01 Monorepo 脚手架与技术栈锁版（运行环境与 2 家模型 Key 已就绪）
 
 ## 里程碑看板
 
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 0 / 8 | **blocked** | M0 门禁已通过；M1-01 等待运行环境解除阻塞（Node 22.24/pnpm 11.7/tsc 6.0.3 不符，PG19/Redis8.12/对象存储/KMS/Docker 缺失） |
+| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -114,6 +114,38 @@
 
 **当前结论**：M0 启动基线阶段已完成并通过门禁；在人类未提供运行环境之前，没有可执行的 `ready` 任务。解除 P0 后下一轮将从 `M1-01` 开始执行。
 
+## 环境安装与模型实调更新（2026-12-21）
+
+> 触发：用户确认“在当前云主机安装”，并提供 2 家真实模型测试 Key（AMD 连接池、天翼 AI）。所有凭据仅写入未入库的 `.env.test`（权限 600，已被 `.gitignore` 忽略）；本节与仓库不记录任何密钥值。
+
+### 运行环境与本地依赖
+
+| 检查项 | D10 要求 | 实测结果 | 结论 | 证据 / 备注 |
+|---|---|---|---|---|
+| Node.js | 26.15.x | `v26.15.1`（`/home/user/.local/bin/node` → `/opt/nodejs/26`） | **ready** | 官方 tarball + SHA256 校验通过 |
+| pnpm | 12.30.x | `12.30.1`（`/home/user/.local/bin/pnpm`） | **ready** | 官方 native binary 包安装 |
+| TypeScript | 7.1.x | `7.1.2`（`/home/user/.local/bin/tsc`） | **ready** | 官方 `typescript` + `@typescript/typescript-linux-x64` 7.1.2 安装；M1-01 仍需写入项目 devDependencies 与 lockfile |
+| PostgreSQL + pgvector | PostgreSQL 19.0 + pgvector 1.0.0 | `postgres 19.0`；`CREATE EXTENSION vector` 成功，`extversion=1.0.0`；`uuidv7()` 返回有效 UUIDv7；集群 `19/main` 监听 `127.0.0.1:5432` | **ready** | PGDG `postgresql-19`、`postgresql-19-pgvector` 安装；集群已启动 |
+| Redis + BullMQ | Redis 8.12 | `redis-server 8.12.2`；`redis-cli ping` → `PONG`；监听 `127.0.0.1:6379` | **ready** | 源码构建核心 server/cli（可选模块 redisearch/json 构建失败，不影响 BullMQ 核心队列）；AOF 已开启 |
+| 对象存储 | S3 兼容（MinIO） | MinIO 由归档源码构建（`DEVELOPMENT.GOGET`），`/minio/health/live` → `200`；监听 `127.0.0.1:9000/9001` | **ready（本地测试）** | 社区二进制下载已 `410 Gone`，按“从源码构建”安装；仅本地开发/测试，生产使用托管 OSS/COS/S3；M1-03 用 S3 适配器验证桶操作 |
+| KMS | 生产 KMS / 测试加密能力 | Vault `2.2.2` dev server 监听 `127.0.0.1:8200`，已启用 `transit/` 并创建 `agent-studio-local`（AES-256-GCM 密钥） | **ready（本地测试）** | 仅本地测试；生产 KMS 与主密钥托管在 M5/上线前由人类提供，不将 dev 模式用于生产 |
+| Docker / 容器 | 本地依赖容器化运行 | `docker 29.1.3`、`docker compose 2.40.3` 已安装；但当前主机 `/sys/fs/cgroup` 只读，`runc` 创建容器失败 | **部分可用** | 该主机无法启动容器；M1 本地依赖改用同版本原生进程运行，不替换 D10 技术栈；CI 使用 GitHub 托管 runner；详见技术决策记录 TD-20261221-02 |
+| gVisor / Firecracker | gVisor（runsc）或经 ADR 批准的 Firecracker | 无 `runsc`/`firecracker`；`/dev/kvm` 不存在；容器 cgroup 只读 | **missing（M4 前）** | 需人类提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限；不阻塞 M1～M3 |
+| 域名 / HTTPS | 测试域名 + TLS 证书 | 无项目测试域名/证书 | **missing** | 需人类提供测试域名与 HTTPS 证书/签发权限（M1 验收/预发前） |
+| 短信 | 服务商测试凭据、签名/模板 | 无 | **missing** | 需人类提供短信测试账号、签名与模板（M1-04 前） |
+| Git / 仓库 | develop + 远端可写 | `origin` 指向私有仓库，`develop` 跟踪 `origin/develop`；工作区干净 | **ready** | 本轮文档更新提交后推送 `develop` |
+
+### 模型测试 Key 与真实调用核验
+
+| 供应商 | Base URL | 选定模型 | 实调结果 | 凭据与备注 |
+|---|---|---|---|---|
+| AMD 连接池（`amd_radeon`） | `https://developer.amd.com.cn/radeon/api/v1` | 对话：`DeepSeek-V4.1-Flash`（按“deepseek flash”选择最新 Flash；另有 `DeepSeek-V4-Flash` 可选）；嵌入：`Qwen3-Embedding-8B` | `/models` 200（16 个模型）；对话 200（返回 `OK`，约 28.5s）；嵌入 200（维度 `4096`） | Key 已存 `.env.test`（未入库、600）；本仓库无明文；模型名以远端返回 ID 为准 |
+| 天翼 AI（`teleai`） | `https://api-maas.teleai.com.cn/v1` | 对话：`xing4.1-preview`（远端模型列表仅返回此 1 个 ID） | `/models` 200；对话 200（`max_tokens=512` 时返回 `OK`；该模型为推理型，`max_tokens` 过小会只产生 reasoning tokens 而无最终文本，M2 连接测试需按 `200 + usage/finish_reason` 判定或用足够 token 预算） | Key 已存 `.env.test`（未入库、600）；本仓库无明文 |
+
+**模型 Key 结论**：2 家供应商真实测试 Key 均可用，满足 M2-02“至少 2 家适配器真实冒烟”的前置；M1 阶段不把 Key 写入仓库或日志。**安全提醒**：用户本轮在聊天中发送了完整 Key，联调完成后建议在供应商控制台轮换，并避免在对话中再发送完整凭据。
+
+**本轮环境结论**：`M1-01` 的 P0 环境阻塞解除（Node 26.15.1 / pnpm 12.30.1 / TS 7.1.2 / PG 19.0 + pgvector 1.0.0 / Redis 8.12.2 / MinIO / Vault 均已就绪）；`M1-01` 转为 `ready`。剩余人类阻塞为短信凭据、测试域名/HTTPS、M4 沙箱节点与 M5 法务/发布审批，均不阻塞 M1-01～M1-03。
+
 ## 任务状态表（任务定义、依赖与验收标准见 E03 `task_breakdown.md`）
 
 - 状态只允许 `todo / ready / in_progress / blocked / done`；`ready` 由“依赖全部完成且无阻塞”计算得出；同一时间只允许一个 `in_progress`。
@@ -129,7 +161,7 @@
 | M0-03 | done | 外部凭据与输入核对清单见下方「外部凭据、测试 Key 与契约测试桩清单（M0-03）」；0 家模型测试 Key、无短信、无真实第三方 OAuth；仓库/文档扫描无明文密钥、无 `.env` 入库 | 外部凭据 missing 已登记；契约测试桩归 M4 测试代码由执行 AI 实现 |
 | M0-04 | done | AC 覆盖核对：75 任务、AC-01～58 全部至少映射 1 个任务，0 遗漏；E02 75 行任务与 E03 ID 完全一致、状态合法；M1 进入条件核对见下方「AC 映射与 M1 进入条件核对（M0-04）」 | M1 进入条件 blocked（环境版本不符/依赖缺失/模型 Key 缺失）；下一步 M0-05 |
 | M0-05 | done | 复核通过：docs 实际 35 文件与 README 一致；E03 75 任务唯一、AC-01～58 覆盖 58/58、0 遗漏；全仓敏感信息扫描 0 命中、无 `.env`/私钥文件；工作区干净；启动阻塞报告见下方「启动基线复核与启动阻塞报告（M0-05）」 | 已完成；M0 门禁通过，M1-01 阻塞 |
-| M1-01 | blocked | 环境预检见 M0-02：Node v22.24.0（需 26.15.x）、pnpm 11.7.0（需 12.30.x）、tsc 6.0.3（需 7.1.x）；无 PostgreSQL 19/pgvector、Redis 8.12、对象存储、KMS、Docker | 等待人类二选一：授权在当前云主机安装全部依赖，或提供符合 D10 的云环境连接 |
+| M1-01 | ready | 环境阻塞已解除：Node `v26.15.1`、pnpm `12.30.1`、tsc `7.1.2`、PostgreSQL 19.0 + pgvector 1.0.0（`uuidv7()` 可用）、Redis 8.12.2、MinIO 健康检查 200、Vault 2.2.2 transit 就绪；2 家模型 Key 实调通过；详见「环境安装与模型实调更新（2026-12-21）」 | 下一轮领取；按 D10 建立 pnpm workspace、锁定依赖版本并提交 lockfile |
 | M1-02 | todo | — | — |
 | M1-03 | todo | — | — |
 | M1-04 | todo | — | — |
@@ -206,12 +238,15 @@
 
 | 时间 | 任务 ID | 问题 | 候选方案 | 选定方案与理由 | 验证方式 / 回滚点 |
 |---|---|---|---|---|---|
-| — | — | 暂无（尚未进入开发） | — | — | — |
+| 2026-12-21 | 环境/M0 路径 | MinIO 社区二进制下载返回 `410 Gone`，本地对象存储如何安装 | ① 旧版二进制/归档镜像；② 从归档源码构建社区版；③ 使用非 MinIO 的本地 S3 替代 | 选 ② 从官方归档源码构建社区版，保持 D10 的 S3 兼容与 MinIO 本地基线；③ 需额外 ADR 且偏离锁定示例；① 不可得且无安全更新 | 验证：`/minio/health/live` 200，M1-03 用 `@aws-sdk/client-s3` 验证真实桶创建/上传/签名下载；回滚：切换托管 OSS/COS 或新 MinIO 构建，不改变应用 S3 适配器接口；生产不得使用自建归档社区版 |
+| 2026-12-21 | 环境/M0 路径 | 当前云主机 Docker 已安装但只读 `/sys/fs/cgroup` 导致无法创建容器，M1 本地依赖如何运行 | ① 修复 cgroup 并强制 Docker；② 在当前主机用同版本原生进程运行 PG19/Redis8.12/MinIO；③ 等待更换云环境 | 选 ②：原生进程与 D10 版本完全一致，不降级、不替换技术栈，可立即推进 M1；① 当前沙箱权限无法 remount；③ 阻塞交付且非必需 | 验证：PG `SELECT version()`/`vector 1.0.0`、Redis `PONG`、MinIO health 200；回滚：环境允许容器时改用 Docker Compose 启动同版本服务；CI 使用 GitHub runner 服务容器；M4 gVisor 仍需独立节点 |
+| 2026-12-21 | 环境/M0 路径 | 本地测试 KMS 能力如何提供 | ① 本地 Vault Transit 服务；② 应用内自写本地 KEK（仅环境变量）；③ 使用真实云 KMS | 选 ①：Vault Transit 真实提供 AES-256-GCM 信封加密接口，贴近生产 KMS 适配器；② 易把测试路径写进生产代码；③ 凭据与付费未提供 | 验证：Vault `sealed=false`、transit key `agent-studio-local` 可加解密（M2-01 集成测试）；回滚：应用只依赖 `KmsProvider` 接口，生产替换云端 KMS/Vault 集群；dev 模式仅限本地测试 |
 
 ## 执行日志
 
 - 2026-12-21 初始化：切换方案 A「进度拉动 + 2 小时定时心跳」；E03 改为 M0–M5 里程碑任务编号，共 75 个任务；尚未开始 AI 执行，无代码/测试证据，AC 通过 0/58。
 - 后续每轮日志格式：`时间｜里程碑｜任务 ID｜已完成｜验收证据｜未完成｜阻塞与人类动作｜下一步`；时间仅记录实际执行，不作为排期。
+- 2026-12-21（人工触发环境准备）｜M1 预备｜无任务领取（M1-01 转 ready）｜完成当前云主机安装与 2 家模型 Key 实调｜Node 26.15.1/pnpm 12.30.1/tsc 7.1.2；PG 19.0+pgvector 1.0.0（uuidv7 可用）；Redis 8.12.2 PONG；MinIO health 200；Vault 2.2.2 transit 就绪；AMD DeepSeek-V4.1-Flash 200、Qwen3-Embedding-8B 4096 维 200；天翼 xing4.1-preview 200；`.env.test` 600 未入库｜未提交业务代码｜剩余阻塞：短信凭据、测试域名/HTTPS、M4 gVisor 节点、M5 法务｜下一步：M1-01
 
 ## 外部阻塞清单
 
@@ -219,10 +254,12 @@
 |---|---|---|---|
 | Git 仓库与写权限 | M0-01 | 已创建私有仓库 `CJLOdyssey/agent-studio-personal` 并推送 `develop` 基线 `5637505` | 已解决 |
 | GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 待配置 |
-| 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 当前 Ubuntu 22.04.5、3.9 GiB、9.7 GiB；Node 22.24/pnpm 11.7/tsc 6.0.3 与 D10 不符，数据库/缓存/存储/KMS/Docker 均缺失；需人类二选一：授权在当前云主机安装，或提供云环境连接配置（密钥不入仓库） | 待授权 |
-| 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 项目负责人提供至少 2 家真实测试 Key、Base URL、可用模型 ID；存放于未入库环境变量或 `.env.test` | **缺失（当前人类阻塞）** |
-| 短信签名模板 / 域名 / HTTPS | M0-03、M1-04 起 | 项目负责人/运营提供短信测试账号、签名/模板，测试域名与 HTTPS 证书 | **缺失（M1-04 前需提供）** |
-| gVisor/Firecracker 节点池与隔离基线 | M0-02、M4-19 起 | 运维/安全提供可用节点与验证 | 待确认 |
+| 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 2026-12-21 已在当前云主机安装：Node 26.15.1、pnpm 12.30.1、TS 7.1.2、PostgreSQL 19.0 + pgvector 1.0.0、Redis 8.12.2、MinIO（源码构建）、Vault 2.2.2；Docker 29.1.3 已装但容器受只读 cgroup 限制，本地用同版本原生进程 | 已解决（本地 M1 可用） |
+| 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 已提供并实调通过 2 家：AMD（`DeepSeek-V4.1-Flash` 对话、`Qwen3-Embedding-8B` 嵌入 4096 维）、天翼 AI（`xing4.1-preview` 对话）；密钥仅存未入库 `.env.test`（600） | 已解决（建议联调后轮换聊天中暴露的 Key） |
+| 短信测试账号、签名、模板 | M0-03、M1-04 起 | 项目负责人/运营提供短信服务商测试账号、签名与模板（密钥不进仓库） | **缺失（当前人类阻塞，M1-04 前）** |
+| 测试域名 / HTTPS | M0-03、M1 验收/预发起 | 项目负责人提供测试域名与 HTTPS 证书/自动签发权限 | **缺失（不阻塞 M1-01～M1-03）** |
+| gVisor/Firecracker 节点池与隔离基线 | M0-02、M4-19 起 | 当前主机无 `/dev/kvm` 且容器 cgroup 只读，无法运行沙箱；需提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限 | **缺失（M4 前，不阻塞 M1～M3）** |
+| 生产 KMS / 托管对象存储 | M5 上线前 | 本地测试已有 Vault dev 与 MinIO；生产需云 KMS/Vault 集群与托管 OSS/COS/S3 凭据（不进仓库） | 待确认（M5 前） |
 | 工具 HTTP/OpenAPI、MCP Streamable HTTP/SSE、OAuth PKCE 契约测试桩 | M0-03、M4-13～M4-18 起 | 由执行 AI 在 M4 测试代码中实现真实协议对端；若需真实第三方 OAuth，人类提供 Client ID/Secret/回调地址 | 计划内（非人类前置） |
 | 法务/备案/隐私政策、渗透测试与性能/评测环境 | M0-03、M5-09 起 | 法务/安全提供书面结论与报告 | 待确认 |
 | 发布 go/no-go 与生产操作批准 | M5-13～M5-16 | Release Owner/项目负责人明确批准 | 待确认 |
