@@ -267,6 +267,7 @@
 - 2026-12-21（SMTP 密码二次校验）｜M1 预备｜无任务领取｜用户提供新的 SMTP 密码候选并写入未入库 `.env.test`（600）｜经历一次 TLS 握手套接超时后连续复测，且覆盖 >2 分钟生效等待窗口，AUTH 仍返回 `535 Authentication failure[0] [@ud010301]`；未发送测试邮件；仓库敏感扫描 0 命中｜阻塞：SMTP 凭据不匹配，需用户确认在 DirectMail 控制台「发信地址 → SMTP 设置」实际设置成功（非账号登录密码），或改用 RAM AccessKey｜下一步：凭据生效后真实发信；同时按队列执行 M1-01、M1-03、M1-04
 - 2026-12-21（SMTP 排障三）｜M1 预备｜无任务领取｜用户截图证实控制台再次设置同一 SMTP 密码时返回「密码不能相同」，即当前已设密码确为其提供值（值不落盘文档）；已存 `.env.test`（600）｜465/80/25 三端口、AUTH LOGIN 与 AUTH PLAIN 两机制实测均返回 `535 Authentication failure[0] [@ud010301]`，判定为服务端凭据状态异常而非本地配置问题；未发送测试邮件｜阻塞：需在控制台设置一个与上次不同的新 SMTP 密码（或改 RAM AccessKey 走 API）｜下一步：新密码生效后真实发信；同时按队列执行 M1-01、M1-03、M1-04
 - 2026-12-21（SMTP 排障四）｜M1 预备｜无任务领取｜用户按建议在控制台设置全新 SMTP 密码（截图证实输入并提交，值不落盘文档），已更新未入库 `.env.test`（600）｜新密码在 465/80 端口经 2 分钟生效等待后复测仍返回 `535 Authentication failure[0] [@ud010301]`；结合三轮不同密码、三端口、双认证机制全部失败，判定为 DirectMail 账号级 SMTP 认证异常；未发送测试邮件｜阻塞：①建议提阿里云工单；②改走 DirectMail API（需用户提供仅授权邮件推送的 RAM 子账号 AccessKey，对应 TD-20261221-05 候选②）｜下一步：凭 AccessKey 切换 API 发信；同时按队列执行 M1-01、M1-03、M1-04
+- 2026-12-21（API 通道切换与根因定位）｜M1 预备｜无任务领取｜用户提供 RAM 子账号 AccessKey（`agentstudio-mail`，仅授权 AliyunDirectMailFullAccess），已写入未入库 `.env.test`（600）｜DirectMail API 签名认证通过（HMAC-SHA1 OK、RAM 授权 OK），但 `SingleSendMail` 返回 404 `InvalidMailAddress.NotFound`（发信地址未找到）；结合 SMTP 三密码三端口双机制全部 535，判定根因为服务端发信地址记录异常（控制台可见但后端无有效记录）｜阻塞：需用户在控制台新建一个发信地址（触发邮件类型，如 `noreply2@mail.opoden.top`）并设置 SMTP 密码后联调，或提工单｜下一步：新发信地址创建后重试 SMTP/API 发信；同时按队列执行 M1-01、M1-03、M1-04
 
 ## 外部阻塞清单
 
