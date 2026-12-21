@@ -280,17 +280,9 @@ export class AuthService {
     return { expires_in: CODE_TTL_SECONDS, retry_after: RESEND_COOLDOWN_SECONDS }
   }
 
-  async verifyCode(input: {
-    email: string
-    code: string
-    terms_version: string
-    privacy_version: string
-    ai_notice_version: string
-    ip?: string
-    userAgent?: string
-    requestId?: string
-  }): Promise<VerifySuccess> {
-    const email = normalizeEmail(input.email)
+  /** Validates and consumes a login/step-up email verification code via Redis Lua. */
+  async consumeEmailCode(rawEmail: string, code: string): Promise<void> {
+    const email = normalizeEmail(rawEmail)
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
     const emailHashHex = emailHash.toString('hex')
     const codeKey = `auth:code:${emailHashHex}`
@@ -307,7 +299,7 @@ export class AuthService {
       )
     }
 
-    const providedHash = this.codeHash(emailHashHex, input.code)
+    const providedHash = this.codeHash(emailHashHex, code)
     const result = (await this.redis.eval(
       VERIFY_CODE_LUA,
       2,
@@ -339,6 +331,22 @@ export class AuthService {
         { field: 'code', reason: 'invalid_or_expired' },
       ])
     }
+  }
+
+  async verifyCode(input: {
+    email: string
+    code: string
+    terms_version: string
+    privacy_version: string
+    ai_notice_version: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<VerifySuccess> {
+    const email = normalizeEmail(input.email)
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const emailHashHex = emailHash.toString('hex')
+    await this.consumeEmailCode(email, input.code)
 
     const ciphertext = await this.emailCipher.encrypt(email)
     const client = await this.pool.connect()
@@ -506,6 +514,7 @@ export class AuthService {
 
   async authenticate(
     accessToken: string | undefined,
+    options: { allowPendingDeletion?: boolean } = {},
   ): Promise<{ sessionId: string; userId: string }> {
     if (!accessToken) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
     const payload = verifyAccessToken(accessToken, this.config.JWT_SIGNING_KEY)
@@ -513,10 +522,11 @@ export class AuthService {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     const session = await this.withUserContext(payload.sub, async (client) => {
-      const res = await client.query<SessionRow>(
-        `SELECT id, user_id, expires_at, revoked_at
-         FROM auth_sessions
-         WHERE id = $1 AND user_id = $2`,
+      const res = await client.query<SessionRow & { user_status: UserRow['status'] }>(
+        `SELECT s.id, s.user_id, s.expires_at, s.revoked_at, u.status AS user_status
+         FROM auth_sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.id = $1 AND s.user_id = $2`,
         [payload.sid, payload.sub],
       )
       return res.rows[0]
@@ -528,11 +538,20 @@ export class AuthService {
     ) {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
+    if (session.user_status === 'disabled' || session.user_status === 'deleted') {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    if (session.user_status === 'pending_deletion' && !options.allowPendingDeletion) {
+      throw new AppError(
+        403,
+        'ACCOUNT_PENDING_DELETION',
+        '账号处于注销冷静期，仅支持查看状态、导出数据或撤销注销',
+      )
+    }
     return { sessionId: session.id, userId: session.user_id }
   }
 
-  async getMe(accessToken: string | undefined): Promise<AuthUser> {
-    const { userId } = await this.authenticate(accessToken)
+  async getUserProfile(userId: string): Promise<AuthUser> {
     const user = await this.withUserContext(userId, async (client) => {
       const res = await client.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [
         userId,
@@ -543,6 +562,11 @@ export class AuthService {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     return this.toAuthUser(user)
+  }
+
+  async getMe(accessToken: string | undefined): Promise<AuthUser> {
+    const { userId } = await this.authenticate(accessToken, { allowPendingDeletion: true })
+    return this.getUserProfile(userId)
   }
 
   async refresh(input: {
@@ -603,7 +627,7 @@ export class AuthService {
       )
       return res.rows[0]?.status
     })
-    if (userStatus !== 'active') {
+    if (userStatus !== 'active' && userStatus !== 'pending_deletion') {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     const newToken = randomBytes(32).toString('base64url')
@@ -678,7 +702,7 @@ export class AuthService {
     let userId: string | undefined
     if (input.accessToken) {
       try {
-        const auth = await this.authenticate(input.accessToken)
+        const auth = await this.authenticate(input.accessToken, { allowPendingDeletion: true })
         await this.withUserContext(auth.userId, async (client) => {
           await client.query(
             `UPDATE auth_sessions SET revoked_at = now()

@@ -12,6 +12,8 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  /** Maintenance worker only: least-privilege DML role for cleanup/purge jobs; never used by API requests. */
+  MAINTENANCE_DATABASE_URL: z.string().min(1).optional(),
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
   S3_ENDPOINT: z.string().min(1, 'S3_ENDPOINT is required'),
   S3_BUCKET: z.string().min(1, 'S3_BUCKET is required'),

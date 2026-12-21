@@ -4,6 +4,8 @@ import type { FastifyReply } from 'fastify'
 import type { HealthService } from './infra/health.service.js'
 import { AUTH_SERVICE, AuthController } from './auth/auth.controller.js'
 import type { AuthService } from './auth/auth.service.js'
+import { ACCOUNT_SERVICE, AccountController } from './account/account_controller.js'
+import type { AccountService } from './account/account_service.js'
 import { MEMORIES_SERVICE, MemoriesController } from './memories/memories.controller.js'
 import type { MemoriesService } from './memories/memories.service.js'
 
@@ -32,14 +34,16 @@ export class AppModule {
     health: HealthService,
     auth: AuthService,
     memories: MemoriesService,
+    account: AccountService,
   ): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, MemoriesController],
+      controllers: [HealthController, AuthController, MemoriesController, AccountController],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
         { provide: AUTH_SERVICE, useValue: auth },
         { provide: MEMORIES_SERVICE, useValue: memories },
+        { provide: ACCOUNT_SERVICE, useValue: account },
       ],
     }
   }

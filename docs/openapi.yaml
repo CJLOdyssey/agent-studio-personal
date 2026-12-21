@@ -233,7 +233,7 @@ paths:
     delete:
       tags:
       - Account
-      summary: 申请注销账号（冷静期 15 天）
+      summary: 申请注销账号（冷静期 15 天；立即吊销全部会话并清除刷新 Cookie）
       requestBody:
         required: true
         content:
@@ -248,9 +248,10 @@ paths:
                   type: string
                   minLength: 6
                   maxLength: 6
+                  pattern: ^[0-9]{6}$
       responses:
         '202':
-          description: 已进入注销冷静期；期间禁止计费调用
+          description: 已进入注销冷静期；立即吊销全部会话、清除刷新 Cookie，期间仅可查看状态、导出数据或撤销注销
           content:
             application/json:
               schema:
@@ -261,6 +262,10 @@ paths:
                   deletion_due_at:
                     type: string
                     format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         default:
@@ -269,14 +274,31 @@ paths:
     post:
       tags:
       - Account
-      summary: 撤销注销申请
+      summary: 撤销注销申请（需二次确认 confirm=true；冷静期允许调用）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - confirm
+              properties:
+                confirm:
+                  type: boolean
+                  const: true
       responses:
         '200':
-          description: 成功
+          description: 已恢复为 active，注销时间清空并取消待执行的注销任务
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         default:
           $ref: '#/components/responses/Error'
   /settings:

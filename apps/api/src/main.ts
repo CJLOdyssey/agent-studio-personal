@@ -15,6 +15,7 @@ import { createMailProvider, type MailProvider } from './auth/mail-provider.js'
 import { VaultEmailCipher } from './auth/email.js'
 import { AuditService } from './audit/audit.service.js'
 import { MemoriesService } from './memories/memories.service.js'
+import { AccountService } from './account/account_service.js'
 
 const { Pool } = pg
 
@@ -71,19 +72,21 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const health = new HealthService({ config, pool, redis, storage, logger })
   const mailProvider = options.mailProvider ?? createMailProvider(config)
   const audit = new AuditService({ config, pool, logger })
+  const emailCipher = new VaultEmailCipher(config)
   const auth = new AuthService({
     config,
     pool,
     redis,
     logger,
     mailProvider,
-    emailCipher: new VaultEmailCipher(config),
+    emailCipher,
     audit,
   })
   const memories = new MemoriesService({ pool, audit })
+  const account = new AccountService({ pool, audit, auth, emailCipher })
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register(health, auth, memories),
+    AppModule.register(health, auth, memories, account),
     adapter,
   )
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance

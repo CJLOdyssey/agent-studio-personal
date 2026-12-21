@@ -76,7 +76,7 @@ function refreshCookie(token: string, maxAgeSeconds: number): string {
   return `refresh_token=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth; Max-Age=${maxAgeSeconds}`
 }
 
-function clearRefreshCookie(): string {
+export function clearRefreshCookie(): string {
   return 'refresh_token=; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth; Max-Age=0'
 }
 

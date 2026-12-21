@@ -24,9 +24,11 @@
 | POST | `/auth/email/verify` | 校验并登录/注册；body `{email, code, agree_terms, terms_version, privacy_version, ai_notice_version}` | `200 {access_token, token_type:"bearer", expires_in:900, user}` + 设置刷新 Cookie |
 | POST | `/auth/refresh` | 刷新访问令牌（Cookie） | `200 {access_token, expires_in}` + 轮换 Cookie |
 | POST | `/auth/logout` | 退出当前会话 | `204` |
-| GET | `/me` | 当前用户 | `200 User` |
-| POST | `/me/cancel-deletion` | 撤销注销申请 | `200 User` |
-| DELETE | `/me` | 申请注销；body `{code}` | `202 {deletion_due_at}` |
+| GET | `/me` | 当前用户（冷静期可查看状态与 `deletion_due_at`） | `200 User` |
+| POST | `/me/cancel-deletion` | 撤销注销申请；body `{confirm:true}` 二次确认，缺失或 `false` 返回 `400 CONFIRMATION_REQUIRED`；冷静期允许调用 | `200 User` |
+| DELETE | `/me` | 申请注销；body `{code}`（6 位验证码）；立即吊销全部会话、进入 15 天冷静期并清除刷新 Cookie | `202 {deletion_due_at}` |
+
+- 冷静期权限：`pending_deletion` 状态仅允许 `GET /me`、`POST /me/cancel-deletion`、`POST /auth/refresh`、`POST /auth/logout`；其余需认证接口（含写操作、AI 调用与记忆读写）返回 `403 ACCOUNT_PENDING_DELETION`；验证码重新登录不自动恢复账号，必须在冷静期内显式调用撤销注销并 `confirm=true`。
 
 ### 2.2 设置、导出与数据权利
 
@@ -167,7 +169,7 @@
 | 400 | `SENSITIVE_CONTENT_BLOCKED` | 开启“发送前隐私保护”时输入或附件命中敏感规则，不调用模型 |
 | 401 | `UNAUTHENTICATED` | 未登录/令牌过期（前端尝试刷新后再跳登录） |
 | 400 | `MODEL_TOOL_UNSUPPORTED` / `TOOL_DEFINITION_LIMIT_EXCEEDED` / `MCP_TOOLS_EMPTY` | 模型不支持工具调用、暴露工具定义超限、MCP 无可用工具 |
-| 403 | `FEATURE_DISABLED` / `ACCOUNT_DISABLED` / `FORBIDDEN` / `CONTENT_POLICY_BLOCKED` | 非工具类功能开关关闭（tool/mcp 不存在默认关闭开关）、账号停用、禁止操作、内容安全策略拒绝 |
+| 403 | `FEATURE_DISABLED` / `ACCOUNT_DISABLED` / `ACCOUNT_PENDING_DELETION` / `FORBIDDEN` / `CONTENT_POLICY_BLOCKED` | 非工具类功能开关关闭（tool/mcp 不存在默认关闭开关）、账号停用、账号处于注销冷静期仅可查看状态/导出/撤销注销、禁止操作、内容安全策略拒绝 |
 | 404 | `NOT_FOUND` / `TOOL_NOT_FOUND` | 对象不存在或不属于当前用户；工具被删除 |
 | 409 | `CONFLICT` / `REQUEST_IN_PROGRESS` / `PROJECT_ARCHIVED` / `KB_REINDEXING` / `TASK_ALREADY_RUNNING` / `MODEL_IN_USE` / `LAST_CHAT_MODEL_REQUIRED` / `TOOL_DISABLED` / `TOOL_CONFIRM_EXPIRED` / `TOOL_CONFIRM_ALREADY_DECIDED` | 业务冲突、工具已停用/MCP 未连接、确认过期或已有相反决定 |
 | 413 | `FILE_TOO_LARGE` / `PAYLOAD_TOO_LARGE` | 文件或请求体超限 |
