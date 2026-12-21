@@ -1,13 +1,6 @@
-export interface AuthUser {
-  id: string
-  email_masked: string
-  status: 'active' | 'pending_deletion' | 'disabled'
-  deletion_due_at: string | null
-  terms_version?: string
-  privacy_version?: string
-  ai_notice_version?: string
-  created_at: string
-}
+import type { components } from './api/api_types'
+
+export type AuthUser = components['schemas']['User']
 
 interface ErrorPayload {
   error?: {
@@ -24,6 +17,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly retryAfterSeconds?: number,
+    readonly details?: unknown,
+    readonly requestId?: string,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -121,9 +116,26 @@ export async function restoreSession(): Promise<AuthUser | null> {
   }
 }
 
-interface ApiRequestOptions {
+export interface ApiRequestOptions {
   auth?: boolean
   retryOnUnauthorized?: boolean
+  retryNetwork?: boolean
+  idempotencyKey?: string
+}
+
+function requestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function sendRequest(path: string, init: RequestInit, headers: Headers): Promise<Response> {
+  return fetch(path, { ...init, headers, credentials: 'include' })
 }
 
 export async function apiRequest<T>(
@@ -135,6 +147,10 @@ export async function apiRequest<T>(
   const retry = options.retryOnUnauthorized !== false
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (!headers.has('X-Request-Id')) headers.set('X-Request-Id', requestId())
+  if (options.idempotencyKey && !headers.has('Idempotency-Key')) {
+    headers.set('Idempotency-Key', options.idempotencyKey)
+  }
   if (path === '/v1/auth/logout') {
     for (const [name, value] of Object.entries(csrfHeaders())) {
       if (!headers.has(name)) headers.set(name, value)
@@ -143,10 +159,30 @@ export async function apiRequest<T>(
   const token = getAccessToken()
   if (useAuth && token) headers.set('Authorization', `Bearer ${token}`)
 
-  const response = await fetch(path, { ...init, headers, credentials: 'include' })
+  let response: Response
+  try {
+    response = await sendRequest(path, init, headers)
+  } catch {
+    const method = (init.method ?? 'GET').toUpperCase()
+    if (method === 'GET' && options.retryNetwork !== false) {
+      await wait(300)
+      try {
+        response = await sendRequest(path, init, headers)
+      } catch {
+        throw new ApiError(0, 'NETWORK_ERROR', '网络异常，请检查网络后重试')
+      }
+    } else {
+      throw new ApiError(0, 'NETWORK_ERROR', '网络异常，请检查网络后重试')
+    }
+  }
+
   if (response.status === 401 && useAuth && retry) {
     if (await refreshAccessToken()) {
-      return apiRequest<T>(path, init, { ...options, retryOnUnauthorized: false })
+      return apiRequest<T>(path, init, {
+        ...options,
+        retryOnUnauthorized: false,
+        retryNetwork: false,
+      })
     }
   }
   if (!response.ok) {
@@ -162,6 +198,8 @@ export async function apiRequest<T>(
       payload.error?.code ?? 'HTTP_ERROR',
       payload.error?.message ?? '请求失败，请稍后重试',
       retryAfter,
+      payload.error?.details,
+      payload.error?.request_id,
     )
   }
   if (response.status === 204) return undefined as T

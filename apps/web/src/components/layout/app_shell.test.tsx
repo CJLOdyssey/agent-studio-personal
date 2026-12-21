@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { AppShell } from './app_shell'
+import { settingsApi } from '../../api/endpoints'
+import { defaultSettings, testUser } from '../../test/test_fixtures'
+
+const authMock = vi.hoisted(() => ({
+  logout: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('../../auth_context', () => ({
+  useAuth: () => ({
+    status: 'authenticated',
+    user: testUser,
+    completeLogin: vi.fn(),
+    logout: authMock.logout,
+  }),
+}))
+
+vi.mock('../../api/endpoints', () => ({
+  settingsApi: {
+    get: vi.fn(),
+    patch: vi.fn(),
+    reset: vi.fn(),
+    usageSummary: vi.fn(),
+    unreadCount: vi.fn(),
+  },
+}))
+
+const getSettings = vi.mocked(settingsApi.get)
+const unreadCount = vi.mocked(settingsApi.unreadCount)
+
+function renderShell() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/models?tab=providers']}>
+        <Routes>
+          <Route path="/login" element={<div>登录页路由</div>} />
+          <Route element={<AppShell />}>
+            <Route path="/chat" element={<div>对话子页</div>} />
+            <Route path="/workspace" element={<div>工作子页</div>} />
+            <Route path="/agents" element={<div>智能体子页</div>} />
+            <Route path="/knowledge" element={<div>知识库子页</div>} />
+            <Route path="/resources" element={<div>资源库子页</div>} />
+            <Route path="/models" element={<h1>模型服务子页</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  window.localStorage.clear()
+  delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.themePreference
+  getSettings.mockResolvedValue({ ...defaultSettings, theme: 'dark' })
+  unreadCount.mockResolvedValue({ count: 2 })
+})
+
+afterEach(() => {
+  cleanup()
+  window.localStorage.clear()
+  delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.themePreference
+})
+
+describe('AppShell', () => {
+  it('renders the fixed navigation, skip link, focusable main landmark and route title', async () => {
+    renderShell()
+
+    expect(await screen.findByRole('heading', { name: '模型服务子页' })).toBeInTheDocument()
+    const skipLink = screen.getByRole('link', { name: '跳至主内容' })
+    expect(skipLink).toHaveAttribute('href', '#main-content')
+
+    const main = document.getElementById('main-content')
+    expect(main).not.toBeNull()
+    expect(main).toHaveAttribute('tabindex', '-1')
+    await waitFor(() => expect(main).toHaveFocus())
+    expect(document.title).toBe('模型服务 · AgentStudio')
+
+    const nav = screen.getByRole('navigation', { name: '主导航' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      '我的工作',
+      '我的智能体',
+      '知识库',
+      '资源库',
+      '模型服务',
+    ])
+    expect(within(nav).getByRole('link', { name: '模型服务' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(nav).getByRole('link', { name: '我的工作' })).not.toHaveAttribute('aria-current')
+
+    const notifications = screen.getByRole('link', { name: /消息中心/ })
+    expect(within(notifications).getByLabelText('2 条未读消息')).toHaveTextContent('2')
+  })
+
+  it('syncs the theme preference from account settings and allows collapse/drawer toggles', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(document.documentElement.dataset.themePreference).toBe('dark')
+    })
+    expect(window.localStorage.getItem('agentstudio.theme')).toBe('dark')
+
+    const collapseButton = screen.getByRole('button', { name: '收起侧栏' })
+    expect(collapseButton).toHaveAttribute('aria-pressed', 'false')
+    await user.click(collapseButton)
+    expect(screen.getByRole('button', { name: '展开侧栏' })).toHaveAttribute('aria-pressed', 'true')
+    expect(window.localStorage.getItem('agentstudio.sidebar_collapsed')).toBe('1')
+
+    const menuButton = screen.getByRole('button', { name: '打开导航菜单' })
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    await user.click(menuButton)
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: '关闭导航菜单' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '关闭导航菜单' }))
+    expect(screen.queryByRole('button', { name: '关闭导航菜单' })).not.toBeInTheDocument()
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens the user menu and logs out back to the login route', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    const userButton = await screen.findByRole('button', {
+      name: /当前账号 t\*\*\*@example\.com，打开用户菜单/,
+    })
+    expect(userButton).toHaveAttribute('aria-expanded', 'false')
+    await user.click(userButton)
+    expect(userButton).toHaveAttribute('aria-expanded', 'true')
+
+    const menu = screen.getByRole('menu', { name: '用户菜单' })
+    expect(within(menu).getByRole('menuitem', { name: '用量统计' })).toHaveAttribute(
+      'href',
+      '/usage',
+    )
+    expect(within(menu).getByRole('menuitem', { name: '系统设置' })).toHaveAttribute(
+      'href',
+      '/settings',
+    )
+
+    await user.click(within(menu).getByRole('menuitem', { name: '退出登录' }))
+    await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('登录页路由')).toBeInTheDocument()
+  })
+})

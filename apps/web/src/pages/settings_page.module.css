@@ -1,0 +1,180 @@
+.card {
+  padding: var(--as-space-8);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-xl);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-sm);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--as-space-5);
+  margin-bottom: var(--as-space-6);
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.cardDesc {
+  margin: var(--as-space-2) 0 0;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.saving {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-4);
+  padding: var(--as-space-7);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-md);
+}
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--as-space-5);
+}
+
+.themeOption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--as-space-2);
+  padding: var(--as-space-5);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface);
+  text-align: left;
+  transition:
+    border-color var(--as-duration-fast) var(--as-ease-standard),
+    background var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.themeOption:hover:not(:disabled) {
+  border-color: var(--as-color-accent);
+}
+
+.themeOptionActive {
+  border-color: var(--as-color-accent);
+  background: color-mix(in srgb, var(--as-color-accent) 4%, var(--as-color-surface));
+}
+
+.themePreview {
+  display: flex;
+  width: 100%;
+  height: 72px;
+  margin-bottom: var(--as-space-3);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-sm);
+  overflow: hidden;
+}
+
+.themePreviewSidebar {
+  width: 30%;
+  background: var(--as-color-surface-sidebar);
+  border-right: 1px solid var(--as-color-border-subtle);
+}
+
+.themePreviewBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--as-space-3);
+  padding: var(--as-space-4);
+  background: var(--as-color-surface);
+}
+
+.themePreviewLine,
+.themePreviewLineShort {
+  display: block;
+  height: 8px;
+  border-radius: var(--as-radius-xs);
+  background: var(--as-color-border);
+}
+
+.themePreviewLineShort {
+  width: 60%;
+}
+
+.themePreview[data-preview='dark'] .themePreviewSidebar {
+  background: var(--as-color-surface-sidebar);
+}
+
+.themeLabel {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-md);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.themeDesc {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  line-height: var(--as-line-height-snug);
+}
+
+.themeCheck {
+  position: absolute;
+  top: var(--as-space-4);
+  right: var(--as-space-4);
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-accent);
+  color: var(--as-color-text-on-accent);
+}
+
+.savedHint {
+  margin: var(--as-space-5) 0 0;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.stubGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-space-5);
+  margin-top: var(--as-space-5);
+}
+
+.stubCard {
+  padding: var(--as-space-7);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-xl);
+  background: var(--as-color-surface-card);
+}
+
+.stubMeta {
+  margin: var(--as-space-4) 0 0;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+}
+
+@media (max-width: 767px) {
+  .themeGrid,
+  .stubGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .themeOption {
+    min-height: 44px;
+  }
+}

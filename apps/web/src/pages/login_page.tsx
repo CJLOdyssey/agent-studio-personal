@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError, apiRequest, setAccessToken, type AuthUser } from '../auth_store'
-import { useAuth } from '../app'
+import { useAuth } from '../auth_context'
 
 const TERMS_VERSION = '2026-12-01'
 const PRIVACY_VERSION = '2026-12-01'
