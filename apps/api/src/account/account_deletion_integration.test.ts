@@ -75,6 +75,12 @@ function cookieToken(res: InjectResult): string {
   return decodeURIComponent(match[1])
 }
 
+function csrfTokenFrom(res: InjectResult): string {
+  const match = /(?:^|; |, )csrf_token=([^;]+)/.exec(header(res, 'set-cookie'))
+  if (!match?.[1]) throw new Error('csrf token cookie missing')
+  return decodeURIComponent(match[1])
+}
+
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex')
 }
@@ -136,7 +142,12 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     email: string,
     ip: string,
     userAgent: string,
-  ): Promise<{ verify: InjectResult; body: VerifyBody; refreshToken: string }> => {
+  ): Promise<{
+    verify: InjectResult
+    body: VerifyBody
+    refreshToken: string
+    csrfToken: string
+  }> => {
     const code = await sendCode(email, ip)
     const verify = await inject('POST', '/v1/auth/email/verify', {
       payload: { email, code, ...TERMS },
@@ -146,8 +157,9 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     expect(verify.statusCode).toBe(200)
     const body = verify.json() as VerifyBody
     const refreshToken = cookieToken(verify)
+    const csrfToken = csrfTokenFrom(verify)
     refreshTokens.push(refreshToken)
-    return { verify, body, refreshToken }
+    return { verify, body, refreshToken, csrfToken }
   }
 
   const withUserContext = async <T>(
@@ -258,6 +270,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     const dueMs = new Date(due).getTime()
     expect(Math.abs(dueMs - (Date.now() + 15 * 24 * 60 * 60 * 1000))).toBeLessThan(5 * 60_000)
     expect(header(deletion, 'set-cookie')).toContain('refresh_token=')
+    expect(header(deletion, 'set-cookie')).toContain('csrf_token=')
     expect(header(deletion, 'set-cookie')).toContain('Max-Age=0')
 
     const userRow = await adminPool.query<{
@@ -382,7 +395,8 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     const refresh = await inject('POST', '/v1/auth/refresh', {
       ip: nextIp(),
       headers: {
-        cookie: `refresh_token=${pendingLogin.refreshToken}`,
+        cookie: `refresh_token=${pendingLogin.refreshToken}; csrf_token=${pendingLogin.csrfToken}`,
+        'x-csrf-token': pendingLogin.csrfToken,
         origin: 'http://agentstudio.test',
         host: 'agentstudio.test',
       },

@@ -28,7 +28,7 @@
 | POST | `/me/cancel-deletion` | 撤销注销申请；body `{confirm:true}` 二次确认，缺失或 `false` 返回 `400 CONFIRMATION_REQUIRED`；冷静期允许调用 | `200 User` |
 | DELETE | `/me` | 申请注销；body `{code}`（6 位验证码）；立即吊销全部会话、进入 15 天冷静期并清除刷新 Cookie | `202 {deletion_due_at}` |
 
-- 冷静期权限：`pending_deletion` 状态仅允许 `GET /me`、`POST /me/cancel-deletion`、`POST /auth/refresh`、`POST /auth/logout`；其余需认证接口（含写操作、AI 调用与记忆读写）返回 `403 ACCOUNT_PENDING_DELETION`；验证码重新登录不自动恢复账号，必须在冷静期内显式调用撤销注销并 `confirm=true`。
+- 冷静期权限：`pending_deletion` 状态仅允许 `GET /me`、`POST /me/cancel-deletion`、`POST /auth/refresh`、`POST /auth/logout`、`POST /exports`、`GET /jobs/{id}`、`POST /audit-logs/export`（查看状态与导出数据）；其余需认证接口（含写操作、`POST /imports`、`GET /audit-logs`、AI 调用与记忆读写）返回 `403 ACCOUNT_PENDING_DELETION`；验证码重新登录不自动恢复账号，必须在冷静期内显式调用撤销注销并 `confirm=true`。
 
 ### 2.2 设置、导出与数据权利
 
@@ -39,10 +39,10 @@
 | DELETE | `/settings/memories/{id}` | 删除记忆 |
 | POST | `/settings/reset` | 恢复默认偏好设置（`theme/global_instructions/memory_enabled/sensitive_filter_enabled/auto_cleanup_*`；`default_model_id、monthly_token_budget、budget_hard_limit、audit_retention_days` 保留；长期记忆清空；不动业务数据） |
 | DELETE | `/data/business` | 清空业务数据；body `{confirmation:"清空", code}` → `202 {job_id}` |
-| POST | `/exports` | 创建导出任务；body `{types:["user_data"/"knowledge_base"], include_original_files?:false, knowledge_base_ids?:[]}` → `202 Job` |
-| POST | `/imports` | 提交备份导入；body `{file_id}` → `202 Job` |
+| POST | `/exports` | 创建导出任务；必带 `Idempotency-Key`；body `{types:["user_data"/"knowledge_base"], include_original_files?:false, knowledge_base_ids?:[]}` → `202 Job`（每用户 24 小时最多 3 次，超限 `429 RATE_LIMITED`；当前仅开放 `user_data`，`knowledge_base` 待知识库上线） |
+| POST | `/imports` | 提交备份导入；必带 `Idempotency-Key`；body `{file_id}`（本人 `purpose=backup` 且 `status=ready` 的文件）→ `202 Job`；冷静期返回 `403 ACCOUNT_PENDING_DELETION` |
 | POST | `/feedback` | 提交用户反馈 `{content(1–2000 字), page?, contact?}` → `201 {id, created_at}`；每用户每小时最多 5 条，写审计 |
-| GET | `/jobs/{id}` | 查询异步任务（解析/重建/导出/导入/清空）状态与进度 |
+| GET | `/jobs/{id}` | 查询异步任务（解析/重建/导出/导入/清空）状态与进度；导出任务成功且文件未过期时返回/刷新 600 秒签名 `result.download_url`，过期后移除链接并置 `result.expired=true`；本人任务隔离，不存在/他人任务返回 `404 NOT_FOUND` |
 
 ### 2.3 文件、模型服务
 
@@ -146,7 +146,7 @@
 | GET | `/notifications/unread-count` | `{count}` |
 | POST | `/notifications/{id}/read` / `/notifications/read-all` | 标记已读 |
 | GET | `/audit-logs` | 列表（`range=7d/30d/90d/180d/365d`, `category`, `q`）；只读；超过当前审计留存期的范围返回 `400 VALIDATION_ERROR` |
-| POST | `/audit-logs/export` | 导出 CSV → `202 Job` |
+| POST | `/audit-logs/export` | 按筛选（`range/category/q`）异步导出 CSV；必带 `Idempotency-Key` → `202 Job`；超过审计留存期返回 `400 VALIDATION_ERROR`；冷静期允许 |
 
 ## 3. 错误响应
 

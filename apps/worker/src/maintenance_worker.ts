@@ -1,6 +1,7 @@
 import pg from 'pg'
-import { createLogger, loadConfig } from '@agentstudio/platform'
+import { createLogger, loadConfig, ObjectStorage } from '@agentstudio/platform'
 import { createMaintenanceRunner, MAINTENANCE_QUEUE_NAME } from './account_deletion.js'
+import { cleanupExpiredFiles } from './data_jobs.js'
 
 const { Pool } = pg
 const SWEEP_INTERVAL_MS = 30_000
@@ -16,10 +17,19 @@ async function main(): Promise<void> {
     level: config.LOG_LEVEL,
   })
   const pool = new Pool({ connectionString: config.MAINTENANCE_DATABASE_URL, max: 4 })
+  const storage = new ObjectStorage({
+    endpoint: config.S3_ENDPOINT,
+    bucket: config.S3_BUCKET,
+    region: config.S3_REGION,
+    forcePathStyle: config.S3_FORCE_PATH_STYLE,
+    accessKeyId: config.S3_ACCESS_KEY_ID,
+    secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+  })
   const runner = createMaintenanceRunner({ pool, redisUrl: config.REDIS_URL, logger })
   const sweep = async (): Promise<void> => {
     try {
       await runner.sweep()
+      await cleanupExpiredFiles({ pool, storage, logger })
     } catch (err) {
       logger.error(
         { error: err instanceof Error ? err.name : 'unknown' },

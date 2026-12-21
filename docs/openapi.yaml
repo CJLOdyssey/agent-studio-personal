@@ -3903,6 +3903,9 @@ paths:
                   - 365d
                 category:
                   type: string
+                q:
+                  type: string
+                  maxLength: 100
       responses:
         '202':
           description: 已接受

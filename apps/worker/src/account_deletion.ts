@@ -18,7 +18,7 @@ export interface MaintenanceLogger {
  * retained for its legal/audit retention period and `users` becomes an anonymized tombstone
  * (email blanked, email_hash preserved for anti-abuse).
  */
-export const ACCOUNT_DELETION_TABLES = ['assistant_memories', 'auth_sessions'] as const
+export const ACCOUNT_DELETION_TABLES = ['assistant_memories', 'auth_sessions', 'files'] as const
 
 export interface AccountDeleteJobData {
   jobId: string

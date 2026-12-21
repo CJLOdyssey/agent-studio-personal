@@ -8,17 +8,22 @@
     "lint": "oxlint src",
     "build": "tsc -p tsconfig.build.json",
     "smoke": "node --env-file=../../.env.test dist/smoke.js",
-    "maintenance:worker": "node --env-file=../../.env.test dist/maintenance_worker.js"
+    "maintenance:worker": "node --env-file=../../.env.test dist/maintenance_worker.js",
+    "data:worker": "node --env-file=../../.env.test dist/data_worker.js"
   },
   "dependencies": {
     "@agentstudio/contracts": "workspace:*",
     "@agentstudio/platform": "workspace:*",
     "bullmq": "6.9.0",
     "ioredis": "6.2.0",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1",
     "zod": "4.6.7",
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "@types/pg": "8.23.1"
+    "@types/pg": "8.23.1",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1"
   }
 }

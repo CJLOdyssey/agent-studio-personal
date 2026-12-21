@@ -205,6 +205,7 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
     expect(finished.result.deleted_counts).toEqual({
       assistant_memories: 1,
       auth_sessions: 2,
+      files: 0,
       async_jobs: 1,
     })
     expect(finished.result.retained).toEqual(['audit_logs', 'users.email_hash'])

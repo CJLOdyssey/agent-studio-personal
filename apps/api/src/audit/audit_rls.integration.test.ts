@@ -60,6 +60,12 @@ function cookieToken(res: InjectResult): string {
   return decodeURIComponent(match[1])
 }
 
+function csrfTokenFrom(res: InjectResult): string {
+  const match = /(?:^|; |, )csrf_token=([^;]+)/.exec(header(res, 'set-cookie'))
+  if (!match?.[1]) throw new Error('csrf token cookie missing')
+  return decodeURIComponent(match[1])
+}
+
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex')
 }
@@ -108,7 +114,13 @@ describe.skipIf(!enabled)('M1-06 authorization, RLS and audit integration', () =
     email: string,
     ip: string,
     userAgent: string,
-  ): Promise<{ verify: InjectResult; body: VerifyBody; refreshToken: string; code: string }> => {
+  ): Promise<{
+    verify: InjectResult
+    body: VerifyBody
+    refreshToken: string
+    csrfToken: string
+    code: string
+  }> => {
     const send = await inject('POST', '/v1/auth/email/send', { payload: { email }, ip })
     expect(send.statusCode).toBe(200)
     const code = capture.lastCodeFor(email)
@@ -121,8 +133,9 @@ describe.skipIf(!enabled)('M1-06 authorization, RLS and audit integration', () =
     expect(verify.statusCode).toBe(200)
     const body = verify.json() as VerifyBody
     const refreshToken = cookieToken(verify)
+    const csrfToken = csrfTokenFrom(verify)
     refreshTokens.push(refreshToken)
-    return { verify, body, refreshToken, code }
+    return { verify, body, refreshToken, csrfToken, code }
   }
 
   const withUserContext = async <T>(
@@ -215,6 +228,7 @@ describe.skipIf(!enabled)('M1-06 authorization, RLS and audit integration', () =
     expect(verify.statusCode).toBe(200)
     const body = verify.json() as VerifyBody
     const refreshToken = cookieToken(verify)
+    const csrfToken = csrfTokenFrom(verify)
     refreshTokens.push(refreshToken)
     const loginRequestId = header(verify, 'x-request-id')
     expect(loginRequestId).toMatch(/^[0-9a-f-]{36}$/i)
@@ -256,7 +270,8 @@ describe.skipIf(!enabled)('M1-06 authorization, RLS and audit integration', () =
       ip,
       headers: {
         authorization: `Bearer ${body.access_token}`,
-        cookie: `refresh_token=${refreshToken}`,
+        cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken}`,
+        'x-csrf-token': csrfToken,
         origin: `http://${device}.example.test`,
         host: `${device}.example.test`,
         'user-agent': device,

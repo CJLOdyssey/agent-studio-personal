@@ -56,9 +56,33 @@ function extractRetryAfter(payload: ErrorPayload, response: Response): number | 
 
 let refreshInFlight: Promise<boolean> | null = null
 
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null
+  const prefix = `${name}=`
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim()
+    if (!trimmed.startsWith(prefix)) continue
+    try {
+      return decodeURIComponent(trimmed.slice(prefix.length))
+    } catch {
+      return trimmed.slice(prefix.length)
+    }
+  }
+  return null
+}
+
+function csrfHeaders(): Record<string, string> {
+  const token = readCookie('csrf_token')
+  return token ? { 'X-CSRF-Token': token } : {}
+}
+
 async function performRefresh(): Promise<boolean> {
   try {
-    const response = await fetch('/v1/auth/refresh', { method: 'POST', credentials: 'include' })
+    const response = await fetch('/v1/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      headers: csrfHeaders(),
+    })
     if (!response.ok) {
       setAccessToken(null)
       return false
@@ -111,6 +135,11 @@ export async function apiRequest<T>(
   const retry = options.retryOnUnauthorized !== false
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (path === '/v1/auth/logout') {
+    for (const [name, value] of Object.entries(csrfHeaders())) {
+      if (!headers.has(name)) headers.set(name, value)
+    }
+  }
   const token = getAccessToken()
   if (useAuth && token) headers.set('Authorization', `Bearer ${token}`)
 

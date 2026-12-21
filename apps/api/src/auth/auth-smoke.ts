@@ -29,6 +29,16 @@ function cookieToken(res: InjectResult): string {
   return decodeURIComponent(m[1])
 }
 
+function csrfTokenFrom(res: InjectResult): string {
+  const m = /(?:^|; |, )csrf_token=([^;]+)/.exec(header(res, 'set-cookie'))
+  assert(m?.[1], 'csrf token cookie missing')
+  return decodeURIComponent(m[1])
+}
+
+function authCookies(refreshToken: string, csrfToken: string): string {
+  return `refresh_token=${refreshToken}; csrf_token=${csrfToken}`
+}
+
 function bodyJson<T = Record<string, unknown>>(res: InjectResult): T {
   return res.json() as T
 }
@@ -147,6 +157,7 @@ async function main(): Promise<void> {
     )
     assert(/Path=\/v1\/auth/.test(setCookie1), 'cookie path')
     const refresh1 = cookieToken(verify1)
+    const csrf1 = csrfTokenFrom(verify1)
     assert(!verify1.body.includes(refresh1), 'refresh token not in response body')
     checks.push('ac01_login_and_masked_email')
 
@@ -206,16 +217,27 @@ async function main(): Promise<void> {
     // Refresh rotation + old-token reuse revokes session family
     const badOrigin = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${refresh1}`,
+        cookie: authCookies(refresh1, csrf1),
+        'x-csrf-token': csrf1,
         origin: 'http://evil.example',
         host: 'localhost:80',
       },
       ip: ip1,
     })
     assert(badOrigin.statusCode === 403, 'cross-origin refresh rejected')
-    const refreshOk = await inject('POST', '/v1/auth/refresh', {
+    const missingCsrf = await inject('POST', '/v1/auth/refresh', {
       headers: {
         cookie: `refresh_token=${refresh1}`,
+        origin: 'http://localhost:80',
+        host: 'localhost:80',
+      },
+      ip: ip1,
+    })
+    assert(missingCsrf.statusCode === 403, 'missing csrf header rejected')
+    const refreshOk = await inject('POST', '/v1/auth/refresh', {
+      headers: {
+        cookie: authCookies(refresh1, csrf1),
+        'x-csrf-token': csrf1,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },
@@ -224,14 +246,17 @@ async function main(): Promise<void> {
     assert(refreshOk.statusCode === 200, `refresh status ${refreshOk.statusCode} ${refreshOk.body}`)
     const refreshed = bodyJson<{ access_token: string; expires_in: number }>(refreshOk)
     const refresh2 = cookieToken(refreshOk)
+    const csrf2 = csrfTokenFrom(refreshOk)
     assert(refresh2 !== refresh1, 'refresh token rotated')
+    assert(csrf2 !== csrf1, 'csrf token rotated')
     assert(
       refreshed.expires_in === 900 && refreshed.access_token.length > 20,
       'new access token returned',
     )
     const reuse = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${refresh1}`,
+        cookie: authCookies(refresh1, csrf1),
+        'x-csrf-token': csrf1,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },
@@ -260,10 +285,12 @@ async function main(): Promise<void> {
     assert(verify2.statusCode === 200, 'verify2 200')
     const v2 = bodyJson<{ access_token: string }>(verify2)
     const refreshLogout = cookieToken(verify2)
+    const csrfLogout = csrfTokenFrom(verify2)
     const logout = await inject('POST', '/v1/auth/logout', {
       headers: {
         authorization: `Bearer ${v2.access_token}`,
-        cookie: `refresh_token=${refreshLogout}`,
+        cookie: authCookies(refreshLogout, csrfLogout),
+        'x-csrf-token': csrfLogout,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },
@@ -278,7 +305,8 @@ async function main(): Promise<void> {
     assert(meAfterLogout.statusCode === 401, 'me after logout 401')
     const refreshAfterLogout = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${refreshLogout}`,
+        cookie: authCookies(refreshLogout, csrfLogout),
+        'x-csrf-token': csrfLogout,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },

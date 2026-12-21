@@ -61,6 +61,16 @@ function cookieToken(res: InjectResult): string {
   return decodeURIComponent(match[1])
 }
 
+function csrfTokenFrom(res: InjectResult): string {
+  const match = /(?:^|; |, )csrf_token=([^;]+)/.exec(header(res, 'set-cookie'))
+  if (!match?.[1]) throw new Error('csrf token cookie missing')
+  return decodeURIComponent(match[1])
+}
+
+function authCookies(refreshToken: string, csrfToken: string): string {
+  return `refresh_token=${refreshToken}; csrf_token=${csrfToken}`
+}
+
 function bodyJson<T>(res: InjectResult): T {
   return res.json() as T
 }
@@ -130,7 +140,13 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
   const login = async (
     email: string,
     ip: string,
-  ): Promise<{ verify: InjectResult; body: VerifyBody; refreshToken: string; code: string }> => {
+  ): Promise<{
+    verify: InjectResult
+    body: VerifyBody
+    refreshToken: string
+    csrfToken: string
+    code: string
+  }> => {
     const send = await sendCode(email, ip)
     expect(send.statusCode).toBe(200)
     const code = capture.lastCodeFor(email)
@@ -139,8 +155,9 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     expect(verify.statusCode).toBe(200)
     const body = bodyJson<VerifyBody>(verify)
     const refreshToken = cookieToken(verify)
+    const csrfToken = csrfTokenFrom(verify)
     refreshTokens.push(refreshToken)
-    return { verify, body, refreshToken, code }
+    return { verify, body, refreshToken, csrfToken, code }
   }
 
   const deleteCooldown = async (email: string): Promise<void> => {
@@ -451,12 +468,14 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
   it('rotates refresh tokens, revokes the session family on reuse, and logs out cleanly', async () => {
     const email = nextEmail('refresh')
     const ip = nextIp()
-    const { body, refreshToken, verify } = await login(email, ip)
+    const { body, refreshToken, csrfToken, verify } = await login(email, ip)
     const originHeaders = { origin: 'http://localhost:80', host: 'localhost:80' }
+    expect(header(verify, 'set-cookie')).toMatch(/csrf_token=[^;]+;.*Path=\/;/)
 
     const crossOrigin = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${refreshToken}`,
+        cookie: authCookies(refreshToken, csrfToken),
+        'x-csrf-token': csrfToken,
         origin: 'http://evil.example',
         host: 'localhost:80',
       },
@@ -464,16 +483,51 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     })
     expect(crossOrigin.statusCode).toBe(403)
 
-    const refreshed = await inject('POST', '/v1/auth/refresh', {
+    const missingCsrf = await inject('POST', '/v1/auth/refresh', {
       headers: { cookie: `refresh_token=${refreshToken}`, ...originHeaders },
+      ip,
+    })
+    expect(missingCsrf.statusCode).toBe(403)
+    expect(bodyJson<ErrorBody>(missingCsrf).error.code).toBe('FORBIDDEN')
+
+    const mismatchedCsrf = await inject('POST', '/v1/auth/refresh', {
+      headers: {
+        cookie: authCookies(refreshToken, csrfToken),
+        'x-csrf-token': 'not-the-token',
+        ...originHeaders,
+      },
+      ip,
+    })
+    expect(mismatchedCsrf.statusCode).toBe(403)
+
+    const formContentType = await inject('POST', '/v1/auth/refresh', {
+      payload: 'a=b',
+      headers: {
+        cookie: authCookies(refreshToken, csrfToken),
+        'x-csrf-token': csrfToken,
+        'content-type': 'application/x-www-form-urlencoded',
+        ...originHeaders,
+      },
+      ip,
+    })
+    expect(formContentType.statusCode).toBe(403)
+
+    const refreshed = await inject('POST', '/v1/auth/refresh', {
+      headers: {
+        cookie: authCookies(refreshToken, csrfToken),
+        'x-csrf-token': csrfToken,
+        ...originHeaders,
+      },
       ip,
     })
     expect(refreshed.statusCode).toBe(200)
     const rotated = bodyJson<{ access_token: string; expires_in: number }>(refreshed)
     expect(rotated.expires_in).toBe(900)
     const refresh2 = cookieToken(refreshed)
+    const csrf2 = csrfTokenFrom(refreshed)
     refreshTokens.push(refresh2)
     expect(refresh2).not.toBe(refreshToken)
+    expect(csrf2).not.toBe(csrfToken)
 
     const meNew = await inject('GET', '/v1/me', {
       headers: { authorization: `Bearer ${rotated.access_token}` },
@@ -483,7 +537,11 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     expect(bodyJson<{ id: string }>(meNew).id).toBe(body.user.id)
 
     const reuse = await inject('POST', '/v1/auth/refresh', {
-      headers: { cookie: `refresh_token=${refreshToken}`, ...originHeaders },
+      headers: {
+        cookie: authCookies(refreshToken, csrfToken),
+        'x-csrf-token': csrfToken,
+        ...originHeaders,
+      },
       ip,
     })
     expect(reuse.statusCode).toBe(401)
@@ -493,7 +551,11 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     })
     expect(meAfterReuse.statusCode).toBe(401)
     const refresh2AfterReuse = await inject('POST', '/v1/auth/refresh', {
-      headers: { cookie: `refresh_token=${refresh2}`, ...originHeaders },
+      headers: {
+        cookie: authCookies(refresh2, csrf2),
+        'x-csrf-token': csrf2,
+        ...originHeaders,
+      },
       ip,
     })
     expect(refresh2AfterReuse.statusCode).toBe(401)
@@ -504,7 +566,8 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     const logout = await inject('POST', '/v1/auth/logout', {
       headers: {
         authorization: `Bearer ${login2.body.access_token}`,
-        cookie: `refresh_token=${login2.refreshToken}`,
+        cookie: authCookies(login2.refreshToken, login2.csrfToken),
+        'x-csrf-token': login2.csrfToken,
         ...originHeaders,
       },
       ip,
@@ -517,7 +580,11 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     })
     expect(meAfterLogout.statusCode).toBe(401)
     const refreshAfterLogout = await inject('POST', '/v1/auth/refresh', {
-      headers: { cookie: `refresh_token=${login2.refreshToken}`, ...originHeaders },
+      headers: {
+        cookie: authCookies(login2.refreshToken, login2.csrfToken),
+        'x-csrf-token': login2.csrfToken,
+        ...originHeaders,
+      },
       ip,
     })
     expect(refreshAfterLogout.statusCode).toBe(401)
@@ -533,6 +600,7 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     const ip = nextIp()
     const logins: VerifyBody[] = []
     const cookies: string[] = []
+    const csrfTokens: string[] = []
     const emailHash = hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
     for (let i = 0; i < 6; i += 1) {
       await redis.del(
@@ -543,6 +611,7 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
       const result = await login(email, ip)
       logins.push(result.body)
       cookies.push(result.refreshToken)
+      csrfTokens.push(result.csrfToken)
     }
 
     const userId = logins[0]!.user.id
@@ -578,7 +647,8 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
 
     const evictedRefresh = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${cookies[0]}`,
+        cookie: authCookies(cookies[0]!, csrfTokens[0]!),
+        'x-csrf-token': csrfTokens[0]!,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },
@@ -593,7 +663,8 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     expect(newestAfterEvictedReuse.statusCode).toBe(401)
     const newestRefresh = await inject('POST', '/v1/auth/refresh', {
       headers: {
-        cookie: `refresh_token=${cookies[5]}`,
+        cookie: authCookies(cookies[5]!, csrfTokens[5]!),
+        'x-csrf-token': csrfTokens[5]!,
         origin: 'http://localhost:80',
         host: 'localhost:80',
       },

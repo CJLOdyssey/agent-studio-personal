@@ -8,6 +8,10 @@ import { ACCOUNT_SERVICE, AccountController } from './account/account_controller
 import type { AccountService } from './account/account_service.js'
 import { MEMORIES_SERVICE, MemoriesController } from './memories/memories.controller.js'
 import type { MemoriesService } from './memories/memories.service.js'
+import { AUDIT_QUERY_SERVICE, AuditController } from './audit/audit.controller.js'
+import type { AuditQueryService } from './audit/audit_query.service.js'
+import { DATA_RIGHTS_SERVICE, DataRightsController } from './data_rights/data_rights.controller.js'
+import type { DataRightsService } from './data_rights/data_rights.service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -35,15 +39,26 @@ export class AppModule {
     auth: AuthService,
     memories: MemoriesService,
     account: AccountService,
+    auditQuery: AuditQueryService,
+    dataRights: DataRightsService,
   ): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, MemoriesController, AccountController],
+      controllers: [
+        HealthController,
+        AuthController,
+        MemoriesController,
+        AccountController,
+        AuditController,
+        DataRightsController,
+      ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
         { provide: AUTH_SERVICE, useValue: auth },
         { provide: MEMORIES_SERVICE, useValue: memories },
         { provide: ACCOUNT_SERVICE, useValue: account },
+        { provide: AUDIT_QUERY_SERVICE, useValue: auditQuery },
+        { provide: DATA_RIGHTS_SERVICE, useValue: dataRights },
       ],
     }
   }

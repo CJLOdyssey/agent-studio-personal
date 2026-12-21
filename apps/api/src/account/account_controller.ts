@@ -2,7 +2,8 @@ import { Body, Controller, Delete, HttpCode, Inject, Post, Req, Res } from '@nes
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { AppError } from '../errors.js'
-import { AUTH_SERVICE, clearRefreshCookie } from '../auth/auth.controller.js'
+import { AUTH_SERVICE } from '../auth/auth.controller.js'
+import { clearAuthCookieHeaders } from '../auth/csrf.js'
 import type { AuthService } from '../auth/auth.service.js'
 import type { AccountService } from './account_service.js'
 
@@ -87,7 +88,7 @@ export class AccountController {
       ip: req.ip,
       userAgent: getHeader(req, 'user-agent'),
     })
-    reply.header('Set-Cookie', clearRefreshCookie())
+    reply.header('Set-Cookie', clearAuthCookieHeaders())
     return result
   }
 

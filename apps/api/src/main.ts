@@ -16,6 +16,9 @@ import { VaultEmailCipher } from './auth/email.js'
 import { AuditService } from './audit/audit.service.js'
 import { MemoriesService } from './memories/memories.service.js'
 import { AccountService } from './account/account_service.js'
+import { AuditQueryService } from './audit/audit_query.service.js'
+import { DataRightsService } from './data_rights/data_rights.service.js'
+import { DataJobQueue } from './infra/data_job_queue.js'
 
 const { Pool } = pg
 
@@ -84,9 +87,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   })
   const memories = new MemoriesService({ pool, audit })
   const account = new AccountService({ pool, audit, auth, emailCipher })
+  const auditQuery = new AuditQueryService(pool)
+  const dataJobQueue = new DataJobQueue(config.REDIS_URL, logger)
+  const dataRights = new DataRightsService({ pool, audit, storage, queue: dataJobQueue })
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register(health, auth, memories, account),
+    AppModule.register(health, auth, memories, account, auditQuery, dataRights),
     adapter,
   )
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance
@@ -115,6 +121,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     config,
     close: async () => {
       await app.close()
+      await dataJobQueue.close()
       await redis.quit().catch(() => undefined)
       await pool.end().catch(() => undefined)
     },

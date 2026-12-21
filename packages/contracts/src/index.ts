@@ -29,3 +29,5 @@ export const apiErrorSchema = z.object({
   request_id: z.string().optional(),
 })
 export type ApiError = z.infer<typeof apiErrorSchema>
+
+export * from './data_rights.js'

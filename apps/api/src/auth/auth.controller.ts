@@ -3,6 +3,14 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { AppError } from '../errors.js'
 import { REFRESH_TOKEN_TTL_SECONDS, type AuthService } from './auth.service.js'
+import {
+  assertCookieRequestTrusted,
+  assertSameOrigin,
+  clearAuthCookies,
+  getHeader,
+  parseCookies,
+  setAuthCookies,
+} from './csrf.js'
 
 export const AUTH_SERVICE = 'AUTH_SERVICE'
 
@@ -42,58 +50,10 @@ function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   return parsed.data
 }
 
-function getHeader(req: FastifyRequest, name: string): string | undefined {
-  const value = req.headers[name]
-  if (Array.isArray(value)) return value[0]
-  return value
-}
-
 function extractBearer(req: FastifyRequest): string | undefined {
   const auth = getHeader(req, 'authorization')
   if (!auth?.startsWith('Bearer ')) return undefined
   return auth.slice(7).trim() || undefined
-}
-
-function parseCookies(req: FastifyRequest): Record<string, string> {
-  const raw = getHeader(req, 'cookie')
-  if (!raw) return {}
-  const cookies: Record<string, string> = {}
-  for (const part of raw.split(';')) {
-    const idx = part.indexOf('=')
-    if (idx <= 0) continue
-    const key = part.slice(0, idx).trim()
-    const value = part.slice(idx + 1).trim()
-    try {
-      cookies[key] = decodeURIComponent(value)
-    } catch {
-      cookies[key] = value
-    }
-  }
-  return cookies
-}
-
-function refreshCookie(token: string, maxAgeSeconds: number): string {
-  return `refresh_token=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth; Max-Age=${maxAgeSeconds}`
-}
-
-export function clearRefreshCookie(): string {
-  return 'refresh_token=; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth; Max-Age=0'
-}
-
-/** Basic same-origin check for cookie-authenticated endpoints; absent Origin/Referer allowed for CLI. */
-function assertSameOrigin(req: FastifyRequest): void {
-  const origin = getHeader(req, 'origin') ?? getHeader(req, 'referer')
-  if (!origin) return
-  try {
-    const originHost = new URL(origin).host
-    const requestHost = new URL(`${req.protocol}://${req.headers.host ?? 'localhost'}`).host
-    if (originHost !== requestHost) {
-      throw new AppError(403, 'FORBIDDEN', '请求来源不被允许')
-    }
-  } catch (err) {
-    if (err instanceof AppError) throw err
-    throw new AppError(403, 'FORBIDDEN', '请求来源不被允许')
-  }
 }
 
 @Controller()
@@ -118,6 +78,7 @@ export class AuthController {
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
+    assertSameOrigin(req)
     const input = parseBody(verifySchema, body)
     const result = await this.auth.verifyCode({
       email: input.email,
@@ -129,7 +90,7 @@ export class AuthController {
       userAgent: getHeader(req, 'user-agent'),
       requestId: req.id,
     })
-    reply.header('Set-Cookie', refreshCookie(result.refresh_token, REFRESH_TOKEN_TTL_SECONDS))
+    setAuthCookies(reply, result.refresh_token, REFRESH_TOKEN_TTL_SECONDS)
     return {
       access_token: result.access_token,
       token_type: 'bearer' as const,
@@ -141,7 +102,7 @@ export class AuthController {
   @Post('v1/auth/refresh')
   @HttpCode(200)
   async refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    assertSameOrigin(req)
+    assertCookieRequestTrusted(req)
     const token = parseCookies(req)['refresh_token']
     try {
       const result = await this.auth.refresh({
@@ -150,10 +111,10 @@ export class AuthController {
         userAgent: getHeader(req, 'user-agent'),
         requestId: req.id,
       })
-      reply.header('Set-Cookie', refreshCookie(result.refresh_token, REFRESH_TOKEN_TTL_SECONDS))
+      setAuthCookies(reply, result.refresh_token, REFRESH_TOKEN_TTL_SECONDS)
       return { access_token: result.access_token, expires_in: result.expires_in }
     } catch (err) {
-      reply.header('Set-Cookie', clearRefreshCookie())
+      clearAuthCookies(reply)
       throw err
     }
   }
@@ -164,7 +125,7 @@ export class AuthController {
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<void> {
-    assertSameOrigin(req)
+    assertCookieRequestTrusted(req)
     await this.auth.logout({
       accessToken: extractBearer(req),
       refreshToken: parseCookies(req)['refresh_token'],
@@ -172,7 +133,7 @@ export class AuthController {
       userAgent: getHeader(req, 'user-agent'),
       requestId: req.id,
     })
-    reply.header('Set-Cookie', clearRefreshCookie())
+    clearAuthCookies(reply)
   }
 
   @Get('v1/me')
