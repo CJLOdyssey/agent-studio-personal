@@ -6,7 +6,7 @@
 - 最近更新时间：2026-12-21（云主机依赖已安装、2 家模型 Key 实调通过；用户确认登录改为邮箱验证码；M1-01 ready）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
-- 当前外部阻塞：阿里云邮件推送 DirectMail 配置已确认（华东1 杭州，发信域名 `mail.opoden.top` 验证通过，发信地址 `noreply@mail.opoden.top` 状态正常，SMTP `smtpdm.aliyun.com:465` 从云主机 TLS 连通），待设置 SMTP 密码（或 RAM AccessKey）与测试收件邮箱（M1-04 前）；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
+- 当前外部阻塞：阿里云邮件推送 DirectMail 配置已确认（华东1 杭州，发信域名 `mail.opoden.top` 验证通过，发信地址 `noreply@mail.opoden.top` 状态正常，SMTP `smtpdm.aliyun.com:465` 从云主机 TLS 连通），SMTP 密码已收但实测 AUTH 返回 `535 Authentication failure[0] [@ud010301]`（等待后重试仍失败），需在控制台「SMTP 设置」重新设置 SMTP 密码或提供 RAM AccessKey；测试收件邮箱尚未提供完整地址（M1-04 前）；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
 - 下一可领取任务：M1-01 Monorepo 脚手架与技术栈锁版（运行环境与 2 家模型 Key 已就绪）
 
 ## 里程碑看板
@@ -14,7 +14,7 @@
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行；M1-04 已改为邮箱验证码登录，阿里云 DirectMail 信息已确认，待 SMTP 密码与测试收件邮箱 |
+| M1 底座与账号 | 0 / 8 | **可启动** | M0 门禁已通过；环境安装与模型 Key 更新后 M1-01 `ready`；M1-03 所需本地 PG19/pgvector1.0、Redis 8.12、MinIO、Vault 已运行；M1-04 已改为邮箱验证码登录，阿里云 DirectMail 信息已确认，SMTP AUTH 535 待修正凭据，待完整测试收件邮箱 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -106,7 +106,7 @@
 | M1-01 | Monorepo 脚手架与技术栈锁版 | `ready` | 运行环境已就绪，下一轮领取 |
 | M1-02 | 远程 CI 质量门禁与分支保护 | `todo` | 依赖 M1-01；GitHub 已就绪 |
 | M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `todo` | 依赖 M1-01，且需环境内数据库/缓存/对象存储可用 |
-| M1-04 | 邮箱验证码登录、会话与频控 | `todo` | 依赖 M1-03；阿里云 DirectMail（`mail.opoden.top` / `noreply@mail.opoden.top` / `smtpdm.aliyun.com:465`）已确认，待 SMTP 密码与测试收件邮箱 |
+| M1-04 | 邮箱验证码登录、会话与频控 | `todo` | 依赖 M1-03；阿里云 DirectMail（`mail.opoden.top` / `noreply@mail.opoden.top` / `smtpdm.aliyun.com:465`）已确认，待正确 SMTP 密码（或 RAM AccessKey）与完整测试收件邮箱 |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
 | M1-06 | 越权、RLS 与审计基础测试 | `todo` | 依赖 M1-04 |
 | M1-07 | 账号注销、撤销与数据删除骨架 | `todo` | 依赖 M1-04 |
@@ -132,7 +132,7 @@
 | Docker / 容器 | 本地依赖容器化运行 | `docker 29.1.3`、`docker compose 2.40.3` 已安装；但当前主机 `/sys/fs/cgroup` 只读，`runc` 创建容器失败 | **部分可用** | 该主机无法启动容器；M1 本地依赖改用同版本原生进程运行，不替换 D10 技术栈；CI 使用 GitHub 托管 runner；详见技术决策记录 TD-20261221-02 |
 | gVisor / Firecracker | gVisor（runsc）或经 ADR 批准的 Firecracker | 无 `runsc`/`firecracker`；`/dev/kvm` 不存在；容器 cgroup 只读 | **missing（M4 前）** | 需人类提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限；不阻塞 M1～M3 |
 | 域名 / HTTPS | 测试域名 + TLS 证书 | 无项目测试域名/证书 | **missing** | 需人类提供测试域名与 HTTPS 证书/签发权限（M1 验收/预发前） |
-| 邮件发送服务 | 阿里云邮件推送 DirectMail（或企业邮箱 SMTP）+ 发信域名/发信地址 | 截图确认 DirectMail 控制台：华东1（杭州）；发信域名 `mail.opoden.top` 验证通过（2026-11-17 创建）；发信地址 `noreply@mail.opoden.top` 状态正常；SMTP `smtpdm.aliyun.com:465` SSL；实测 TLSv1.3 握手成功、EHLO 250 且支持 AUTH；DirectMail API `https://dm.aliyuncs.com` 可达 | **已确认（待凭据，M1-04 前）** | 无需短信签名/模板；待用户在控制台「SMTP 设置」设置 SMTP 密码（2 分钟生效）或提供 RAM AccessKey，并提供测试收件邮箱；非敏感配置已存 `.env.test`（未入库） |
+| 邮件发送服务 | 阿里云邮件推送 DirectMail（或企业邮箱 SMTP）+ 发信域名/发信地址 | 截图确认 DirectMail 控制台：华东1（杭州）；发信域名 `mail.opoden.top` 验证通过（2026-11-17 创建）；发信地址 `noreply@mail.opoden.top` 状态正常；SMTP `smtpdm.aliyun.com:465` SSL；实测 TLSv1.3 握手成功、EHLO 250 且支持 AUTH；DirectMail API `https://dm.aliyuncs.com` 可达 | **待凭据校验（M1-04 前）** | 无需短信签名/模板；非敏感配置已存 `.env.test`（未入库）；2026-12-21 使用所给密码尝试 SMTP AUTH，等待 65 秒后重试仍返回 `535 Authentication failure[0] [@ud010301]`；需在控制台「SMTP 设置」重设正确 SMTP 密码（注意不是阿里云账号登录密码）或提供仅发信权限 RAM AccessKey；测试收件邮箱地址需补全（如 `xxx@odyssey111.com` 或其它邮箱） |
 | Git / 仓库 | develop + 远端可写 | `origin` 指向私有仓库，`develop` 跟踪 `origin/develop`；工作区干净 | **ready** | 本轮文档更新提交后推送 `develop` |
 
 ### 模型测试 Key 与真实调用核验
@@ -154,8 +154,8 @@
 - **已同步文档**：`prd.md`、`page_inventory.md`、`acceptance_criteria.md`（AC-01～03）、`account_and_permissions.md`、`data_dictionary.md`（`users.email/email_hash`）、`api_contract.md` + `openapi.yaml`（`/auth/email/send|verify`，User `email_masked`，OpenAPI v1.2.0，仍 94 paths/134 operations/52 schemas）、`architecture_and_deployment.md`（`EMAIL_HMAC_KEY`、`MAIL_PROVIDER_CONFIG`、`MAIL_FROM_ADDRESS`）、`ai_integration_spec.md`、`prompt_agent_tool_spec.md`、`backend_engineering_spec.md`、`frontend_engineering_spec.md`、`layout_accessibility_spec.md`、`security_compliance_spec.md`、`legal_compliance_pack.md`、`scheduled_jobs_async_spec.md`、`test_quality_spec.md`、`release_rollback_runbook.md`、`vendor_and_cost_register.md`、`project_plan.md`、`prototype_baseline.md`、`traceability_matrix.md`、`README.md`、E01 v2.3、E02、E03 v2.3。
 - **保留说明**：敏感内容过滤仍检测用户输入/输出中的“手机号”（属于内容 PII 规则，与登录方式无关）；PRD 非目标“任务通知邮件/短信/Webhook”不变。
 - **已确认的邮件配置**：阿里云邮件推送 DirectMail；Region 华东1（杭州）；发信域名 `mail.opoden.top`（验证通过，创建时间 2026-11-17 12:54:23）；发信地址 `noreply@mail.opoden.top`（类型：触发邮件；状态：正常）；SMTP 服务地址 `smtpdm.aliyun.com`，端口 `465`（SSL 加密；控制台同时列出 25/80）；当前云主机实测 TLS 1.3 握手成功、EHLO 250、支持 AUTH；DirectMail API 域名 `dm.aliyuncs.com` 可达。
-- **仍缺的人类输入**：① 在邮件推送控制台「发信地址 → SMTP 设置」设置 SMTP 密码（截图说明设置后 2 分钟生效），或提供 RAM 子账号 AccessKey ID/Secret（仅授权 DirectMail 发信）；② 用于真实测试接收验证码的收件邮箱。密钥请写入未入库 `.env.test` 或本地环境变量，不贴聊天；若已发送请联调后轮换。
-- **阻塞与下一步**：M1-04 仍为 `todo`，待 SMTP 密码（或 AccessKey）与测试收件邮箱后打通真实验证码发送；M1-01（脚手架）不受此阻塞，仍为 `ready`。
+- **凭据校验与仍缺的人类输入**：已收到并写入 `.env.test` 的 SMTP 密码实测 AUTH 失败（`535 Authentication failure[0] [@ud010301]`，等待 65 秒后复测仍失败）；需在邮件推送控制台「发信地址 → SMTP 设置」重新设置该发信地址的 SMTP 专用密码（不是阿里云账号登录密码；设置后等待 2 分钟生效），或提供 RAM 子账号 AccessKey ID/Secret（仅授权 DirectMail 发信）。提供测试收件邮箱时必须给完整邮箱地址（如 `xxx@odyssey111.com`）；`odyssey111.com` 缺少 `@` 前本地部分，暂未发送测试邮件。密钥请写入未入库 `.env.test` 或本地环境变量，不贴聊天；已发送的凭据请在联调后轮换。
+- **阻塞与下一步**：M1-04 仍为 `todo`，待正确的 SMTP 密码（或 AccessKey）与完整测试收件邮箱后打通真实验证码发送；M1-01（脚手架）不受此阻塞，仍为 `ready`。
 
 ## 任务状态表（任务定义、依赖与验收标准见 E03 `task_breakdown.md`）
 
@@ -262,6 +262,7 @@
 - 2026-12-21（人工触发环境准备）｜M1 预备｜无任务领取（M1-01 转 ready）｜完成当前云主机安装与 2 家模型 Key 实调｜Node 26.15.1/pnpm 12.30.1/tsc 7.1.2；PG 19.0+pgvector 1.0.0（uuidv7 可用）；Redis 8.12.2 PONG；MinIO health 200；Vault 2.2.2 transit 就绪；AMD DeepSeek-V4.1-Flash 200、Qwen3-Embedding-8B 4096 维 200；天翼 xing4.1-preview 200；`.env.test` 600 未入库｜未提交业务代码｜剩余阻塞：邮件发送配置、测试域名/HTTPS、M4 gVisor 节点、M5 法务｜下一步：M1-01
 - 2026-12-21（需求变更）｜M1 预备｜无任务领取｜用户确认登录方式改为邮箱验证码，取消短信签名/模板依赖；同步 D01–D04/D06–D08/D10/D13/D19/D21–D24/N01–N03/E01/E03/G01/G02/G00｜OpenAPI v1.2.0 校验 94 paths/134 operations/52 schemas，无缺失 `$ref`；文档改写后敏感信息扫描 0 命中｜业务代码未开始｜待确认阿里云邮件发送方式（DirectMail 或企业邮箱 SMTP）及发信域名/发信地址/凭据｜下一步：M1-01，随后 M1-03、M1-04
 - 2026-12-21（邮件通道确认）｜M1 预备｜无任务领取｜用户上传阿里云 DirectMail 控制台截图，确认发信域名 `mail.opoden.top` 验证通过、发信地址 `noreply@mail.opoden.top` 正常、SMTP `smtpdm.aliyun.com:465`；已写入非敏感配置到 `.env.test` 并记录技术决策 TD-20261221-05｜云主机实测 SMTP TLSv1.3 握手成功、EHLO 250、AUTH 可用；API 域名可达；仓库敏感扫描 0 命中｜待 SMTP 密码（或 RAM AccessKey）与测试收件邮箱｜下一步：M1-01，随后 M1-03、M1-04
+- 2026-12-21（SMTP 凭据校验）｜M1 预备｜无任务领取｜用户提供 SMTP 密码与测试邮箱域字符串；密码已存未入库 `.env.test`（600）｜SMTP AUTH 实测 `535 Authentication failure[0] [@ud010301]`，等待 65s 重试仍失败；测试邮箱 `odyssey111.com` 不是完整邮箱地址，未发送邮件；仓库敏感扫描 0 命中｜阻塞：需重设 DirectMail SMTP 专用密码（或 RAM AccessKey）+ 完整测试收件邮箱｜下一步：M1-01 继续，凭据补齐后 M1-04
 
 ## 外部阻塞清单
 
@@ -271,7 +272,7 @@
 | GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 待配置 |
 | 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 2026-12-21 已在当前云主机安装：Node 26.15.1、pnpm 12.30.1、TS 7.1.2、PostgreSQL 19.0 + pgvector 1.0.0、Redis 8.12.2、MinIO（源码构建）、Vault 2.2.2；Docker 29.1.3 已装但容器受只读 cgroup 限制，本地用同版本原生进程 | 已解决（本地 M1 可用） |
 | 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 已提供并实调通过 2 家：AMD（`DeepSeek-V4.1-Flash` 对话、`Qwen3-Embedding-8B` 嵌入 4096 维）、天翼 AI（`xing4.1-preview` 对话）；密钥仅存未入库 `.env.test`（600） | 已解决（建议联调后轮换聊天中暴露的 Key） |
-| 邮件发送凭据与测试收件邮箱（阿里云 DirectMail） | M1-04 起 | 已确认 DirectMail 华东1（杭州）、发信域名 `mail.opoden.top`（验证通过）、发信地址 `noreply@mail.opoden.top`、SMTP `smtpdm.aliyun.com:465` SSL；仍缺：① 在控制台「SMTP 设置」设置 SMTP 密码（或提供仅发信权限 RAM AccessKey ID/Secret）；② 一个测试收件邮箱。密钥写入未入库 `.env.test` 或私密文件，不贴聊天（如已贴请联调后轮换） | **部分就绪（待 SMTP 密码/测试收件邮箱，M1-04 前）** |
+| 邮件发送凭据与测试收件邮箱（阿里云 DirectMail） | M1-04 起 | 已确认 DirectMail 华东1（杭州）、发信域名 `mail.opoden.top`（验证通过）、发信地址 `noreply@mail.opoden.top`、SMTP `smtpdm.aliyun.com:465` SSL；已收到 SMTP 密码并实测 AUTH 失败 `535`（等待 65s 后复测仍失败），需在控制台「SMTP 设置」重设 SMTP 专用密码（或提供仅发信权限 RAM AccessKey ID/Secret）；另需完整测试收件邮箱（`odyssey111.com` 缺 `@` 本地部分）。密钥写入未入库 `.env.test` 或私密文件，不贴聊天（已贴出的凭据请联调后轮换） | **凭据校验失败（M1-04 前）** |
 | 测试域名 / HTTPS | M0-03、M1 验收/预发起 | 项目负责人提供测试域名与 HTTPS 证书/自动签发权限 | **缺失（不阻塞 M1-01～M1-03）** |
 | gVisor/Firecracker 节点池与隔离基线 | M0-02、M4-19 起 | 当前主机无 `/dev/kvm` 且容器 cgroup 只读，无法运行沙箱；需提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限 | **缺失（M4 前，不阻塞 M1～M3）** |
 | 生产 KMS / 托管对象存储 | M5 上线前 | 本地测试已有 Vault dev 与 MinIO；生产需云 KMS/Vault 集群与托管 OSS/COS/S3 凭据（不进仓库） | 待确认（M5 前） |
