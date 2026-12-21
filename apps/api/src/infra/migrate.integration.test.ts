@@ -11,7 +11,7 @@ const enabled = process.env.RUN_INTEGRATION === '1'
 describe.skipIf(!enabled)('M1-05 migration integration', () => {
   const sourceDir = path.resolve(import.meta.dirname, '../../migrations')
   const schema = `m1_05_migrate_${Date.now()}_${Math.floor(Math.random() * 1e6)}`
-  const databaseUrl = process.env.DATABASE_URL ?? ''
+  const databaseUrl = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL ?? ''
   let adminPool: pg.Pool
   let testPool: pg.Pool
   let tempDir: string
@@ -38,9 +38,9 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
     if (tempDir) await rm(tempDir, { recursive: true, force: true })
   })
 
-  it('applies both migrations on a fresh schema and is idempotent on rerun', async () => {
+  it('applies all migrations on a fresh schema and is idempotent on rerun', async () => {
     const first = await runMigrations(testPool, tempDir)
-    expect(first.applied).toEqual(['0001_init.sql', '0002_auth.sql'])
+    expect(first.applied).toEqual(['0001_init.sql', '0002_auth.sql', '0003_audit_rls.sql'])
     expect(first.skipped).toEqual([])
 
     const tables = await testPool.query<{ table_name: string }>(
@@ -48,6 +48,8 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       [schema],
     )
     expect(tables.rows.map((r) => r.table_name)).toEqual([
+      'assistant_memories',
+      'audit_logs',
       'auth_sessions',
       'schema_migrations',
       'users',
@@ -67,11 +69,14 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
     )
 
     const second = await runMigrations(testPool, tempDir)
-    expect(second).toEqual({ applied: [], skipped: ['0001_init.sql', '0002_auth.sql'] })
+    expect(second).toEqual({
+      applied: [],
+      skipped: ['0001_init.sql', '0002_auth.sql', '0003_audit_rls.sql'],
+    })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('2')
+    expect(count.rows[0]?.total).toBe('3')
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -88,7 +93,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(2)
+      expect(initial.applied).toHaveLength(3)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

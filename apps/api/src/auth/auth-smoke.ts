@@ -39,7 +39,9 @@ async function main(): Promise<void> {
   const capture = new CaptureMailProvider()
   const runtime = await createApp({ mailProvider: capture })
   const instance = runtime.app.getHttpAdapter().getInstance()
-  const pool = new Pool({ connectionString: runtime.config.DATABASE_URL })
+  const pool = new Pool({
+    connectionString: process.env['MIGRATION_DATABASE_URL'] ?? runtime.config.DATABASE_URL,
+  })
   const redis = new Redis(runtime.config.REDIS_URL, { maxRetriesPerRequest: 1 })
   const stamp = Date.now().toString(36)
   const testEmails: string[] = []
@@ -369,10 +371,20 @@ async function main(): Promise<void> {
         `auth:rl:email:day:${hashHex}`,
       ]
       await redis.del(...keys).catch(() => undefined)
+    }
+    const smokeHashes = testEmails.map((email) => hashEmail(email, runtime.config.EMAIL_HMAC_KEY))
+    const smokeUsers = await pool
+      .query<{ id: string }>('SELECT id FROM users WHERE email_hash = ANY($1::bytea[])', [
+        smokeHashes,
+      ])
+      .catch(() => ({ rows: [] as { id: string }[] }))
+    const smokeIds = smokeUsers.rows.map((row) => row.id)
+    if (smokeIds.length > 0) {
       await pool
-        .query('DELETE FROM users WHERE email_hash = $1', [
-          hashEmail(email, runtime.config.EMAIL_HMAC_KEY),
-        ])
+        .query('DELETE FROM audit_logs WHERE user_id = ANY($1::uuid[])', [smokeIds])
+        .catch(() => undefined)
+      await pool
+        .query('DELETE FROM users WHERE id = ANY($1::uuid[])', [smokeIds])
         .catch(() => undefined)
     }
     for (const ip of testIps) {

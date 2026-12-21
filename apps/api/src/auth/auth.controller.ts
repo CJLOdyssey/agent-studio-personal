@@ -127,6 +127,7 @@ export class AuthController {
       ai_notice_version: input.ai_notice_version,
       ip: req.ip,
       userAgent: getHeader(req, 'user-agent'),
+      requestId: req.id,
     })
     reply.header('Set-Cookie', refreshCookie(result.refresh_token, REFRESH_TOKEN_TTL_SECONDS))
     return {
@@ -143,7 +144,12 @@ export class AuthController {
     assertSameOrigin(req)
     const token = parseCookies(req)['refresh_token']
     try {
-      const result = await this.auth.refresh(token)
+      const result = await this.auth.refresh({
+        refreshToken: token,
+        ip: req.ip,
+        userAgent: getHeader(req, 'user-agent'),
+        requestId: req.id,
+      })
       reply.header('Set-Cookie', refreshCookie(result.refresh_token, REFRESH_TOKEN_TTL_SECONDS))
       return { access_token: result.access_token, expires_in: result.expires_in }
     } catch (err) {
@@ -162,6 +168,9 @@ export class AuthController {
     await this.auth.logout({
       accessToken: extractBearer(req),
       refreshToken: parseCookies(req)['refresh_token'],
+      ip: req.ip,
+      userAgent: getHeader(req, 'user-agent'),
+      requestId: req.id,
     })
     reply.header('Set-Cookie', clearRefreshCookie())
   }

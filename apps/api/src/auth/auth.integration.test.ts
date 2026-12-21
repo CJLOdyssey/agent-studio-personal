@@ -152,7 +152,10 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     runtime = await createApp({ mailProvider: capture })
     instance = runtime.app.getHttpAdapter().getInstance() as unknown as TestInstance
     await instance.ready()
-    pool = new Pool({ connectionString: runtime.config.DATABASE_URL, max: 4 })
+    pool = new Pool({
+      connectionString: process.env.MIGRATION_DATABASE_URL ?? runtime.config.DATABASE_URL,
+      max: 4,
+    })
     redis = new Redis(runtime.config.REDIS_URL, { maxRetriesPerRequest: 1 })
   }, 30_000)
 
@@ -184,11 +187,17 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
       }
     }
     if (pool && runtime) {
-      for (const email of emails) {
+      const hashes = emails.map((email) => hashEmail(email, runtime.config.EMAIL_HMAC_KEY))
+      const users = await pool
+        .query<{ id: string }>('SELECT id FROM users WHERE email_hash = ANY($1::bytea[])', [hashes])
+        .catch(() => ({ rows: [] as { id: string }[] }))
+      const ids = users.rows.map((row) => row.id)
+      if (ids.length > 0) {
         await pool
-          .query('DELETE FROM users WHERE email_hash = $1', [
-            hashEmail(email, runtime.config.EMAIL_HMAC_KEY),
-          ])
+          .query('DELETE FROM audit_logs WHERE user_id = ANY($1::uuid[])', [ids])
+          .catch(() => undefined)
+        await pool
+          .query('DELETE FROM users WHERE id = ANY($1::uuid[])', [ids])
           .catch(() => undefined)
       }
       await pool.end().catch(() => undefined)

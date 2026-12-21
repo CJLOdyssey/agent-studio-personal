@@ -14,6 +14,9 @@ import {
 } from './email.js'
 import { signAccessToken, verifyAccessToken } from './jwt.js'
 import type { MailProvider } from './mail-provider.js'
+import type { AuditService } from '../audit/audit.service.js'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const ACCESS_TOKEN_TTL_SECONDS = 900
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
@@ -105,6 +108,7 @@ export interface AuthServiceDeps {
   logger: Logger
   mailProvider: MailProvider
   emailCipher: EmailCipher
+  audit: AuditService
 }
 
 export interface VerifySuccess {
@@ -138,6 +142,7 @@ export class AuthService {
   private readonly logger: Logger
   private readonly mailProvider: MailProvider
   private readonly emailCipher: EmailCipher
+  private readonly audit: AuditService
 
   constructor(deps: AuthServiceDeps) {
     this.config = deps.config
@@ -146,6 +151,50 @@ export class AuthService {
     this.logger = deps.logger
     this.mailProvider = deps.mailProvider
     this.emailCipher = deps.emailCipher
+    this.audit = deps.audit
+  }
+
+  /** Runs queries under a transaction-local RLS user context (never leaks across pooled connections). */
+  private async withUserContext<T>(
+    userId: string,
+    fn: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.user_id', $1, true)", [userId])
+      const result = await fn(client)
+      await client.query('COMMIT')
+      return result
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
+  }
+
+  private async findSessionByRefreshHash(hash: Buffer): Promise<SessionRow | null> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.session_token_hash', $1, true)", [
+        hash.toString('hex'),
+      ])
+      const res = await client.query<SessionRow>(
+        `SELECT id, user_id, expires_at, revoked_at
+         FROM auth_sessions
+         WHERE refresh_token_hash = $1`,
+        [hash],
+      )
+      await client.query('COMMIT')
+      return res.rows[0] ?? null
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
   }
 
   private codeHash(emailHashHex: string, code: string): string {
@@ -239,6 +288,7 @@ export class AuthService {
     ai_notice_version: string
     ip?: string
     userAgent?: string
+    requestId?: string
   }): Promise<VerifySuccess> {
     const email = normalizeEmail(input.email)
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
@@ -294,7 +344,9 @@ export class AuthService {
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
+      await client.query("SELECT set_config('app.email_hash', $1, true)", [emailHashHex])
       let user = await this.findUserByHashForUpdate(client, emailHash)
+      const isNewUser = !user
       if (!user) {
         user = await this.insertUser(client, {
           email: ciphertext,
@@ -303,10 +355,11 @@ export class AuthService {
           privacyVersion: input.privacy_version,
           aiNoticeVersion: input.ai_notice_version,
         })
-      } else {
-        if (user.status === 'disabled' || user.status === 'deleted') {
-          throw new AppError(403, 'ACCOUNT_DISABLED', '账号已被停用')
-        }
+      } else if (user.status === 'disabled' || user.status === 'deleted') {
+        throw new AppError(403, 'ACCOUNT_DISABLED', '账号已被停用')
+      }
+      await client.query("SELECT set_config('app.user_id', $1, true)", [user.id])
+      if (!isNewUser) {
         user = await this.updateLoginProfile(client, user.id, input)
       }
       const refreshToken = randomBytes(32).toString('base64url')
@@ -322,6 +375,17 @@ export class AuthService {
         this.config.JWT_SIGNING_KEY,
         ACCESS_TOKEN_TTL_SECONDS,
       )
+      await this.audit.log({
+        userId: user.id,
+        category: '账号',
+        action: 'login',
+        result: 'success',
+        requestId: input.requestId ?? 'internal',
+        target: maskEmail(email),
+        ip: input.ip,
+        userAgent: input.userAgent,
+        metadata: { session_id: sessionId },
+      })
       this.logger.info({ user_id: user.id, email_masked: maskEmail(email) }, 'auth login succeeded')
       return {
         access_token: accessToken,
@@ -407,8 +471,9 @@ export class AuthService {
     if (overflow > 0) {
       const ids = active.rows.slice(0, overflow).map((r) => r.id)
       await client.query(
-        `UPDATE auth_sessions SET revoked_at = now() WHERE id = ANY($1::uuid[]) AND revoked_at IS NULL`,
-        [ids],
+        `UPDATE auth_sessions SET revoked_at = now()
+         WHERE id = ANY($1::uuid[]) AND user_id = $2 AND revoked_at IS NULL`,
+        [ids, input.userId],
       )
     }
     const ipHash = input.ip ? hashValue(input.ip, this.config.EMAIL_HMAC_KEY, 'ip') : null
@@ -444,12 +509,18 @@ export class AuthService {
   ): Promise<{ sessionId: string; userId: string }> {
     if (!accessToken) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
     const payload = verifyAccessToken(accessToken, this.config.JWT_SIGNING_KEY)
-    if (!payload) throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
-    const res = await this.pool.query<SessionRow>(
-      `SELECT id, user_id, expires_at, revoked_at FROM auth_sessions WHERE id = $1 AND user_id = $2`,
-      [payload.sid, payload.sub],
-    )
-    const session = res.rows[0]
+    if (!payload || !UUID_RE.test(payload.sub) || !UUID_RE.test(payload.sid)) {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    const session = await this.withUserContext(payload.sub, async (client) => {
+      const res = await client.query<SessionRow>(
+        `SELECT id, user_id, expires_at, revoked_at
+         FROM auth_sessions
+         WHERE id = $1 AND user_id = $2`,
+        [payload.sid, payload.sub],
+      )
+      return res.rows[0]
+    })
     if (
       !session ||
       session.revoked_at !== null ||
@@ -462,32 +533,42 @@ export class AuthService {
 
   async getMe(accessToken: string | undefined): Promise<AuthUser> {
     const { userId } = await this.authenticate(accessToken)
-    const res = await this.pool.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [
-      userId,
-    ])
-    const user = res.rows[0]
+    const user = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [
+        userId,
+      ])
+      return res.rows[0]
+    })
     if (!user || user.status === 'disabled' || user.status === 'deleted') {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     return this.toAuthUser(user)
   }
 
-  async refresh(
-    refreshToken: string | undefined,
-  ): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
+  async refresh(input: {
+    refreshToken?: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
+    const refreshToken = input.refreshToken
     if (!refreshToken) throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     const oldHash = hashToken(refreshToken)
-    const res = await this.pool.query<SessionRow & { user_status: UserRow['status'] }>(
-      `SELECT s.id, s.user_id, s.expires_at, s.revoked_at, u.status AS user_status
-       FROM auth_sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.refresh_token_hash = $1`,
-      [oldHash],
-    )
-    const session = res.rows[0]
+    const oldHashHex = oldHash.toString('hex')
+    const session = await this.findSessionByRefreshHash(oldHash)
     if (!session) {
-      const usedMarker = await this.redis.get(`auth:refresh:used:${oldHash.toString('hex')}`)
+      const usedMarker = await this.redis.get(`auth:refresh:used:${oldHashHex}`)
       if (usedMarker) {
         await this.revokeAllSessions(usedMarker)
+        await this.audit.log({
+          userId: usedMarker,
+          category: '安全',
+          action: 'refresh_reuse_blocked',
+          result: 'blocked',
+          requestId: input.requestId ?? 'internal',
+          ip: input.ip,
+          userAgent: input.userAgent,
+        })
         this.logger.warn(
           { user_id: usedMarker },
           'refresh token reuse detected; session family revoked',
@@ -497,29 +578,60 @@ export class AuthService {
     }
     if (session.revoked_at !== null) {
       await this.revokeAllSessions(session.user_id)
+      await this.audit.log({
+        userId: session.user_id,
+        category: '安全',
+        action: 'refresh_reuse_blocked',
+        result: 'blocked',
+        requestId: input.requestId ?? 'internal',
+        ip: input.ip,
+        userAgent: input.userAgent,
+      })
       this.logger.warn(
         { user_id: session.user_id },
         'revoked refresh token reused; session family revoked',
       )
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
-    if (new Date(session.expires_at).getTime() <= Date.now() || session.user_status !== 'active') {
+    if (new Date(session.expires_at).getTime() <= Date.now()) {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    const userStatus = await this.withUserContext(session.user_id, async (client) => {
+      const res = await client.query<{ status: UserRow['status'] }>(
+        'SELECT status FROM users WHERE id = $1',
+        [session.user_id],
+      )
+      return res.rows[0]?.status
+    })
+    if (userStatus !== 'active') {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     const newToken = randomBytes(32).toString('base64url')
-    const updated = await this.pool.query<{ id: string }>(
-      `UPDATE auth_sessions
-       SET refresh_token_hash = $2, expires_at = now() + make_interval(secs => $3), last_seen_at = now()
-       WHERE id = $1 AND revoked_at IS NULL AND refresh_token_hash = $4
-       RETURNING id`,
-      [session.id, hashToken(newToken), REFRESH_TOKEN_TTL_SECONDS, oldHash],
-    )
-    if (updated.rowCount !== 1) {
+    const updated = await this.withUserContext(session.user_id, async (client) => {
+      const res = await client.query<{ id: string }>(
+        `UPDATE auth_sessions
+         SET refresh_token_hash = $2, expires_at = now() + make_interval(secs => $3), last_seen_at = now()
+         WHERE id = $1 AND user_id = $4 AND revoked_at IS NULL AND refresh_token_hash = $5
+         RETURNING id`,
+        [session.id, hashToken(newToken), REFRESH_TOKEN_TTL_SECONDS, session.user_id, oldHash],
+      )
+      return res.rowCount
+    })
+    if (updated !== 1) {
       await this.revokeAllSessions(session.user_id)
+      await this.audit.log({
+        userId: session.user_id,
+        category: '安全',
+        action: 'refresh_reuse_blocked',
+        result: 'blocked',
+        requestId: input.requestId ?? 'internal',
+        ip: input.ip,
+        userAgent: input.userAgent,
+      })
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     await this.redis.set(
-      `auth:refresh:used:${oldHash.toString('hex')}`,
+      `auth:refresh:used:${oldHashHex}`,
       session.user_id,
       'EX',
       REFRESH_TOKEN_TTL_SECONDS,
@@ -529,6 +641,16 @@ export class AuthService {
       this.config.JWT_SIGNING_KEY,
       ACCESS_TOKEN_TTL_SECONDS,
     )
+    await this.audit.log({
+      userId: session.user_id,
+      category: '账号',
+      action: 'session_refresh',
+      result: 'success',
+      requestId: input.requestId ?? 'internal',
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { session_id: session.id },
+    })
     return {
       access_token: accessToken,
       refresh_token: newToken,
@@ -537,41 +659,63 @@ export class AuthService {
   }
 
   private async revokeAllSessions(userId: string): Promise<void> {
-    await this.pool.query(
-      `UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
-      [userId],
-    )
+    await this.withUserContext(userId, async (client) => {
+      await client.query(
+        `UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+        [userId],
+      )
+    })
   }
 
-  async logout(input: { accessToken?: string; refreshToken?: string }): Promise<void> {
+  async logout(input: {
+    accessToken?: string
+    refreshToken?: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<void> {
     let revoked = false
+    let userId: string | undefined
     if (input.accessToken) {
       try {
-        const { sessionId } = await this.authenticate(input.accessToken)
-        await this.pool.query(
-          `UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`,
-          [sessionId],
-        )
+        const auth = await this.authenticate(input.accessToken)
+        await this.withUserContext(auth.userId, async (client) => {
+          await client.query(
+            `UPDATE auth_sessions SET revoked_at = now()
+             WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+            [auth.sessionId, auth.userId],
+          )
+        })
         revoked = true
+        userId = auth.userId
       } catch (err) {
         if (!(err instanceof AppError)) throw err
       }
     }
     if (input.refreshToken) {
       const hash = hashToken(input.refreshToken)
-      const res = await this.pool.query<SessionRow>(
-        `SELECT id, user_id, expires_at, revoked_at FROM auth_sessions WHERE refresh_token_hash = $1`,
-        [hash],
-      )
-      const session = res.rows[0]
+      const session = await this.findSessionByRefreshHash(hash)
       if (session) {
-        await this.pool.query(
-          `UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`,
-          [session.id],
-        )
+        await this.withUserContext(session.user_id, async (client) => {
+          await client.query(
+            `UPDATE auth_sessions SET revoked_at = now()
+             WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+            [session.id, session.user_id],
+          )
+        })
         revoked = true
+        if (!userId) userId = session.user_id
       }
     }
-    if (!revoked) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+    if (!revoked || !userId) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+    await this.audit.log({
+      userId,
+      category: '账号',
+      action: 'logout',
+      result: 'success',
+      requestId: input.requestId ?? 'internal',
+      ip: input.ip,
+      userAgent: input.userAgent,
+    })
   }
 }

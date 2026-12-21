@@ -11,7 +11,7 @@
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "vitest run",
-    "test:integration:m1": "RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/infra/migrate.integration.test.ts apps/worker/src/worker.integration.test.ts apps/api/src/auth/auth.integration.test.ts",
+    "test:integration:m1": "RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/infra/migrate.integration.test.ts apps/worker/src/worker.integration.test.ts apps/api/src/auth/auth.integration.test.ts apps/api/src/audit/audit_rls.integration.test.ts",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,json,html}\" \"packages/**/*.{ts,json}\" \"*.json\" \"*.yaml\" \"*.ts\""
   },
   "devDependencies": {

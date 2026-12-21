@@ -11,7 +11,8 @@ async function main(): Promise<void> {
   if (existsSync(envFile)) process.loadEnvFile(envFile)
   const config = loadConfig()
   const migrationsDir = fileURLToPath(new URL('../../migrations', import.meta.url))
-  const pool = new Pool({ connectionString: config.DATABASE_URL, max: 2 })
+  const migrationUrl = process.env['MIGRATION_DATABASE_URL'] || config.DATABASE_URL
+  const pool = new Pool({ connectionString: migrationUrl, max: 2 })
   try {
     const result = await runMigrations(pool, migrationsDir)
     // eslint-disable-next-line no-console

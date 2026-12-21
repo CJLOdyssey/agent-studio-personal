@@ -13,6 +13,8 @@ import { AllExceptionsFilter } from './errors.js'
 import { AuthService } from './auth/auth.service.js'
 import { createMailProvider, type MailProvider } from './auth/mail-provider.js'
 import { VaultEmailCipher } from './auth/email.js'
+import { AuditService } from './audit/audit.service.js'
+import { MemoriesService } from './memories/memories.service.js'
 
 const { Pool } = pg
 
@@ -68,6 +70,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   }
   const health = new HealthService({ config, pool, redis, storage, logger })
   const mailProvider = options.mailProvider ?? createMailProvider(config)
+  const audit = new AuditService({ config, pool, logger })
   const auth = new AuthService({
     config,
     pool,
@@ -75,10 +78,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     logger,
     mailProvider,
     emailCipher: new VaultEmailCipher(config),
+    audit,
   })
+  const memories = new MemoriesService({ pool, audit })
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register(health, auth),
+    AppModule.register(health, auth, memories),
     adapter,
   )
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance
