@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.build.json",
     "migrate": "node --env-file=../../.env.test dist/infra/migrate-cli.js",
     "storage:smoke": "node --env-file=../../.env.test dist/infra/storage-smoke.js",
-    "start": "node --env-file=../../.env.test dist/main.js"
+    "start": "node --env-file=../../.env.test dist/main.js",
+    "auth:smoke": "node --env-file=../../.env.test dist/auth/auth-smoke.js"
   },
   "dependencies": {
     "@agentstudio/contracts": "workspace:*",

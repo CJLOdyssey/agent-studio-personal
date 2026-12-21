@@ -16,6 +16,15 @@ const baseEnv = {
   VAULT_ADDR: 'http://127.0.0.1:8200',
   VAULT_TOKEN: 'vault-token-value',
   KMS_KEY_ID: 'agent-studio-local',
+  EMAIL_HMAC_KEY: 'email-hmac-key-for-tests-123456',
+  JWT_SIGNING_KEY: 'jwt-signing-key-for-tests-123456',
+  MAIL_PROVIDER: 'aliyun_directmail_api',
+  MAIL_REGION: 'cn-hangzhou',
+  MAIL_FROM_ADDRESS: 'noreply@mail.odopen.top',
+  MAIL_FROM_NAME: 'AgentStudio',
+  MAIL_PROVIDER_CONFIG: 'aliyun_directmail_api:cn-hangzhou:api:noreply@mail.odopen.top',
+  ALIYUN_ACCESS_KEY_ID: 'test-access-key-id',
+  ALIYUN_ACCESS_KEY_SECRET: 'test-access-key-secret',
 }
 
 describe('loadConfig', () => {

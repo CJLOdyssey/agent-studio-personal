@@ -2,6 +2,8 @@ import { Controller, Get, Inject, Module, Res } from '@nestjs/common'
 import type { DynamicModule } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
 import type { HealthService } from './infra/health.service.js'
+import { AUTH_SERVICE, AuthController } from './auth/auth.controller.js'
+import type { AuthService } from './auth/auth.service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -24,11 +26,14 @@ export class HealthController {
 
 @Module({})
 export class AppModule {
-  static register(health: HealthService): DynamicModule {
+  static register(health: HealthService, auth: AuthService): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController],
-      providers: [{ provide: HEALTH_SERVICE, useValue: health }],
+      controllers: [HealthController, AuthController],
+      providers: [
+        { provide: HEALTH_SERVICE, useValue: health },
+        { provide: AUTH_SERVICE, useValue: auth },
+      ],
     }
   }
 }

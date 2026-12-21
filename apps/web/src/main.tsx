@@ -1,9 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { App } from './app'
+import { consumeAccessTokenKey } from './auth_store'
+import './styles/tokens.css'
+import './styles/auth.css'
 
-function App() {
-  return <main>AgentStudio</main>
-}
+consumeAccessTokenKey()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('missing #root element')

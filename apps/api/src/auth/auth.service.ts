@@ -1,0 +1,577 @@
+import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto'
+import type { Pool, PoolClient } from 'pg'
+import type { Redis } from 'ioredis'
+import type { AppConfig } from '@agentstudio/platform'
+import type { Logger } from 'pino'
+import { AppError } from '../errors.js'
+import {
+  hashEmail,
+  hashValue,
+  hashValueHex,
+  maskEmail,
+  normalizeEmail,
+  type EmailCipher,
+} from './email.js'
+import { signAccessToken, verifyAccessToken } from './jwt.js'
+import type { MailProvider } from './mail-provider.js'
+
+export const ACCESS_TOKEN_TTL_SECONDS = 900
+export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
+export const CODE_TTL_SECONDS = 300
+export const RESEND_COOLDOWN_SECONDS = 60
+export const MAX_SESSIONS_PER_USER = 5
+export const MAX_CODE_ATTEMPTS = 5
+export const LOCK_SECONDS = 15 * 60
+
+const SEND_QUOTA_LUA = `
+local cooldown = KEYS[1]
+if redis.call('EXISTS', cooldown) == 1 then
+  return {0, 1, redis.call('TTL', cooldown)}
+end
+for i = 2, #KEYS do
+  local limit = tonumber(ARGV[2 * (i - 2) + 2])
+  local current = tonumber(redis.call('GET', KEYS[i]) or '0')
+  if current >= limit then
+    local ttl = redis.call('TTL', KEYS[i])
+    if ttl < 1 then ttl = 1 end
+    return {0, i, ttl}
+  end
+end
+redis.call('SET', cooldown, '1', 'EX', tonumber(ARGV[1]))
+for i = 2, #KEYS do
+  local ttl = tonumber(ARGV[2 * (i - 2) + 3])
+  local count = redis.call('INCR', KEYS[i])
+  if count == 1 then redis.call('EXPIRE', KEYS[i], ttl) end
+end
+return {1, 0, 0}
+`
+
+const VERIFY_CODE_LUA = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {'missing'} end
+local data = cjson.decode(raw)
+if data.hash == ARGV[1] then
+  redis.call('DEL', KEYS[1])
+  redis.call('DEL', KEYS[2])
+  return {'ok'}
+else
+  data.attempts = (data.attempts or 0) + 1
+  if data.attempts >= 5 then
+    redis.call('DEL', KEYS[1])
+    redis.call('SET', KEYS[2], '1', 'EX', tonumber(ARGV[2]))
+    return {'locked', ARGV[2]}
+  end
+  local ttl = redis.call('TTL', KEYS[1])
+  if ttl < 1 then ttl = 300 end
+  redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
+  return {'invalid', tostring(5 - data.attempts)}
+end
+`
+
+interface UserRow {
+  id: string
+  email: string
+  status: 'active' | 'disabled' | 'pending_deletion' | 'deleted'
+  terms_version: string | null
+  privacy_version: string | null
+  ai_notice_version: string | null
+  deletion_due_at: Date | null
+  created_at: Date
+  last_login_at: Date | null
+}
+
+interface SessionRow {
+  id: string
+  user_id: string
+  expires_at: Date
+  revoked_at: Date | null
+}
+
+export interface AuthUser {
+  id: string
+  email_masked: string
+  status: 'active' | 'pending_deletion' | 'disabled'
+  deletion_due_at: string | null
+  terms_version?: string
+  privacy_version?: string
+  ai_notice_version?: string
+  created_at: string
+}
+
+export interface AuthServiceDeps {
+  config: AppConfig
+  pool: Pool
+  redis: Redis
+  logger: Logger
+  mailProvider: MailProvider
+  emailCipher: EmailCipher
+}
+
+export interface VerifySuccess {
+  access_token: string
+  refresh_token: string
+  expires_in: number
+  user: AuthUser
+}
+
+const USER_COLUMNS =
+  'id, email, status, terms_version, privacy_version, ai_notice_version, deletion_due_at, created_at, last_login_at'
+
+function hashToken(token: string): Buffer {
+  return createHash('sha256').update(token, 'utf8').digest()
+}
+
+function hashUserAgent(userAgent: string | undefined): Buffer | null {
+  if (!userAgent) return null
+  return createHash('sha256').update(userAgent, 'utf8').digest()
+}
+
+function iso(value: Date | string | null): string | null {
+  if (value === null) return null
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
+}
+
+export class AuthService {
+  private readonly config: AppConfig
+  private readonly pool: Pool
+  private readonly redis: Redis
+  private readonly logger: Logger
+  private readonly mailProvider: MailProvider
+  private readonly emailCipher: EmailCipher
+
+  constructor(deps: AuthServiceDeps) {
+    this.config = deps.config
+    this.pool = deps.pool
+    this.redis = deps.redis
+    this.logger = deps.logger
+    this.mailProvider = deps.mailProvider
+    this.emailCipher = deps.emailCipher
+  }
+
+  private codeHash(emailHashHex: string, code: string): string {
+    return createHmac('sha256', this.config.EMAIL_HMAC_KEY)
+      .update(`email_code:${emailHashHex}:${code}`, 'utf8')
+      .digest('hex')
+  }
+
+  async sendCode(input: {
+    email: string
+    ip?: string
+    deviceFingerprint?: string
+  }): Promise<{ expires_in: number; retry_after: number }> {
+    const email = normalizeEmail(input.email)
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const emailHashHex = emailHash.toString('hex')
+    const ipHashHex = hashValueHex(input.ip ?? 'unknown', this.config.EMAIL_HMAC_KEY, 'ip')
+    const quotaKeys = [
+      `auth:rl:cooldown:${emailHashHex}`,
+      `auth:rl:email:hour:${emailHashHex}`,
+      `auth:rl:email:day:${emailHashHex}`,
+      `auth:rl:ip:hour:${ipHashHex}`,
+      `auth:rl:ip:day:${ipHashHex}`,
+    ]
+    const quotaArgs: string[] = [
+      String(RESEND_COOLDOWN_SECONDS),
+      '5',
+      '3600',
+      '10',
+      '86400',
+      '20',
+      '3600',
+      '100',
+      '86400',
+    ]
+    if (input.deviceFingerprint) {
+      quotaKeys.push(
+        `auth:rl:device:day:${hashValueHex(input.deviceFingerprint, this.config.EMAIL_HMAC_KEY, 'device')}`,
+      )
+      quotaArgs.push('30', '86400')
+    }
+    const quota = (await this.redis.eval(
+      SEND_QUOTA_LUA,
+      quotaKeys.length,
+      ...quotaKeys,
+      ...quotaArgs,
+    )) as Array<number | string>
+    if (Number(quota[0]) !== 1) {
+      const retryAfter = Math.max(1, Number(quota[2]) || 1)
+      const scope = Number(quota[1]) === 1 ? 'email_cooldown' : 'rate_limit'
+      this.logger.warn({ scope, retry_after: retryAfter }, 'auth send rate limited')
+      throw new AppError(
+        429,
+        'RATE_LIMITED',
+        '发送过于频繁，请稍后再试',
+        { retry_after: retryAfter, scope },
+        retryAfter,
+      )
+    }
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+    const codeKey = `auth:code:${emailHashHex}`
+    const record = JSON.stringify({ hash: this.codeHash(emailHashHex, code), attempts: 0 })
+    await this.redis.set(codeKey, record, 'EX', CODE_TTL_SECONDS)
+    try {
+      await this.mailProvider.sendVerificationCode({
+        to: email,
+        code,
+        expiresInSeconds: CODE_TTL_SECONDS,
+      })
+    } catch (err) {
+      await this.redis.del(codeKey, `auth:rl:cooldown:${emailHashHex}`)
+      this.logger.error(
+        { error: err instanceof Error ? err.name : 'unknown' },
+        'verification mail send failed',
+      )
+      throw new AppError(502, 'PROVIDER_UNAVAILABLE', '邮件发送失败，请稍后重试')
+    }
+    this.logger.info(
+      { email_masked: maskEmail(email), provider: this.mailProvider.name },
+      'verification code sent',
+    )
+    return { expires_in: CODE_TTL_SECONDS, retry_after: RESEND_COOLDOWN_SECONDS }
+  }
+
+  async verifyCode(input: {
+    email: string
+    code: string
+    terms_version: string
+    privacy_version: string
+    ai_notice_version: string
+    ip?: string
+    userAgent?: string
+  }): Promise<VerifySuccess> {
+    const email = normalizeEmail(input.email)
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const emailHashHex = emailHash.toString('hex')
+    const codeKey = `auth:code:${emailHashHex}`
+    const lockKey = `auth:lock:${emailHashHex}`
+
+    const lockTtl = await this.redis.ttl(lockKey)
+    if (lockTtl > 0) {
+      throw new AppError(
+        429,
+        'RATE_LIMITED',
+        '尝试次数过多，请稍后再试',
+        { retry_after: lockTtl, scope: 'verify_lock' },
+        lockTtl,
+      )
+    }
+
+    const providedHash = this.codeHash(emailHashHex, input.code)
+    const result = (await this.redis.eval(
+      VERIFY_CODE_LUA,
+      2,
+      codeKey,
+      lockKey,
+      providedHash,
+      String(LOCK_SECONDS),
+    )) as Array<string>
+    const outcome = result[0]
+    if (outcome === 'locked') {
+      this.logger.warn(
+        { email_masked: maskEmail(email) },
+        'auth verify locked after repeated failures',
+      )
+      throw new AppError(
+        429,
+        'RATE_LIMITED',
+        '尝试次数过多，请稍后再试',
+        { retry_after: LOCK_SECONDS, scope: 'verify_lock' },
+        LOCK_SECONDS,
+      )
+    }
+    if (outcome !== 'ok') {
+      this.logger.info(
+        { email_masked: maskEmail(email), outcome: 'invalid_or_expired' },
+        'auth verify rejected',
+      )
+      throw new AppError(400, 'VALIDATION_ERROR', '验证码错误或已过期', [
+        { field: 'code', reason: 'invalid_or_expired' },
+      ])
+    }
+
+    const ciphertext = await this.emailCipher.encrypt(email)
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      let user = await this.findUserByHashForUpdate(client, emailHash)
+      if (!user) {
+        user = await this.insertUser(client, {
+          email: ciphertext,
+          emailHash,
+          termsVersion: input.terms_version,
+          privacyVersion: input.privacy_version,
+          aiNoticeVersion: input.ai_notice_version,
+        })
+      } else {
+        if (user.status === 'disabled' || user.status === 'deleted') {
+          throw new AppError(403, 'ACCOUNT_DISABLED', '账号已被停用')
+        }
+        user = await this.updateLoginProfile(client, user.id, input)
+      }
+      const refreshToken = randomBytes(32).toString('base64url')
+      const sessionId = await this.createSession(client, {
+        userId: user.id,
+        refreshToken,
+        ip: input.ip,
+        userAgent: input.userAgent,
+      })
+      await client.query('COMMIT')
+      const accessToken = signAccessToken(
+        { sub: user.id, sid: sessionId },
+        this.config.JWT_SIGNING_KEY,
+        ACCESS_TOKEN_TTL_SECONDS,
+      )
+      this.logger.info({ user_id: user.id, email_masked: maskEmail(email) }, 'auth login succeeded')
+      return {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: ACCESS_TOKEN_TTL_SECONDS,
+        user: await this.toAuthUser(user),
+      }
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
+  }
+
+  private async findUserByHashForUpdate(
+    client: PoolClient,
+    emailHash: Buffer,
+  ): Promise<UserRow | null> {
+    const res = await client.query<UserRow>(
+      `SELECT ${USER_COLUMNS} FROM users WHERE email_hash = $1 FOR UPDATE`,
+      [emailHash],
+    )
+    return res.rows[0] ?? null
+  }
+
+  private async insertUser(
+    client: PoolClient,
+    input: {
+      email: string
+      emailHash: Buffer
+      termsVersion: string
+      privacyVersion: string
+      aiNoticeVersion: string
+    },
+  ): Promise<UserRow> {
+    const res = await client.query<UserRow>(
+      `INSERT INTO users (email, email_hash, terms_version, privacy_version, ai_notice_version, agreed_at, last_login_at)
+       VALUES ($1, $2, $3, $4, $5, now(), now())
+       RETURNING ${USER_COLUMNS}`,
+      [
+        input.email,
+        input.emailHash,
+        input.termsVersion,
+        input.privacyVersion,
+        input.aiNoticeVersion,
+      ],
+    )
+    const row = res.rows[0]
+    if (!row) throw new Error('insert user returned no row')
+    return row
+  }
+
+  private async updateLoginProfile(
+    client: PoolClient,
+    userId: string,
+    input: { terms_version: string; privacy_version: string; ai_notice_version: string },
+  ): Promise<UserRow> {
+    const res = await client.query<UserRow>(
+      `UPDATE users
+       SET terms_version = $2, privacy_version = $3, ai_notice_version = $4,
+           agreed_at = now(), last_login_at = now(), failed_attempts = 0, locked_until = null, updated_at = now()
+       WHERE id = $1
+       RETURNING ${USER_COLUMNS}`,
+      [userId, input.terms_version, input.privacy_version, input.ai_notice_version],
+    )
+    const row = res.rows[0]
+    if (!row) throw new Error('update user returned no row')
+    return row
+  }
+
+  private async createSession(
+    client: PoolClient,
+    input: { userId: string; refreshToken: string; ip?: string; userAgent?: string },
+  ): Promise<string> {
+    const active = await client.query<{ id: string }>(
+      `SELECT id FROM auth_sessions
+       WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
+       ORDER BY last_seen_at ASC`,
+      [input.userId],
+    )
+    const overflow = active.rows.length - (MAX_SESSIONS_PER_USER - 1)
+    if (overflow > 0) {
+      const ids = active.rows.slice(0, overflow).map((r) => r.id)
+      await client.query(
+        `UPDATE auth_sessions SET revoked_at = now() WHERE id = ANY($1::uuid[]) AND revoked_at IS NULL`,
+        [ids],
+      )
+    }
+    const ipHash = input.ip ? hashValue(input.ip, this.config.EMAIL_HMAC_KEY, 'ip') : null
+    const uaHash = hashUserAgent(input.userAgent)
+    const res = await client.query<{ id: string }>(
+      `INSERT INTO auth_sessions (user_id, refresh_token_hash, expires_at, last_seen_at, ip_hash, user_agent_hash)
+       VALUES ($1, $2, now() + make_interval(secs => $3), now(), $4, $5)
+       RETURNING id`,
+      [input.userId, hashToken(input.refreshToken), REFRESH_TOKEN_TTL_SECONDS, ipHash, uaHash],
+    )
+    const id = res.rows[0]?.id
+    if (!id) throw new Error('insert session returned no row')
+    return id
+  }
+
+  private async toAuthUser(row: UserRow): Promise<AuthUser> {
+    const email = await this.emailCipher.decrypt(row.email)
+    const status = row.status === 'deleted' ? 'disabled' : row.status
+    return {
+      id: row.id,
+      email_masked: maskEmail(email),
+      status,
+      deletion_due_at: iso(row.deletion_due_at),
+      ...(row.terms_version ? { terms_version: row.terms_version } : {}),
+      ...(row.privacy_version ? { privacy_version: row.privacy_version } : {}),
+      ...(row.ai_notice_version ? { ai_notice_version: row.ai_notice_version } : {}),
+      created_at: iso(row.created_at) ?? new Date().toISOString(),
+    }
+  }
+
+  async authenticate(
+    accessToken: string | undefined,
+  ): Promise<{ sessionId: string; userId: string }> {
+    if (!accessToken) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+    const payload = verifyAccessToken(accessToken, this.config.JWT_SIGNING_KEY)
+    if (!payload) throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    const res = await this.pool.query<SessionRow>(
+      `SELECT id, user_id, expires_at, revoked_at FROM auth_sessions WHERE id = $1 AND user_id = $2`,
+      [payload.sid, payload.sub],
+    )
+    const session = res.rows[0]
+    if (
+      !session ||
+      session.revoked_at !== null ||
+      new Date(session.expires_at).getTime() <= Date.now()
+    ) {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    return { sessionId: session.id, userId: session.user_id }
+  }
+
+  async getMe(accessToken: string | undefined): Promise<AuthUser> {
+    const { userId } = await this.authenticate(accessToken)
+    const res = await this.pool.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [
+      userId,
+    ])
+    const user = res.rows[0]
+    if (!user || user.status === 'disabled' || user.status === 'deleted') {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    return this.toAuthUser(user)
+  }
+
+  async refresh(
+    refreshToken: string | undefined,
+  ): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
+    if (!refreshToken) throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    const oldHash = hashToken(refreshToken)
+    const res = await this.pool.query<SessionRow & { user_status: UserRow['status'] }>(
+      `SELECT s.id, s.user_id, s.expires_at, s.revoked_at, u.status AS user_status
+       FROM auth_sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.refresh_token_hash = $1`,
+      [oldHash],
+    )
+    const session = res.rows[0]
+    if (!session) {
+      const usedMarker = await this.redis.get(`auth:refresh:used:${oldHash.toString('hex')}`)
+      if (usedMarker) {
+        await this.revokeAllSessions(usedMarker)
+        this.logger.warn(
+          { user_id: usedMarker },
+          'refresh token reuse detected; session family revoked',
+        )
+      }
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    if (session.revoked_at !== null) {
+      await this.revokeAllSessions(session.user_id)
+      this.logger.warn(
+        { user_id: session.user_id },
+        'revoked refresh token reused; session family revoked',
+      )
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    if (new Date(session.expires_at).getTime() <= Date.now() || session.user_status !== 'active') {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    const newToken = randomBytes(32).toString('base64url')
+    const updated = await this.pool.query<{ id: string }>(
+      `UPDATE auth_sessions
+       SET refresh_token_hash = $2, expires_at = now() + make_interval(secs => $3), last_seen_at = now()
+       WHERE id = $1 AND revoked_at IS NULL AND refresh_token_hash = $4
+       RETURNING id`,
+      [session.id, hashToken(newToken), REFRESH_TOKEN_TTL_SECONDS, oldHash],
+    )
+    if (updated.rowCount !== 1) {
+      await this.revokeAllSessions(session.user_id)
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    await this.redis.set(
+      `auth:refresh:used:${oldHash.toString('hex')}`,
+      session.user_id,
+      'EX',
+      REFRESH_TOKEN_TTL_SECONDS,
+    )
+    const accessToken = signAccessToken(
+      { sub: session.user_id, sid: session.id },
+      this.config.JWT_SIGNING_KEY,
+      ACCESS_TOKEN_TTL_SECONDS,
+    )
+    return {
+      access_token: accessToken,
+      refresh_token: newToken,
+      expires_in: ACCESS_TOKEN_TTL_SECONDS,
+    }
+  }
+
+  private async revokeAllSessions(userId: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+      [userId],
+    )
+  }
+
+  async logout(input: { accessToken?: string; refreshToken?: string }): Promise<void> {
+    let revoked = false
+    if (input.accessToken) {
+      try {
+        const { sessionId } = await this.authenticate(input.accessToken)
+        await this.pool.query(
+          `UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`,
+          [sessionId],
+        )
+        revoked = true
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err
+      }
+    }
+    if (input.refreshToken) {
+      const hash = hashToken(input.refreshToken)
+      const res = await this.pool.query<SessionRow>(
+        `SELECT id, user_id, expires_at, revoked_at FROM auth_sessions WHERE refresh_token_hash = $1`,
+        [hash],
+      )
+      const session = res.rows[0]
+      if (session) {
+        await this.pool.query(
+          `UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`,
+          [session.id],
+        )
+        revoked = true
+      }
+    }
+    if (!revoked) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+  }
+}

@@ -22,6 +22,15 @@ export const envSchema = z.object({
   VAULT_ADDR: z.string().min(1, 'VAULT_ADDR is required'),
   VAULT_TOKEN: z.string().min(1, 'VAULT_TOKEN is required'),
   KMS_KEY_ID: z.string().min(1, 'KMS_KEY_ID is required'),
+  EMAIL_HMAC_KEY: z.string().min(16, 'EMAIL_HMAC_KEY must be at least 16 characters'),
+  JWT_SIGNING_KEY: z.string().min(16, 'JWT_SIGNING_KEY must be at least 16 characters'),
+  MAIL_PROVIDER: z.enum(['aliyun_directmail_api', 'capture']).default('aliyun_directmail_api'),
+  MAIL_REGION: z.string().min(1).default('cn-hangzhou'),
+  MAIL_FROM_ADDRESS: z.string().min(3, 'MAIL_FROM_ADDRESS is required'),
+  MAIL_FROM_NAME: z.string().min(1).max(15).default('AgentStudio'),
+  MAIL_PROVIDER_CONFIG: z.string().min(1, 'MAIL_PROVIDER_CONFIG is required'),
+  ALIYUN_ACCESS_KEY_ID: z.string().min(1, 'ALIYUN_ACCESS_KEY_ID is required'),
+  ALIYUN_ACCESS_KEY_SECRET: z.string().min(1, 'ALIYUN_ACCESS_KEY_SECRET is required'),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.string().min(1).optional(),
 })
 

@@ -1,20 +1,20 @@
 # E02 · AgentStudio 执行进度账本
 
 - 当前里程碑：M1 底座与账号
-- 当前任务：M1-03 `done`；下一轮领取 M1-04 邮箱验证码登录
+- 当前任务：M1-04 `done`；下一轮领取 M1-05 基础工程与认证定向测试
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-21（M1-01、M1-03 完成；M1-02 CI 成功、分支保护受 GitHub 免费私有仓库限制 blocked；本地依赖已重装）
+- 最近更新时间：2026-12-21（M1-01、M1-03、M1-04 完成；M1-02 CI 成功、分支保护受 GitHub 免费私有仓库限制 blocked；本地依赖已重装）
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：0 / 58
 - 当前外部阻塞：阿里云邮件推送 DirectMail 配置已确认（华东1 杭州，发信域名 `mail.odopen.top` 验证通过，发信地址 `noreply@mail.odopen.top` 状态正常，SMTP `smtpdm.aliyun.com:465` 从云主机 TLS 连通），邮件通道已打通：RAM 子账号 AccessKey + DirectMail API `SingleSendMail` 实测 HTTP 200，真实测试邮件已发至 `odyssey_666@qq.com`；`MAIL_PROVIDER=aliyun_directmail_api`（TD-20261221-05 候选②生效）；旧 SMTP 通道因旧发信地址服务端记录异常弃用；测试域名/HTTPS 缺失（M1 验收/预发前）；gVisor/Firecracker 节点缺失（M4 前，当前主机无 `/dev/kvm` 且容器 cgroup 只读）；真实第三方 OAuth（如需）；法务/备案/渗透测试/go-no-go（M5）
-- 下一可领取任务：M1-04 邮箱验证码登录、会话与频控（邮件通道已打通）
+- 下一可领取任务：M1-05 基础工程与认证定向测试（M1-04 已完成；M1-02 分支保护仍 blocked 待人类动作）
 
 ## 里程碑看板
 
 | 里程碑 | 任务完成 | 门禁状态 | 证据 / 阻塞 |
 |---|---:|---|---|
 | M0 启动与仓库基线 | 5 / 5 | **已通过** | M0-01～M0-05 全部 `done`；仓库/develop、环境与外部输入结论、75 任务与 AC 映射、阻塞清单均已就绪 |
-| M1 底座与账号 | 2 / 8 | **进行中** | M1-01、M1-03 `done`；M1-02 远程 CI 成功，分支保护因 GitHub 私有免费仓库不支持而 `blocked`；M1-04 邮件通道已打通，下一轮领取 |
+| M1 底座与账号 | 3 / 8 | **进行中** | M1-01、M1-03、M1-04 `done`；M1-02 远程 CI 成功，分支保护因 GitHub 私有免费仓库不支持而 `blocked`；下一轮 M1-05 |
 | M2 模型服务与真实对话 | 0 / 10 | 未开始 | 依赖 M1 门禁与模型测试 Key |
 | M3 知识库与 RAG | 0 / 12 | 未开始 | 依赖 M2 门禁 |
 | M4 智能体、工作台、工具/MCP 与沙箱 | 0 / 24 | 未开始 | 依赖 M3 门禁；工具/MCP/OAuth 契约测试桩与 gVisor 节点待确认 |
@@ -106,7 +106,7 @@
 | M1-01 | Monorepo 脚手架与技术栈锁版 | `done` | 脚手架已建立并通过 typecheck/lint/build/vitest |
 | M1-02 | 远程 CI 质量门禁与分支保护 | `blocked` | CI 工作流已建立并首跑成功；分支保护/rulesets 受 GitHub 私有免费仓库限制（403 需 Pro 或公开），待人类动作 |
 | M1-03 | PostgreSQL/Redis/对象存储/配置与可观测性基线 | `done` | 配置校验、迁移、BullMQ Worker、S3 适配器、pino 脱敏、真实健康检查均验证通过 |
-| M1-04 | 邮箱验证码登录、会话与频控 | `ready` | 依赖 M1-03（已 done）；阿里云 DirectMail API 通道已打通，下一轮领取 |
+| M1-04 | 邮箱验证码登录、会话与频控 | `done` | 真实 DirectMail 适配器、验证码/频控/会话/刷新轮换/注销、`/v1/me`、加密落库与最小登录页均已实现；API 集成 smoke、真实发信与 Playwright E2E 通过 |
 | M1-05 | 基础工程与认证定向测试 | `todo` | 依赖 M1-01～M1-04 |
 | M1-06 | 越权、RLS 与审计基础测试 | `todo` | 依赖 M1-04 |
 | M1-07 | 账号注销、撤销与数据删除骨架 | `todo` | 依赖 M1-04 |
@@ -174,8 +174,8 @@
 | M0-05 | done | 复核通过：docs 实际 35 文件与 README 一致；E03 75 任务唯一、AC-01～58 覆盖 58/58、0 遗漏；全仓敏感信息扫描 0 命中、无 `.env`/私钥文件；工作区干净；启动阻塞报告见下方「启动基线复核与启动阻塞报告（M0-05）」 | 已完成；M0 门禁通过，M1-01 阻塞 |
 | M1-01 | ready | 环境阻塞已解除：Node `v26.15.1`、pnpm `12.30.1`、tsc `7.1.2`、PostgreSQL 19.0 + pgvector 1.0.0（`uuidv7()` 可用）、Redis 8.12.2、MinIO 健康检查 200、Vault 2.2.2 transit 就绪；2 家模型 Key 实调通过；详见「环境安装与模型实调更新（2026-12-21）」 | 下一轮领取；按 D10 建立 pnpm workspace、锁定依赖版本并提交 lockfile |
 | M1-02 | blocked | 远程 CI 首跑成功：run 50761159861（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50761159861），42s，quality-gate 全绿；分支保护 API 返回 403「Upgrade to GitHub Pro or make this repository public」 | 需人类：升级 GitHub Pro 或改公开仓库或提供支持保护分支的远程；CI 部分已满足 |
-| M1-03 | done | ① Zod 环境 schema 校验 fail-fast 不输出密钥值；② 迁移 `0001_init.sql` 在全新 PG19+pgvector 1.0 执行成功、二次执行 skipped、advisory lock+checksum 防并发/漂移；③ BullMQ 6.9.0 Worker 在 Redis 8.12.2 完成 smoke 任务（jobId=1）；④ S3 适配器对真实 MinIO 桶写入/读取/预签名 URL(≤5min)/删除全部通过；⑤ pino 10.4.0 对 Authorization/Cookie/apiKey/token/password 脱敏单测通过；`/health/live` 200，`/health/ready` 在依赖齐全时 200 全 ok、MinIO 未启动时 503 且 objectStorage=error、其余 ok（构建产物在 `apps/api/dist`） | 无 |
-| M1-04 | ready | 邮件通道已打通（API 实发 200 EnvId `600000382387569441`）；下一轮领取 | 依赖 M1-03 完成 |
+| M1-03 | done | ① Zod 环境 schema 校验 fail-fast 不输出密钥值；② 迁移 `0001_init.sql` 在全新 PG19+pgvector 1.0 执行成功、二次执行 skipped、advisory lock+checksum 防并发/漂移；③ BullMQ 6.9.0 Worker 在 Redis 8.12.2 完成 smoke 任务（jobId=1）；④ S3 适配器对真实 MinIO 桶写入/读取/预签名 URL(≤5min)/删除全部通过；⑤ pino 10.4.0 对 Authorization/Cookie/apiKey/token/password 脱敏单测通过；`/health/live` 200，`/health/ready` 在依赖齐全时 200 全 ok、MinIO 未启动时 503 且 objectStorage=error、其余 ok（构建产物在 `apps/api/dist`） | 无；CI run `50765652700`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50765652700）success |
+| M1-04 | done | ① `0002_auth.sql` 建 `users`/`auth_sessions`，邮箱经 Vault Transit 应用层加密落库、`email_hash` HMAC-SHA256 查重、刷新令牌仅存 SHA-256 哈希；② `POST /v1/auth/email/send`、`/verify`、`/refresh`、`/logout` 与 `GET /v1/me`，统一错误信封 + `X-Request-Id`；③ 验证码 6 位/5 分钟/5 次错误锁 15 分钟/60 秒重发，邮箱与 IP 小时/日频控及设备指纹日限，Redis Lua 原子执行；④ 真实 `AliyunDirectMailProvider` 实发成功 RequestId `01A297E7-44C5-5D72-8969-58DD1D57FC8D`；⑤ API 集成 smoke 10 项全过（含 AC-01～04 核心、刷新复用吊销会话族、注销、锁定、IP 20/h 限制）；⑥ 前端最小 `/login` + `/chat`，Playwright 实测登录、脱敏邮箱 `u***@example.test`、刷新恢复会话、退出与未登录跳转；定向单测 3 文件 11/11、lint 5/5 0 警告、typecheck 5/5、build 5/5；详见执行日志 | 最小登录页为功能实现，未做 V-01 高保真视觉验收（归 M2-07/M5-02） |
 | M1-05 | todo | — | — |
 | M1-06 | todo | — | — |
 | M1-07 | todo | — | — |
@@ -254,6 +254,7 @@
 | 2026-12-21 | 环境/M0 路径 | 本地测试 KMS 能力如何提供 | ① 本地 Vault Transit 服务；② 应用内自写本地 KEK（仅环境变量）；③ 使用真实云 KMS | 选 ①：Vault Transit 真实提供 AES-256-GCM 信封加密接口，贴近生产 KMS 适配器；② 易把测试路径写进生产代码；③ 凭据与付费未提供 | 验证：Vault `sealed=false`、transit key `agent-studio-local` 可加解密（M2-01 集成测试）；回滚：应用只依赖 `KmsProvider` 接口，生产替换云端 KMS/Vault 集群；dev 模式仅限本地测试 |
 | 2026-12-21 | 产品/账号（M1-04） | 缺少短信测试账号/签名/模板，登录验证码通道如何解决 | ① 等待短信服务商凭据；② 手机号+邮箱双通道；③ 邮箱验证码替换手机号登录；④ 保留手机号、邮箱仅通知 | 用户确认选 ③：用户已有阿里云服务器与邮件发送能力，可移除短信签名/模板外部阻塞；② 维护两套认证与测试面更大；① 阻断 M1-04；④ 仍依赖短信 | 验证：D01/D02/D04/D06/D07/D08/openapi/D10/D19/D21/D22/D23/D24/N01–N03/E03/G01/G02 全量同步，grep 剩余“手机号/短信”仅见敏感过滤/非目标/变更说明；M1-04 按新验收实现；回滚：若邮件通道联调失败则记录 blocked 并继续其他任务，不伪造发送成功，不擅自恢复手机号登录 |
 | 2026-12-21 | M1-04 邮件适配器 | 验证码邮件采用哪种真实发送实现 | ① 阿里云 DirectMail SMTP（`smtpdm.aliyun.com:465` SSL）+ `nodemailer 10.6.8`；② DirectMail API（`dm.aliyuncs.com`）+ RAM AccessKey；③ 自建 SMTP 服务器 | 选 ①：控制台发信域名/发信地址均已验证，当前云主机 TLS 1.3 直连、支持 AUTH；只需 SMTP 密码即可联调，比 API 签名实现少外部依赖，且比自建 SMTP 的送达率/端口限制风险更低；依赖版本将在 M1-04 写入 lockfile | 验证：M1-04 真实发送验证码到测试收件邮箱、校验 `250` 回执与超时/鉴权错误映射，并用本地 SMTP 契约服务做单测；回滚：抽象 `MailProvider` 接口，如 SMTP 故障可切 DirectMail API，不改业务层 |
+| 2026-12-21 | M1-04 邮箱存储与会话 | 邮箱可展示脱敏但不得明文落库，且查重不能依赖随机密文 | ① 本地 AES-GCM（应用持有 KEK）；② 复用 Vault Transit 做应用层加密 + 独立 `email_hash` HMAC 查重；③ 明文存储仅界面脱敏 | 选 ②：复用 M1-03 就绪的真实 KMS 适配器，密文带 `vault:v1:` 版本前缀可轮换，查重/索引走确定性 HMAC，生产可切云 KMS；① 把密钥管理写入应用配置；③ 违反 D06。会话采用 HS256 访问令牌（15 分钟，仅前端内存）+ 30 天不透明刷新令牌（DB 只存 SHA-256，一轮一换，Redis 标记旧令牌复用即吊销该用户全部会话），最多保留 5 个会话 | 验证：API smoke 检查 DB `email` 以 `vault:v1:` 开头且不含明文、`email_hash` 32 字节；刷新轮换与旧令牌复用吊销通过；验证码/频控用 Redis Lua 原子实现；回滚：仅影响认证模块，保留 0002 迁移与兼容的 provider 接口 |
 
 ## 执行日志
 
@@ -272,6 +273,7 @@
 - 2026-12-21（M1-01 完成）｜M1-01｜1 个任务完成｜发现云主机运行环境被重置（Node26/pnpm12/tsc7/PG19/Redis8.12/MinIO/Vault 全部丢失，仅余失效符号链接）；按既有授权重装核心工具链 Node `v26.15.1`（/opt/nodejs/26）、pnpm `12.30.1`、TypeScript `7.1.2`；建立 pnpm workspace：`apps/api`（NestJS 12.7.3+Fastify 5.12.10+健康检查）、`apps/worker`（BullMQ 6.9.0 骨架）、`apps/web`（React 19.3.1+Vite 8.4.4）、`packages/contracts`（Zod 4.6.7 契约）；未引入 ORM/Python/Qdrant；`@types/react(-dom)` 锁 19.3.0（19.3.1 不存在）、`@types/node` 26、pnpm `allowBuilds` 放行 `msgpackr-extract` 原生构建；门禁证据：干净安装（删 node_modules 重装）→ `tsc --noEmit` 4/4 通过 → oxlint 4 包 0 错误 → vitest 2/2 通过 → web `vite build` 产物 218.64 kB 与 api/worker tsc 构建通过 → prettier 全部匹配；lockfile 已提交｜环境重置事件与版本偏差修正已记录；PG/Redis/MinIO/Vault 需在 M1-03 前重装（下一轮处理）｜下一任务：M1-02 CI 门禁
 - 2026-12-21（M1-02 CI 门禁）｜M1-02｜部分完成（分支保护 blocked）｜提交 `.github/workflows/ci.yml`（commit `82cae82`）：develop/main push 与 PR 触发，pnpm 12.30.1 + Node 26.15.1，执行 format:check → lint → typecheck → test → build；GitHub Actions 首次运行 `50761159861`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/50761159861）状态 success，42s，quality-gate 全绿｜分支保护与 rulesets API 均返回 403（私有免费仓库需 GitHub Pro 或改公开），无法代码侧绕过，标 `blocked` 待人类；M1-03 依赖仅 M1-01，按优先级继续｜下一任务：M1-03（先重装 PG19/pgvector、Redis 8.12、MinIO、Vault）
 - 2026-12-21（M1-03 完成）｜M1-03｜1 个任务完成｜环境重装：PostgreSQL `19.0-2.pgdg22.04+1` + `pgvector 1.0.0`、Redis `8.12.2`（源码构建，核心通过；可选模块 redisearch/redisjson 构建失败不影响 M1）、MinIO `RELEASE.2025-10-15T17-29-55Z`（Go 1.27.5 源码构建，health 200）、Vault `2.2.2` dev（transit key `agent-studio-local`）；代码：新增 `packages/platform`（Zod 4.6.7 配置 schema + pino 10.4.0 脱敏日志），API 接入 `pg 8.23.1`、`ioredis 6.2.0`、`@aws-sdk/client-s3 3.1194.0`、S3 presigner，迁移 runner 带 advisory lock+checksum，`0001_init.sql` 启用 pgvector；构建改为 `tsc` 真实产出 dist，CI 顺序调整为 build→typecheck→test｜证据：迁移首跑 applied `0001_init.sql`、复跑 skipped 且扩展 `1.0.0`；Worker smoke `{"ok":true,"queue":"agentstudio-tasks","jobId":"1"}`；Storage smoke `{"ok":true,"bucket":"agent-studio-local","roundtrip":true,"presigned":true}`；`/health/live` `{"status":"ok"}`；`/health/ready` 全依赖就绪返回 200 + 4 项 latency，MinIO 未启动时返回 503 且 objectStorage=error（真实故障探测）；lint 5 包 0 错、typecheck 5/5、build 5/5、prettier 通过、定向单测 6/6；本地未跑全量测试（按用户偏好交远程 CI）｜阻塞：无（M1-02 分支保护仍 blocked 待人类处理，不阻塞 M1-04）｜下一任务：M1-04 邮箱验证码登录、会话与频控
+- 2026-12-21（M1-04 完成）｜M1-04｜1 个任务完成｜新增 `0002_auth.sql`（`users`、`auth_sessions`、`user_status`）并迁移通过；平台配置新增 `EMAIL_HMAC_KEY`、`JWT_SIGNING_KEY` 与 DirectMail 配置项（仅写入未入库 `.env.test` 与占位 `.env.example`）；实现 `apps/api/src/auth/`（Vault Transit 邮箱加解密、HMAC 查重与脱敏、HS256 访问令牌 15 分钟、30 天刷新 Cookie `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth` 一轮一换 + 旧令牌复用吊销会话族、最多 5 并发会话、注销、`/v1/me`、Redis Lua 验证码校验与频控）；实现 `AliyunDirectMailProvider` 真实 API 发信与仅测试可用的 `CaptureMailProvider`（生产禁用）；新增统一错误信封 + `X-Request-Id` + 请求完成日志（pino 脱敏）；前端新增 `/login`、`/chat`、内存访问令牌与单飞刷新恢复会话，登录页支持 60 秒倒计时/频控等待/协议勾选，聊天页仅显示脱敏邮箱与退出按钮；V-01 高保真视觉验收未在此任务宣称｜验收证据：① 真实 DirectMail 适配器实发成功 RequestId `01A297E7-44C5-5D72-8969-58DD1D57FC8D`（测试码 `246810` 仅连通性 smoke，不对应账号）；② `node --env-file=.env.test apps/api/dist/auth/auth-smoke.js` → `{"ok":true}`，10 项 checks：validation_and_request_id、send_code、ac01_login_and_masked_email、ac04_unauthenticated_401、db_encrypted_email_and_hashed_session、ac03_resend_cooldown、refresh_rotation_and_reuse_revocation、logout_revokes_session、ac02_wrong_attempts_lock_15m、ac03_ip_hourly_limit_20；证据含脱敏 `m***@example.test`、锁定 900s、IP 限额 3600s、DB 密文前缀 `vault:v1:`、`email_hash` 32 字节；③ 定向 Vitest：`auth.test.ts` 8 + platform 3 共 11/11；④ `pnpm run lint` 5 包 0 警告、`pnpm run typecheck` 5/5、`pnpm run build` 5/5、`pnpm run format:check` 通过；⑤ Playwright 真实 Chromium 对 Vite+API（捕获 provider）E2E → `{"ok":true}`，checks：login_ui_send_and_verify、masked_email_in_chat、reload_restores_session、logout_and_protected_redirect，界面无明文邮箱；⑥ 敏感信息扫描改动文件无真实凭据（仅 `config.test.ts`/`auth.test.ts` 显式测试占位值）｜未完成：M1-02 分支保护仍待人类动作；M1-04 登录页未做 V-01 高保真视觉对照；M1-05 定向测试任务尚未领取｜下一步：领取 M1-05 基础工程与认证定向测试
 
 ## 外部阻塞清单
 
@@ -281,7 +283,7 @@
 | GitHub Actions CI 与 `develop`/`main` 分支保护 | M1-02 起 | 配置 CI 工作流、保护规则与必需检查 | 待配置 |
 | 运行环境依赖（Node 26.15/pnpm 12.30/TS 7.1、PostgreSQL 19+pgvector、Redis 8.12、对象存储、KMS、Docker） | M0-02、M1-01 起 | 2026-12-21 已在当前云主机安装：Node 26.15.1、pnpm 12.30.1、TS 7.1.2、PostgreSQL 19.0 + pgvector 1.0.0、Redis 8.12.2、MinIO（源码构建）、Vault 2.2.2；Docker 29.1.3 已装但容器受只读 cgroup 限制，本地用同版本原生进程 | 已解决（本地 M1 可用） |
 | 模型测试 Key（≥2 家） | M0-03、M2-02 起 | 已提供并实调通过 2 家：AMD（`DeepSeek-V4.1-Flash` 对话、`Qwen3-Embedding-8B` 嵌入 4096 维）、天翼 AI（`xing4.1-preview` 对话）；密钥仅存未入库 `.env.test`（600） | 已解决（建议联调后轮换聊天中暴露的 Key） |
-| 邮件发送凭据与测试收件邮箱（阿里云 DirectMail） | M1-04 起 | 已确认 DirectMail 华东1（杭州）、发信域名 `mail.odopen.top`（验证通过）、发信地址 `noreply@mail.odopen.top`、SMTP `smtpdm.aliyun.com:465` SSL；已收到 SMTP 密码并实测 AUTH 失败 `535`（等待 65s 后复测仍失败），需在控制台「SMTP 设置」重设 SMTP 专用密码（或提供仅发信权限 RAM AccessKey ID/Secret）；另需完整测试收件邮箱（`odyssey111.com` 缺 `@` 本地部分）。密钥写入未入库 `.env.test` 或私密文件，不贴聊天（已贴出的凭据请联调后轮换） | **凭据校验失败（M1-04 前）** |
+| 邮件发送凭据与测试收件邮箱（阿里云 DirectMail） | M1-04 起 | 已确认 DirectMail 华东1（杭州）、发信域名 `mail.odopen.top`（验证通过）、发信地址 `noreply@mail.odopen.top`、SMTP `smtpdm.aliyun.com:465` SSL；已收到 SMTP 密码并实测 AUTH 失败 `535`（等待 65s 后复测仍失败），需在控制台「SMTP 设置」重设 SMTP 专用密码（或提供仅发信权限 RAM AccessKey ID/Secret）；另需完整测试收件邮箱（`odyssey111.com` 缺 `@` 本地部分）。密钥写入未入库 `.env.test` 或私密文件，不贴聊天（已贴出的凭据请联调后轮换） | **已解决（M1-04 完成）**：改用 DirectMail API + RAM 子账号 AccessKey，发信地址 `noreply@mail.odopen.top` 实发 200；SMTP 535 废弃 |
 | 测试域名 / HTTPS | M0-03、M1 验收/预发起 | 项目负责人提供测试域名与 HTTPS 证书/自动签发权限 | **缺失（不阻塞 M1-01～M1-03）** |
 | gVisor/Firecracker 节点池与隔离基线 | M0-02、M4-19 起 | 当前主机无 `/dev/kvm` 且容器 cgroup 只读，无法运行沙箱；需提供可运行 gVisor/Firecracker 的 Linux 节点与 root 权限 | **缺失（M4 前，不阻塞 M1～M3）** |
 | 生产 KMS / 托管对象存储 | M5 上线前 | 本地测试已有 Vault dev 与 MinIO；生产需云 KMS/Vault 集群与托管 OSS/COS/S3 凭据（不进仓库） | 待确认（M5 前） |

@@ -1,12 +1,18 @@
 import 'reflect-metadata'
+import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { Redis } from 'ioredis'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { createLogger, loadConfig, type AppConfig } from '@agentstudio/platform'
 import { AppModule } from './app.module.js'
 import { HealthService } from './infra/health.service.js'
 import { ObjectStorage } from './infra/object-storage.js'
+import { AllExceptionsFilter } from './errors.js'
+import { AuthService } from './auth/auth.service.js'
+import { createMailProvider, type MailProvider } from './auth/mail-provider.js'
+import { VaultEmailCipher } from './auth/email.js'
 
 const { Pool } = pg
 
@@ -16,7 +22,12 @@ export interface ApiRuntime {
   close: () => Promise<void>
 }
 
-export async function createApp(): Promise<ApiRuntime> {
+export interface CreateAppOptions {
+  /** Test-only override; production uses createMailProvider(config). */
+  mailProvider?: MailProvider
+}
+
+export async function createApp(options: CreateAppOptions = {}): Promise<ApiRuntime> {
   const config = loadConfig()
   const logger = createLogger({
     service: 'agentstudio-api',
@@ -46,11 +57,49 @@ export async function createApp(): Promise<ApiRuntime> {
       'object storage bucket check failed at startup',
     )
   })
+  if (redis.status !== 'ready') {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 3000)
+      redis.once('ready', () => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
   const health = new HealthService({ config, pool, redis, storage, logger })
+  const mailProvider = options.mailProvider ?? createMailProvider(config)
+  const auth = new AuthService({
+    config,
+    pool,
+    redis,
+    logger,
+    mailProvider,
+    emailCipher: new VaultEmailCipher(config),
+  })
+  const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register(health),
-    new FastifyAdapter(),
+    AppModule.register(health, auth),
+    adapter,
   )
+  const instance = app.getHttpAdapter().getInstance() as FastifyInstance
+  instance.addHook('onRequest', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
+    reply.header('X-Request-Id', req.id)
+    done()
+  })
+  instance.addHook('onResponse', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
+    logger.info(
+      {
+        request_id: req.id,
+        method: req.method,
+        path: req.url.split('?')[0],
+        status_code: reply.statusCode,
+        duration_ms: Math.round(reply.elapsedTime * 100) / 100,
+      },
+      'request completed',
+    )
+    done()
+  })
+  app.useGlobalFilters(new AllExceptionsFilter(logger))
   app.enableShutdownHooks()
   await app.init()
   return {
@@ -76,8 +125,12 @@ async function bootstrap(): Promise<void> {
   process.on('SIGTERM', shutdown)
 }
 
-bootstrap().catch((err: unknown) => {
-  // eslint-disable-next-line no-console
-  console.error(err instanceof Error ? err.message : 'api bootstrap failed')
-  process.exitCode = 1
-})
+// Only run the HTTP server when this file is the entrypoint, not when imported by smoke tests.
+const isDirectRun = process.argv[1]?.endsWith('/main.js') || process.argv[1]?.endsWith('/main.ts')
+if (isDirectRun) {
+  bootstrap().catch((err: unknown) => {
+    // eslint-disable-next-line no-console
+    console.error(err instanceof Error ? err.message : 'api bootstrap failed')
+    process.exitCode = 1
+  })
+}
