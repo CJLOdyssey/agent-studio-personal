@@ -39,3 +39,124 @@ jobs:
 
       - name: Unit & contract tests
         run: pnpm run test
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agentstudio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agentstudio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8.12
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages and apps
+        run: pnpm run build
+
+      - name: Start MinIO and Vault dev services
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            minio/minio:latest server /data --console-address ":9001"
+          docker run -d --name vault --cap-add=IPC_LOCK -p 8200:8200 \
+            -e VAULT_DEV_ROOT_TOKEN_ID=ci-root-token \
+            -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
+            hashicorp/vault:2.2.2 server -dev -dev-listen-address=0.0.0.0:8200
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:9000/minio/health/live >/dev/null; then break; fi
+            sleep 2
+          done
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8200/v1/sys/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf -X POST -H "X-Vault-Token: ci-root-token" \
+            -d '{"type":"aes256-gcm96"}' \
+            http://127.0.0.1:8200/v1/transit/keys/agent-studio-local
+
+      - name: Create runtime DB role for RLS tests
+        run: |
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d agentstudio -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE agentstudio_app LOGIN PASSWORD 'agentstudio_app_ci' NOSUPERUSER NOBYPASSRLS;"
+
+      - name: Write CI-only test environment
+        run: |
+          cat > .env.test <<'ENVEOF'
+          NODE_ENV=test
+          PORT=8080
+          LOG_LEVEL=error
+          DATABASE_URL=postgres://agentstudio_app:agentstudio_app_ci@127.0.0.1:5432/agentstudio
+          MIGRATION_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/agentstudio
+          MAINTENANCE_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/agentstudio
+          REDIS_URL=redis://127.0.0.1:6379
+          S3_ENDPOINT=http://127.0.0.1:9000
+          S3_BUCKET=agentstudio-ci
+          S3_REGION=us-east-1
+          S3_FORCE_PATH_STYLE=true
+          S3_ACCESS_KEY_ID=minioadmin
+          S3_SECRET_ACCESS_KEY=minioadmin
+          VAULT_ADDR=http://127.0.0.1:8200
+          VAULT_TOKEN=ci-root-token
+          KMS_KEY_ID=agent-studio-local
+          EMAIL_HMAC_KEY=ci_only_email_hmac_key_0123456789abcdef_0123456789abcdef
+          JWT_SIGNING_KEY=ci_only_jwt_signing_key_0123456789abcdef_0123456789abcdef
+          MAIL_PROVIDER=capture
+          MAIL_REGION=cn-hangzhou
+          MAIL_FROM_ADDRESS=noreply@ci.example.test
+          MAIL_FROM_NAME=AgentStudio
+          MAIL_PROVIDER_CONFIG=capture:ci
+          ALIYUN_ACCESS_KEY_ID=ci-test-placeholder-id
+          ALIYUN_ACCESS_KEY_SECRET=ci-test-placeholder-secret
+          ENVEOF
+          chmod 600 .env.test
+
+      - name: Apply migrations
+        run: pnpm --filter @agentstudio/api run migrate
+
+      - name: M1 integration tests (real PostgreSQL/Redis/MinIO/Vault)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/infra/migrate.integration.test.ts
+          apps/worker/src/worker.integration.test.ts
+          apps/worker/src/account_deletion_integration.test.ts
+          apps/api/src/auth/auth.integration.test.ts
+          apps/api/src/audit/audit_rls.integration.test.ts
+          apps/api/src/account/account_deletion_integration.test.ts
+          apps/api/src/data_rights/data_rights_integration.test.ts
+
+      - name: Auth smoke (real services)
+        run: pnpm --filter @agentstudio/api run auth:smoke
