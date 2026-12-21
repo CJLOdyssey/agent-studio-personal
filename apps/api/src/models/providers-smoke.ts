@@ -273,6 +273,107 @@ async function main(): Promise<void> {
       checks.push('ac09_real_embedding_dim_4096_test')
     }
 
+    // AC-11: a real upstream 401/403 must map to PROVIDER_AUTH_FAILED, mark the key invalid,
+    // leave the model untested and record only failed audit (no successful usage).
+    const badKey = `sk-invalid-live-${stamp}-00000000`
+    const badProviderRes = await inject('POST', '/v1/providers', {
+      payload: {
+        vendor_option: 'deepseek',
+        api_key: badKey,
+        verify: false,
+      },
+      headers: auth,
+    })
+    assert(
+      badProviderRes.statusCode === 201,
+      `bad probe provider create failed: ${badProviderRes.statusCode} ${badProviderRes.body}`,
+    )
+    assert(!badProviderRes.body.includes(badKey), 'bad provider response leaked API key')
+    const badProvider = badProviderRes.json() as { id: string; key_status: string }
+    assert(badProvider.key_status === 'invalid', 'verify=false provider must be invalid')
+    const reactivate = await inject('PATCH', `/v1/providers/${badProvider.id}/credential`, {
+      payload: { key_status: 'active' },
+      headers: auth,
+    })
+    assert(
+      reactivate.statusCode === 200 &&
+        (reactivate.json() as { key_status: string }).key_status === 'active',
+      `bad probe provider reactivate failed: ${reactivate.body}`,
+    )
+    const badModelRes = await inject('POST', '/v1/models', {
+      payload: {
+        name: `bad-probe-chat-${stamp}`,
+        provider_id: badProvider.id,
+        model_key: p1.model,
+        type: 'chat',
+      },
+      headers: auth,
+    })
+    assert(
+      badModelRes.statusCode === 201,
+      `bad probe model create failed: ${badModelRes.statusCode} ${badModelRes.body}`,
+    )
+    const badModel = badModelRes.json() as { id: string }
+    const badTest = await inject('POST', `/v1/models/${badModel.id}/test`, { headers: auth })
+    assert(badTest.statusCode === 200, `bad probe test HTTP failed: ${badTest.body}`)
+    const badTestBody = badTest.json() as { ok: boolean; error_code?: string; duration_ms: number }
+    assert(
+      badTestBody.ok === false && badTestBody.error_code === 'PROVIDER_AUTH_FAILED',
+      `AC-11 auth mapping failed: ${badTestBody.error_code ?? 'unknown'}`,
+    )
+    assert(!badTest.body.includes(badKey), 'model test response leaked API key')
+    const badProviderRow = await adminPool.query<{
+      key_status: string
+      last_error_code: string | null
+    }>('SELECT key_status, last_error_code FROM providers WHERE id = $1', [badProvider.id])
+    assert(
+      badProviderRow.rows[0]?.key_status === 'invalid' &&
+        badProviderRow.rows[0]?.last_error_code === 'PROVIDER_AUTH_FAILED',
+      'auth failure did not mark provider invalid',
+    )
+    const badModelRow = await adminPool.query<{ tested_at: Date | null }>(
+      'SELECT tested_at FROM models WHERE id = $1',
+      [badModel.id],
+    )
+    assert(badModelRow.rows[0]?.tested_at === null, 'failed model test must not set tested_at')
+    const badAudits = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown> | null
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND category = '模型服务' AND action = 'model_tested'
+         AND metadata->>'model_id' = $2`,
+      [userId, badModel.id],
+    )
+    assert(
+      badAudits.rows.length > 0 && badAudits.rows.every((row) => row.result === 'failed'),
+      'failed model test recorded a non-failed audit',
+    )
+    assert(
+      !JSON.stringify(badAudits.rows.map((row) => row.metadata)).includes(badKey),
+      'audit metadata leaked API key',
+    )
+    checks.push('ac11_real_auth_failure_mapping')
+
+    const providersList = await inject('GET', '/v1/providers', { headers: auth })
+    assert(providersList.statusCode === 200, 'providers list failed')
+    const listBody = providersList.body
+    for (const secret of [p1.apiKey, p2.apiKey, badKey]) {
+      assert(!listBody.includes(secret), 'providers response leaked API key')
+    }
+    const allAudit = await adminPool.query<{ metadata: Record<string, unknown> | null }>(
+      'SELECT metadata FROM audit_logs WHERE user_id = $1',
+      [userId],
+    )
+    const allAuditText = JSON.stringify(allAudit.rows.map((row) => row.metadata))
+    for (const secret of [p1.apiKey, p2.apiKey, badKey]) {
+      assert(!allAuditText.includes(secret), 'audit metadata leaked API key')
+    }
+    checks.push('ac15_no_key_in_responses_audit')
+
+    const removeBad = await inject('DELETE', `/v1/providers/${badProvider.id}`, { headers: auth })
+    assert(removeBad.statusCode === 200, `bad probe provider delete failed: ${removeBad.body}`)
+
     const ssrf = await inject('POST', '/v1/providers', {
       payload: {
         vendor_option: 'custom_openai_compatible',

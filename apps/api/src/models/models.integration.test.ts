@@ -6,6 +6,10 @@ import { createApp, type ApiRuntime } from '../main.js'
 import { hashEmail, hashValueHex } from '../auth/email.js'
 import { CaptureMailProvider } from '../auth/mail-provider.js'
 import { ProviderCredentialCipher, VaultTransitKms } from './provider_credential_cipher.js'
+import { AuditService } from '../audit/audit.service.js'
+import { ProviderModelsService } from './provider_models.service.js'
+import { OpenAICompatibleAdapter, type HttpTransport } from './provider_adapter.js'
+import { OutboundRequestError } from './outbound_url.js'
 
 const { Pool } = pg
 const enabled = process.env.RUN_INTEGRATION === '1'
@@ -667,5 +671,114 @@ describe.skipIf(!enabled)('M2-01 providers, models, KMS credentials and SSRF int
     expectStatus(removed, 200)
     expect((removed.json() as { affected_count: number }).affected_count).toBe(0)
     expect(userBId).not.toBe(userAId)
+  })
+
+  it('maps provider auth/rate-limit/timeout errors and never records success', async () => {
+    const secret = 'sk-error-map-secret-1234567890'
+    const providerRes = await createProvider({
+      vendor_option: 'deepseek',
+      api_key: secret,
+      verify: false,
+    })
+    expectStatus(providerRes, 201)
+    const provider = providerRes.json() as ProviderBody
+    await activateProvider(provider.id)
+    const modelName = `错误映射模型-${stamp}`
+    const modelRes = await createModel({
+      name: modelName,
+      provider_id: provider.id,
+      model_key: 'deepseek-chat',
+      type: 'chat',
+    })
+    expectStatus(modelRes, 201)
+    const model = modelRes.json() as ModelBody
+
+    let mode: 'auth' | 'rate' | 'timeout' | 'server' = 'auth'
+    const transport: HttpTransport = async () => {
+      if (mode === 'timeout') {
+        throw new OutboundRequestError('TIMEOUT', 'upstream request timeout')
+      }
+      if (mode === 'rate') {
+        return {
+          status: 429,
+          headers: { 'retry-after': '3' },
+          body: Buffer.from('{}'),
+        }
+      }
+      if (mode === 'server') {
+        return { status: 503, headers: {}, body: Buffer.from('{}') }
+      }
+      return { status: 401, headers: {}, body: Buffer.from('{}') }
+    }
+    const service = new ProviderModelsService({
+      pool: appPool,
+      audit: new AuditService({
+        config: runtime.config,
+        pool: appPool,
+        logger: {
+          error: () => undefined,
+        } as unknown as import('pino').Logger,
+      }),
+      config: runtime.config,
+      adapter: new OpenAICompatibleAdapter(transport),
+    })
+
+    const context = { requestId: `m202-${stamp}` }
+    const rate = { ok: false, error_code: 'PROVIDER_RATE_LIMITED' }
+    const authResult = await service.testModel(userAId, model.id, context)
+    expect(authResult).toMatchObject({ ok: false, error_code: 'PROVIDER_AUTH_FAILED' })
+    let providerRow = await adminPool.query<{ key_status: string; last_error_code: string | null }>(
+      'SELECT key_status, last_error_code FROM providers WHERE id = $1',
+      [provider.id],
+    )
+    expect(providerRow.rows[0]).toEqual({
+      key_status: 'invalid',
+      last_error_code: 'PROVIDER_AUTH_FAILED',
+    })
+
+    await activateProvider(provider.id)
+    await adminPool.query('UPDATE providers SET last_error_code = NULL WHERE id = $1', [
+      provider.id,
+    ])
+    mode = 'rate'
+    expect(await service.testModel(userAId, model.id, context)).toMatchObject(rate)
+    providerRow = await adminPool.query(
+      'SELECT key_status, last_error_code FROM providers WHERE id = $1',
+      [provider.id],
+    )
+    expect(providerRow.rows[0]).toEqual({
+      key_status: 'active',
+      last_error_code: 'PROVIDER_RATE_LIMITED',
+    })
+
+    mode = 'timeout'
+    expect(await service.testModel(userAId, model.id, context)).toMatchObject({
+      ok: false,
+      error_code: 'PROVIDER_TIMEOUT',
+    })
+    mode = 'server'
+    expect(await service.testModel(userAId, model.id, context)).toMatchObject({
+      ok: false,
+      error_code: 'PROVIDER_UNAVAILABLE',
+    })
+
+    const tested = await adminPool.query<{ tested_at: Date | null }>(
+      'SELECT tested_at FROM models WHERE id = $1',
+      [model.id],
+    )
+    expect(tested.rows[0]?.tested_at).toBeNull()
+    const audits = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown> | null
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND category = '模型服务' AND action = 'model_tested' AND target = $2`,
+      [userAId, modelName],
+    )
+    expect(audits.rows.map((row) => row.result)).toEqual(['failed', 'failed', 'failed', 'failed'])
+    const serialized = JSON.stringify(audits.rows.map((row) => row.metadata))
+    expect(serialized).not.toContain(secret)
+    expect(audits.rows.some((row) => row.result === 'success')).toBe(false)
+    expect(secret).not.toBe('')
   })
 })

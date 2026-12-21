@@ -1,5 +1,10 @@
 import { suggestModelType, type ModelCapabilities, type ModelType } from '@agentstudio/contracts'
-import { OutboundRequestError, safeHttpRequest } from './outbound_url.js'
+import {
+  OutboundRequestError,
+  safeHttpRequest,
+  type SafeHttpResponse,
+  type SafeRequestOptions,
+} from './outbound_url.js'
 
 export type ProviderAdapterErrorCode =
   | 'PROVIDER_AUTH_FAILED'
@@ -21,6 +26,8 @@ export class ProviderAdapterError extends Error {
     this.name = 'ProviderAdapterError'
   }
 }
+
+export type HttpTransport = (url: string, options: SafeRequestOptions) => Promise<SafeHttpResponse>
 
 export interface ProviderConnection {
   baseUrl: string
@@ -54,7 +61,9 @@ function parseRetryAfter(value: string | string[] | undefined): number | undefin
   if (!raw) return undefined
   const seconds = Number(raw)
   if (Number.isFinite(seconds) && seconds >= 0) return Math.floor(seconds)
-  return undefined
+  const timestamp = Date.parse(raw)
+  if (!Number.isFinite(timestamp)) return undefined
+  return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
 }
 
 function mapErrorCode(code: ProviderAdapterErrorCode, message: string): string {
@@ -107,6 +116,7 @@ function statusError(
 }
 
 async function requestJson(
+  transport: HttpTransport,
   connection: ProviderConnection,
   method: 'GET' | 'POST',
   path: string,
@@ -115,7 +125,7 @@ async function requestJson(
 ): Promise<{ status: number; json: unknown }> {
   let response
   try {
-    response = await safeHttpRequest(`${connection.baseUrl.replace(/\/+$/, '')}${path}`, {
+    response = await transport(`${connection.baseUrl.replace(/\/+$/, '')}${path}`, {
       method,
       headers: authHeaders(connection.apiKey, body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -147,12 +157,14 @@ async function requestJson(
  * response bodies are validated and never echoed to callers.
  */
 export class OpenAICompatibleAdapter {
+  constructor(private readonly transport: HttpTransport = safeHttpRequest) {}
+
   async verifyCredential(connection: ProviderConnection): Promise<void> {
-    await requestJson(connection, 'GET', '/models')
+    await requestJson(this.transport, connection, 'GET', '/models')
   }
 
   async listRemoteModels(connection: ProviderConnection): Promise<RemoteModelItem[]> {
-    const { json } = await requestJson(connection, 'GET', '/models')
+    const { json } = await requestJson(this.transport, connection, 'GET', '/models')
     const data = (json as { data?: unknown } | null)?.data
     if (!Array.isArray(data)) {
       throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned invalid model list')
@@ -177,6 +189,7 @@ export class OpenAICompatibleAdapter {
   async testModel(connection: ProviderConnection, model: ModelTestTarget): Promise<void> {
     if (model.type === 'chat') {
       const { json } = await requestJson(
+        this.transport,
         connection,
         'POST',
         '/chat/completions',
@@ -196,6 +209,7 @@ export class OpenAICompatibleAdapter {
     }
     if (model.type === 'embedding') {
       const { json } = await requestJson(
+        this.transport,
         connection,
         'POST',
         '/embeddings',
@@ -229,6 +243,7 @@ export class OpenAICompatibleAdapter {
       return
     }
     const { json } = await requestJson(
+      this.transport,
       connection,
       'POST',
       '/rerank',
