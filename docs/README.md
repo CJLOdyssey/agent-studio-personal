@@ -48,7 +48,7 @@
 | G02 | `traceability_matrix.md` | 原型→生产→文档→验收追踪与复查记录 | 全员 |
 | S01 | `git_conventions.md` | Git 分支、提交与 PR 规范；禁止非必要引入开发过程外部描述/编号 | 全员 |
 | S02 | `code_comment_conventions.md` | 代码注释、命名与全项目过程引用红线；治理文档必要例外 | 全员/研发/测试 |
-| E01 | `ai_execution_prompt.md` | AI 自主执行提示词（进度拉动/定时心跳版） | 执行 AI/项目负责人 |
+| E01 | `ai_execution_prompt.md` | AI 自主执行提示词（进度拉动/定时心跳版，含前后端开发与单元测试 Skill 按需启用） | 执行 AI/项目负责人 |
 | E02 | `execution_progress.md` | AI 执行进度账本（任务、证据、阻塞与下一步） | 执行 AI/项目负责人 |
 | E03 | `task_breakdown.md` | M0–M5 里程碑任务拆分（75 项）、依赖、AC 映射与逐任务验收标准 | 执行 AI/项目负责人/测试 |
 
