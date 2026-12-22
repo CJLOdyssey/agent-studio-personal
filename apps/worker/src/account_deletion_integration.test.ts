@@ -180,6 +180,31 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
        VALUES ($1, 'warning', '预算提醒', '测试账单清洗')`,
       [dueUser.id],
     )
+    const scheduledTaskRow = await pool.query<{ id: string }>(
+      `INSERT INTO scheduled_tasks (user_id, name, schedule_kind, schedule_time, schedule_preset, prompt)
+       VALUES ($1, $2, 'daily', '08:30', 'daily_0830', '清理测试任务') RETURNING id`,
+      [dueUser.id, `删除测试任务-${stamp}`],
+    )
+    const scheduledTaskId = scheduledTaskRow.rows[0]!.id
+    const artifactRow = await pool.query<{ id: string }>(
+      `INSERT INTO artifacts
+         (user_id, source_conversation_id, source_task_id, name, content)
+       VALUES ($1, $2, $3, $4, '定时任务成果正文') RETURNING id`,
+      [dueUser.id, conversationRow.rows[0]!.id, scheduledTaskId, `删除测试成果-${stamp}.md`],
+    )
+    const artifactId = artifactRow.rows[0]!.id
+    await pool.query(
+      `INSERT INTO artifact_versions (artifact_id, user_id, revision, content, source)
+       VALUES ($1, $2, 1, '定时任务成果正文', 'create')`,
+      [artifactId, dueUser.id],
+    )
+    await pool.query(
+      `INSERT INTO task_runs
+         (user_id, task_id, status, trigger, attempt, idempotency_key,
+          scheduled_for, queued_at, started_at, finished_at, conversation_id, artifact_id)
+       VALUES ($1, $2, 'succeeded', 'manual', 1, $3, now(), now(), now(), now(), $4, $5)`,
+      [dueUser.id, scheduledTaskId, `delete-run-${stamp}`, conversationRow.rows[0]!.id, artifactId],
+    )
     const dueJob = await insertJob(dueUser.id)
     const otherJob = await insertJob(dueUser.id, { type: 'kb_ingest', status: 'succeeded' })
 
@@ -245,7 +270,11 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
     expect(finished.result.job_id).toBe(dueJob)
     expect(Number.isFinite(new Date(finished.result.completed_at).getTime())).toBe(true)
     expect(finished.result.deleted_counts).toEqual({
+      artifact_versions: 1,
+      artifacts: 1,
       assistant_memories: 1,
+      scheduled_tasks: 1,
+      task_runs: 1,
       auth_sessions: 2,
       files: 0,
       async_jobs: 1,
