@@ -23,6 +23,9 @@ export type MessageList = operations['GET /conversations/{id}/messages']['respon
 export type KnowledgeBase = components['schemas']['KnowledgeBase']
 export type KnowledgeBaseList = operations['GET /knowledge-bases']['response']
 export type KnowledgeBaseCreateBody = operations['POST /knowledge-bases']['body']
+export type KBFolder = components['schemas']['KBFolder']
+export type KbFolderCreateBody = operations['POST /kb-folders']['body']
+export type KbFolderPatchBody = operations['PATCH /kb-folders/{id}']['body']
 export type KbDocument = components['schemas']['Document']
 export type KbDocumentList = operations['GET /knowledge-bases/{id}/documents']['response']
 export type KbChunk = components['schemas']['Chunk']
@@ -175,6 +178,20 @@ export const filesApi = {
 }
 
 export const kbApi = {
+  listFolders: () => call<'GET /kb-folders'>('GET /kb-folders', '/v1/kb-folders'),
+  createFolder: (body: KbFolderCreateBody) =>
+    call<'POST /kb-folders'>('POST /kb-folders', '/v1/kb-folders', { body }),
+  updateFolder: (id: string, body: KbFolderPatchBody) =>
+    call<'PATCH /kb-folders/{id}'>(
+      'PATCH /kb-folders/{id}',
+      `/v1/kb-folders/${encodeURIComponent(id)}`,
+      { body },
+    ),
+  deleteFolder: (id: string) =>
+    call<'DELETE /kb-folders/{id}'>(
+      'DELETE /kb-folders/{id}',
+      `/v1/kb-folders/${encodeURIComponent(id)}`,
+    ),
   list: (query: operations['GET /knowledge-bases']['query'] = {}) => {
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(query)) {

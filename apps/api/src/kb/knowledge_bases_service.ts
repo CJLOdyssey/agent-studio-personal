@@ -16,7 +16,13 @@ import {
 import { KbEmbeddingService } from './kb_embedding.js'
 import { KbRerankService } from './kb_rerank.js'
 import { KbRetrievalService, vectorLiteral, type SearchTestRerankStatus } from './kb_retrieval.js'
-import { isUuid, nextDocumentName, normalizeDocumentName, validateKbName } from './kb_validation.js'
+import {
+  isUuid,
+  nextDocumentName,
+  normalizeDocumentName,
+  validateFolderName,
+  validateKbName,
+} from './kb_validation.js'
 import {
   DEFAULT_SEARCH_CONFIG,
   mergeSearchConfig,
@@ -37,6 +43,23 @@ const createKbSchema = z
     vlm_model_id: z.string().uuid().nullable().optional(),
   })
   .strict()
+
+const createFolderSchema = z
+  .object({
+    name: z.string().max(400),
+    description: z.string().max(400).nullable().optional(),
+  })
+  .strict()
+
+const updateFolderSchema = z
+  .object({
+    name: z.string().max(400).optional(),
+    description: z.string().max(400).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => value.name !== undefined || value.description !== undefined, {
+    message: '至少提供一个可更新字段',
+  })
 
 const createDocumentSchema = z
   .object({
@@ -80,6 +103,22 @@ export interface RequestContext {
   requestId: string
   ip?: string
   userAgent?: string
+}
+
+export interface KBFolderView {
+  id: string
+  name: string
+  description: string | null
+  kb_count: number
+  created_at: string
+}
+
+interface KBFolderRow {
+  id: string
+  name: string
+  description: string | null
+  kb_count: number
+  created_at: Date | string
 }
 
 export interface KnowledgeBaseView {
@@ -371,6 +410,40 @@ function mapKnowledgeBase(row: KnowledgeBaseRow): KnowledgeBaseView {
   }
 }
 
+function mapKBFolder(row: KBFolderRow): KBFolderView {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    kb_count: Number(row.kb_count),
+    created_at: iso(row.created_at),
+  }
+}
+
+function normalizeFolderDescription(raw: string | null): string | null {
+  if (raw === null) return null
+  const trimmed = raw.trim()
+  if (hasControlChars(trimmed)) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文件夹描述不能包含控制字符', [
+      { field: 'description', reason: 'invalid' },
+    ])
+  }
+  if (Array.from(trimmed).length > 200) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文件夹描述不能超过 200 个字符', [
+      { field: 'description', reason: 'too_long' },
+    ])
+  }
+  return trimmed === '' ? null : trimmed
+}
+
+function assertValidFolderName(raw: string): string {
+  const error = validateFolderName(raw)
+  if (error) {
+    throw new AppError(400, 'VALIDATION_ERROR', error, [{ field: 'name', reason: 'invalid' }])
+  }
+  return raw.trim()
+}
+
 function mapDocument(row: DocumentRow): DocumentView {
   return {
     id: row.id,
@@ -569,6 +642,169 @@ export class KnowledgeBasesService {
     }
   }
 
+  async listFolders(userId: string): Promise<{ items: KBFolderView[] }> {
+    const rows = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<KBFolderRow>(
+        `SELECT f.id, f.name, f.description, f.created_at,
+                (SELECT count(*)::int FROM knowledge_bases kb
+                   WHERE kb.folder_id = f.id AND kb.user_id = f.user_id) AS kb_count
+         FROM kb_folders f
+         WHERE f.user_id = $1
+         ORDER BY f.updated_at DESC, f.id DESC`,
+        [userId],
+      )
+      return res.rows
+    })
+    return { items: rows.map(mapKBFolder) }
+  }
+
+  async createFolder(
+    userId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<KBFolderView> {
+    const parsed = createFolderSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const name = assertValidFolderName(parsed.data.name)
+    const description =
+      parsed.data.description === undefined || parsed.data.description === null
+        ? null
+        : normalizeFolderDescription(parsed.data.description)
+    let row: KBFolderRow
+    try {
+      row = await this.withUserContext(userId, async (client) => {
+        const inserted = await client.query<Omit<KBFolderRow, 'kb_count'>>(
+          `INSERT INTO kb_folders (user_id, name, description)
+           VALUES ($1, $2, $3)
+           RETURNING id, name, description, created_at`,
+          [userId, name, description],
+        )
+        return { ...inserted.rows[0]!, kb_count: 0 }
+      })
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        throw new AppError(409, 'CONFLICT', '文件夹名称已存在', [
+          { field: 'name', reason: 'duplicate' },
+        ])
+      }
+      throw err
+    }
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.folder.create',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { folder_id: row.id },
+    })
+    return mapKBFolder(row)
+  }
+
+  async updateFolder(
+    userId: string,
+    folderId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<KBFolderView> {
+    if (!isUuid(folderId)) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+    const parsed = updateFolderSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const input = parsed.data
+    const nextName = input.name === undefined ? undefined : assertValidFolderName(input.name)
+    const nextDescription =
+      input.description === undefined ? undefined : normalizeFolderDescription(input.description)
+    let row: KBFolderRow
+    try {
+      row = await this.withUserContext(userId, async (client) => {
+        const existing = await client.query<{
+          id: string
+          name: string
+          description: string | null
+        }>(
+          `SELECT id, name, description FROM kb_folders
+           WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+          [folderId, userId],
+        )
+        const current = existing.rows[0]
+        if (!current) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+        const updated = await client.query<Omit<KBFolderRow, 'kb_count'>>(
+          `UPDATE kb_folders
+           SET name = $3, description = $4, updated_at = now()
+           WHERE id = $1 AND user_id = $2
+           RETURNING id, name, description, created_at`,
+          [
+            folderId,
+            userId,
+            nextName ?? current.name,
+            nextDescription === undefined ? current.description : nextDescription,
+          ],
+        )
+        const kbCount = await client.query<{ count: number }>(
+          `SELECT count(*)::int AS count FROM knowledge_bases
+           WHERE folder_id = $1 AND user_id = $2`,
+          [folderId, userId],
+        )
+        return { ...updated.rows[0]!, kb_count: kbCount.rows[0]?.count ?? 0 }
+      })
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        throw new AppError(409, 'CONFLICT', '文件夹名称已存在', [
+          { field: 'name', reason: 'duplicate' },
+        ])
+      }
+      throw err
+    }
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.folder.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { folder_id: row.id },
+    })
+    return mapKBFolder(row)
+  }
+
+  async deleteFolder(userId: string, folderId: string, context: RequestContext): Promise<void> {
+    if (!isUuid(folderId)) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+    const deleted = await this.withUserContext(userId, async (client) => {
+      const existing = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM kb_folders
+         WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [folderId, userId],
+      )
+      const current = existing.rows[0]
+      if (!current) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+      const moved = await client.query(
+        `UPDATE knowledge_bases SET folder_id = NULL
+         WHERE user_id = $1 AND folder_id = $2`,
+        [userId, folderId],
+      )
+      await client.query('DELETE FROM kb_folders WHERE id = $1 AND user_id = $2', [
+        folderId,
+        userId,
+      ])
+      return { name: current.name, movedKbCount: moved.rowCount ?? 0 }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.folder.delete',
+      result: 'success',
+      requestId: context.requestId,
+      target: deleted.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { folder_id: folderId, moved_kb_count: deleted.movedKbCount },
+    })
+  }
+
   async createKnowledgeBase(
     userId: string,
     rawBody: unknown,
@@ -602,7 +838,7 @@ export class KnowledgeBasesService {
     const created = await this.withUserContext(userId, async (client) => {
       if (input.folder_id) {
         const folder = await client.query(
-          'SELECT id FROM kb_folders WHERE id = $1 AND user_id = $2',
+          'SELECT id FROM kb_folders WHERE id = $1 AND user_id = $2 FOR SHARE',
           [input.folder_id, userId],
         )
         if (!folder.rowCount) {
@@ -678,7 +914,7 @@ export class KnowledgeBasesService {
       ])
     }
     const folderId = typeof query.folder_id === 'string' ? query.folder_id : undefined
-    if (folderId && !isUuid(folderId)) {
+    if (folderId && folderId !== 'root' && !isUuid(folderId)) {
       throw new AppError(400, 'VALIDATION_ERROR', 'folder_id 格式不正确', [
         { field: 'folder_id', reason: 'invalid' },
       ])
@@ -695,7 +931,9 @@ export class KnowledgeBasesService {
     const rows = await this.withUserContext(userId, async (client) => {
       const where: string[] = ['kb.user_id = $1']
       const values: unknown[] = [userId]
-      if (folderId) {
+      if (folderId === 'root') {
+        where.push('kb.folder_id IS NULL')
+      } else if (folderId) {
         values.push(folderId)
         where.push(`kb.folder_id = $${values.length}`)
       }

@@ -41,6 +41,31 @@ export class KnowledgeBasesController {
     @Inject(KNOWLEDGE_BASES_SERVICE) private readonly kbs: KnowledgeBasesService,
   ) {}
 
+  @Get('kb-folders')
+  async listFolders(@Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.listFolders(userId)
+  }
+
+  @Post('kb-folders')
+  async createFolder(@Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.createFolder(userId, body, requestContext(req))
+  }
+
+  @Patch('kb-folders/:id')
+  async updateFolder(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateFolder(userId, id, body, requestContext(req))
+  }
+
+  @Delete('kb-folders/:id')
+  @HttpCode(204)
+  async deleteFolder(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    await this.kbs.deleteFolder(userId, id, requestContext(req))
+  }
+
   @Post('knowledge-bases')
   async createKnowledgeBase(@Body() body: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

@@ -23,6 +23,7 @@ export const KB_MAX_FILE_BYTES = 500 * 1024 * 1024
 export interface KbCreateDraft {
   name: string
   description: string
+  folder_id: string
   agent_model_id: string
   vlm_model_id: string
 }
@@ -43,6 +44,7 @@ export function readKbCreateDraft(): Partial<KbCreateDraft> | null {
     return {
       name: typeof parsed.name === 'string' ? parsed.name : '',
       description: typeof parsed.description === 'string' ? parsed.description : '',
+      folder_id: typeof parsed.folder_id === 'string' ? parsed.folder_id : '',
       agent_model_id: typeof parsed.agent_model_id === 'string' ? parsed.agent_model_id : '',
       vlm_model_id: typeof parsed.vlm_model_id === 'string' ? parsed.vlm_model_id : '',
     }

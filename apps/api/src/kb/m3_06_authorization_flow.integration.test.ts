@@ -891,6 +891,20 @@ describe.skipIf(!enabled)(
       control.failRemaining = 0
       const before = await resourceSnapshot()
       const probes: Array<{ name: string; method: Method; url: string; payload?: unknown }> = [
+        { name: 'list folders', method: 'GET', url: '/v1/kb-folders' },
+        {
+          name: 'create folder',
+          method: 'POST',
+          url: '/v1/kb-folders',
+          payload: { name: '匿名文件夹' },
+        },
+        {
+          name: 'patch folder',
+          method: 'PATCH',
+          url: `/v1/kb-folders/${randomUUID()}`,
+          payload: { name: '匿名修改' },
+        },
+        { name: 'delete folder', method: 'DELETE', url: `/v1/kb-folders/${randomUUID()}` },
         {
           name: 'create kb',
           method: 'POST',
@@ -1152,6 +1166,205 @@ describe.skipIf(!enabled)(
       expect(ownerChunksAfter[0]?.content).toBe(ownerChunkContent)
 
       expect(await resourceSnapshot()).toEqual(before)
+    })
+
+    it('manages folders, filters knowledge bases by folder, and moves items to root on folder deletion', async () => {
+      control.failRemaining = 0
+      type FolderBody = {
+        id: string
+        name: string
+        description: string | null
+        kb_count: number
+        created_at: string
+      }
+      type KbFolderBody = KnowledgeBaseBody & { folder_id: string | null }
+
+      const blank = await inject('POST', '/v1/kb-folders', {
+        payload: { name: '   ' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(blank, 400)
+      expect(errorBody(blank).code).toBe('VALIDATION_ERROR')
+
+      const createA = await inject('POST', '/v1/kb-folders', {
+        payload: { name: '  客户资料  ', description: '  客户交付资料  ' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(createA, 201)
+      const folderA = createA.json() as FolderBody
+      expect(folderA).toMatchObject({
+        name: '客户资料',
+        description: '客户交付资料',
+        kb_count: 0,
+      })
+
+      const duplicate = await inject('POST', '/v1/kb-folders', {
+        payload: { name: ' 客户资料 ' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(duplicate, 409)
+      expect(errorBody(duplicate).code).toBe('CONFLICT')
+      expect(errorBody(duplicate).details).toEqual([{ field: 'name', reason: 'duplicate' }])
+
+      const createB = await inject('POST', '/v1/kb-folders', {
+        payload: { name: '客户资料' },
+        headers: authHeaders(tokenB, authJson),
+      })
+      expectStatus(createB, 201)
+      const folderB = createB.json() as FolderBody
+
+      const crossPatch = await inject('PATCH', `/v1/kb-folders/${folderA.id}`, {
+        payload: { name: '越权修改' },
+        headers: authHeaders(tokenB, authJson),
+      })
+      expectStatus(crossPatch, 404)
+      expect(errorBody(crossPatch).code).toBe('NOT_FOUND')
+      const crossDelete = await inject('DELETE', `/v1/kb-folders/${folderA.id}`, {
+        headers: authHeaders(tokenB),
+      })
+      expectStatus(crossDelete, 404)
+      expect(errorBody(crossDelete).code).toBe('NOT_FOUND')
+
+      const listB = await inject('GET', '/v1/kb-folders', { headers: authHeaders(tokenB) })
+      expectStatus(listB, 200)
+      expect((listB.json() as { items: FolderBody[] }).items.map((item) => item.id)).toEqual([
+        folderB.id,
+      ])
+
+      const folderKbRes = await inject('POST', '/v1/knowledge-bases', {
+        payload: {
+          name: '文件夹内知识库',
+          embedding_model_id: modelAId,
+          folder_id: folderA.id,
+        },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(folderKbRes, 201)
+      const folderKb = folderKbRes.json() as KbFolderBody
+      expect(folderKb.folder_id).toBe(folderA.id)
+
+      const rootKbRes = await inject('POST', '/v1/knowledge-bases', {
+        payload: { name: '根目录筛选知识库', embedding_model_id: modelAId },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(rootKbRes, 201)
+      const rootKb = rootKbRes.json() as KbFolderBody
+      expect(rootKb.folder_id).toBeNull()
+
+      const inFolder = await inject(
+        'GET',
+        `/v1/knowledge-bases?limit=100&folder_id=${folderA.id}`,
+        {
+          headers: authHeaders(tokenA),
+        },
+      )
+      expectStatus(inFolder, 200)
+      expect((inFolder.json() as { items: KbFolderBody[] }).items.map((item) => item.id)).toEqual([
+        folderKb.id,
+      ])
+
+      const inRoot = await inject('GET', '/v1/knowledge-bases?limit=100&folder_id=root', {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(inRoot, 200)
+      const rootIds = (inRoot.json() as { items: KbFolderBody[] }).items.map((item) => item.id)
+      expect(rootIds).toContain(rootKb.id)
+      expect(rootIds).not.toContain(folderKb.id)
+
+      const invalidFilter = await inject('GET', '/v1/knowledge-bases?folder_id=not-a-uuid', {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(invalidFilter, 400)
+      expect(errorBody(invalidFilter).code).toBe('VALIDATION_ERROR')
+
+      const foldersAfterKb = await inject('GET', '/v1/kb-folders', {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(foldersAfterKb, 200)
+      expect(
+        (foldersAfterKb.json() as { items: FolderBody[] }).items.find(
+          (item) => item.id === folderA.id,
+        )?.kb_count,
+      ).toBe(1)
+
+      const emptyPatch = await inject('PATCH', `/v1/kb-folders/${folderA.id}`, {
+        payload: {},
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(emptyPatch, 400)
+      expect(errorBody(emptyPatch).code).toBe('VALIDATION_ERROR')
+
+      const rename = await inject('PATCH', `/v1/kb-folders/${folderA.id}`, {
+        payload: { name: '客户成功资料' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(rename, 200)
+      expect(rename.json()).toMatchObject({
+        id: folderA.id,
+        name: '客户成功资料',
+        description: '客户交付资料',
+        kb_count: 1,
+      })
+
+      const secondFolderRes = await inject('POST', '/v1/kb-folders', {
+        payload: { name: '第二个资料' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(secondFolderRes, 201)
+      const secondFolder = secondFolderRes.json() as FolderBody
+      const duplicateRename = await inject('PATCH', `/v1/kb-folders/${secondFolder.id}`, {
+        payload: { name: '客户成功资料' },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(duplicateRename, 409)
+      expect(errorBody(duplicateRename).code).toBe('CONFLICT')
+
+      const clearDescription = await inject('PATCH', `/v1/kb-folders/${folderA.id}`, {
+        payload: { description: null },
+        headers: authHeaders(tokenA, authJson),
+      })
+      expectStatus(clearDescription, 200)
+      expect(clearDescription.json()).toMatchObject({ name: '客户成功资料', description: null })
+
+      const deleted = await inject('DELETE', `/v1/kb-folders/${folderA.id}`, {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(deleted, 204)
+      const movedKb = await inject('GET', `/v1/knowledge-bases/${folderKb.id}`, {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(movedKb, 200)
+      expect((movedKb.json() as KbFolderBody).folder_id).toBeNull()
+      const rootAfterDelete = await inject('GET', '/v1/knowledge-bases?limit=100&folder_id=root', {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(rootAfterDelete, 200)
+      expect(
+        (rootAfterDelete.json() as { items: KbFolderBody[] }).items.map((item) => item.id),
+      ).toContain(folderKb.id)
+      const deleteAgain = await inject('DELETE', `/v1/kb-folders/${folderA.id}`, {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(deleteAgain, 404)
+
+      for (const [token, kbId] of [
+        [tokenA, folderKb.id],
+        [tokenA, rootKb.id],
+      ] as const) {
+        const res = await inject('DELETE', `/v1/knowledge-bases/${kbId}`, {
+          headers: authHeaders(token),
+        })
+        expectStatus(res, 204)
+      }
+      for (const [token, folderId] of [
+        [tokenA, secondFolder.id],
+        [tokenB, folderB.id],
+      ] as const) {
+        const res = await inject('DELETE', `/v1/kb-folders/${folderId}`, {
+          headers: authHeaders(token),
+        })
+        expectStatus(res, 204)
+      }
     })
 
     it('runs create, upload, failure retry, reindex and cascading delete end to end', async () => {

@@ -1192,7 +1192,7 @@ export interface operations {
   }
   'GET /knowledge-bases': {
     path: {}
-    query: { folder_id?: string; q?: string; sort?: "updated_at:desc" | "updated_at:asc" | "created_at:desc"; cursor?: string; limit?: number }
+    query: { folder_id?: string | "root"; q?: string; sort?: "updated_at:desc" | "updated_at:asc" | "created_at:desc"; cursor?: string; limit?: number }
     headers: {}
     body: undefined
     response: {

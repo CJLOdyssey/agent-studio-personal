@@ -14,6 +14,7 @@ import {
   modelsApi,
   type KbJob,
   type KbDocument,
+  type KBFolder,
   type SearchConfig,
   type KnowledgeBase,
   type Model,
@@ -28,6 +29,10 @@ import { activeProvider } from '../../test/test_fixtures'
 vi.mock('../../api/endpoints', () => ({
   filesApi: { uploadKbDocument: vi.fn() },
   kbApi: {
+    listFolders: vi.fn(),
+    createFolder: vi.fn(),
+    updateFolder: vi.fn(),
+    deleteFolder: vi.fn(),
     list: vi.fn(),
     create: vi.fn(),
     get: vi.fn(),
@@ -49,6 +54,10 @@ vi.mock('../../api/endpoints', () => ({
   modelsApi: { listModels: vi.fn(), listProviders: vi.fn() },
 }))
 
+const listFolders = vi.mocked(kbApi.listFolders)
+const createFolder = vi.mocked(kbApi.createFolder)
+const updateFolder = vi.mocked(kbApi.updateFolder)
+const deleteFolder = vi.mocked(kbApi.deleteFolder)
 const listKb = vi.mocked(kbApi.list)
 const createKb = vi.mocked(kbApi.create)
 const getKb = vi.mocked(kbApi.get)
@@ -140,6 +149,7 @@ const baseKb: KnowledgeBase = {
   id: 'kb-1',
   name: '产品手册',
   description: '售前与售后文档',
+  folder_id: null,
   embedding_model_id: embeddingModel.id,
   agent_model_id: visionModel.id,
   vlm_model_id: null,
@@ -150,6 +160,22 @@ const baseKb: KnowledgeBase = {
   chunk_count: 3,
   created_at: '2026-12-20T08:00:00.000Z',
   updated_at: '2026-12-21T09:30:00.000Z',
+}
+
+const productFolder: KBFolder = {
+  id: 'folder-1',
+  name: '产品资料',
+  description: '产品与方案资料',
+  kb_count: 2,
+  created_at: '2026-12-21T08:00:00.000Z',
+}
+
+const customerFolder: KBFolder = {
+  id: 'folder-2',
+  name: '客户案例',
+  description: null,
+  kb_count: 0,
+  created_at: '2026-12-21T08:10:00.000Z',
 }
 
 const indexedDoc: KbDocument = {
@@ -219,7 +245,14 @@ beforeEach(() => {
   vi.clearAllMocks()
   listModels.mockResolvedValue({ items: [embeddingModel, rerankModel, visionModel, textOnlyModel] })
   listProviders.mockResolvedValue({ items: [provider, qwenProvider] })
+  listFolders.mockResolvedValue({ items: [] })
   listKb.mockResolvedValue({ items: [baseKb], next_cursor: null })
+  getKb.mockImplementation(async (id: string) => ({
+    ...baseKb,
+    id,
+    name: id === 'kb-2' ? '客户手册' : baseKb.name,
+    folder_id: id === 'kb-2' ? customerFolder.id : null,
+  }))
   listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
   getSearchConfig.mockResolvedValue(defaultSearchConfig)
 })
@@ -269,8 +302,99 @@ describe('KnowledgeListPage', () => {
     )
   })
 
+  it('navigates folders and creates, edits, and deletes folders with real API calls', async () => {
+    listFolders.mockResolvedValue({ items: [productFolder] })
+    const updatedFolder = { ...productFolder, name: '产品资料库' }
+    updateFolder.mockResolvedValueOnce(updatedFolder)
+    createFolder.mockResolvedValueOnce(customerFolder)
+    deleteFolder.mockResolvedValueOnce(undefined)
+    const user = userEvent.setup()
+    renderAt('/knowledge')
+    await screen.findByRole('heading', { name: '产品手册' })
+    await screen.findByRole('button', { name: /产品资料/ })
+
+    listKb.mockClear()
+    await user.click(screen.getByRole('button', { name: /产品资料/ }))
+    await waitFor(() =>
+      expect(listKb).toHaveBeenCalledWith(expect.objectContaining({ folder_id: productFolder.id })),
+    )
+
+    await user.click(screen.getByRole('button', { name: '编辑文件夹' }))
+    const editDialog = await screen.findByRole('dialog', { name: '编辑文件夹' })
+    expect(within(editDialog).getByLabelText('文件夹名称')).toHaveValue('产品资料')
+    await user.clear(within(editDialog).getByLabelText('文件夹名称'))
+    await user.type(within(editDialog).getByLabelText('文件夹名称'), '产品资料库')
+    await user.click(within(editDialog).getByRole('button', { name: '保存文件夹' }))
+    await waitFor(() =>
+      expect(updateFolder).toHaveBeenCalledWith(productFolder.id, {
+        name: '产品资料库',
+        description: '产品与方案资料',
+      }),
+    )
+    expect(await screen.findByText('文件夹已更新')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '新建文件夹' }))
+    const createDialog = await screen.findByRole('dialog', { name: '新建文件夹' })
+    await user.click(within(createDialog).getByRole('button', { name: '创建文件夹' }))
+    expect(await within(createDialog).findByText('请输入文件夹名称')).toBeInTheDocument()
+    await user.type(within(createDialog).getByLabelText('文件夹名称'), '客户案例')
+    await user.type(within(createDialog).getByLabelText('描述（选填）'), '客户案例资料')
+    await user.click(within(createDialog).getByRole('button', { name: '创建文件夹' }))
+    await waitFor(() =>
+      expect(createFolder).toHaveBeenCalledWith({
+        name: '客户案例',
+        description: '客户案例资料',
+      }),
+    )
+    expect(await screen.findByText('文件夹「客户案例」已创建')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '删除文件夹' }))
+    const confirmDialog = await screen.findByRole('dialog', { name: '删除文件夹？' })
+    expect(confirmDialog).toHaveTextContent('其中的 2 个知识库会移回根目录')
+    await user.click(within(confirmDialog).getByRole('button', { name: '确认删除' }))
+    await waitFor(() => expect(deleteFolder).toHaveBeenCalledWith(productFolder.id))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true'),
+    )
+  })
+
+  it('assigns the selected folder when creating a knowledge base', async () => {
+    listFolders.mockResolvedValue({ items: [productFolder, customerFolder] })
+    createKb.mockResolvedValueOnce({
+      ...baseKb,
+      id: 'kb-2',
+      name: '客户手册',
+      folder_id: customerFolder.id,
+    })
+    const user = userEvent.setup()
+    renderAt('/knowledge')
+    await screen.findByRole('heading', { name: '产品手册' })
+    await user.click(screen.getByRole('button', { name: /新建知识库/ }))
+    const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
+    await waitFor(() =>
+      expect(within(dialog).getByRole('option', { name: '客户案例' })).toBeInTheDocument(),
+    )
+    await user.type(within(dialog).getByLabelText('名称'), '客户手册')
+    await user.selectOptions(
+      within(dialog).getByLabelText('索引模型（嵌入模型）'),
+      embeddingModel.id,
+    )
+    await user.selectOptions(within(dialog).getByLabelText('文件夹（选填）'), customerFolder.id)
+    await user.click(within(dialog).getByRole('button', { name: '创建知识库' }))
+    await waitFor(() =>
+      expect(createKb).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: '客户手册',
+          embedding_model_id: embeddingModel.id,
+          folder_id: customerFolder.id,
+        }),
+      ),
+    )
+  })
+
   it('guides to model service without embedding models and restores draft on return', async () => {
     listModels.mockResolvedValue({ items: [visionModel, textOnlyModel] })
+    listFolders.mockResolvedValue({ items: [productFolder] })
     listKb.mockResolvedValue({ items: [], next_cursor: null })
     const user = userEvent.setup()
     const view = renderAt('/knowledge')
@@ -281,6 +405,10 @@ describe('KnowledgeListPage', () => {
     expect(await within(dialog).findByText('还没有可用的嵌入模型')).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('名称'), '待恢复知识库')
     await user.type(within(dialog).getByLabelText('描述'), '保留这段描述')
+    await waitFor(() =>
+      expect(within(dialog).getByRole('option', { name: '产品资料' })).toBeInTheDocument(),
+    )
+    await user.selectOptions(within(dialog).getByLabelText('文件夹（选填）'), productFolder.id)
 
     await user.click(within(dialog).getAllByRole('button', { name: '去添加嵌入模型' })[0]!)
     expect(await screen.findByTestId('location-probe')).toHaveTextContent(
@@ -289,14 +417,19 @@ describe('KnowledgeListPage', () => {
     const saved = JSON.parse(window.sessionStorage.getItem(KB_CREATE_DRAFT_KEY) ?? '{}') as {
       name?: string
       description?: string
+      folder_id?: string
     }
     expect(saved.name).toBe('待恢复知识库')
     expect(saved.description).toBe('保留这段描述')
+    expect(saved.folder_id).toBe(productFolder.id)
 
     view.unmount()
     renderAt('/knowledge?create=1')
     const restored = await screen.findByRole('dialog', { name: '新建知识库' })
     await waitFor(() => expect(within(restored).getByLabelText('名称')).toHaveValue('待恢复知识库'))
+    await waitFor(() =>
+      expect(within(restored).getByLabelText('文件夹（选填）')).toHaveValue(productFolder.id),
+    )
     expect(within(restored).getByLabelText('描述')).toHaveValue('保留这段描述')
   })
 })

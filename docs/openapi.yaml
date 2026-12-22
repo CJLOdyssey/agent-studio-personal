@@ -1192,9 +1192,13 @@ paths:
       parameters:
         - name: folder_id
           in: query
+          description: 按文件夹筛选；传 `root` 仅返回根目录知识库
           schema:
-            type: string
-            format: uuid
+            oneOf:
+              - type: string
+                format: uuid
+              - type: string
+                const: root
         - name: q
           in: query
           schema:

@@ -246,6 +246,14 @@ export function validateKbName(raw: string): string | null {
   return null
 }
 
+export function validateFolderName(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return '文件夹名称不能为空。'
+  if (hasControlChars(trimmed)) return '文件夹名称不能包含控制字符。'
+  if (Array.from(trimmed).length > 100) return '文件夹名称长度不能超过 100 个字符。'
+  return null
+}
+
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function isUuid(value: string): boolean {

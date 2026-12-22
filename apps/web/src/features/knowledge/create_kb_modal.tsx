@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { useMutation } from '@tanstack/react-query'
 import {
   kbApi,
+  type KBFolder,
   type KnowledgeBase,
   type KnowledgeBaseCreateBody,
   type Model,
@@ -10,6 +11,7 @@ import {
 import { Modal } from '../../components/ui/modal'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
+import { fieldIssues } from '../../lib/errors'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import {
@@ -24,6 +26,9 @@ import {
 interface CreateKbModalProps {
   models: Model[]
   providers: Provider[]
+  folders?: KBFolder[]
+  foldersLoading?: boolean
+  defaultFolderId?: string
   modelsLoading?: boolean
   modelsError?: string | null
   initialDraft?: Partial<KbCreateDraft> | null
@@ -33,11 +38,16 @@ interface CreateKbModalProps {
   onRetryModels?: () => void
 }
 
-type FieldErrors = Partial<Record<'name' | 'description' | 'embedding_model_id', string>>
+type FieldErrors = Partial<
+  Record<'name' | 'description' | 'folder_id' | 'embedding_model_id', string>
+>
 
 export function CreateKbModal({
   models,
   providers,
+  folders = [],
+  foldersLoading = false,
+  defaultFolderId = '',
   modelsLoading = false,
   modelsError = null,
   initialDraft,
@@ -64,6 +74,7 @@ export function CreateKbModal({
 
   const [name, setName] = useState(initialDraft?.name ?? '')
   const [description, setDescription] = useState(initialDraft?.description ?? '')
+  const [folderId, setFolderId] = useState(initialDraft?.folder_id ?? defaultFolderId)
   const [embeddingId, setEmbeddingId] = useState('')
   const [agentId, setAgentId] = useState(initialDraft?.agent_model_id ?? '')
   const [vlmId, setVlmId] = useState(initialDraft?.vlm_model_id ?? '')
@@ -71,6 +82,11 @@ export function CreateKbModal({
   const [generalError, setGeneralError] = useState<string | null>(null)
 
   const modelsChecked = !modelsLoading && !modelsError
+
+  useEffect(() => {
+    if (foldersLoading) return
+    if (folderId && !folders.some((folder) => folder.id === folderId)) setFolderId('')
+  }, [folderId, folders, foldersLoading])
 
   useEffect(() => {
     if (!modelsChecked) return
@@ -92,6 +108,7 @@ export function CreateKbModal({
   const draft = (): KbCreateDraft => ({
     name,
     description,
+    folder_id: folderId,
     agent_model_id: agentId,
     vlm_model_id: vlmId,
   })
@@ -109,10 +126,14 @@ export function CreateKbModal({
     onError: (error) => {
       const nameErr = kbFieldError(error, 'name')
       const embeddingErr = kbFieldError(error, 'embedding_model_id')
-      if (nameErr || embeddingErr) {
+      const folderErr = fieldIssues(error).some((issue) => issue.field === 'folder_id')
+        ? '所选文件夹不存在或无权访问，请重新选择'
+        : undefined
+      if (nameErr || embeddingErr || folderErr) {
         setFieldErrors({
           ...(nameErr ? { name: nameErr } : {}),
           ...(embeddingErr ? { embedding_model_id: embeddingErr } : {}),
+          ...(folderErr ? { folder_id: folderErr } : {}),
         })
         if (!nameErr || !embeddingErr) setGeneralError(null)
         if (nameErr) nameRef.current?.focus()
@@ -128,6 +149,9 @@ export function CreateKbModal({
     if (!trimmedName) errors.name = '请输入知识库名称'
     else if (Array.from(trimmedName).length > 30) errors.name = '知识库名称不能超过 30 个字符'
     if (Array.from(description.trim()).length > 200) errors.description = '描述不能超过 200 个字符'
+    if (folderId && !folders.some((folder) => folder.id === folderId)) {
+      errors.folder_id = '所选文件夹不存在，请重新选择'
+    }
     if (!embeddingId) errors.embedding_model_id = '请选择索引模型（嵌入模型）'
     return errors
   }
@@ -147,6 +171,7 @@ export function CreateKbModal({
       name: trimmedName,
       embedding_model_id: embeddingId,
       ...(trimmedDesc ? { description: trimmedDesc } : {}),
+      ...(folderId ? { folder_id: folderId } : {}),
       ...(agentId ? { agent_model_id: agentId } : {}),
       ...(vlmId ? { vlm_model_id: vlmId } : {}),
     }
@@ -298,6 +323,40 @@ export function CreateKbModal({
             </p>
           ) : (
             <p className={ui.hint}>{Array.from(description).length}/200</p>
+          )}
+        </div>
+
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={`${ids}-folder`}>
+            文件夹（选填）
+          </label>
+          <select
+            id={`${ids}-folder`}
+            className={cn(ui.select, fieldErrors.folder_id && ui.inputError)}
+            value={folderId}
+            disabled={foldersLoading}
+            aria-invalid={Boolean(fieldErrors.folder_id)}
+            onChange={(event) => {
+              setFolderId(event.target.value)
+              if (fieldErrors.folder_id)
+                setFieldErrors((prev) => ({ ...prev, folder_id: undefined }))
+            }}
+          >
+            <option value="">根目录（不放入文件夹）</option>
+            {folders.map((folder) => (
+              <option key={folder.id} value={folder.id}>
+                {folder.name}
+              </option>
+            ))}
+          </select>
+          {fieldErrors.folder_id ? (
+            <p className={ui.error} role="alert">
+              {fieldErrors.folder_id}
+            </p>
+          ) : (
+            <p className={ui.hint}>
+              {foldersLoading ? '正在加载文件夹…' : '可在知识库列表中新建或管理文件夹'}
+            </p>
           )}
         </div>
 
