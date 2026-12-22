@@ -1,0 +1,167 @@
+import { ApiError } from '../../auth_store'
+import { errorMessage, fieldError } from '../../lib/errors'
+import type { KbDocument, KnowledgeBase, Model, Provider } from '../../api/endpoints'
+
+export const KB_CREATE_DRAFT_KEY = 'agentstudio.kb_create_draft'
+
+export const KB_ACCEPTED_EXTENSIONS = [
+  '.txt',
+  '.md',
+  '.markdown',
+  '.docx',
+  '.csv',
+  '.xlsx',
+  '.pdf',
+  '.html',
+  '.htm',
+  '.pptx',
+] as const
+
+export const KB_ACCEPT_ATTR = KB_ACCEPTED_EXTENSIONS.join(',')
+export const KB_MAX_FILE_BYTES = 500 * 1024 * 1024
+
+export interface KbCreateDraft {
+  name: string
+  description: string
+  agent_model_id: string
+  vlm_model_id: string
+}
+
+export function saveKbCreateDraft(draft: KbCreateDraft): void {
+  try {
+    window.sessionStorage.setItem(KB_CREATE_DRAFT_KEY, JSON.stringify(draft))
+  } catch {
+    // session storage may be unavailable
+  }
+}
+
+export function readKbCreateDraft(): Partial<KbCreateDraft> | null {
+  try {
+    const raw = window.sessionStorage.getItem(KB_CREATE_DRAFT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      description: typeof parsed.description === 'string' ? parsed.description : '',
+      agent_model_id: typeof parsed.agent_model_id === 'string' ? parsed.agent_model_id : '',
+      vlm_model_id: typeof parsed.vlm_model_id === 'string' ? parsed.vlm_model_id : '',
+    }
+  } catch {
+    return null
+  }
+}
+
+export function clearKbCreateDraft(): void {
+  try {
+    window.sessionStorage.removeItem(KB_CREATE_DRAFT_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+export function formatBytes(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  if (value < 1024) return `${Math.max(1, Math.round(value))} B`
+  if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`
+  if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`
+  return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`
+}
+
+export function isUsableModel(model: Model, providers: Provider[]): boolean {
+  if (model.status !== 'enabled') return false
+  const provider = providers.find((item) => item.id === model.provider_id)
+  return provider?.key_status === 'active'
+}
+
+export function supportsVision(model: Model): boolean {
+  return model.capabilities?.supports_vision === true
+}
+
+export function fileExtension(name: string): string {
+  const lower = name.toLowerCase()
+  const dot = lower.lastIndexOf('.')
+  return dot >= 0 ? lower.slice(dot) : ''
+}
+
+export function validateKbFile(file: { name: string; size: number }): string | null {
+  const ext = fileExtension(file.name)
+  if (!KB_ACCEPTED_EXTENSIONS.includes(ext as (typeof KB_ACCEPTED_EXTENSIONS)[number])) {
+    return `不支持的文件类型：仅支持 ${KB_ACCEPTED_EXTENSIONS.join('、')}`
+  }
+  if (file.size <= 0) return '文件内容为空，无法上传'
+  if (file.size > KB_MAX_FILE_BYTES) return `文件超过 ${formatBytes(KB_MAX_FILE_BYTES)} 上限`
+  return null
+}
+
+export function kbStatusLabel(status: KnowledgeBase['status']): string {
+  return status === 'reindexing' ? '重建中' : '可用'
+}
+
+export type DocStatusTone = 'green' | 'amber' | 'red' | 'accent' | 'gray'
+
+export function docStatusLabel(status: KbDocument['status']): string {
+  switch (status) {
+    case 'pending':
+      return '等待处理'
+    case 'processing':
+      return '处理中'
+    case 'indexed':
+      return '已索引'
+    case 'failed':
+      return '失败'
+  }
+}
+
+export function docStatusTone(status: KbDocument['status']): DocStatusTone {
+  switch (status) {
+    case 'indexed':
+      return 'green'
+    case 'failed':
+      return 'red'
+    case 'processing':
+      return 'accent'
+    default:
+      return 'amber'
+  }
+}
+
+export function docProgress(doc: Pick<KbDocument, 'status' | 'progress'>): number {
+  if (doc.status === 'indexed') return 100
+  const value = Number(doc.progress ?? 0)
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(99, Math.round(value)))
+}
+
+const ERROR_MESSAGES: Record<string, string> = {
+  KB_REINDEXING: '知识库正在重建索引，完成后可继续搜索与编辑',
+  EMBEDDING_MODEL_UNAVAILABLE: '嵌入模型不可用，请启用或更换模型后重试',
+  EMBEDDING_FAILED: '向量化失败，请稍后重试',
+  MODEL_UNAVAILABLE: '所选模型当前不可用，请检查模型与供应商密钥状态',
+  UNSUPPORTED_FILE_TYPE: '不支持的文件类型或文件内容校验未通过',
+  FILE_TOO_LARGE: '文件超过当前大小上限',
+  PAYLOAD_TOO_LARGE: '文件超过当前大小上限',
+  PARSE_EMPTY_TEXT: '未读取到可用文本（可能是扫描件，当前版本不支持 OCR）',
+  PARSE_CORRUPTED: '文件已损坏或受密码保护，无法解析',
+}
+
+export function kbErrorText(error: unknown, fallback = '操作失败，请稍后重试'): string {
+  if (error instanceof ApiError) {
+    const mapped = ERROR_MESSAGES[error.code]
+    if (mapped) return mapped
+    return errorMessage(error, fallback)
+  }
+  return fallback
+}
+
+export function kbFieldError(error: unknown, field: string): string | undefined {
+  if (error instanceof ApiError) {
+    if (error.code === 'CONFLICT' && field === 'name') return '知识库名称已存在，请更换后重试'
+    return fieldError(error, field)
+  }
+  return undefined
+}
+
+export function modelName(models: Model[], id: string | null | undefined): string {
+  if (!id) return '未设置'
+  return models.find((model) => model.id === id)?.name ?? '未知模型'
+}

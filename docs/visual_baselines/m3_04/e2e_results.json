@@ -1,0 +1,389 @@
+{
+  "started_at": "2026-12-22T04:31:33.394Z",
+  "stamp": "mxy7ieqa",
+  "checks": {
+    "ac31_vision_filter": {
+      "ok": true,
+      "evidence": {
+        "vlmDisabled": true,
+        "vlmOptions": [
+          "暂无支持图片理解的模型"
+        ]
+      }
+    },
+    "ac31_create_kb_http": {
+      "ok": true,
+      "evidence": {
+        "status": 201,
+        "id": "01a29c04-f675-72a7-8d58-e978d1fcf59c"
+      }
+    },
+    "ac31_duplicate_conflict_ui": {
+      "ok": true,
+      "evidence": {
+        "status": 409
+      }
+    },
+    "ac32_invalid_file_rejected_client": {
+      "ok": true,
+      "evidence": {
+        "fileUploadRequests": 0
+      }
+    },
+    "ac32_upload_file_http": {
+      "ok": true,
+      "evidence": {
+        "status": 201,
+        "id": "837c8ef4-ed2b-4b7f-8e6a-830958da3855"
+      }
+    },
+    "ac32_create_document_queued": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "doc_status": "pending",
+        "progress": 0
+      }
+    },
+    "ac32_document_indexed_real": {
+      "ok": true,
+      "evidence": {
+        "count": 1,
+        "status": "indexed",
+        "progress": 100,
+        "chunk_count": 1,
+        "char_count": 118
+      }
+    },
+    "ac33_chunks_real_content": {
+      "ok": true,
+      "evidence": {
+        "count": 1,
+        "first_token_count": 81,
+        "metadata": {
+          "heading": "退款与发票政策"
+        }
+      }
+    },
+    "ac32_document_row_indexed": {
+      "ok": true,
+      "evidence": "refund-guide-mxy7ieqa.md\n269 B · 自动分段\n\t\n已索引\n\t1\t118\t2026/12/22 12:31\t\n查看分段\n删除"
+    },
+    "ac33_search_test_real": {
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "hits": 1,
+        "duration_ms": 980,
+        "first_score": 0.4862466577120358
+      }
+    },
+    "ac36_reindex_b_accepted": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "job_id": "01a29c05-2fc6-7882-9bee-7ccbd7f39422",
+        "type": "kb_reindex"
+      }
+    },
+    "ac36_reindexing_search_disabled": {
+      "ok": true,
+      "evidence": {
+        "searchDisabledDuringReindex": true
+      }
+    },
+    "ac36_reindex_b_success": {
+      "ok": true,
+      "evidence": {
+        "http_status": 202,
+        "job_id": "01a29c05-2fc6-7882-9bee-7ccbd7f39422",
+        "job_status": "succeeded",
+        "kb_status": "ready",
+        "embedding_model_id": "01a29c04-e49d-7ff6-95ab-5fc775780d61",
+        "chunk_count": 1
+      }
+    },
+    "ac36_reindex_c_accepted": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "body_status": "queued",
+        "job_id": "01a29c05-6d61-7e70-b456-57356baaa37d"
+      }
+    },
+    "ac36_reindex_failure_visible": {
+      "ok": true,
+      "evidence": "重建索引失败\n原因：本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。（错误码：EMBEDDING_FAILED）。原文档与分段仍然保留，可点击重试重新发起重建（不会重复扣费或丢失数据）。\n重试重建\n刷新任务状态"
+    },
+    "ac36_restore_budget_setting": {
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "budget": 2000000,
+        "hard_limit": false
+      }
+    },
+    "ac36_retry_reindex_accepted": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "job_id": "01a29c05-7ea9-7636-a99a-7264d0885fe9"
+      }
+    },
+    "ac36_retry_recovery_success": {
+      "ok": true,
+      "evidence": {
+        "failure_banner": "重建索引失败\n原因：本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。（错误码：EMBEDDING_FAILED）。原文档与分段仍然保留，可点击重试重新发起重建（不会重复扣费或丢失数据）。\n重试重建\n刷新任务状态",
+        "setting_restore": {
+          "status": 200
+        },
+        "retry_job_id": "01a29c05-7ea9-7636-a99a-7264d0885fe9",
+        "retry_job_status": "succeeded",
+        "kb_status": "ready",
+        "embedding_model_id": "01a29c04-e56c-7a3a-a30b-1ffc86c47e3f"
+      }
+    },
+    "ac38_delete_document_http": {
+      "ok": true,
+      "evidence": {
+        "status": 204
+      }
+    },
+    "ac38_document_deleted": {
+      "ok": true,
+      "evidence": {
+        "count": 0
+      }
+    },
+    "ac38_delete_kb_http": {
+      "ok": true,
+      "evidence": {
+        "status": 204
+      }
+    },
+    "ac38_kb_deleted": {
+      "ok": true,
+      "evidence": {
+        "status": 404
+      }
+    },
+    "ac31_return_to_knowledge_path": {
+      "ok": true,
+      "evidence": {
+        "url": "http://127.0.0.1:14173/knowledge"
+      }
+    },
+    "ac31_no_embedding_jump_and_draft_restore": {
+      "ok": true,
+      "evidence": {
+        "restoredName": "恢复草稿-mxy7ieqa",
+        "restoredDesc": "跳转模型服务再返回时恢复"
+      }
+    }
+  },
+  "screenshots": [
+    "production_create_modal_1440_light",
+    "production_create_modal_1440_dark",
+    "production_create_modal_390_light",
+    "production_create_modal_390_dark",
+    "production_upload_rejected_1440_light",
+    "production_upload_indexed_modal_1440_light",
+    "production_chunk_preview_1440_light",
+    "production_chunk_preview_390_light",
+    "production_detail_files_1440_light",
+    "production_detail_files_1440_dark",
+    "production_detail_files_390_light",
+    "production_detail_files_390_dark",
+    "production_detail_search_1440_light",
+    "production_detail_search_1440_dark",
+    "production_detail_search_390_light",
+    "production_detail_search_390_dark",
+    "production_change_embedding_confirm_1440_light",
+    "production_reindexing_search_1440_light",
+    "production_detail_settings_1440_light",
+    "production_detail_settings_1440_dark",
+    "production_detail_settings_390_light",
+    "production_detail_settings_390_dark",
+    "production_reindex_failed_1440_light",
+    "production_list_1440_light",
+    "production_list_1440_dark",
+    "production_list_390_light",
+    "production_list_390_dark",
+    "production_no_embedding_notice_1440_light",
+    "production_draft_restored_1440_light"
+  ],
+  "failures": [],
+  "expected_http_failures": [
+    {
+      "label": "A",
+      "status": 409,
+      "method": "POST",
+      "path": "/v1/knowledge-bases",
+      "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"知识库名称已存在\",\"details\":[{\"field\":\"name\",\"reason\":\"duplicate\"}],\"request_id\":\"9d7c586e-a05f-4d6d-95c2-3bc3fe112e58\"}}"
+    }
+  ],
+  "console_errors": [
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    }
+  ],
+  "page_errors": [],
+  "steps": [
+    {
+      "name": "login_fresh_a",
+      "ts": 1797913895367,
+      "user_id": "[redacted]"
+    },
+    {
+      "name": "seed_models",
+      "ts": 1797913896307,
+      "providerA": {
+        "id": "d8acd368-e541-4e95-9f62-af47cb334209",
+        "name": "M304嵌入A-mxy7ieqa",
+        "key_status": "active"
+      },
+      "modelA": {
+        "id": "01a29c04-e375-78fd-82a5-15ef14f423fe",
+        "name": "嵌入模型A-mxy7ieqa"
+      },
+      "chatModel": {
+        "id": "01a29c04-e387-713b-8506-f34f6d89bb7c",
+        "name": "对话模型-mxy7ieqa"
+      },
+      "providerB": {
+        "id": "3b37c31d-b8d3-4ddd-bcd4-e59bf342746c",
+        "name": "M304嵌入B-mxy7ieqa",
+        "key_status": "active"
+      },
+      "modelB": {
+        "id": "01a29c04-e49d-7ff6-95ab-5fc775780d61",
+        "name": "嵌入模型B-mxy7ieqa"
+      },
+      "providerC": {
+        "id": "aeb3dde5-4630-445b-9eed-80d151708ab6",
+        "name": "M304失败源-mxy7ieqa",
+        "key_status": "active"
+      },
+      "modelC": {
+        "id": "01a29c04-e56c-7a3a-a30b-1ffc86c47e3f",
+        "name": "嵌入模型C-mxy7ieqa"
+      }
+    },
+    {
+      "name": "M304知识库-mxy7ieqa",
+      "ts": 1797913900805,
+      "kbId": "01a29c04-f675-72a7-8d58-e978d1fcf59c"
+    },
+    {
+      "name": "all_checks_passed",
+      "ts": 1797913949824,
+      "checks": 24
+    }
+  ],
+  "cleanup": {
+    "userIds": "[redacted]",
+    "deletedUserIds": "[redacted]"
+  },
+  "seed": {
+    "providerA": {
+      "id": "d8acd368-e541-4e95-9f62-af47cb334209",
+      "name": "M304嵌入A-mxy7ieqa",
+      "key_status": "active"
+    },
+    "modelA": {
+      "id": "01a29c04-e375-78fd-82a5-15ef14f423fe",
+      "name": "嵌入模型A-mxy7ieqa"
+    },
+    "chatModel": {
+      "id": "01a29c04-e387-713b-8506-f34f6d89bb7c",
+      "name": "对话模型-mxy7ieqa"
+    },
+    "providerB": {
+      "id": "3b37c31d-b8d3-4ddd-bcd4-e59bf342746c",
+      "name": "M304嵌入B-mxy7ieqa",
+      "key_status": "active"
+    },
+    "modelB": {
+      "id": "01a29c04-e49d-7ff6-95ab-5fc775780d61",
+      "name": "嵌入模型B-mxy7ieqa"
+    },
+    "providerC": {
+      "id": "aeb3dde5-4630-445b-9eed-80d151708ab6",
+      "name": "M304失败源-mxy7ieqa",
+      "key_status": "active"
+    },
+    "modelC": {
+      "id": "01a29c04-e56c-7a3a-a30b-1ffc86c47e3f",
+      "name": "嵌入模型C-mxy7ieqa"
+    }
+  },
+  "index_evidence": {
+    "create_document_status": "pending",
+    "create_document_progress": 0,
+    "observed_document_gets": [
+      {
+        "id": "01a29c04-fd05-7040-b9c8-713452f208aa",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797913903289
+      },
+      {
+        "id": "01a29c04-fd05-7040-b9c8-713452f208aa",
+        "status": "processing",
+        "progress": 40,
+        "chunk_count": 0,
+        "at": 1797913904200
+      },
+      {
+        "id": "01a29c04-fd05-7040-b9c8-713452f208aa",
+        "status": "processing",
+        "progress": 40,
+        "chunk_count": 0,
+        "at": 1797913905111
+      },
+      {
+        "id": "01a29c04-fd05-7040-b9c8-713452f208aa",
+        "status": "indexed",
+        "progress": 100,
+        "chunk_count": 1,
+        "at": 1797913906023
+      }
+    ],
+    "final_document": {
+      "status": "indexed",
+      "progress": 100,
+      "chunk_count": 1,
+      "char_count": 118
+    },
+    "chunks_count": 1
+  },
+  "search_evidence": {
+    "status": 200,
+    "hits": 1,
+    "duration_ms": 980,
+    "top_score": 0.4862466577120358,
+    "top_content": "# 退款与发票政策\n唯一核验口令：M304-UNIQUE-mxy7ieqa。\n订单签收后 7 天内可无理由退货；退款将在 3 个工作日内按原支付方式退回。\n## 发票\n电子发票在订单完成后 24 小时内开具，可在订单详情页下载。"
+  },
+  "reindex_b": {
+    "http_status": 202,
+    "job_id": "01a29c05-2fc6-7882-9bee-7ccbd7f39422",
+    "job_status": "succeeded",
+    "kb_status": "ready",
+    "embedding_model_id": "01a29c04-e49d-7ff6-95ab-5fc775780d61",
+    "chunk_count": 1
+  },
+  "reindex_failure_retry": {
+    "failure_banner": "重建索引失败\n原因：本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。（错误码：EMBEDDING_FAILED）。原文档与分段仍然保留，可点击重试重新发起重建（不会重复扣费或丢失数据）。\n重试重建\n刷新任务状态",
+    "setting_restore": {
+      "status": 200
+    },
+    "retry_job_id": "01a29c05-7ea9-7636-a99a-7264d0885fe9",
+    "retry_job_status": "succeeded",
+    "kb_status": "ready",
+    "embedding_model_id": "01a29c04-e56c-7a3a-a30b-1ffc86c47e3f"
+  },
+  "finished_at": "2026-12-22T04:32:29.824Z",
+  "ok": true
+}

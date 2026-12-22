@@ -1590,3 +1590,37 @@
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
+
+.kbReturnBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--as-space-4);
+  margin-bottom: var(--as-space-5);
+  padding: var(--as-space-5) var(--as-space-6);
+  border: 1px solid color-mix(in srgb, var(--as-color-accent) 24%, transparent);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.kbReturnText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+  min-width: 0;
+}
+
+.kbReturnText > span {
+  color: var(--as-color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .kbReturnBanner > a {
+    width: 100%;
+    min-height: 44px;
+  }
+}

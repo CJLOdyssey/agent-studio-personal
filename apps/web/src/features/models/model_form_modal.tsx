@@ -21,6 +21,7 @@ interface ModelFormModalProps {
   mode: 'create' | 'edit'
   provider: Provider
   model?: Model
+  defaultType?: Model['type']
   onClose: () => void
   onSaved: (model: Model, mode: 'create' | 'edit') => void
 }
@@ -45,14 +46,21 @@ function parseOptionalPositiveInt(value: string): number | null | 'invalid' {
   return parsed
 }
 
-export function ModelFormModal({ mode, provider, model, onClose, onSaved }: ModelFormModalProps) {
+export function ModelFormModal({
+  mode,
+  provider,
+  model,
+  defaultType,
+  onClose,
+  onSaved,
+}: ModelFormModalProps) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const baseCaps = useMemo<Record<string, unknown>>(() => ({ ...model?.capabilities }), [model])
 
   const [name, setName] = useState(model?.name ?? '')
   const [modelKey, setModelKey] = useState(model?.model_key ?? '')
-  const [type, setType] = useState<Model['type']>(model?.type ?? 'chat')
+  const [type, setType] = useState<Model['type']>(model?.type ?? defaultType ?? 'chat')
   const [embeddingDim, setEmbeddingDim] = useState(
     model?.embedding_dim ? String(model.embedding_dim) : '1024',
   )

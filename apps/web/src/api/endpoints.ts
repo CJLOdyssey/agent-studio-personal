@@ -18,6 +18,18 @@ export type Message = components['schemas']['Message']
 export type FileRecord = components['schemas']['File']
 export type ConversationList = operations['GET /conversations']['response']
 export type MessageList = operations['GET /conversations/{id}/messages']['response']
+export type KnowledgeBase = components['schemas']['KnowledgeBase']
+export type KnowledgeBaseList = operations['GET /knowledge-bases']['response']
+export type KnowledgeBaseCreateBody = operations['POST /knowledge-bases']['body']
+export type KbDocument = components['schemas']['Document']
+export type KbDocumentList = operations['GET /knowledge-bases/{id}/documents']['response']
+export type KbChunk = components['schemas']['Chunk']
+export type KbChunkList = operations['GET /documents/{id}/chunks']['response']
+export type KbSearchTestResult = operations['POST /knowledge-bases/{id}/search-test']['response']
+export type KbJob = components['schemas']['Job']
+export type KbReindexBody = operations['POST /knowledge-bases/{id}/reindex']['body']
+export type KbReindexResponse = KnowledgeBase | KbJob
+export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/documents']['body']
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()
@@ -142,6 +154,101 @@ export const chatApi = {
       method: 'POST',
       body: JSON.stringify({ message_id: messageId }),
     }),
+}
+
+export const filesApi = {
+  uploadKbDocument: (file: File) => {
+    const form = new FormData()
+    form.append('purpose', 'kb_document')
+    form.append('file', file, file.name)
+    return apiRequest<FileRecord>('/v1/files', { method: 'POST', body: form })
+  },
+}
+
+export const kbApi = {
+  list: (query: operations['GET /knowledge-bases']['query'] = {}) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const text = params.toString()
+    return call<'GET /knowledge-bases'>(
+      'GET /knowledge-bases',
+      `/v1/knowledge-bases${text ? `?${text}` : ''}`,
+    )
+  },
+  create: (body: KnowledgeBaseCreateBody) =>
+    call<'POST /knowledge-bases'>('POST /knowledge-bases', '/v1/knowledge-bases', { body }),
+  get: (id: string) =>
+    call<'GET /knowledge-bases/{id}'>(
+      'GET /knowledge-bases/{id}',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}`,
+    ),
+  remove: (id: string) =>
+    call<'DELETE /knowledge-bases/{id}'>(
+      'DELETE /knowledge-bases/{id}',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}`,
+    ),
+  reindex: async (id: string, body: KbReindexBody): Promise<KbReindexResponse> =>
+    (await call<'POST /knowledge-bases/{id}/reindex'>(
+      'POST /knowledge-bases/{id}/reindex',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/reindex`,
+      { body },
+    )) as unknown as KbReindexResponse,
+  searchTest: (id: string, query: string) =>
+    call<'POST /knowledge-bases/{id}/search-test'>(
+      'POST /knowledge-bases/{id}/search-test',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/search-test`,
+      { body: { query } },
+    ),
+  listDocuments: (
+    id: string,
+    query: operations['GET /knowledge-bases/{id}/documents']['query'] = {},
+  ) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const text = params.toString()
+    return call<'GET /knowledge-bases/{id}/documents'>(
+      'GET /knowledge-bases/{id}/documents',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/documents${text ? `?${text}` : ''}`,
+    )
+  },
+  createDocument: (id: string, body: KbCreateDocumentBody, idempotencyKey: string) =>
+    call<'POST /knowledge-bases/{id}/documents'>(
+      'POST /knowledge-bases/{id}/documents',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/documents`,
+      { body, idempotencyKey },
+    ),
+  getDocument: (id: string) =>
+    call<'GET /documents/{id}'>('GET /documents/{id}', `/v1/documents/${encodeURIComponent(id)}`),
+  retryDocument: (id: string) =>
+    call<'POST /documents/{id}/retry'>(
+      'POST /documents/{id}/retry',
+      `/v1/documents/${encodeURIComponent(id)}/retry`,
+    ),
+  deleteDocument: (id: string) =>
+    call<'DELETE /documents/{id}'>(
+      'DELETE /documents/{id}',
+      `/v1/documents/${encodeURIComponent(id)}`,
+    ),
+  listChunks: (docId: string, query: operations['GET /documents/{id}/chunks']['query'] = {}) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const text = params.toString()
+    return call<'GET /documents/{id}/chunks'>(
+      'GET /documents/{id}/chunks',
+      `/v1/documents/${encodeURIComponent(docId)}/chunks${text ? `?${text}` : ''}`,
+    )
+  },
+}
+
+export const jobsApi = {
+  get: (id: string) =>
+    call<'GET /jobs/{id}'>('GET /jobs/{id}', `/v1/jobs/${encodeURIComponent(id)}`),
 }
 
 export const settingsApi = {

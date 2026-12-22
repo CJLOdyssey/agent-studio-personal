@@ -6,12 +6,13 @@ import { ToastProvider } from './components/ui/toast'
 import { AppShell } from './components/layout/app_shell'
 import { LoginPage } from './pages/login_page'
 import { ModelsPage } from './features/models/models_page'
+import { KnowledgeListPage } from './features/knowledge/knowledge_list_page'
+import { KnowledgeDetailPage } from './features/knowledge/knowledge_detail_page'
 import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
 import {
   AgentsPlaceholder,
   AuditPlaceholder,
-  KnowledgePlaceholder,
   NotificationsPlaceholder,
   ResourcesPlaceholder,
   UsagePlaceholder,
@@ -54,7 +55,8 @@ export function App() {
                 <Route path="/chat/:conversationId" element={<ChatPage />} />
                 <Route path="/workspace" element={<WorkspacePlaceholder />} />
                 <Route path="/agents" element={<AgentsPlaceholder />} />
-                <Route path="/knowledge" element={<KnowledgePlaceholder />} />
+                <Route path="/knowledge" element={<KnowledgeListPage />} />
+                <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
                 <Route path="/resources" element={<ResourcesPlaceholder />} />
                 <Route path="/models" element={<ModelsPage />} />
                 <Route path="/usage" element={<UsagePlaceholder />} />

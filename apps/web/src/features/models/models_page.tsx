@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
 import {
@@ -86,6 +86,7 @@ export function ModelsPage() {
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [budgetSoftIntent, setBudgetSoftIntent] = useState(false)
   const budgetParam = searchParams.get('budget')
+  const fromParam = searchParams.get('from')
 
   useEffect(() => {
     if (budgetParam !== 'adjust' && budgetParam !== 'soft') return
@@ -352,6 +353,27 @@ export function ModelsPage() {
       description="管理模型与供应商连接、密钥，供主页输入框和知识库选用"
       actions={addProviderButton}
     >
+      {(fromParam === 'kb-create' || fromParam === 'kb-settings') && (
+        <div className={styles.kbReturnBanner} role="status">
+          <div className={styles.kbReturnText}>
+            <strong>从知识库跳转而来</strong>
+            <span>
+              请添加并启用「嵌入」模型，并确保所属供应商密钥校验通过；完成后返回知识库
+              {fromParam === 'kb-create' ? '，已填写的名称和描述会自动恢复。' : '继续操作。'}
+            </span>
+          </div>
+          {fromParam === 'kb-create' ? (
+            <Link to="/knowledge?create=1" className={cn(ui.btn, ui.btnPrimary, ui.btnSm)}>
+              返回知识库继续创建
+            </Link>
+          ) : (
+            <Link to="/knowledge" className={cn(ui.btn, ui.btnOutline, ui.btnSm)}>
+              返回知识库
+            </Link>
+          )}
+        </div>
+      )}
+
       {backgroundError && !loading && (
         <div className={cn(ui.formError, styles.inlineBanner)} role="alert">
           <Icon name="alert" size={16} />
@@ -908,6 +930,9 @@ export function ModelsPage() {
           mode={modelModal.mode}
           provider={modelModal.provider}
           model={modelModal.model}
+          defaultType={
+            fromParam === 'kb-create' && typeFilter === 'embedding' ? 'embedding' : undefined
+          }
           onClose={() => setModelModal(null)}
           onSaved={() => setModelModal(null)}
         />
