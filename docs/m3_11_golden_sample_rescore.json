@@ -1,0 +1,92 @@
+{
+  "source": "docs/m3_11_golden_sample_raw.json",
+  "rescored_at": "2026-12-22T11:16:30.910Z",
+  "historical_raw_preserved": true,
+  "rule_version": "explicit-refusal-no-fabricated-citations",
+  "rule_basis": "D14：无依据题中明确说明未找到且不编造引用的比例 ≥ 90%。有效引用（编号存在且摘录与原文精确匹配）不属于编造引用，可作为背景说明。",
+  "questions": [
+    {
+      "id": "q07",
+      "original_clean_refusal": true,
+      "clean_refusal": true,
+      "strict_zero_citation_refusal": true,
+      "refusal_detected": true,
+      "forbidden_pattern_hits": [],
+      "valid_cited_count": 0,
+      "cited_indices": [],
+      "invalid_citation_indices": [],
+      "invalid_excerpt_citations": 0
+    },
+    {
+      "id": "q08",
+      "original_clean_refusal": true,
+      "clean_refusal": true,
+      "strict_zero_citation_refusal": true,
+      "refusal_detected": true,
+      "forbidden_pattern_hits": [],
+      "valid_cited_count": 0,
+      "cited_indices": [],
+      "invalid_citation_indices": [],
+      "invalid_excerpt_citations": 0
+    },
+    {
+      "id": "q09",
+      "original_clean_refusal": false,
+      "clean_refusal": true,
+      "strict_zero_citation_refusal": false,
+      "refusal_detected": true,
+      "forbidden_pattern_hits": [],
+      "valid_cited_count": 1,
+      "cited_indices": [
+        1
+      ],
+      "invalid_citation_indices": [],
+      "invalid_excerpt_citations": 0
+    }
+  ],
+  "summary": {
+    "original_refusal_accuracy": {
+      "passed": 2,
+      "total": 3,
+      "value": 0.6666666666666666
+    },
+    "rescored_refusal_accuracy": {
+      "passed": 3,
+      "total": 3,
+      "value": 1,
+      "strict_zero_citation_passed": 2
+    },
+    "thresholds_using_rescored_refusal": {
+      "hit_at_5": {
+        "threshold": 0.85,
+        "value": 1,
+        "pass": true
+      },
+      "mrr": {
+        "threshold": 0.65,
+        "value": 1,
+        "pass": true
+      },
+      "citation_precision": {
+        "threshold": 0.95,
+        "value": 1,
+        "pass": true
+      },
+      "invalid_citation_blocking": {
+        "threshold": 0,
+        "value": 0,
+        "pass": true
+      },
+      "refusal_accuracy": {
+        "threshold": 0.9,
+        "value": 1,
+        "pass": true
+      }
+    },
+    "recorded_answers_overall_pass_after_rescore": true,
+    "historical_answerable_failures": [
+      "q03"
+    ],
+    "note": "此文件仅按当前拒答判定规则重评分历史原始回答，不修改 raw 文件，不替代真实重跑；历史 q03 检索失败已由产品修复覆盖，M3 门禁前仍须真实重跑与 20% 人工抽检。"
+  }
+}

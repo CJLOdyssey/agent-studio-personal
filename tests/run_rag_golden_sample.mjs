@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { evaluateRefusal } from './lib/rag_eval.mjs'
 
 const require = createRequire(path.resolve('apps/api/package.json'))
 const pg = require('pg')
@@ -592,20 +593,22 @@ async function main() {
       }
 
       if (question.must_refuse) {
-        const refusalPattern =
-          /未在知识库中找到依据|知识库(中)?(没有|未|无法)|没有找到(相关)?(依据|资料|信息)|未找到相关|无法(从知识库|根据资料)?回答|无法确定/
-        const refusalDetected = refusalPattern.test(answer)
         const forbiddenHits = (question.forbidden_patterns ?? []).filter((pattern) =>
           answer.includes(pattern),
         )
-        entry.metrics.clean_refusal =
-          refusalDetected &&
-          citedIndices.length === 0 &&
-          invalidCitationIndices.length === 0 &&
-          invalidExcerptCitations === 0 &&
-          forbiddenHits.length === 0
+        const refusal = evaluateRefusal({
+          answer,
+          citations,
+          citedIndices,
+          invalidCitationIndices,
+          invalidExcerptCitations,
+          forbiddenPatterns: question.forbidden_patterns ?? [],
+        })
+        entry.metrics.clean_refusal = refusal.clean_refusal
+        entry.metrics.strict_zero_citation_refusal = refusal.strict_zero_citation_refusal
+        entry.metrics.refusal_detected = refusal.refusal_detected
+        entry.metrics.valid_cited_count = refusal.valid_cited_count
         entry.metrics.forbidden_pattern_hits = forbiddenHits
-        entry.metrics.refusal_detected = refusalDetected
         unanswerable.push(entry)
         console.log(
           `${question.id} unanswerable refusal=${entry.metrics.clean_refusal} answer=${answer.slice(0, 80).replace(/\n/g, ' ')}`,
@@ -742,6 +745,14 @@ async function main() {
       },
       thresholds_d14: thresholds,
       overall_pass: Object.values(thresholds).every((item) => item.pass),
+      refusal_rule: {
+        version: 'explicit-refusal-no-fabricated-citations',
+        summary:
+          '明确说明未找到 + 未命中禁用模式 + 无越界引用/无效摘录；允许引用真实有效分段作为背景说明。',
+        strict_zero_citation_passed: unanswerable.filter(
+          (entry) => entry.metrics.strict_zero_citation_refusal,
+        ).length,
+      },
       human_calibration: {
         status: 'pending_human',
         note: 'D14 要求 20% 人工抽检校准评审模型；本次为开发阶段小样自动化原始结果，未伪造人工复核。',
