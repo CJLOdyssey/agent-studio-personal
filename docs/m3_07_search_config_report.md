@@ -83,6 +83,7 @@
 3. **`resolveCandidateLimit` 未使用 lint 告警**：Service 接入候选上限计算后重新通过 API lint（0 warnings/0 errors）。
 4. **390 视口弹窗高度**：移动端弹窗正文内部滚动、底部操作栏固定；采集确认 `no_overflow_production_search_config_modal_mode_390_light=true` 与 `query_extension_390_light=true`。
 5. **视觉采集脚本过程引用**：脚本命名为语义化 `kb_search_config_visual_capture.mjs`，提交前重新运行 `check:process-references` 通过。
+6. **提交标题超过 72 字符**：首次提交标题 76 字符被远程 `Convention checks` 拒绝（实现与集成测试 job 均通过）；后续提交改用 72 字符内规范标题并保持代码树不变，重新触发双 job 验证。
 
 ## 5. V-01 视觉对照与差异清单
 
