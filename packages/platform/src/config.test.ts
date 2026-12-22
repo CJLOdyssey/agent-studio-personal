@@ -33,6 +33,8 @@ describe('loadConfig', () => {
     expect(cfg.PORT).toBe(8080)
     expect(cfg.NODE_ENV).toBe('development')
     expect(cfg.S3_FORCE_PATH_STYLE).toBe(true)
+    expect(cfg.KB_DOCUMENT_MAX_BYTES).toBe(524_288_000)
+    expect(cfg.UPLOAD_QUOTA_BYTES).toBe(53_687_091_200)
   })
 
   it('fails fast without echoing secret values', () => {

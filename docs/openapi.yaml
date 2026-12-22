@@ -3,58 +3,59 @@ openapi: 3.1.0
 info:
   title: AgentStudio 个人版 API
   version: 1.2.0
-  description: AgentStudio 个人版正式上线接口契约（对应 docs/api_contract.md 与 D01–D24）。除 /v1/auth/* 与 /v1/oauth/mcp/callback（由一次性 state 保护）外，其余接口使用 Bearer
+  description:
+    AgentStudio 个人版正式上线接口契约（对应 docs/api_contract.md 与 D01–D24）。除 /v1/auth/* 与 /v1/oauth/mcp/callback（由一次性 state 保护）外，其余接口使用 Bearer
     access_token。错误响应统一为 Error 包装；SSE 端点返回 text/event-stream，事件序列见 api_contract.md 第 4 节。工具执行、沙箱与 MCP（Streamable HTTP/SSE、API Key/OAuth 2.0）首发完整开放；资源库四类资源均可创建与管理。
 servers:
-- url: https://{domain}/v1
-  variables:
-    domain:
-      default: api.example.com
-      description: 生产域名（上线前替换）
+  - url: https://{domain}/v1
+    variables:
+      domain:
+        default: api.example.com
+        description: 生产域名（上线前替换）
 security:
-- bearerAuth: []
+  - bearerAuth: []
 tags:
-- name: Auth
-  description: 邮箱验证码登录、会话与注销
-- name: Account
-  description: 当前用户与数据权利
-- name: Settings
-  description: 用户设置、长期记忆与数据清理
-- name: Files
-  description: 文件上传与异步任务
-- name: Providers
-  description: 模型供应商与密钥托管（密钥永不出现在响应中）
-- name: Models
-  description: 模型注册、能力与连接测试
-- name: KnowledgeBase
-  description: 知识库、文档、分块与检索测试
-- name: Agents
-  description: 智能体与真实试运行
-- name: Resources
-  description: 四类资源：技能、提示词、工具与 MCP 外部服务（含真实测试连接、OAuth 授权与工具调试）
-- name: Projects
-  description: 项目、项目资料、项目记忆与知识库关联
-- name: Todos
-  description: 待办与重复待办
-- name: ScheduledTasks
-  description: 定时任务与运行历史
-- name: Artifacts
-  description: 成果与版本
-- name: Conversations
-  description: 对话、流式生成与停止/重试
-- name: Usage
-  description: 用量与预算
-- name: Notifications
-  description: 消息中心
-- name: Audit
-  description: 审计日志（只追加、只读接口）
-- name: Tools
-  description: 工具调用确认与 MCP OAuth 回调
+  - name: Auth
+    description: 邮箱验证码登录、会话与注销
+  - name: Account
+    description: 当前用户与数据权利
+  - name: Settings
+    description: 用户设置、长期记忆与数据清理
+  - name: Files
+    description: 文件上传与异步任务
+  - name: Providers
+    description: 模型供应商与密钥托管（密钥永不出现在响应中）
+  - name: Models
+    description: 模型注册、能力与连接测试
+  - name: KnowledgeBase
+    description: 知识库、文档、分块与检索测试
+  - name: Agents
+    description: 智能体与真实试运行
+  - name: Resources
+    description: 四类资源：技能、提示词、工具与 MCP 外部服务（含真实测试连接、OAuth 授权与工具调试）
+  - name: Projects
+    description: 项目、项目资料、项目记忆与知识库关联
+  - name: Todos
+    description: 待办与重复待办
+  - name: ScheduledTasks
+    description: 定时任务与运行历史
+  - name: Artifacts
+    description: 成果与版本
+  - name: Conversations
+    description: 对话、流式生成与停止/重试
+  - name: Usage
+    description: 用量与预算
+  - name: Notifications
+    description: 消息中心
+  - name: Audit
+    description: 审计日志（只追加、只读接口）
+  - name: Tools
+    description: 工具调用确认与 MCP OAuth 回调
 paths:
   /auth/email/send:
     post:
       tags:
-      - Auth
+        - Auth
       summary: 发送登录验证码
       security: []
       requestBody:
@@ -65,7 +66,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - email
+                - email
               properties:
                 email:
                   type: string
@@ -83,8 +84,8 @@ paths:
               schema:
                 type: object
                 required:
-                - expires_in
-                - retry_after
+                  - expires_in
+                  - retry_after
                 properties:
                   expires_in:
                     type: integer
@@ -101,7 +102,7 @@ paths:
   /auth/email/verify:
     post:
       tags:
-      - Auth
+        - Auth
       summary: 校验验证码并登录/注册
       security: []
       requestBody:
@@ -112,12 +113,12 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - email
-              - code
-              - agree_terms
-              - terms_version
-              - privacy_version
-              - ai_notice_version
+                - email
+                - code
+                - agree_terms
+                - terms_version
+                - privacy_version
+                - ai_notice_version
               properties:
                 email:
                   type: string
@@ -149,10 +150,10 @@ paths:
               schema:
                 type: object
                 required:
-                - access_token
-                - token_type
-                - expires_in
-                - user
+                  - access_token
+                  - token_type
+                  - expires_in
+                  - user
                 properties:
                   access_token:
                     type: string
@@ -173,10 +174,10 @@ paths:
   /auth/refresh:
     post:
       tags:
-      - Auth
+        - Auth
       summary: 使用刷新 Cookie 轮换访问令牌
       security:
-      - refreshCookie: []
+        - refreshCookie: []
       responses:
         '200':
           description: 新访问令牌；刷新 Cookie 同时轮换
@@ -189,8 +190,8 @@ paths:
               schema:
                 type: object
                 required:
-                - access_token
-                - expires_in
+                  - access_token
+                  - expires_in
                 properties:
                   access_token:
                     type: string
@@ -204,11 +205,11 @@ paths:
   /auth/logout:
     post:
       tags:
-      - Auth
+        - Auth
       summary: 退出当前会话并撤销刷新令牌
       security:
-      - bearerAuth: []
-      - refreshCookie: []
+        - bearerAuth: []
+        - refreshCookie: []
       responses:
         '204':
           description: 已退出
@@ -217,7 +218,7 @@ paths:
   /me:
     get:
       tags:
-      - Account
+        - Account
       summary: 当前用户信息（含注销冷静期状态）
       responses:
         '200':
@@ -232,7 +233,7 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Account
+        - Account
       summary: 申请注销账号（冷静期 15 天；立即吊销全部会话并清除刷新 Cookie）
       requestBody:
         required: true
@@ -242,7 +243,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - code
+                - code
               properties:
                 code:
                   type: string
@@ -257,7 +258,7 @@ paths:
               schema:
                 type: object
                 required:
-                - deletion_due_at
+                  - deletion_due_at
                 properties:
                   deletion_due_at:
                     type: string
@@ -273,7 +274,7 @@ paths:
   /me/cancel-deletion:
     post:
       tags:
-      - Account
+        - Account
       summary: 撤销注销申请（需二次确认 confirm=true；冷静期允许调用）
       requestBody:
         required: true
@@ -283,7 +284,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - confirm
+                - confirm
               properties:
                 confirm:
                   type: boolean
@@ -304,7 +305,7 @@ paths:
   /settings:
     get:
       tags:
-      - Settings
+        - Settings
       summary: 读取用户设置
       responses:
         '200':
@@ -317,10 +318,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Settings
+        - Settings
       summary: 更新用户设置（白名单字段）
       parameters:
-      - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -332,9 +333,9 @@ paths:
                 theme:
                   type: string
                   enum:
-                  - light
-                  - dark
-                  - system
+                    - light
+                    - dark
+                    - system
                 default_model_id:
                   type: string
                   format: uuid
@@ -350,9 +351,9 @@ paths:
                 auto_cleanup_days:
                   type: integer
                   enum:
-                  - 90
-                  - 180
-                  - 365
+                    - 90
+                    - 180
+                    - 365
                 monthly_token_budget:
                   type: integer
                   minimum: 0
@@ -362,9 +363,9 @@ paths:
                 audit_retention_days:
                   type: integer
                   enum:
-                  - 90
-                  - 180
-                  - 365
+                    - 90
+                    - 180
+                    - 365
                 confirm:
                   type: boolean
                   description: 修改预算或硬限制时必须为 true
@@ -384,7 +385,7 @@ paths:
   /settings/memories:
     get:
       tags:
-      - Settings
+        - Settings
       summary: 长期记忆列表
       responses:
         '200':
@@ -394,7 +395,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -404,7 +405,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Settings
+        - Settings
       summary: 新增长期记忆（3–120 字，最多 20 条）
       requestBody:
         required: true
@@ -414,7 +415,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 content:
                   type: string
@@ -434,10 +435,10 @@ paths:
   /settings/memories/{id}:
     delete:
       tags:
-      - Settings
+        - Settings
       summary: 删除长期记忆
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -448,7 +449,7 @@ paths:
   /settings/reset:
     post:
       tags:
-      - Settings
+        - Settings
       summary: 恢复默认设置（不删除业务数据）
       responses:
         '200':
@@ -462,7 +463,7 @@ paths:
   /data/business:
     delete:
       tags:
-      - Settings
+        - Settings
       summary: 清空业务数据（异步，保留账号与设置）
       requestBody:
         required: true
@@ -472,8 +473,8 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - confirmation
-              - code
+                - confirmation
+                - code
               properties:
                 confirmation:
                   type: string
@@ -490,7 +491,7 @@ paths:
               schema:
                 type: object
                 required:
-                - job_id
+                  - job_id
                 properties:
                   job_id:
                     type: string
@@ -500,10 +501,10 @@ paths:
   /exports:
     post:
       tags:
-      - Account
+        - Account
       summary: 创建数据导出任务（不含密钥）
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -512,7 +513,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - types
+                - types
               properties:
                 types:
                   type: array
@@ -520,8 +521,8 @@ paths:
                   items:
                     type: string
                     enum:
-                    - user_data
-                    - knowledge_base
+                      - user_data
+                      - knowledge_base
                 include_original_files:
                   type: boolean
                   default: false
@@ -539,10 +540,10 @@ paths:
   /imports:
     post:
       tags:
-      - Account
+        - Account
       summary: 提交备份导入任务
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -551,7 +552,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - file_id
+                - file_id
               properties:
                 file_id:
                   type: string
@@ -565,10 +566,10 @@ paths:
   /jobs/{id}:
     get:
       tags:
-      - Account
+        - Account
       summary: 查询异步任务状态（解析/重建/导出/导入/清空）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -583,7 +584,7 @@ paths:
   /files:
     post:
       tags:
-      - Files
+        - Files
       summary: 上传文件（multipart/form-data）
       requestBody:
         required: true
@@ -592,8 +593,8 @@ paths:
             schema:
               type: object
               required:
-              - file
-              - purpose
+                - file
+                - purpose
               properties:
                 file:
                   type: string
@@ -601,10 +602,10 @@ paths:
                 purpose:
                   type: string
                   enum:
-                  - kb_document
-                  - project_file
-                  - chat_attachment
-                  - backup
+                    - kb_document
+                    - project_file
+                    - chat_attachment
+                    - backup
       responses:
         '201':
           description: 已创建
@@ -618,10 +619,29 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Error'
+  /files/{id}/download:
+    get:
+      tags:
+        - Files
+      summary: 下载本人文件（鉴权后返回 5 分钟预签名 URL 重定向）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '302':
+          description: 重定向到对象存储短时签名 URL
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
   /providers:
     get:
       tags:
-      - Providers
+        - Providers
       summary: 供应商列表（含 key_hint，不含密钥）
       responses:
         '200':
@@ -631,7 +651,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -641,7 +661,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Providers
+        - Providers
       summary: 添加供应商并（默认）真实校验密钥
       requestBody:
         required: true
@@ -651,19 +671,19 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - vendor_option
-              - api_key
+                - vendor_option
+                - api_key
               properties:
                 vendor_option:
                   type: string
                   enum:
-                  - deepseek
-                  - qwen
-                  - zhipu
-                  - moonshot
-                  - openai
-                  - anthropic
-                  - custom_openai_compatible
+                    - deepseek
+                    - qwen
+                    - zhipu
+                    - moonshot
+                    - openai
+                    - anthropic
+                    - custom_openai_compatible
                 alias:
                   type: string
                   maxLength: 24
@@ -679,9 +699,9 @@ paths:
                 model:
                   type: object
                   required:
-                  - name
-                  - model_key
-                  - type
+                    - name
+                    - model_key
+                    - type
                   properties:
                     name:
                       type: string
@@ -692,9 +712,9 @@ paths:
                     type:
                       type: string
                       enum:
-                      - chat
-                      - embedding
-                      - rerank
+                        - chat
+                        - embedding
+                        - rerank
                     embedding_dim:
                       type: integer
                       minimum: 1
@@ -715,10 +735,10 @@ paths:
   /providers/{id}:
     patch:
       tags:
-      - Providers
+        - Providers
       summary: 修改供应商别名或 Base URL
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -746,10 +766,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Providers
+        - Providers
       summary: 删除供应商（返回受影响数量；最后对话模型返回 409 LAST_CHAT_MODEL_REQUIRED，知识库引用返回 409 MODEL_IN_USE）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 已删除
@@ -758,10 +778,10 @@ paths:
               schema:
                 type: object
                 required:
-                - deleted
-                - affected_count
-                - default_model_id
-                - affected_knowledge_bases
+                  - deleted
+                  - affected_count
+                  - default_model_id
+                  - affected_knowledge_bases
                 properties:
                   deleted:
                     type: boolean
@@ -770,8 +790,8 @@ paths:
                     description: 受影响智能体数量（无 agents 表阶段为 0）
                   default_model_id:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
                     format: uuid
                   affected_knowledge_bases:
                     type: integer
@@ -782,10 +802,10 @@ paths:
   /providers/{id}/credential:
     patch:
       tags:
-      - Providers
+        - Providers
       summary: 更新或停用密钥（新密钥先校验，旧密钥不返回）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -799,8 +819,8 @@ paths:
                 key_status:
                   type: string
                   enum:
-                  - active
-                  - disabled
+                    - active
+                    - disabled
       responses:
         '200':
           description: 成功
@@ -815,10 +835,10 @@ paths:
   /providers/{id}/verify:
     post:
       tags:
-      - Providers
+        - Providers
       summary: 校验现有密钥或临时密钥（临时密钥不保存）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: false
         content:
@@ -837,17 +857,17 @@ paths:
               schema:
                 type: object
                 required:
-                - ok
-                - key_status
+                  - ok
+                  - key_status
                 properties:
                   ok:
                     type: boolean
                   key_status:
                     type: string
                     enum:
-                    - active
-                    - disabled
-                    - invalid
+                      - active
+                      - disabled
+                      - invalid
                   error_code:
                     type: string
         default:
@@ -855,10 +875,10 @@ paths:
   /providers/{id}/remote-models:
     get:
       tags:
-      - Providers
+        - Providers
       summary: 发现供应商可用模型（不落库）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -867,17 +887,17 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
                     items:
                       type: object
                       required:
-                      - model_key
-                      - display_name
-                      - suggested_type
-                      - embedding_dim
+                        - model_key
+                        - display_name
+                        - suggested_type
+                        - embedding_dim
                       properties:
                         model_key:
                           type: string
@@ -886,39 +906,39 @@ paths:
                         suggested_type:
                           type: string
                           enum:
-                          - chat
-                          - embedding
-                          - rerank
+                            - chat
+                            - embedding
+                            - rerank
                         embedding_dim:
                           type:
-                          - integer
-                          - 'null'
+                            - integer
+                            - 'null'
         default:
           $ref: '#/components/responses/Error'
   /models:
     get:
       tags:
-      - Models
+        - Models
       summary: 模型列表
       parameters:
-      - name: type
-        in: query
-        schema:
-          type: string
-          enum:
-          - chat
-          - embedding
-          - rerank
-      - name: provider_id
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        schema:
-          type: string
-          maxLength: 60
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - chat
+              - embedding
+              - rerank
+        - name: provider_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 60
       responses:
         '200':
           description: 成功
@@ -927,7 +947,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -937,7 +957,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Models
+        - Models
       summary: 添加模型
       requestBody:
         required: true
@@ -947,10 +967,10 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
-              - provider_id
-              - model_key
-              - type
+                - name
+                - provider_id
+                - model_key
+                - type
               properties:
                 name:
                   type: string
@@ -964,9 +984,9 @@ paths:
                 type:
                   type: string
                   enum:
-                  - chat
-                  - embedding
-                  - rerank
+                    - chat
+                    - embedding
+                    - rerank
                 embedding_dim:
                   type: integer
                   minimum: 1
@@ -977,8 +997,8 @@ paths:
                 status:
                   type: string
                   enum:
-                  - enabled
-                  - disabled
+                    - enabled
+                    - disabled
       responses:
         '201':
           description: 已创建
@@ -993,10 +1013,10 @@ paths:
   /models/{id}:
     patch:
       tags:
-      - Models
+        - Models
       summary: 更新模型（类型不可改；被引用的嵌入维度不可改）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1017,8 +1037,8 @@ paths:
                 status:
                   type: string
                   enum:
-                  - enabled
-                  - disabled
+                    - enabled
+                    - disabled
       responses:
         '200':
           description: 成功
@@ -1032,10 +1052,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Models
+        - Models
       summary: 删除模型（被引用时返回 409 MODEL_IN_USE；最后一个 chat 模型返回 409 LAST_CHAT_MODEL_REQUIRED）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -1046,10 +1066,10 @@ paths:
   /models/{id}/test:
     post:
       tags:
-      - Models
+        - Models
       summary: 连接测试（chat 发送极短消息，embedding 生成一次向量；不返回模型原文）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1058,8 +1078,8 @@ paths:
               schema:
                 type: object
                 required:
-                - ok
-                - duration_ms
+                  - ok
+                  - duration_ms
                 properties:
                   ok:
                     type: boolean
@@ -1072,7 +1092,7 @@ paths:
   /kb-folders:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 知识库文件夹列表
       responses:
         '200':
@@ -1082,7 +1102,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1092,7 +1112,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 新建知识库文件夹
       requestBody:
         required: true
@@ -1102,15 +1122,15 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
+                - name
               properties:
                 name:
                   type: string
                   maxLength: 100
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 200
       responses:
         '201':
@@ -1124,10 +1144,10 @@ paths:
   /kb-folders/{id}:
     patch:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 编辑知识库文件夹
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1141,8 +1161,8 @@ paths:
                   maxLength: 100
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 200
       responses:
         '200':
@@ -1155,10 +1175,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 删除文件夹（内含知识库移回根目录）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -1167,29 +1187,29 @@ paths:
   /knowledge-bases:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 知识库列表
       parameters:
-      - name: folder_id
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        schema:
-          type: string
-          maxLength: 80
-      - name: sort
-        in: query
-        schema:
-          type: string
-          enum:
-          - updated_at:desc
-          - updated_at:asc
-          - created_at:desc
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: folder_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 80
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - updated_at:desc
+              - updated_at:asc
+              - created_at:desc
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -1198,7 +1218,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1206,13 +1226,13 @@ paths:
                       $ref: '#/components/schemas/KnowledgeBase'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 创建知识库
       requestBody:
         required: true
@@ -1222,8 +1242,8 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
-              - embedding_model_id
+                - name
+                - embedding_model_id
               properties:
                 name:
                   type: string
@@ -1257,10 +1277,10 @@ paths:
   /knowledge-bases/{id}:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 知识库详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1274,10 +1294,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 更新知识库名称/描述/文件夹/默认模型
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1312,10 +1332,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 删除知识库（级联文档/分块/大对象，解除智能体/项目引用）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -1324,10 +1344,10 @@ paths:
   /knowledge-bases/{id}/reindex:
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 更换嵌入模型并全量重建（有文档时需 confirm=true，期间禁止检索）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1336,7 +1356,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - embedding_model_id
+                - embedding_model_id
               properties:
                 embedding_model_id:
                   type: string
@@ -1360,10 +1380,10 @@ paths:
   /knowledge-bases/{id}/search-config:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 读取检索配置
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1375,10 +1395,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 更新检索配置
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1401,10 +1421,10 @@ paths:
   /knowledge-bases/{id}/search-test:
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 真实检索测试（记录历史，不生成回答）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1413,7 +1433,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - query
+                - query
               properties:
                 query:
                   type: string
@@ -1427,8 +1447,8 @@ paths:
               schema:
                 type: object
                 required:
-                - duration_ms
-                - items
+                  - duration_ms
+                  - items
                 properties:
                   duration_ms:
                     type: integer
@@ -1461,10 +1481,10 @@ paths:
   /knowledge-bases/{id}/test-history:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 最近 20 条检索测试历史
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1473,7 +1493,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1485,12 +1505,12 @@ paths:
   /knowledge-bases/{id}/documents:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 文档列表
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -1499,7 +1519,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1507,17 +1527,17 @@ paths:
                       $ref: '#/components/schemas/Document'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 从已上传文件创建文档（异步解析）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1526,7 +1546,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - file_id
+                - file_id
               properties:
                 file_id:
                   type: string
@@ -1537,9 +1557,9 @@ paths:
                 chunk_mode:
                   type: string
                   enum:
-                  - auto
-                  - custom
-                  - qa
+                    - auto
+                    - custom
+                    - qa
                   default: auto
                 chunk_size:
                   type: integer
@@ -1568,10 +1588,10 @@ paths:
   /knowledge-bases/{id}/documents/blank:
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 新建空白文档（≤200000 字）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1580,7 +1600,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 name:
                   type: string
@@ -1601,11 +1621,11 @@ paths:
   /knowledge-bases/{id}/documents/import-csv:
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 模板 CSV 导入（question,answer,source?，≤10MB，≤10000 行）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1614,7 +1634,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - file_id
+                - file_id
               properties:
                 file_id:
                   type: string
@@ -1628,10 +1648,10 @@ paths:
   /knowledge-bases/{id}/agents:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 引用该知识库的智能体摘要
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1640,7 +1660,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1657,10 +1677,10 @@ paths:
   /documents/{id}:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 文档详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1672,10 +1692,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 重命名、启停或修改分段参数（改分段参数需 rebuild=true 触发重建）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1693,9 +1713,9 @@ paths:
                 chunk_mode:
                   type: string
                   enum:
-                  - auto
-                  - custom
-                  - qa
+                    - auto
+                    - custom
+                    - qa
                 chunk_size:
                   type: integer
                   minimum: 200
@@ -1721,10 +1741,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 删除文档并级联分块与向量
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -1733,10 +1753,10 @@ paths:
   /documents/{id}/retry:
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 重试解析/嵌入（failed）或重建分段（indexed）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '202':
           description: 已接受
@@ -1749,12 +1769,12 @@ paths:
   /documents/{id}/chunks:
     get:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 分块列表（仅 indexed）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -1763,7 +1783,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1771,18 +1791,18 @@ paths:
                       $ref: '#/components/schemas/Chunk'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         '409':
           $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 插入分块并同步重算嵌入（失败不保存）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1791,7 +1811,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 after_seq:
                   type: integer
@@ -1812,10 +1832,10 @@ paths:
   /chunks/{id}:
     patch:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 编辑分块并同步重算嵌入（失败不修改旧内容）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1824,7 +1844,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 content:
                   type: string
@@ -1841,10 +1861,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - KnowledgeBase
+        - KnowledgeBase
       summary: 删除分块并重排 seq
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -1853,7 +1873,7 @@ paths:
   /agents:
     get:
       tags:
-      - Agents
+        - Agents
       summary: 智能体列表
       responses:
         '200':
@@ -1863,7 +1883,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -1873,7 +1893,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Agents
+        - Agents
       summary: 创建智能体（名称 ≤30 且禁止 " ' < > ` 等字符）
       requestBody:
         required: true
@@ -1883,7 +1903,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
+                - name
               properties:
                 name:
                   type: string
@@ -1892,13 +1912,13 @@ paths:
                   pattern: ^[^"'<>`]+$
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 200
                 prompt_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
       responses:
         '201':
@@ -1914,10 +1934,10 @@ paths:
   /agents/{id}:
     get:
       tags:
-      - Agents
+        - Agents
       summary: 智能体详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -1929,10 +1949,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Agents
+        - Agents
       summary: 更新智能体（白名单字段）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -1948,16 +1968,16 @@ paths:
                   pattern: ^[^"'<>`]+$
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 200
                 system_prompt:
                   type: string
                   maxLength: 8000
                 model_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 model_params:
                   type: object
@@ -1965,24 +1985,24 @@ paths:
                   properties:
                     thinking_level:
                       type:
-                      - string
-                      - 'null'
+                        - string
+                        - 'null'
                       description: 取值必须属于所选模型 capabilities.reasoning_levels[].value
                     temperature:
                       type:
-                      - number
-                      - 'null'
+                        - number
+                        - 'null'
                       description: 范围按所选模型 capabilities 校验
                     max_tokens:
                       type:
-                      - integer
-                      - 'null'
+                        - integer
+                        - 'null'
                       minimum: 1
                       maximum: 200000
                     context_tier:
                       type:
-                      - string
-                      - 'null'
+                        - string
+                        - 'null'
                 history_turns:
                   type: integer
                   minimum: 0
@@ -2000,8 +2020,8 @@ paths:
                     format: uuid
                 prompt_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 tool_ids:
                   type: array
@@ -2028,10 +2048,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Agents
+        - Agents
       summary: 删除智能体（定时任务保留并标记智能体已删除，需用户重新选择）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -2040,11 +2060,11 @@ paths:
   /agents/{id}/trial:
     post:
       tags:
-      - Agents
+        - Agents
       summary: 真实试运行（SSE，不创建正式对话、不保存成果）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IdempotencyKeyOptional'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
       requestBody:
         required: true
         content:
@@ -2053,7 +2073,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - message
+                - message
               properties:
                 message:
                   type: string
@@ -2071,29 +2091,29 @@ paths:
   /resources:
     get:
       tags:
-      - Resources
+        - Resources
       summary: 资源列表（skill / prompt / tool / mcp）
       parameters:
-      - name: type
-        in: query
-        schema:
-          type: string
-          enum:
-          - skill
-          - prompt
-          - tool
-          - mcp
-      - name: q
-        in: query
-        schema:
-          type: string
-      - name: status
-        in: query
-        schema:
-          type: string
-          enum:
-          - enabled
-          - disabled
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - skill
+              - prompt
+              - tool
+              - mcp
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - enabled
+              - disabled
       responses:
         '200':
           description: 成功
@@ -2102,7 +2122,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2112,7 +2132,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Resources
+        - Resources
       summary: 创建资源（按 type 区分 skill/prompt/tool/mcp 四类配置）
       requestBody:
         required: true
@@ -2134,7 +2154,7 @@ paths:
   /resources/bulk:
     post:
       tags:
-      - Resources
+        - Resources
       summary: 批量启用/停用/删除（仅 skill/prompt/tool 支持启用/停用；包含 mcp 时 enable/disable 返回 VALIDATION_ERROR）
       requestBody:
         required: true
@@ -2144,15 +2164,15 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - action
-              - ids
+                - action
+                - ids
               properties:
                 action:
                   type: string
                   enum:
-                  - enable
-                  - disable
-                  - delete
+                    - enable
+                    - disable
+                    - delete
                 ids:
                   type: array
                   minItems: 1
@@ -2168,7 +2188,7 @@ paths:
               schema:
                 type: object
                 required:
-                - affected
+                  - affected
                 properties:
                   affected:
                     type: integer
@@ -2179,10 +2199,10 @@ paths:
   /resources/{id}:
     get:
       tags:
-      - Resources
+        - Resources
       summary: 资源详情（tool/mcp 返回专属配置，不含凭据）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2196,10 +2216,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Resources
+        - Resources
       summary: 更新资源（类型不可改；凭据留空保持；MCP 可更新工具启用状态与连接配置）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -2223,10 +2243,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Resources
+        - Resources
       summary: 删除资源（同步解绑智能体；tool/mcp 级联清理凭据与缓存，MCP 尽力撤销授权并写审计）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -2237,10 +2257,10 @@ paths:
   /resources/{id}/references:
     get:
       tags:
-      - Resources
+        - Resources
       summary: 引用该资源的智能体列表
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2249,7 +2269,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2263,30 +2283,30 @@ paths:
   /projects:
     get:
       tags:
-      - Projects
+        - Projects
       summary: 项目列表
       parameters:
-      - name: status
-        in: query
-        schema:
-          type: string
-          enum:
-          - active
-          - archived
-      - name: q
-        in: query
-        schema:
-          type: string
-      - name: sort
-        in: query
-        schema:
-          type: string
-          enum:
-          - updated_at:desc
-          - updated_at:asc
-          - created_at:desc
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - active
+              - archived
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - updated_at:desc
+              - updated_at:asc
+              - created_at:desc
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -2295,7 +2315,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2303,13 +2323,13 @@ paths:
                       $ref: '#/components/schemas/Project'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Projects
+        - Projects
       summary: 创建项目
       requestBody:
         required: true
@@ -2319,20 +2339,20 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
+                - name
               properties:
                 name:
                   type: string
                   maxLength: 30
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 80
                 instructions:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 1000
       responses:
         '201':
@@ -2346,10 +2366,10 @@ paths:
   /projects/{id}:
     get:
       tags:
-      - Projects
+        - Projects
       summary: 项目详情（含计数）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2361,10 +2381,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Projects
+        - Projects
       summary: 更新项目或取消归档
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -2378,13 +2398,13 @@ paths:
                   maxLength: 30
                 description:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 80
                 instructions:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 1000
       responses:
         '200':
@@ -2397,10 +2417,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Projects
+        - Projects
       summary: 删除项目（解绑资源，不删除资源本体）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -2409,10 +2429,10 @@ paths:
   /projects/{id}/archive:
     post:
       tags:
-      - Projects
+        - Projects
       summary: 归档项目（暂停关联定时任务）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2421,8 +2441,8 @@ paths:
               schema:
                 type: object
                 required:
-                - project
-                - affected_task_count
+                  - project
+                  - affected_task_count
                 properties:
                   project:
                     $ref: '#/components/schemas/Project'
@@ -2433,10 +2453,10 @@ paths:
   /projects/{id}/restore:
     post:
       tags:
-      - Projects
+        - Projects
       summary: 恢复归档项目（恢复此前因归档暂停的任务）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2445,8 +2465,8 @@ paths:
               schema:
                 type: object
                 required:
-                - project
-                - affected_task_count
+                  - project
+                  - affected_task_count
                 properties:
                   project:
                     $ref: '#/components/schemas/Project'
@@ -2457,12 +2477,12 @@ paths:
   /projects/{id}/conversations:
     get:
       tags:
-      - Projects
+        - Projects
       summary: 项目对话分页
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -2471,7 +2491,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2479,17 +2499,17 @@ paths:
                       $ref: '#/components/schemas/Conversation'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /projects/{id}/files:
     get:
       tags:
-      - Projects
+        - Projects
       summary: 项目资料列表
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2498,7 +2518,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2508,10 +2528,10 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Projects
+        - Projects
       summary: 关联已上传文件为项目资料（≤10 份，服务端生成摘录）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -2520,7 +2540,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - file_id
+                - file_id
               properties:
                 file_id:
                   type: string
@@ -2542,16 +2562,16 @@ paths:
   /projects/{id}/files/{file_id}:
     delete:
       tags:
-      - Projects
+        - Projects
       summary: 移除项目资料并删除对象
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: file_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+        - $ref: '#/components/parameters/Id'
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '204':
           description: 已移除
@@ -2560,10 +2580,10 @@ paths:
   /projects/{id}/memories:
     get:
       tags:
-      - Projects
+        - Projects
       summary: 项目记忆列表
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2572,7 +2592,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2582,10 +2602,10 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Projects
+        - Projects
       summary: 新增项目记忆（3–160 字，≤20 条）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -2594,7 +2614,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 content:
                   type: string
@@ -2612,16 +2632,16 @@ paths:
   /projects/{id}/memories/{memory_id}:
     delete:
       tags:
-      - Projects
+        - Projects
       summary: 删除项目记忆
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: memory_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+        - $ref: '#/components/parameters/Id'
+        - name: memory_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '204':
           description: 已删除
@@ -2630,10 +2650,10 @@ paths:
   /projects/{id}/knowledge-bases:
     put:
       tags:
-      - Projects
+        - Projects
       summary: 设置项目关联知识库（≤10 个，均属本人）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -2642,7 +2662,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - kb_ids
+                - kb_ids
               properties:
                 kb_ids:
                   type: array
@@ -2658,7 +2678,7 @@ paths:
               schema:
                 type: object
                 required:
-                - kb_ids
+                  - kb_ids
                 properties:
                   kb_ids:
                     type: array
@@ -2672,34 +2692,34 @@ paths:
   /todos:
     get:
       tags:
-      - Todos
+        - Todos
       summary: 待办列表
       parameters:
-      - name: scope
-        in: query
-        schema:
-          type: string
-          enum:
-          - all
-          - today
-          - 7d
-          - overdue
-          - done
-      - name: project_id
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        schema:
-          type: string
-      - name: sort
-        in: query
-        schema:
-          type: string
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - today
+              - 7d
+              - overdue
+              - done
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -2708,7 +2728,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2716,13 +2736,13 @@ paths:
                       $ref: '#/components/schemas/Todo'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Todos
+        - Todos
       summary: 新建待办（重复规则产生下一实例）
       requestBody:
         required: true
@@ -2732,7 +2752,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - title
+                - title
               properties:
                 title:
                   type: string
@@ -2740,45 +2760,45 @@ paths:
                   maxLength: 80
                 notes:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 1000
                 project_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 status:
                   type: string
                   enum:
-                  - todo
-                  - doing
-                  - done
+                    - todo
+                    - doing
+                    - done
                   default: todo
                 priority:
                   type: string
                   enum:
-                  - high
-                  - medium
-                  - low
+                    - high
+                    - medium
+                    - low
                   default: medium
                 due_date:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: date
                 repeat:
                   type: string
                   enum:
-                  - none
-                  - daily
-                  - weekly
-                  - monthly
+                    - none
+                    - daily
+                    - weekly
+                    - monthly
                   default: none
                 linked_conversation_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 subtasks:
                   type: array
@@ -2787,8 +2807,8 @@ paths:
                     type: object
                     additionalProperties: false
                     required:
-                    - title
-                    - done
+                      - title
+                      - done
                     properties:
                       title:
                         type: string
@@ -2809,10 +2829,10 @@ paths:
   /todos/{id}:
     get:
       tags:
-      - Todos
+        - Todos
       summary: 待办详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2824,11 +2844,11 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Todos
+        - Todos
       summary: 更新待办（subtasks 整表替换）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -2848,10 +2868,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Todos
+        - Todos
       summary: 删除待办（既有成果保留，source_todo_id 置空）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -2860,10 +2880,10 @@ paths:
   /todos/{id}/complete:
     post:
       tags:
-      - Todos
+        - Todos
       summary: 标记完成（幂等）并返回下一重复实例
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2872,7 +2892,7 @@ paths:
               schema:
                 type: object
                 required:
-                - todo
+                  - todo
                 properties:
                   todo:
                     $ref: '#/components/schemas/Todo'
@@ -2885,10 +2905,10 @@ paths:
   /todos/{id}/reopen:
     post:
       tags:
-      - Todos
+        - Todos
       summary: 取消完成（不撤回已生成下一实例）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2901,7 +2921,7 @@ paths:
   /scheduled-tasks:
     get:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 定时任务列表
       responses:
         '200':
@@ -2911,7 +2931,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -2921,7 +2941,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 创建定时任务（由预设派生计划字段）
       requestBody:
         required: true
@@ -2931,31 +2951,31 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
-              - schedule_preset
-              - prompt
+                - name
+                - schedule_preset
+                - prompt
               properties:
                 name:
                   type: string
                   maxLength: 30
                 project_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 agent_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 schedule_preset:
                   type: string
                   enum:
-                  - daily_0830
-                  - weekdays_0900
-                  - weekly_mon_0900
-                  - weekly_fri_1700
-                  - monthly_1_0900
+                    - daily_0830
+                    - weekdays_0900
+                    - weekly_mon_0900
+                    - weekly_fri_1700
+                    - monthly_1_0900
                 prompt:
                   type: string
                   minLength: 1
@@ -2975,10 +2995,10 @@ paths:
   /scheduled-tasks/{id}:
     get:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 定时任务详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -2990,10 +3010,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 更新定时任务（可改预设并重算 next_run_at）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -3007,22 +3027,22 @@ paths:
                   maxLength: 30
                 project_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 agent_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 schedule_preset:
                   type: string
                   enum:
-                  - daily_0830
-                  - weekdays_0900
-                  - weekly_mon_0900
-                  - weekly_fri_1700
-                  - monthly_1_0900
+                    - daily_0830
+                    - weekdays_0900
+                    - weekly_mon_0900
+                    - weekly_fri_1700
+                    - monthly_1_0900
                 prompt:
                   type: string
                   minLength: 1
@@ -3038,10 +3058,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 删除定时任务（运行历史保留至保留期）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -3050,10 +3070,10 @@ paths:
   /scheduled-tasks/{id}/pause:
     post:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 暂停定时任务
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -3066,10 +3086,10 @@ paths:
   /scheduled-tasks/{id}/resume:
     post:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 启用定时任务（归档项目下返回 409 PROJECT_ARCHIVED）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -3084,11 +3104,11 @@ paths:
   /scheduled-tasks/{id}/run:
     post:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 立即运行（已有进行中运行返回 409 TASK_ALREADY_RUNNING）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '202':
           description: 已接受
@@ -3103,17 +3123,17 @@ paths:
   /scheduled-tasks/{id}/runs:
     get:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 运行历史（默认最近 10 条）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: limit
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 10
-          default: 10
+        - $ref: '#/components/parameters/Id'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 10
       responses:
         '200':
           description: 成功
@@ -3122,7 +3142,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3133,11 +3153,11 @@ paths:
   /task-runs/{id}/retry:
     post:
       tags:
-      - ScheduledTasks
+        - ScheduledTasks
       summary: 手动重试失败运行（创建新运行记录）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '202':
           description: 已接受
@@ -3152,20 +3172,20 @@ paths:
   /artifacts:
     get:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 成果列表
       parameters:
-      - name: project_id
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        schema:
-          type: string
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3174,7 +3194,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3182,13 +3202,13 @@ paths:
                       $ref: '#/components/schemas/Artifact'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
     post:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 创建成果（≤60 字名称须含 .md，正文 ≤200000 字）
       requestBody:
         required: true
@@ -3198,8 +3218,8 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - name
-              - content
+                - name
+                - content
               properties:
                 name:
                   type: string
@@ -3212,28 +3232,28 @@ paths:
                   maxLength: 200
                 project_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 source_conversation_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 source_todo_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 source_task_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
                 agent_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
       responses:
         '201':
@@ -3249,10 +3269,10 @@ paths:
   /artifacts/{id}:
     get:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 成果详情（含当前全文与来源对象快照名）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -3264,11 +3284,11 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 编辑成果（保存新版本，最多 20 个版本）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -3285,8 +3305,8 @@ paths:
                   maxLength: 200000
                 project_id:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   format: uuid
       responses:
         '200':
@@ -3301,10 +3321,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 删除成果（级联版本）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -3313,10 +3333,10 @@ paths:
   /artifacts/{id}/download:
     get:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 下载当前版本 Markdown（含 AI 生成隐式标识元数据）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: Markdown 文件
@@ -3333,15 +3353,15 @@ paths:
   /artifacts/{id}/versions:
     get:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 历史版本列表
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: include_content
-        in: query
-        schema:
-          type: boolean
-          default: false
+        - $ref: '#/components/parameters/Id'
+        - name: include_content
+          in: query
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: 成功
@@ -3350,7 +3370,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3361,16 +3381,16 @@ paths:
   /artifacts/{id}/versions/{revision}/restore:
     post:
       tags:
-      - Artifacts
+        - Artifacts
       summary: 恢复指定版本（生成新版本，不删除历史）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: revision
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
+        - $ref: '#/components/parameters/Id'
+        - name: revision
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
       responses:
         '200':
           description: 成功
@@ -3383,27 +3403,27 @@ paths:
   /conversations:
     get:
       tags:
-      - Conversations
+        - Conversations
       summary: 对话列表
       parameters:
-      - name: project_id
-        in: query
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        schema:
-          type: string
-      - name: scope
-        in: query
-        schema:
-          type: string
-          enum:
-          - all
-          - project
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - project
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3412,7 +3432,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3420,17 +3440,17 @@ paths:
                       $ref: '#/components/schemas/Conversation'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /conversations/{id}:
     get:
       tags:
-      - Conversations
+        - Conversations
       summary: 对话详情
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -3442,10 +3462,10 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       tags:
-      - Conversations
+        - Conversations
       summary: 重命名对话（≤60 字）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -3454,7 +3474,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - title
+                - title
               properties:
                 title:
                   type: string
@@ -3470,10 +3490,10 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       tags:
-      - Conversations
+        - Conversations
       summary: 删除对话（级联消息/引用，成果保留并解绑）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已删除
@@ -3482,12 +3502,12 @@ paths:
   /conversations/{id}/messages:
     get:
       tags:
-      - Conversations
+        - Conversations
       summary: 消息历史（游标向前分页，当页按时间升序）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3496,7 +3516,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3504,17 +3524,17 @@ paths:
                       $ref: '#/components/schemas/Message'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /chat/stream:
     post:
       tags:
-      - Conversations
+        - Conversations
       summary: 发起对话（SSE 流式）
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3523,7 +3543,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 conversation_id:
                   type: string
@@ -3549,7 +3569,8 @@ paths:
                     format: uuid
       responses:
         '200':
-          description: SSE 事件流：meta、run_step、citations、tool_call_pending、tool_call_started、tool_call_result、delta、usage、done、error；副作用工具需调用 POST
+          description:
+            SSE 事件流：meta、run_step、citations、tool_call_pending、tool_call_started、tool_call_result、delta、usage、done、error；副作用工具需调用 POST
             /v1/tool-calls/{call_id}/confirm
           headers:
             X-Accel-Buffering:
@@ -3573,10 +3594,10 @@ paths:
   /conversations/{id}/stop:
     post:
       tags:
-      - Conversations
+        - Conversations
       summary: 停止生成（对非 streaming 幂等）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
@@ -3585,7 +3606,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - message_id
+                - message_id
               properties:
                 message_id:
                   type: string
@@ -3598,17 +3619,17 @@ paths:
   /conversations/{id}/messages/{message_id}/retry:
     post:
       tags:
-      - Conversations
+        - Conversations
       summary: 重试失败助手消息（SSE 流式）
       parameters:
-      - $ref: '#/components/parameters/Id'
-      - name: message_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Id'
+        - name: message_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: SSE 事件流
@@ -3621,36 +3642,36 @@ paths:
   /usage/summary:
     get:
       tags:
-      - Usage
+        - Usage
       summary: 用量汇总与预算
       parameters:
-      - name: range
-        in: query
-        schema:
-          type: string
-          enum:
-          - month
-          - 7d
-          - 30d
-          default: month
-      - name: model
-        in: query
-        schema:
-          type: string
-      - name: source
-        in: query
-        schema:
-          type: string
-          enum:
-          - chat
-          - agent_trial
-          - scheduled_task
-          - model_test
-          - kb_ingest_embedding
-          - kb_ingest_llm
-          - kb_query_embedding
-          - kb_rerank
-          - kb_query_optimize
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum:
+              - month
+              - 7d
+              - 30d
+            default: month
+        - name: model
+          in: query
+          schema:
+            type: string
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum:
+              - chat
+              - agent_trial
+              - scheduled_task
+              - model_test
+              - kb_ingest_embedding
+              - kb_ingest_llm
+              - kb_query_embedding
+              - kb_rerank
+              - kb_query_optimize
       responses:
         '200':
           description: 成功
@@ -3663,28 +3684,28 @@ paths:
   /usage/events:
     get:
       tags:
-      - Usage
+        - Usage
       summary: 调用明细（游标分页）
       parameters:
-      - name: range
-        in: query
-        schema:
-          type: string
-          enum:
-          - month
-          - 7d
-          - 30d
-          default: month
-      - name: model
-        in: query
-        schema:
-          type: string
-      - name: source
-        in: query
-        schema:
-          type: string
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum:
+              - month
+              - 7d
+              - 30d
+            default: month
+        - name: model
+          in: query
+          schema:
+            type: string
+        - name: source
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3693,7 +3714,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3702,17 +3723,17 @@ paths:
                       additionalProperties: true
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /usage/export:
     post:
       tags:
-      - Usage
+        - Usage
       summary: 导出当前筛选用量 CSV（异步）
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3724,9 +3745,9 @@ paths:
                 range:
                   type: string
                   enum:
-                  - month
-                  - 7d
-                  - 30d
+                    - month
+                    - 7d
+                    - 30d
                 model:
                   type: string
                 source:
@@ -3740,7 +3761,7 @@ paths:
   /feedback:
     post:
       tags:
-      - Account
+        - Account
       summary: 提交用户反馈（保存到 feedback 表，不返回处理状态）
       requestBody:
         required: true
@@ -3750,7 +3771,7 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - content
+                - content
               properties:
                 content:
                   type: string
@@ -3758,13 +3779,13 @@ paths:
                   maxLength: 2000
                 page:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 200
                 contact:
                   type:
-                  - string
-                  - 'null'
+                    - string
+                    - 'null'
                   maxLength: 120
       responses:
         '201':
@@ -3774,8 +3795,8 @@ paths:
               schema:
                 type: object
                 required:
-                - id
-                - created_at
+                  - id
+                  - created_at
                 properties:
                   id:
                     type: string
@@ -3790,23 +3811,23 @@ paths:
   /notifications:
     get:
       tags:
-      - Notifications
+        - Notifications
       summary: 消息中心列表
       parameters:
-      - name: filter
-        in: query
-        schema:
-          type: string
-          enum:
-          - all
-          - unread
-          - success
-          - info
-          - warning
-          - danger
-          default: all
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - unread
+              - success
+              - info
+              - warning
+              - danger
+            default: all
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3815,7 +3836,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3823,14 +3844,14 @@ paths:
                       $ref: '#/components/schemas/Notification'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /notifications/unread-count:
     get:
       tags:
-      - Notifications
+        - Notifications
       summary: 未读消息数
       responses:
         '200':
@@ -3840,7 +3861,7 @@ paths:
               schema:
                 type: object
                 required:
-                - count
+                  - count
                 properties:
                   count:
                     type: integer
@@ -3849,10 +3870,10 @@ paths:
   /notifications/{id}/read:
     post:
       tags:
-      - Notifications
+        - Notifications
       summary: 标记单条已读
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '204':
           description: 已读
@@ -3861,7 +3882,7 @@ paths:
   /notifications/read-all:
     post:
       tags:
-      - Notifications
+        - Notifications
       summary: 全部标记已读
       responses:
         '204':
@@ -3871,30 +3892,30 @@ paths:
   /audit-logs:
     get:
       tags:
-      - Audit
+        - Audit
       summary: 审计日志列表（只读）
       parameters:
-      - name: range
-        in: query
-        schema:
-          type: string
-          enum:
-          - 7d
-          - 30d
-          - 90d
-          - 180d
-          - 365d
-          default: 30d
-      - name: category
-        in: query
-        schema:
-          type: string
-      - name: q
-        in: query
-        schema:
-          type: string
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum:
+              - 7d
+              - 30d
+              - 90d
+              - 180d
+              - 365d
+            default: 30d
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: 成功
@@ -3903,7 +3924,7 @@ paths:
               schema:
                 type: object
                 required:
-                - items
+                  - items
                 properties:
                   items:
                     type: array
@@ -3911,17 +3932,17 @@ paths:
                       $ref: '#/components/schemas/AuditLog'
                   next_cursor:
                     type:
-                    - string
-                    - 'null'
+                      - string
+                      - 'null'
         default:
           $ref: '#/components/responses/Error'
   /audit-logs/export:
     post:
       tags:
-      - Audit
+        - Audit
       summary: 导出审计 CSV（异步）
       parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: false
         content:
@@ -3933,11 +3954,11 @@ paths:
                 range:
                   type: string
                   enum:
-                  - 7d
-                  - 30d
-                  - 90d
-                  - 180d
-                  - 365d
+                    - 7d
+                    - 30d
+                    - 90d
+                    - 180d
+                    - 365d
                 category:
                   type: string
                 q:
@@ -3952,10 +3973,10 @@ paths:
   /resources/{id}/tools/test:
     post:
       tags:
-      - Resources
+        - Resources
       summary: 测试/调试工具资源（仅 type=tool；提供 tool_name 时执行真实调试调用并受出站/沙箱/审计/配额约束）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       requestBody:
         required: false
         content:
@@ -3980,10 +4001,10 @@ paths:
   /resources/{id}/test:
     post:
       tags:
-      - Resources
+        - Resources
       summary: 测试 MCP 连接（仅 type=mcp；真实 initialize + tools/list，更新工具缓存与连接状态）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -4002,10 +4023,10 @@ paths:
   /resources/{id}/mcp/refresh-tools:
     post:
       tags:
-      - Resources
+        - Resources
       summary: 刷新 MCP 工具列表（真实 tools/list，保留已有工具启用状态，新工具默认关闭）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -4022,10 +4043,10 @@ paths:
   /resources/{id}/mcp/oauth/start:
     post:
       tags:
-      - Resources
+        - Resources
       summary: 发起 MCP OAuth 2.0 授权（授权码 + PKCE S256；返回一次性授权地址）
       parameters:
-      - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Id'
       responses:
         '200':
           description: 成功
@@ -4044,30 +4065,30 @@ paths:
   /oauth/mcp/callback:
     get:
       tags:
-      - Resources
+        - Resources
       summary: MCP OAuth 授权回调（公开但由一次性 state 保护；成功后 302 回前端资源库，不返回 token）
       security: []
       parameters:
-      - name: code
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: state
-        in: query
-        required: true
-        schema:
-          type: string
-      - name: error
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: error_description
-        in: query
-        required: false
-        schema:
-          type: string
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error_description
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '302':
           description: 授权完成后重定向到前端 /resources?tab=mcp&oauth=success 或 error
@@ -4083,10 +4104,10 @@ paths:
   /tool-calls/{call_id}/confirm:
     post:
       tags:
-      - Tools
+        - Tools
       summary: 确认或拒绝待执行的副作用工具调用（仅本人、pending 且 120 秒内；重复同决定幂等）
       parameters:
-      - $ref: '#/components/parameters/CallId'
+        - $ref: '#/components/parameters/CallId'
       requestBody:
         required: true
         content:
@@ -4232,14 +4253,14 @@ components:
     Error:
       type: object
       required:
-      - error
+        - error
       properties:
         error:
           type: object
           required:
-          - code
-          - message
-          - request_id
+            - code
+            - message
+            - request_id
           properties:
             code:
               type: string
@@ -4254,10 +4275,10 @@ components:
     User:
       type: object
       required:
-      - id
-      - email_masked
-      - status
-      - created_at
+        - id
+        - email_masked
+        - status
+        - created_at
       properties:
         id:
           type: string
@@ -4268,13 +4289,13 @@ components:
         status:
           type: string
           enum:
-          - active
-          - pending_deletion
-          - disabled
+            - active
+            - pending_deletion
+            - disabled
         deletion_due_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         terms_version:
           type: string
@@ -4291,13 +4312,13 @@ components:
         theme:
           type: string
           enum:
-          - light
-          - dark
-          - system
+            - light
+            - dark
+            - system
         default_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         global_instructions:
           type: string
@@ -4311,9 +4332,9 @@ components:
         auto_cleanup_days:
           type: integer
           enum:
-          - 90
-          - 180
-          - 365
+            - 90
+            - 180
+            - 365
         monthly_token_budget:
           type: integer
           minimum: 0
@@ -4323,9 +4344,9 @@ components:
         audit_retention_days:
           type: integer
           enum:
-          - 90
-          - 180
-          - 365
+            - 90
+            - 180
+            - 365
         version:
           type: integer
         updated_at:
@@ -4334,9 +4355,9 @@ components:
     ProjectMemory:
       type: object
       required:
-      - id
-      - content
-      - created_at
+        - id
+        - content
+        - created_at
       properties:
         id:
           type: string
@@ -4351,9 +4372,9 @@ components:
     Memory:
       type: object
       required:
-      - id
-      - content
-      - created_at
+        - id
+        - content
+        - created_at
       properties:
         id:
           type: string
@@ -4368,12 +4389,12 @@ components:
     Provider:
       type: object
       required:
-      - id
-      - name
-      - vendor_option
-      - key_hint
-      - key_status
-      - model_count
+        - id
+        - name
+        - vendor_option
+        - key_hint
+        - key_status
+        - model_count
       properties:
         id:
           type: string
@@ -4385,13 +4406,13 @@ components:
           type: string
         alias:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 24
         base_url:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uri
           maxLength: 2048
         key_hint:
@@ -4400,18 +4421,18 @@ components:
         key_status:
           type: string
           enum:
-          - active
-          - disabled
-          - invalid
+            - active
+            - disabled
+            - invalid
         verified_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         last_error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
         model_count:
           type: integer
@@ -4428,8 +4449,8 @@ components:
           description: 停用密钥时受影响的智能体数量（仅 PATCH credential 停用时返回）
         default_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
           description: 停用密钥后回退的默认模型（仅停用时返回）
         affected_knowledge_bases:
@@ -4438,12 +4459,12 @@ components:
     Model:
       type: object
       required:
-      - id
-      - provider_id
-      - name
-      - model_key
-      - type
-      - status
+        - id
+        - provider_id
+        - name
+        - model_key
+        - type
+        - status
       properties:
         id:
           type: string
@@ -4460,13 +4481,13 @@ components:
         type:
           type: string
           enum:
-          - chat
-          - embedding
-          - rerank
+            - chat
+            - embedding
+            - rerank
         embedding_dim:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 1
           maximum: 16384
         capabilities:
@@ -4475,12 +4496,12 @@ components:
         status:
           type: string
           enum:
-          - enabled
-          - disabled
+            - enabled
+            - disabled
         tested_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         created_at:
           type: string
@@ -4491,8 +4512,8 @@ components:
     KBFolder:
       type: object
       required:
-      - id
-      - name
+        - id
+        - name
       properties:
         id:
           type: string
@@ -4502,8 +4523,8 @@ components:
           maxLength: 100
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         kb_count:
           type: integer
@@ -4513,10 +4534,10 @@ components:
     KnowledgeBase:
       type: object
       required:
-      - id
-      - name
-      - embedding_model_id
-      - status
+        - id
+        - name
+        - embedding_model_id
+        - status
       properties:
         id:
           type: string
@@ -4526,41 +4547,41 @@ components:
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         folder_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         embedding_model_id:
           type: string
           format: uuid
         agent_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         vlm_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         status:
           type: string
           enum:
-          - ready
-          - reindexing
+            - ready
+            - reindexing
         reindex_from_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         reindex_job_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         document_count:
           type: integer
@@ -4578,9 +4599,9 @@ components:
         search_mode:
           type: string
           enum:
-          - embedding
-          - full_text
-          - mixed
+            - embedding
+            - full_text
+            - mixed
           default: mixed
         embedding_weight:
           type: number
@@ -4593,8 +4614,8 @@ components:
           description: 开启时必须提供可用的 type=rerank 模型
         rerank_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         rerank_candidate_num:
           type: integer
@@ -4623,13 +4644,13 @@ components:
           description: 问题优化；开启时需提供可用 chat 模型
         query_extension_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         query_extension_prompt:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2000
         updated_at:
           type: string
@@ -4641,9 +4662,9 @@ components:
         search_mode:
           type: string
           enum:
-          - embedding
-          - full_text
-          - mixed
+            - embedding
+            - full_text
+            - mixed
         embedding_weight:
           type: number
           minimum: 0.1
@@ -4652,8 +4673,8 @@ components:
           type: boolean
         rerank_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         rerank_candidate_num:
           type: integer
@@ -4676,21 +4697,21 @@ components:
           type: boolean
         query_extension_model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         query_extension_prompt:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2000
     Document:
       type: object
       required:
-      - id
-      - kb_id
-      - name
-      - status
+        - id
+        - kb_id
+        - name
+        - status
       properties:
         id:
           type: string
@@ -4703,8 +4724,8 @@ components:
           maxLength: 80
         file_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         size_bytes:
           type: integer
@@ -4713,37 +4734,37 @@ components:
         source_type:
           type: string
           enum:
-          - upload
-          - blank
-          - csv_import
-          - backup_import
+            - upload
+            - blank
+            - csv_import
+            - backup_import
         status:
           type: string
           enum:
-          - pending
-          - processing
-          - indexed
-          - failed
+            - pending
+            - processing
+            - indexed
+            - failed
         enabled:
           type: boolean
           default: true
         chunk_mode:
           type: string
           enum:
-          - auto
-          - custom
-          - qa
+            - auto
+            - custom
+            - qa
           default: auto
         chunk_size:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 200
           maximum: 4000
         chunk_overlap:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 0
           maximum: 500
         chunk_count:
@@ -4752,12 +4773,12 @@ components:
           type: integer
         error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         error_message:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         generation:
           type: integer
@@ -4770,10 +4791,10 @@ components:
     Chunk:
       type: object
       required:
-      - id
-      - document_id
-      - seq
-      - content
+        - id
+        - document_id
+        - seq
+        - content
       properties:
         id:
           type: string
@@ -4799,8 +4820,8 @@ components:
           type: integer
         metadata:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
           additionalProperties: true
         created_at:
           type: string
@@ -4811,9 +4832,9 @@ components:
     Agent:
       type: object
       required:
-      - id
-      - name
-      - version
+        - id
+        - name
+        - version
       properties:
         id:
           type: string
@@ -4824,21 +4845,21 @@ components:
           pattern: ^[^"'<>`]+$
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         icon:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 20
         system_prompt:
           type: string
           maxLength: 8000
         model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         model_params:
           type: object
@@ -4846,24 +4867,24 @@ components:
           properties:
             thinking_level:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               description: 取值必须属于所选模型 capabilities.reasoning_levels[].value
             temperature:
               type:
-              - number
-              - 'null'
+                - number
+                - 'null'
               description: 范围按所选模型 capabilities 校验
             max_tokens:
               type:
-              - integer
-              - 'null'
+                - integer
+                - 'null'
               minimum: 1
               maximum: 200000
             context_tier:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
         history_turns:
           type: integer
           minimum: 0
@@ -4881,8 +4902,8 @@ components:
             format: uuid
         prompt_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         version:
           type: integer
@@ -4907,13 +4928,13 @@ components:
     Resource:
       type: object
       required:
-      - id
-      - type
-      - name
-      - status
-      - version
-      - created_at
-      - updated_at
+        - id
+        - type
+        - name
+        - status
+        - version
+        - created_at
+        - updated_at
       properties:
         id:
           type: string
@@ -4921,39 +4942,39 @@ components:
         type:
           type: string
           enum:
-          - skill
-          - prompt
-          - tool
-          - mcp
+            - skill
+            - prompt
+            - tool
+            - mcp
         name:
           type: string
           minLength: 1
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         content:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 20000
           description: 仅 skill（≤20000 字）/prompt（≤8000 字）；tool/mcp 为 null
         status:
           type: string
           enum:
-          - enabled
-          - disabled
+            - enabled
+            - disabled
           description: skill/prompt/tool 可启用或停用；mcp 固定为 enabled，是否可用由 mcp.connection_status 表达
         tool:
           oneOf:
-          - $ref: '#/components/schemas/ToolDetail'
-          - type: 'null'
+            - $ref: '#/components/schemas/ToolDetail'
+            - type: 'null'
         mcp:
           oneOf:
-          - $ref: '#/components/schemas/McpDetail'
-          - type: 'null'
+            - $ref: '#/components/schemas/McpDetail'
+            - type: 'null'
         version:
           type: integer
           minimum: 1
@@ -4966,11 +4987,11 @@ components:
     Project:
       type: object
       required:
-      - id
-      - name
-      - tone
-      - status
-      - version
+        - id
+        - name
+        - tone
+        - status
+        - version
       properties:
         id:
           type: string
@@ -4980,32 +5001,32 @@ components:
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 80
         instructions:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 1000
         icon:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 20
           description: 服务端生成，客户端不可设
         tone:
           type: string
           enum:
-          - blue
-          - green
-          - amber
-          - purple
+            - blue
+            - green
+            - amber
+            - purple
         status:
           type: string
           enum:
-          - active
-          - archived
+            - active
+            - archived
         kb_ids:
           type: array
           maxItems: 10
@@ -5033,8 +5054,8 @@ components:
               type: integer
         archived_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         version:
           type: integer
@@ -5047,8 +5068,8 @@ components:
     ProjectFile:
       type: object
       required:
-      - file_id
-      - name
+        - file_id
+        - name
       properties:
         file_id:
           type: string
@@ -5068,12 +5089,12 @@ components:
     Todo:
       type: object
       required:
-      - id
-      - title
-      - status
-      - priority
-      - repeat
-      - version
+        - id
+        - title
+        - status
+        - priority
+        - repeat
+        - version
       properties:
         id:
           type: string
@@ -5083,54 +5104,54 @@ components:
           maxLength: 80
         notes:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 1000
         project_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         priority:
           type: string
           enum:
-          - high
-          - medium
-          - low
+            - high
+            - medium
+            - low
           default: medium
         due_date:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
         repeat:
           type: string
           enum:
-          - none
-          - daily
-          - weekly
-          - monthly
+            - none
+            - daily
+            - weekly
+            - monthly
           default: none
         status:
           type: string
           enum:
-          - todo
-          - doing
-          - done
+            - todo
+            - doing
+            - done
         completed_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         repeat_of:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         linked_conversation_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         subtasks:
           type: array
@@ -5147,9 +5168,9 @@ components:
     Subtask:
       type: object
       required:
-      - id
-      - title
-      - done
+        - id
+        - title
+        - done
       properties:
         id:
           type: string
@@ -5168,42 +5189,42 @@ components:
           maxLength: 80
         notes:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 1000
         project_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         priority:
           type: string
           enum:
-          - high
-          - medium
-          - low
+            - high
+            - medium
+            - low
         due_date:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
         repeat:
           type: string
           enum:
-          - none
-          - daily
-          - weekly
-          - monthly
+            - none
+            - daily
+            - weekly
+            - monthly
         status:
           type: string
           enum:
-          - todo
-          - doing
-          - done
+            - todo
+            - doing
+            - done
         linked_conversation_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         subtasks:
           type: array
@@ -5212,8 +5233,8 @@ components:
             type: object
             additionalProperties: false
             required:
-            - title
-            - done
+              - title
+              - done
             properties:
               title:
                 type: string
@@ -5225,15 +5246,15 @@ components:
     ScheduledTask:
       type: object
       required:
-      - id
-      - name
-      - schedule_preset
-      - schedule_kind
-      - schedule_time
-      - timezone
-      - status
-      - prompt
-      - version
+        - id
+        - name
+        - schedule_preset
+        - schedule_kind
+        - schedule_time
+        - timezone
+        - status
+        - prompt
+        - version
       properties:
         id:
           type: string
@@ -5243,43 +5264,43 @@ components:
           maxLength: 30
         project_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         agent_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         schedule_preset:
           type: string
           enum:
-          - daily_0830
-          - weekdays_0900
-          - weekly_mon_0900
-          - weekly_fri_1700
-          - monthly_1_0900
-          - custom_recovered
+            - daily_0830
+            - weekdays_0900
+            - weekly_mon_0900
+            - weekly_fri_1700
+            - monthly_1_0900
+            - custom_recovered
         schedule_kind:
           type: string
           enum:
-          - daily
-          - weekdays
-          - weekly
-          - monthly
+            - daily
+            - weekdays
+            - weekly
+            - monthly
         schedule_time:
           type: string
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
         schedule_weekday:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 1
           maximum: 7
         schedule_day:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 1
           maximum: 28
         timezone:
@@ -5291,28 +5312,28 @@ components:
         status:
           type: string
           enum:
-          - active
-          - paused
+            - active
+            - paused
         paused_by_project_archive:
           type: boolean
         next_run_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         last_run_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         last_run_status:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           enum:
-          - succeeded
-          - failed
-          - null
+            - succeeded
+            - failed
+            - null
         version:
           type: integer
         created_at:
@@ -5324,13 +5345,13 @@ components:
     TaskRun:
       type: object
       required:
-      - id
-      - task_id
-      - status
-      - trigger
-      - attempt
-      - queued_at
-      - created_at
+        - id
+        - task_id
+        - status
+        - trigger
+        - attempt
+        - queued_at
+        - created_at
       properties:
         id:
           type: string
@@ -5341,17 +5362,17 @@ components:
         status:
           type: string
           enum:
-          - queued
-          - running
-          - succeeded
-          - failed
-          - canceled
+            - queued
+            - running
+            - succeeded
+            - failed
+            - canceled
         trigger:
           type: string
           enum:
-          - schedule
-          - manual
-          - retry
+            - schedule
+            - manual
+            - retry
         attempt:
           type: integer
           minimum: 1
@@ -5360,50 +5381,50 @@ components:
           maxLength: 120
         scheduled_for:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         queued_at:
           type: string
           format: date-time
         started_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         finished_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         duration_ms:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
         error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
         error_message:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         artifact_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         conversation_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         created_at:
           type: string
@@ -5411,11 +5432,11 @@ components:
     Artifact:
       type: object
       required:
-      - id
-      - name
-      - type
-      - revision
-      - version
+        - id
+        - name
+        - type
+        - revision
+        - version
       properties:
         id:
           type: string
@@ -5426,44 +5447,44 @@ components:
         type:
           type: string
           enum:
-          - markdown
+            - markdown
         content:
           type: string
           maxLength: 200000
         summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         project_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         source_conversation_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         source_todo_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         source_task_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         agent_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         agent_name_snapshot:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 30
         revision:
           type: integer
@@ -5482,12 +5503,12 @@ components:
     ArtifactVersion:
       type: object
       required:
-      - id
-      - artifact_id
-      - revision
-      - content
-      - source
-      - created_at
+        - id
+        - artifact_id
+        - revision
+        - content
+        - source
+        - created_at
       properties:
         id:
           type: string
@@ -5503,26 +5524,26 @@ components:
           maxLength: 200000
         summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         source:
           type: string
           enum:
-          - create
-          - edit
-          - restore
-          - import
+            - create
+            - edit
+            - restore
+            - import
         created_at:
           type: string
           format: date-time
     Conversation:
       type: object
       required:
-      - id
-      - title
-      - status
-      - version
+        - id
+        - title
+        - status
+        - version
       properties:
         id:
           type: string
@@ -5532,53 +5553,53 @@ components:
           maxLength: 60
         project_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         agent_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         model_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         agent_name_snapshot:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 30
         model_name_snapshot:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         task_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         source_todo_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
         status:
           type: string
           enum:
-          - idle
-          - replying
-          - replied
-          - failed
+            - idle
+            - replying
+            - replied
+            - failed
           default: idle
         message_count:
           type: integer
         last_message_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         version:
           type: integer
@@ -5591,11 +5612,11 @@ components:
     Message:
       type: object
       required:
-      - id
-      - conversation_id
-      - role
-      - status
-      - content
+        - id
+        - conversation_id
+        - role
+        - status
+        - content
       properties:
         id:
           type: string
@@ -5606,37 +5627,37 @@ components:
         role:
           type: string
           enum:
-          - user
-          - assistant
+            - user
+            - assistant
         status:
           type: string
           enum:
-          - streaming
-          - complete
-          - stopped
-          - failed
+            - streaming
+            - complete
+            - stopped
+            - failed
         content:
           type: string
           maxLength: 200000
         finish_reason:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           enum:
-          - stop
-          - stopped
-          - length
-          - error
-          - null
+            - stop
+            - stopped
+            - length
+            - error
+            - null
         model_name_snapshot:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         agent_name_snapshot:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 30
         attachments:
           type: array
@@ -5645,10 +5666,10 @@ components:
             type: object
             additionalProperties: false
             required:
-            - name
-            - size_bytes
-            - chars
-            - excerpt
+              - name
+              - size_bytes
+              - chars
+              - excerpt
             properties:
               name:
                 type: string
@@ -5675,12 +5696,12 @@ components:
             additionalProperties: true
         input_tokens:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
         output_tokens:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
         usage_estimated:
           type: boolean
         attempt:
@@ -5700,12 +5721,12 @@ components:
     Citation:
       type: object
       required:
-      - index
-      - kb_id
-      - doc_id
-      - chunk_id
-      - doc_name
-      - excerpt
+        - index
+        - kb_id
+        - doc_id
+        - chunk_id
+        - doc_name
+        - excerpt
       properties:
         index:
           type: integer
@@ -5734,10 +5755,10 @@ components:
     UsageSummary:
       type: object
       required:
-      - totals
-      - by_model
-      - by_day
-      - budget
+        - totals
+        - by_model
+        - by_day
+        - budget
       properties:
         totals:
           type: object
@@ -5776,21 +5797,21 @@ components:
             status:
               type: string
               enum:
-              - normal
-              - warning
-              - exceeded_hard
-              - exceeded_soft
+                - normal
+                - warning
+                - exceeded_hard
+                - exceeded_soft
             remaining_tokens:
               type:
-              - integer
-              - 'null'
+                - integer
+                - 'null'
     Notification:
       type: object
       required:
-      - id
-      - type
-      - title
-      - created_at
+        - id
+        - type
+        - title
+        - created_at
       properties:
         id:
           type: string
@@ -5798,27 +5819,27 @@ components:
         type:
           type: string
           enum:
-          - success
-          - info
-          - warning
-          - danger
+            - success
+            - info
+            - warning
+            - danger
         title:
           type: string
           maxLength: 80
         body:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         read_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         link:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
           additionalProperties: false
           properties:
             view:
@@ -5826,38 +5847,38 @@ components:
               description: 前端白名单视图标识
             tab:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               description: 目标页签标识
             task_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
             artifact_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
             conversation_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
             todo_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
             project_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
             kb_id:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
               format: uuid
         created_at:
           type: string
@@ -5865,11 +5886,11 @@ components:
     AuditLog:
       type: object
       required:
-      - id
-      - ts
-      - category
-      - action
-      - result
+        - id
+        - ts
+        - category
+        - action
+        - result
       properties:
         id:
           type: string
@@ -5880,43 +5901,43 @@ components:
         category:
           type: string
           enum:
-          - 项目
-          - 任务
-          - 模型服务
-          - 智能体
-          - 知识库与资源
-          - 工具与外部服务
-          - 助手
-          - 安全
-          - 用量统计
-          - 账号
-          - 系统
+            - 项目
+            - 任务
+            - 模型服务
+            - 智能体
+            - 知识库与资源
+            - 工具与外部服务
+            - 助手
+            - 安全
+            - 用量统计
+            - 账号
+            - 系统
         action:
           type: string
         target:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         result:
           type: string
           enum:
-          - success
-          - blocked
-          - failed
+            - success
+            - blocked
+            - failed
         request_id:
           type: string
         metadata:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
           additionalProperties: true
     File:
       type: object
       required:
-      - id
-      - name
-      - purpose
-      - size
+        - id
+        - name
+        - purpose
+        - size
       properties:
         id:
           type: string
@@ -5926,11 +5947,11 @@ components:
         purpose:
           type: string
           enum:
-          - kb_document
-          - project_file
-          - chat_attachment
-          - export
-          - backup
+            - kb_document
+            - project_file
+            - chat_attachment
+            - export
+            - backup
         size:
           type: integer
         mime:
@@ -5941,9 +5962,9 @@ components:
     Job:
       type: object
       required:
-      - id
-      - type
-      - status
+        - id
+        - type
+        - status
       properties:
         id:
           type: string
@@ -5951,24 +5972,24 @@ components:
         type:
           type: string
           enum:
-          - kb_ingest
-          - kb_reindex
-          - kb_export
-          - kb_import
-          - backup_import
-          - user_export
-          - usage_export
-          - audit_export
-          - data_clear
-          - account_delete
+            - kb_ingest
+            - kb_reindex
+            - kb_export
+            - kb_import
+            - backup_import
+            - user_export
+            - usage_export
+            - audit_export
+            - data_clear
+            - account_delete
         status:
           type: string
           enum:
-          - queued
-          - running
-          - succeeded
-          - failed
-          - canceled
+            - queued
+            - running
+            - succeeded
+            - failed
+            - canceled
         progress:
           type: integer
           minimum: 0
@@ -5982,27 +6003,27 @@ components:
           format: date-time
         started_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         finished_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         error_message:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         result:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
           additionalProperties: true
           description: 导出任务含 file_id、expires_at、download_url 等
         created_at:
@@ -6015,10 +6036,10 @@ components:
       type: object
       additionalProperties: false
       required:
-      - name
-      - description
-      - risk_level
-      - parameters_schema
+        - name
+        - description
+        - risk_level
+        - parameters_schema
       properties:
         name:
           type: string
@@ -6028,26 +6049,26 @@ components:
           maxLength: 500
         method:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           enum:
-          - GET
-          - HEAD
-          - POST
-          - PUT
-          - PATCH
-          - DELETE
-          - null
+            - GET
+            - HEAD
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+            - null
         path:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 512
         risk_level:
           type: string
           enum:
-          - read_only
-          - side_effect
+            - read_only
+            - side_effect
           description: 服务端判定，客户端不可设置
         parameters_schema:
           type: object
@@ -6056,73 +6077,73 @@ components:
       type: object
       additionalProperties: false
       required:
-      - tool_kind
-      - source_type
-      - auth_type
-      - credential_configured
-      - tool_definitions
-      - last_test_status
+        - tool_kind
+        - source_type
+        - auth_type
+        - credential_configured
+        - tool_definitions
+        - last_test_status
       properties:
         tool_kind:
           type: string
           enum:
-          - builtin
-          - sandbox
-          - http_api
-          - custom
+            - builtin
+            - sandbox
+            - http_api
+            - custom
         source_type:
           type: string
           enum:
-          - template
-          - openapi_url
-          - openapi_paste
-          - manual
+            - template
+            - openapi_url
+            - openapi_paste
+            - manual
         source_url:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2048
         base_url:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2048
         openapi_schema:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
           description: 已校验的 OpenAPI/Swagger 规范化文档（仅详情返回，≤512 KB）
         builtin_adapter:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
           description: 'builtin: web_search；sandbox: code_runner'
         auth_type:
           type: string
           enum:
-          - none
-          - api_key
-          - bearer
+            - none
+            - api_key
+            - bearer
         auth_location:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           enum:
-          - header
-          - query
-          - null
+            - header
+            - query
+            - null
         auth_key_name:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         credential_configured:
           type: boolean
         credential_hint:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 20
         tool_definitions:
           type: array
@@ -6132,27 +6153,27 @@ components:
         last_test_status:
           type: string
           enum:
-          - untested
-          - succeeded
-          - failed
+            - untested
+            - succeeded
+            - failed
         last_tested_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         last_error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
     McpTool:
       type: object
       additionalProperties: false
       required:
-      - name
-      - description
-      - input_schema
-      - enabled
+        - name
+        - description
+        - input_schema
+        - enabled
       properties:
         name:
           type: string
@@ -6170,20 +6191,20 @@ components:
       type: object
       additionalProperties: false
       required:
-      - transport
-      - url
-      - auth_type
-      - credential_configured
-      - oauth_authorized
-      - connection_status
-      - oauth_status
-      - tools
+        - transport
+        - url
+        - auth_type
+        - credential_configured
+        - oauth_authorized
+        - connection_status
+        - oauth_status
+        - tools
       properties:
         transport:
           type: string
           enum:
-          - streamable_http
-          - sse
+            - streamable_http
+            - sse
         url:
           type: string
           format: uri
@@ -6191,74 +6212,74 @@ components:
         auth_type:
           type: string
           enum:
-          - none
-          - api_key
-          - oauth2
+            - none
+            - api_key
+            - oauth2
         auth_location:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           enum:
-          - header
-          - query
-          - null
+            - header
+            - query
+            - null
         auth_key_name:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         credential_configured:
           type: boolean
         credential_hint:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 20
         oauth_client_id:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         oauth_scopes:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         oauth_authorized:
           type: boolean
         connection_status:
           type: string
           enum:
-          - pending
-          - connected
-          - error
+            - pending
+            - connected
+            - error
         oauth_status:
           type: string
           enum:
-          - not_required
-          - pending
-          - authorized
-          - revoked
-          - error
+            - not_required
+            - pending
+            - authorized
+            - revoked
+            - error
         server_name:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         server_protocol_version:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 30
         last_connected_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
         last_error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
         tools:
           type: array
@@ -6267,26 +6288,26 @@ components:
             $ref: '#/components/schemas/McpTool'
         tools_cached_at:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
     ToolAuthInput:
       type: object
       additionalProperties: false
       required:
-      - type
+        - type
       properties:
         type:
           type: string
           enum:
-          - none
-          - api_key
-          - bearer
+            - none
+            - api_key
+            - bearer
         location:
           type: string
           enum:
-          - header
-          - query
+            - header
+            - query
           description: api_key 必填
         key_name:
           type: string
@@ -6301,19 +6322,19 @@ components:
       type: object
       additionalProperties: false
       required:
-      - type
+        - type
       properties:
         type:
           type: string
           enum:
-          - none
-          - api_key
-          - oauth2
+            - none
+            - api_key
+            - oauth2
         location:
           type: string
           enum:
-          - header
-          - query
+            - header
+            - query
           description: api_key 必填
         key_name:
           type: string
@@ -6341,11 +6362,11 @@ components:
       type: object
       additionalProperties: false
       required:
-      - name
-      - description
-      - method
-      - path
-      - parameters_schema
+        - name
+        - description
+        - method
+        - path
+        - parameters_schema
       properties:
         name:
           type: string
@@ -6357,12 +6378,12 @@ components:
         method:
           type: string
           enum:
-          - GET
-          - HEAD
-          - POST
-          - PUT
-          - PATCH
-          - DELETE
+            - GET
+            - HEAD
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
         path:
           type: string
           minLength: 1
@@ -6374,23 +6395,23 @@ components:
       type: object
       additionalProperties: false
       required:
-      - type
-      - name
-      - content
+        - type
+        - name
+        - content
       properties:
         type:
           type: string
           enum:
-          - skill
-          - prompt
+            - skill
+            - prompt
         name:
           type: string
           minLength: 1
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         content:
           type: string
@@ -6399,16 +6420,16 @@ components:
         status:
           type: string
           enum:
-          - enabled
-          - disabled
+            - enabled
+            - disabled
           default: enabled
     ToolResourceCreate:
       type: object
       additionalProperties: false
       required:
-      - type
-      - name
-      - tool_kind
+        - type
+        - name
+        - tool_kind
       properties:
         type:
           const: tool
@@ -6418,29 +6439,29 @@ components:
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         status:
           type: string
           enum:
-          - enabled
-          - disabled
+            - enabled
+            - disabled
           default: enabled
         tool_kind:
           type: string
           enum:
-          - builtin
-          - sandbox
-          - http_api
-          - custom
+            - builtin
+            - sandbox
+            - http_api
+            - custom
         source_type:
           type: string
           enum:
-          - template
-          - openapi_url
-          - openapi_paste
-          - manual
+            - template
+            - openapi_url
+            - openapi_paste
+            - manual
         source_url:
           type: string
           format: uri
@@ -6457,8 +6478,8 @@ components:
         builtin_adapter:
           type: string
           enum:
-          - web_search
-          - code_runner
+            - web_search
+            - code_runner
         auth:
           $ref: '#/components/schemas/ToolAuthInput'
         tools:
@@ -6471,11 +6492,11 @@ components:
       type: object
       additionalProperties: false
       required:
-      - type
-      - name
-      - transport
-      - url
-      - auth
+        - type
+        - name
+        - transport
+        - url
+        - auth
       properties:
         type:
           const: mcp
@@ -6485,14 +6506,14 @@ components:
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         transport:
           type: string
           enum:
-          - streamable_http
-          - sse
+            - streamable_http
+            - sse
           default: streamable_http
         url:
           type: string
@@ -6502,17 +6523,17 @@ components:
           $ref: '#/components/schemas/McpAuthInput'
     ResourceCreate:
       oneOf:
-      - $ref: '#/components/schemas/SkillPromptResourceCreate'
-      - $ref: '#/components/schemas/ToolResourceCreate'
-      - $ref: '#/components/schemas/McpResourceCreate'
+        - $ref: '#/components/schemas/SkillPromptResourceCreate'
+        - $ref: '#/components/schemas/ToolResourceCreate'
+        - $ref: '#/components/schemas/McpResourceCreate'
     ToolResourcePatch:
       type: object
       additionalProperties: false
       properties:
         source_url:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2048
         schema_text:
           type: string
@@ -6540,8 +6561,8 @@ components:
         transport:
           type: string
           enum:
-          - streamable_http
-          - sse
+            - streamable_http
+            - sse
         auth:
           $ref: '#/components/schemas/McpAuthInput'
         tools:
@@ -6551,8 +6572,8 @@ components:
             type: object
             additionalProperties: false
             required:
-            - name
-            - enabled
+              - name
+              - enabled
             properties:
               name:
                 type: string
@@ -6570,14 +6591,14 @@ components:
           maxLength: 30
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         status:
           type: string
           enum:
-          - enabled
-          - disabled
+            - enabled
+            - disabled
           description: MCP 资源传入 status 返回 VALIDATION_ERROR；skill/prompt/tool 可更新
         content:
           type: string
@@ -6605,8 +6626,8 @@ components:
       type: object
       additionalProperties: false
       required:
-      - ok
-      - duration_ms
+        - ok
+        - duration_ms
       properties:
         ok:
           type: boolean
@@ -6618,31 +6639,31 @@ components:
           minimum: 0
         server_name:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 100
         summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         truncated:
           type: boolean
         exit_code:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
         error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
     McpOAuthStartResponse:
       type: object
       additionalProperties: false
       required:
-      - authorization_url
-      - expires_at
+        - authorization_url
+        - expires_at
       properties:
         authorization_url:
           type: string
@@ -6655,12 +6676,12 @@ components:
       type: object
       additionalProperties: false
       required:
-      - id
-      - tool_name
-      - source
-      - risk_level
-      - status
-      - confirmation_status
+        - id
+        - tool_name
+        - source
+        - risk_level
+        - status
+        - confirmation_status
       properties:
         id:
           type: string
@@ -6671,56 +6692,56 @@ components:
         source:
           type: string
           enum:
-          - builtin
-          - sandbox
-          - http_api
-          - custom
-          - mcp
+            - builtin
+            - sandbox
+            - http_api
+            - custom
+            - mcp
         risk_level:
           type: string
           enum:
-          - read_only
-          - side_effect
+            - read_only
+            - side_effect
         status:
           type: string
           enum:
-          - pending
-          - approved
-          - denied
-          - expired
-          - running
-          - succeeded
-          - failed
-          - blocked
-          - canceled
+            - pending
+            - approved
+            - denied
+            - expired
+            - running
+            - succeeded
+            - failed
+            - blocked
+            - canceled
         confirmation_status:
           type: string
           enum:
-          - not_required
-          - approved
-          - denied
-          - expired
+            - not_required
+            - approved
+            - denied
+            - expired
         arguments_summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         result_summary:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         truncated:
           type: boolean
         error_code:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 40
         duration_ms:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
           minimum: 0
         created_at:
           type: string
@@ -6729,20 +6750,20 @@ components:
       type: object
       additionalProperties: false
       required:
-      - decision
+        - decision
       properties:
         decision:
           type: string
           enum:
-          - approve
-          - deny
+            - approve
+            - deny
     ToolCallConfirmResponse:
       type: object
       additionalProperties: false
       required:
-      - call_id
-      - decision
-      - status
+        - call_id
+        - decision
+        - status
       properties:
         call_id:
           type: string
@@ -6750,10 +6771,10 @@ components:
         decision:
           type: string
           enum:
-          - approve
-          - deny
+            - approve
+            - deny
         status:
           type: string
           enum:
-          - approved
-          - denied
+            - approved
+            - denied

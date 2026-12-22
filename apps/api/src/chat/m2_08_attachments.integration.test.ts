@@ -419,7 +419,7 @@ describe.skipIf(!enabled)('M2-08 chat attachments: upload, context, security and
       name: 'a.txt',
       mime: 'text/plain',
       content: 'abc',
-      purpose: 'kb_document',
+      purpose: 'export',
     })
     const wrongPurposeRes = await inject('POST', '/v1/files', {
       payload: wrongPurpose.payload,

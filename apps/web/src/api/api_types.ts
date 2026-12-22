@@ -944,6 +944,14 @@ export interface operations {
     response: File
     responses: { '201': File; '400': Error; '413': Error; default: Error }
   }
+  'GET /files/{id}/download': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: unknown
+    responses: { '302': void; '404': Error; default: Error }
+  }
   'GET /providers': {
     path: {}
     query: {}

@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import type { Pool, PoolClient } from 'pg'
 import type { ObjectStorage } from '../infra/object-storage.js'
 import { AppError } from '../errors.js'
+import {
+  KB_DOCUMENT_MAX_BYTES_HARD,
+  normalizeMime,
+  validateKbDocumentUpload,
+} from '../kb/kb_validation.js'
 import {
   CHAT_ATTACHMENT_MAX_COUNT,
   decodeAttachmentText,
@@ -14,7 +20,7 @@ import {
 export interface FileView {
   id: string
   name: string
-  purpose: 'chat_attachment'
+  purpose: 'chat_attachment' | 'kb_document'
   size: number
   mime: string
   created_at: string
@@ -29,6 +35,7 @@ export interface MessageAttachmentView {
 
 interface FileRow {
   id: string
+  purpose: string
   original_name: string
   ext: string
   mime: string
@@ -41,15 +48,24 @@ interface FileRow {
 interface FilesServiceDeps {
   pool: Pool
   storage: ObjectStorage
+  kbDocumentMaxBytes?: number
+  uploadQuotaBytes?: number
 }
+
+const DOWNLOAD_URL_TTL_SECONDS = 300
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export class FilesService {
   private readonly pool: Pool
   private readonly storage: ObjectStorage
+  readonly kbDocumentMaxBytes: number
+  private readonly uploadQuotaBytes: number
 
   constructor(deps: FilesServiceDeps) {
     this.pool = deps.pool
     this.storage = deps.storage
+    this.kbDocumentMaxBytes = deps.kbDocumentMaxBytes ?? KB_DOCUMENT_MAX_BYTES_HARD
+    this.uploadQuotaBytes = deps.uploadQuotaBytes ?? 53_687_091_200
   }
 
   private async withUserContext<T>(
@@ -71,31 +87,71 @@ export class FilesService {
     }
   }
 
+  private quotaExceeded(): AppError {
+    return new AppError(403, 'FORBIDDEN', '上传空间已满，请清理不需要的文件后重试。', [
+      { field: 'file', reason: 'quota_exceeded' },
+    ])
+  }
+
+  private async checkQuotaInTx(client: PoolClient, userId: string, incomingBytes: number) {
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `upload_quota:${userId}`,
+    ])
+    const result = await client.query<{ used: string }>(
+      `SELECT COALESCE(SUM(size_bytes), 0)::text AS used
+       FROM files
+       WHERE user_id = $1
+         AND status IN ('uploading', 'ready')
+         AND purpose IN ('kb_document', 'project_file', 'chat_attachment')`,
+      [userId],
+    )
+    const used = Number(result.rows[0]?.used ?? 0)
+    if (used + incomingBytes > this.uploadQuotaBytes) throw this.quotaExceeded()
+  }
+
+  private async precheckQuota(userId: string, incomingBytes: number): Promise<void> {
+    const used = await this.withUserContext(userId, async (client) => {
+      const result = await client.query<{ used: string }>(
+        `SELECT COALESCE(SUM(size_bytes), 0)::text AS used
+         FROM files
+         WHERE user_id = $1
+           AND status IN ('uploading', 'ready')
+           AND purpose IN ('kb_document', 'project_file', 'chat_attachment')`,
+        [userId],
+      )
+      return Number(result.rows[0]?.used ?? 0)
+    })
+    if (used + incomingBytes > this.uploadQuotaBytes) throw this.quotaExceeded()
+  }
+
+  private validationErrorToAppError(invalid: { code: string; message: string }): AppError {
+    const isTooLarge = invalid.code === 'FILE_TOO_LARGE'
+    return new AppError(isTooLarge ? 413 : 400, invalid.code, invalid.message, [
+      { field: 'file', reason: invalid.code.toLowerCase() },
+    ])
+  }
+
   async uploadChatAttachment(
     userId: string,
     input: { name: string; mime: string; bytes: Uint8Array },
   ): Promise<FileView> {
     const name = sanitizeFileName(input.name)
-    const mime = input.mime.split(';')[0]?.trim().toLowerCase() || 'text/plain'
+    const mime = normalizeMime(input.mime)
     const invalid = validateChatAttachment({ name, mime, bytes: input.bytes })
-    if (invalid) {
-      const status = invalid.code === 'FILE_TOO_LARGE' ? 413 : 400
-      const code = invalid.code === 'FILE_TOO_LARGE' ? 'FILE_TOO_LARGE' : invalid.code
-      throw new AppError(status, code, invalid.message, [
-        { field: 'file', reason: invalid.code.toLowerCase() },
-      ])
-    }
+    if (invalid) throw this.validationErrorToAppError(invalid)
+    await this.precheckQuota(userId, input.bytes.byteLength)
     const ext = fileExtension(name)
     const fileId = randomUUID()
     const objectKey = `${userId}/chat_attachment/${fileId}`
     await this.storage.putBytes(objectKey, input.bytes, `${mime}; charset=utf-8`)
     try {
       const row = await this.withUserContext(userId, async (client) => {
+        await this.checkQuotaInTx(client, userId, input.bytes.byteLength)
         const inserted = await client.query<FileRow>(
           `INSERT INTO files
              (id, user_id, purpose, object_key, original_name, ext, mime, size_bytes, sha256, status)
            VALUES ($1, $2, 'chat_attachment', $3, $4, $5, $6, $7, $8, 'ready')
-           RETURNING id, original_name, ext, mime, size_bytes, object_key, status, created_at`,
+           RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
           [
             fileId,
             userId,
@@ -114,6 +170,74 @@ export class FilesService {
       await this.storage.deleteObject(objectKey).catch(() => undefined)
       throw err
     }
+  }
+
+  async uploadKbDocument(
+    userId: string,
+    input: {
+      name: string
+      mime: string
+      tempPath: string
+      sizeBytes: number
+      sha256: string
+      head: Uint8Array
+    },
+  ): Promise<FileView> {
+    const name = sanitizeFileName(input.name)
+    const mime = normalizeMime(input.mime)
+    const ext = fileExtension(name)
+    const invalid = validateKbDocumentUpload({
+      name,
+      mime,
+      sizeBytes: input.sizeBytes,
+      head: input.head,
+      maxBytes: this.kbDocumentMaxBytes,
+    })
+    if (invalid) throw this.validationErrorToAppError(invalid)
+    await this.precheckQuota(userId, input.sizeBytes)
+    const fileId = randomUUID()
+    const objectKey = `${userId}/kb_document/${fileId}`
+    const contentType = mime.startsWith('text/') ? `${mime}; charset=utf-8` : mime
+    await this.storage.putStream(
+      objectKey,
+      createReadStream(input.tempPath),
+      contentType,
+      input.sizeBytes,
+    )
+    try {
+      const row = await this.withUserContext(userId, async (client) => {
+        await this.checkQuotaInTx(client, userId, input.sizeBytes)
+        const inserted = await client.query<FileRow>(
+          `INSERT INTO files
+             (id, user_id, purpose, object_key, original_name, ext, mime, size_bytes, sha256, status)
+           VALUES ($1, $2, 'kb_document', $3, $4, $5, $6, $7, $8, 'ready')
+           RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
+          [fileId, userId, objectKey, name, ext, mime, input.sizeBytes, input.sha256],
+        )
+        return inserted.rows[0]!
+      })
+      return this.mapFile(row)
+    } catch (err) {
+      await this.storage.deleteObject(objectKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  async getDownloadUrl(userId: string, fileId: string): Promise<string> {
+    if (!UUID_RE.test(fileId)) {
+      throw new AppError(404, 'NOT_FOUND', '文件不存在或无权访问')
+    }
+    const row = await this.withUserContext(userId, async (client) => {
+      const result = await client.query<{ object_key: string }>(
+        `SELECT object_key
+         FROM files
+         WHERE id = $1 AND user_id = $2 AND status = 'ready'`,
+        [fileId, userId],
+      )
+      return result.rows[0]
+    })
+    if (!row) throw new AppError(404, 'NOT_FOUND', '文件不存在或无权访问')
+    return this.storage.presignedGetUrl(row.object_key, DOWNLOAD_URL_TTL_SECONDS)
   }
 
   async loadChatAttachments(userId: string, fileIds: string[]): Promise<MessageAttachmentView[]> {
@@ -135,7 +259,7 @@ export class FilesService {
 
     const rows = await this.withUserContext(userId, async (client) => {
       const res = await client.query<FileRow>(
-        `SELECT id, original_name, ext, mime, size_bytes, object_key, status, created_at
+        `SELECT id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at
          FROM files
          WHERE user_id = $1 AND id = ANY($2::uuid[]) AND purpose = 'chat_attachment'
            AND status = 'ready'`,
@@ -192,7 +316,7 @@ export class FilesService {
     return {
       id: row.id,
       name: row.original_name,
-      purpose: 'chat_attachment',
+      purpose: row.purpose as FileView['purpose'],
       size: Number(row.size_bytes),
       mime: row.mime,
       created_at:

@@ -184,5 +184,12 @@ jobs:
           apps/api/src/chat/m2_06_chat_protections.integration.test.ts
           apps/api/src/chat/m2_08_attachments.integration.test.ts
 
+      - name: M3 knowledge base upload, validation and ownership integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_01_files.integration.test.ts
+
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

@@ -34,6 +34,10 @@ export const envSchema = z.object({
   ALIYUN_ACCESS_KEY_ID: z.string().min(1, 'ALIYUN_ACCESS_KEY_ID is required'),
   ALIYUN_ACCESS_KEY_SECRET: z.string().min(1, 'ALIYUN_ACCESS_KEY_SECRET is required'),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.string().min(1).optional(),
+  /** 知识库文档单文件上限，默认 500 MB；部署可调低（硬上限 524288000）。 */
+  KB_DOCUMENT_MAX_BYTES: z.coerce.number().int().min(1).max(524_288_000).default(524_288_000),
+  /** 单用户上传总量上限，默认 50 GB；超限返回 403 FORBIDDEN。 */
+  UPLOAD_QUOTA_BYTES: z.coerce.number().int().min(1).default(53_687_091_200),
 })
 
 export type AppConfig = z.infer<typeof envSchema>

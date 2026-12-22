@@ -26,6 +26,7 @@ import { ChatService } from './chat/chat.service.js'
 import { ChatStreamRegistry } from './chat/chat_stream_registry.js'
 import { SensitiveContentFilter } from './chat/sensitive_filter.js'
 import { FilesService } from './files/files_service.js'
+import { KnowledgeBasesService } from './kb/knowledge_bases_service.js'
 import { SettingsService } from './settings/settings.service.js'
 import { NotificationsService } from './notifications/notifications.service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
@@ -125,7 +126,13 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
         : {}),
     logger,
   })
-  const files = new FilesService({ pool, storage })
+  const files = new FilesService({
+    pool,
+    storage,
+    kbDocumentMaxBytes: config.KB_DOCUMENT_MAX_BYTES,
+    uploadQuotaBytes: config.UPLOAD_QUOTA_BYTES,
+  })
+  const knowledgeBases = new KnowledgeBasesService({ pool, storage, audit, logger })
   const chat = new ChatService({
     pool,
     redis,
@@ -156,6 +163,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       settings,
       notifications,
       files,
+      knowledgeBases,
     ),
     adapter,
   )

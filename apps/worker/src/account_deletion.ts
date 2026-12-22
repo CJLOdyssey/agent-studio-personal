@@ -20,6 +20,9 @@ export interface MaintenanceLogger {
  */
 export const ACCOUNT_DELETION_TABLES = [
   'user_settings',
+  'kb_documents',
+  'knowledge_bases',
+  'kb_folders',
   'models',
   'providers',
   'assistant_memories',
@@ -29,6 +32,7 @@ export const ACCOUNT_DELETION_TABLES = [
   'usage_monthly_budget_counters',
   'notifications',
   'auth_sessions',
+  'cleanup_jobs',
   'files',
 ] as const
 
@@ -222,6 +226,21 @@ export async function processAccountDeletionJob(input: {
     }
 
     const deletedCounts: Record<string, number> = {}
+    const userDocuments = await client.query<{ id: string }>(
+      'SELECT id FROM kb_documents WHERE user_id = $1',
+      [job.user_id],
+    )
+    const docIds = userDocuments.rows.map((row) => row.id)
+    if (docIds.length > 0) {
+      const deletedOutbox = await client.query(
+        `DELETE FROM outbox
+         WHERE aggregate_type = 'kb_document' AND aggregate_id = ANY($1::uuid[])`,
+        [docIds],
+      )
+      deletedCounts['outbox'] = deletedOutbox.rowCount ?? 0
+    } else {
+      deletedCounts['outbox'] = 0
+    }
     for (const table of ACCOUNT_DELETION_TABLES) {
       const deleted = await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [job.user_id])
       deletedCounts[table] = deleted.rowCount ?? 0

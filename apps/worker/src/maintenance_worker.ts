@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { createLogger, loadConfig, ObjectStorage } from '@agentstudio/platform'
 import { createMaintenanceRunner, MAINTENANCE_QUEUE_NAME } from './account_deletion.js'
+import { processCleanupJobs } from './cleanup_jobs.js'
 import { cleanupExpiredFiles } from './data_jobs.js'
 
 const { Pool } = pg
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
     try {
       await runner.sweep()
       await cleanupExpiredFiles({ pool, storage, logger })
+      await processCleanupJobs({ pool, storage, logger })
     } catch (err) {
       logger.error(
         { error: err instanceof Error ? err.name : 'unknown' },

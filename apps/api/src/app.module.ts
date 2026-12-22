@@ -22,6 +22,11 @@ import { CHAT_SERVICE, ChatController } from './chat/chat.controller.js'
 import type { ChatService } from './chat/chat.service.js'
 import { FILES_SERVICE, FilesController } from './files/files_controller.js'
 import type { FilesService } from './files/files_service.js'
+import {
+  KNOWLEDGE_BASES_SERVICE,
+  KnowledgeBasesController,
+} from './kb/knowledge_bases_controller.js'
+import type { KnowledgeBasesService } from './kb/knowledge_bases_service.js'
 import { SETTINGS_SERVICE, SettingsController } from './settings/settings.controller.js'
 import type { SettingsService } from './settings/settings.service.js'
 import {
@@ -63,6 +68,7 @@ export class AppModule {
     settings: SettingsService,
     notifications: NotificationsService,
     files: FilesService,
+    knowledgeBases: KnowledgeBasesService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -77,6 +83,7 @@ export class AppModule {
         ModelsController,
         ChatController,
         FilesController,
+        KnowledgeBasesController,
         SettingsController,
         NotificationsController,
       ],
@@ -92,6 +99,7 @@ export class AppModule {
         { provide: SETTINGS_SERVICE, useValue: settings },
         { provide: NOTIFICATIONS_SERVICE, useValue: notifications },
         { provide: FILES_SERVICE, useValue: files },
+        { provide: KNOWLEDGE_BASES_SERVICE, useValue: knowledgeBases },
       ],
     }
   }

@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream'
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -68,6 +69,23 @@ export class ObjectStorage {
         Key: key,
         Body: body,
         ContentType: contentType,
+      }),
+    )
+  }
+
+  async putStream(
+    key: string,
+    body: Readable,
+    contentType: string,
+    contentLength: number,
+  ): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        ContentLength: contentLength,
       }),
     )
   }
