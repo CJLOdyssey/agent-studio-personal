@@ -247,7 +247,7 @@ export class DataRightsService {
     const input = parsed.data
     const types = [...new Set(input.types)].sort()
     if (types.includes('knowledge_base') || (input.knowledge_base_ids?.length ?? 0) > 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', '知识库导出将在知识库功能上线后开放', [
+      throw new AppError(400, 'VALIDATION_ERROR', '当前暂不支持知识库导出', [
         { field: 'types', reason: 'not_available' },
       ])
     }

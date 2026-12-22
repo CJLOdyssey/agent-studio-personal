@@ -11,7 +11,7 @@ export interface ResolvedChatUsage extends ProviderUsage {
 
 /**
  * Uses the provider's reported usage when present (including exact zeros); otherwise falls back
- * to the D11 token estimate and marks the usage row as estimated.
+ * to the token estimator and marks the usage row as estimated.
  */
 export function resolveChatUsage(
   providerUsage: ProviderUsage | null,

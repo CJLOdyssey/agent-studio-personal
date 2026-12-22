@@ -1,7 +1,7 @@
 import { isCjkCodePoint } from './text.js'
 
 /**
- * D12 full-text tokenisation without external PostgreSQL extensions:
+ * Full-text tokenisation without external PostgreSQL extensions:
  * - CJK runs are indexed as overlapping bigrams (unigrams are recorded at the same positions
  *   so single-character queries still match).
  * - Latin/digit words are lower-cased and indexed as whole tokens.

@@ -210,7 +210,7 @@ export class SettingsService {
       } else if (nextBudget === 0) {
         nextHardLimit = false
       } else if (currentBudget === 0) {
-        // Setting a budget for the first time defaults the hard limit on (D01/D03/D11).
+        // Setting a budget for the first time defaults the hard limit to on.
         nextHardLimit = true
       } else {
         nextHardLimit = currentHardLimit

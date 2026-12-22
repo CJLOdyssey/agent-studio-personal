@@ -63,7 +63,7 @@ export interface SafeHttpResponse {
   body: Buffer
 }
 
-/** Incremental response returned by the streaming outbound transport (D11 SSE). */
+/** Incremental response returned by the streaming outbound transport. */
 export interface OutboundStreamResponse {
   status: number
   headers: Record<string, string | string[] | undefined>
@@ -131,7 +131,7 @@ export async function defaultDnsLookup(hostname: string): Promise<DnsLookupResul
 }
 
 /**
- * D21 outbound URL validation: HTTPS only on 443, no embedded credentials, no IP literals,
+ * Outbound URL validation: HTTPS only on 443, no embedded credentials, no IP literals,
  * public hostname only, and every resolved A/AAAA record must fall outside blocked subnets.
  */
 export async function validateOutboundUrl(
@@ -521,7 +521,7 @@ function rawStreamRequest(
 /**
  * Streaming outbound transport used by the model gateway. Applies the same pinned-DNS and
  * HTTPS:443 SSRF validation as safeHttpRequest, follows at most two same-origin redirects, and
- * exposes an abort handle so stopping a chat immediately releases the upstream connection (D11/D21).
+ * exposes an abort handle so stopping a chat immediately releases the upstream connection.
  */
 export async function safeHttpRequestStream(
   initialUrl: string,
@@ -564,7 +564,7 @@ export async function safeHttpRequestStream(
 
 /**
  * Performs a pinned HTTPS request after validation. Redirects are followed at most twice,
- * only to the same origin, and each hop is fully re-validated (D21).
+ * only to the same origin, and each hop is fully re-validated.
  */
 export async function safeHttpRequest(
   initialUrl: string,

@@ -152,7 +152,7 @@ function SettingsStubSections({ settings }: { settings: Settings | undefined }) 
       <div className={styles.stubCard}>
         <h2 className={styles.cardTitle}>助手与隐私</h2>
         <p className={styles.cardDesc}>
-          默认对话模型、全局指令与发送前隐私保护已由后端持久化；完整设置界面将在后续里程碑接入。
+          默认对话模型、全局指令与发送前隐私保护配置已持久化；相关设置入口暂未开放。
         </p>
         <p className={styles.stubMeta}>
           发送前隐私保护：
@@ -162,7 +162,7 @@ function SettingsStubSections({ settings }: { settings: Settings | undefined }) 
       <div className={styles.stubCard}>
         <h2 className={styles.cardTitle}>预算与账号</h2>
         <p className={styles.cardDesc}>
-          月度预算可在模型服务页预算卡中查看与调整；注销、导出与审计记录将在后续里程碑接入。
+          月度预算可在模型服务页预算卡中查看与调整；账号注销、数据导出与审计记录入口暂未开放。
         </p>
         <p className={styles.stubMeta}>
           当前月度预算：

@@ -76,8 +76,7 @@ export function SearchTestPanel({ kb }: SearchTestPanelProps) {
         </div>
         <div className={styles.searchActions}>
           <span className={styles.searchMeta}>
-            当前使用混合检索（全文 + 向量，RRF 融合）；检索参数配置与测试历史持久化将在 M3-07
-            提供，此处仅展示本次真实请求结果。
+            当前使用混合检索（全文 + 向量，RRF 融合），此处仅展示本次请求的真实检索结果。
           </span>
           <button
             type="submit"

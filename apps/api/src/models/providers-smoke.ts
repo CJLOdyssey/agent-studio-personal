@@ -108,7 +108,7 @@ async function main(): Promise<void> {
     refreshToken = cookieToken(verify)
     const auth = { authorization: `Bearer ${verified.access_token}` }
 
-    // AC-08: real invalid credential must return PROVIDER_AUTH_FAILED and not persist.
+    // A real invalid credential must return PROVIDER_AUTH_FAILED and not persist.
     const invalid = await inject('POST', '/v1/providers', {
       payload: {
         vendor_option: 'custom_openai_compatible',
@@ -129,9 +129,9 @@ async function main(): Promise<void> {
       (afterInvalid.json() as { items: unknown[] }).items.length === 0,
       'invalid key must not be persisted',
     )
-    checks.push('ac08_invalid_key_not_saved')
+    checks.push('invalid_key_not_saved')
 
-    // AC-07: real key verification (GET /models, fallback to one lightweight model call).
+    // A real key verifies via GET /models, falling back to one lightweight model call.
     const create1 = await inject('POST', '/v1/providers', {
       payload: {
         vendor_option: 'custom_openai_compatible',
@@ -177,7 +177,7 @@ async function main(): Promise<void> {
       kmsKeyId: stored.credential_kms_key_id,
     })
     assert(decrypted === p1.apiKey, 'KMS envelope decrypt mismatch')
-    checks.push('ac07_real_verify_active_kms_envelope')
+    checks.push('real_verify_active_kms_envelope')
 
     const create2 = await inject('POST', '/v1/providers', {
       payload: {
@@ -196,7 +196,7 @@ async function main(): Promise<void> {
     )
     const provider2 = create2.json() as { id: string; key_status: string }
     assert(provider2.key_status === 'active', 'provider 2 must be active')
-    checks.push('ac07_two_real_providers_verified')
+    checks.push('two_real_providers_verified')
 
     // Model discovery against the real endpoints; at least one provider must support /models.
     const remote1 = await inject('GET', `/v1/providers/${provider1.id}/remote-models`, {
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
       ),
       'discovered model list invalid',
     )
-    checks.push('ac09_real_model_discovery')
+    checks.push('real_model_discovery')
 
     const models = (await inject('GET', '/v1/models', { headers: auth })).json() as {
       items: Array<{
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
     assert(test2.statusCode === 200, `chat2 test HTTP failed: ${test2.body}`)
     const test2Body = test2.json() as { ok: boolean; error_code?: string }
     assert(test2Body.ok, `chat2 real test failed: ${test2Body.error_code}`)
-    checks.push('ac10_two_real_chat_model_tests')
+    checks.push('two_real_chat_model_tests')
 
     if (p1.embeddingModel) {
       const embed = await inject('POST', '/v1/models', {
@@ -270,10 +270,10 @@ async function main(): Promise<void> {
       assert(embedTest.statusCode === 200, `embedding test HTTP failed: ${embedTest.body}`)
       const embedBody = embedTest.json() as { ok: boolean; error_code?: string }
       assert(embedBody.ok, `embedding real test failed: ${embedBody.error_code}`)
-      checks.push('ac09_real_embedding_dim_4096_test')
+      checks.push('real_embedding_dim_4096_test')
     }
 
-    // AC-11: a real upstream 401/403 must map to PROVIDER_AUTH_FAILED, mark the key invalid,
+    // A real upstream 401/403 maps to PROVIDER_AUTH_FAILED, marks the key invalid,
     // leave the model untested and record only failed audit (no successful usage).
     const badKey = `sk-invalid-live-${stamp}-00000000`
     const badProviderRes = await inject('POST', '/v1/providers', {
@@ -319,7 +319,7 @@ async function main(): Promise<void> {
     const badTestBody = badTest.json() as { ok: boolean; error_code?: string; duration_ms: number }
     assert(
       badTestBody.ok === false && badTestBody.error_code === 'PROVIDER_AUTH_FAILED',
-      `AC-11 auth mapping failed: ${badTestBody.error_code ?? 'unknown'}`,
+      `Provider auth mapping failed: ${badTestBody.error_code ?? 'unknown'}`,
     )
     assert(!badTest.body.includes(badKey), 'model test response leaked API key')
     const badProviderRow = await adminPool.query<{
@@ -353,7 +353,7 @@ async function main(): Promise<void> {
       !JSON.stringify(badAudits.rows.map((row) => row.metadata)).includes(badKey),
       'audit metadata leaked API key',
     )
-    checks.push('ac11_real_auth_failure_mapping')
+    checks.push('real_auth_failure_mapping')
 
     const providersList = await inject('GET', '/v1/providers', { headers: auth })
     assert(providersList.statusCode === 200, 'providers list failed')
@@ -369,7 +369,7 @@ async function main(): Promise<void> {
     for (const secret of [p1.apiKey, p2.apiKey, badKey]) {
       assert(!allAuditText.includes(secret), 'audit metadata leaked API key')
     }
-    checks.push('ac15_no_key_in_responses_audit')
+    checks.push('no_key_in_responses_audit')
 
     const removeBad = await inject('DELETE', `/v1/providers/${badProvider.id}`, { headers: auth })
     assert(removeBad.statusCode === 200, `bad probe provider delete failed: ${removeBad.body}`)
@@ -388,7 +388,7 @@ async function main(): Promise<void> {
       ssrf.statusCode === 400 && errorCode(ssrf) === 'VALIDATION_ERROR',
       'SSRF URL must be rejected',
     )
-    checks.push('ac14_ssrf_rejected')
+    checks.push('ssrf_rejected')
 
     const duplicate = await inject('POST', '/v1/providers', {
       payload: {
@@ -401,9 +401,9 @@ async function main(): Promise<void> {
       headers: auth,
     })
     assert(duplicate.statusCode === 409, 'duplicate provider alias must be 409')
-    checks.push('ac07_duplicate_provider_conflict')
+    checks.push('duplicate_provider_conflict')
 
-    // AC-13: provider delete returns affected count and falls back default to another chat model.
+    // Provider deletion returns the affected count and falls back the default to another chat model.
     await adminPool.query(
       `INSERT INTO user_settings (user_id, default_model_id) VALUES ($1, $2)
        ON CONFLICT (user_id) DO UPDATE SET default_model_id = EXCLUDED.default_model_id`,
@@ -421,7 +421,7 @@ async function main(): Promise<void> {
       'affected_count missing',
     )
     assert(removeBody.default_model_id === chat2.id, 'default model fallback mismatch')
-    checks.push('ac13_provider_delete_affected_count_and_fallback')
+    checks.push('provider_delete_affected_count_and_fallback')
 
     const protectModel = await inject('DELETE', `/v1/models/${chat2.id}`, { headers: auth })
     assert(
@@ -436,7 +436,7 @@ async function main(): Promise<void> {
         errorCode(protectProvider) === 'LAST_CHAT_MODEL_REQUIRED',
       'last chat provider delete must be blocked',
     )
-    checks.push('ac13_last_chat_model_protection')
+    checks.push('last_chat_model_protection')
 
     console.log(JSON.stringify({ ok: true, checks }))
   } finally {

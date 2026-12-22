@@ -84,7 +84,7 @@ function cleanLines(lines: string[], repeatedLines: Set<string>): string[] {
 }
 
 /**
- * D09 cleaning: normalize newlines, collapse 3+ blank lines to one blank line,
+ * Extracted text cleaning: normalize newlines, collapse 3+ blank lines to one blank line,
  * trim trailing whitespace and optionally remove short repeated page headers/footers.
  */
 export function cleanExtractedText(pages: string[]): {

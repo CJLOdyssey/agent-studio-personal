@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 import { AppError } from '../errors.js'
 
 /**
- * Monthly token budget accounting (D11 / D19 / AC-45 / AC-46).
+ * Monthly token budget accounting with warning and hard-limit thresholds.
  *
  * `usage_monthly_budget_counters.tokens_used` stores completed billable tokens and
  * `reserved_tokens` stores in-flight reservations. Preflight runs under the user_settings row

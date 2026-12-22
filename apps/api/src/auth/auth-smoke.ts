@@ -107,7 +107,7 @@ async function main(): Promise<void> {
     )
     checks.push('validation_and_request_id')
 
-    // AC-01: send + verify + /v1/me + masked email + session persisted
+    // Verifies code sending, login, /v1/me, masked email and persisted session.
     const email1 = newEmail('login')
     const send1 = await inject('POST', '/v1/auth/email/send', {
       payload: { email: email1 },
@@ -159,7 +159,7 @@ async function main(): Promise<void> {
     const refresh1 = cookieToken(verify1)
     const csrf1 = csrfTokenFrom(verify1)
     assert(!verify1.body.includes(refresh1), 'refresh token not in response body')
-    checks.push('ac01_login_and_masked_email')
+    checks.push('login_and_masked_email')
 
     const meNoAuth = await inject('GET', '/v1/me', { ip: ip1 })
     assert(meNoAuth.statusCode === 401, 'me without auth 401')
@@ -174,7 +174,7 @@ async function main(): Promise<void> {
     assert(meWithAuth.statusCode === 200, 'me with auth 200')
     const me1 = bodyJson<{ id: string; email_masked: string }>(meWithAuth)
     assert(me1.id === v1.user.id && me1.email_masked === 'm***@example.test', 'me payload')
-    checks.push('ac04_unauthenticated_401')
+    checks.push('unauthenticated_401')
 
     // DB: encrypted email + HMAC hash + hashed refresh token only
     const dbCheck = await pool.query<{
@@ -196,7 +196,7 @@ async function main(): Promise<void> {
     assert(row.sessions === '1', 'one session stored')
     checks.push('db_encrypted_email_and_hashed_session')
 
-    // AC-03: 60s resend cooldown with remaining seconds
+    // Verifies 60s resend cooldown and remaining seconds.
     const resend = await inject('POST', '/v1/auth/email/send', {
       payload: { email: email1 },
       ip: ip1,
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
       'cooldown retry_after',
     )
     assert(Number(header(resend, 'retry-after')) > 0, 'Retry-After header')
-    checks.push('ac03_resend_cooldown')
+    checks.push('resend_cooldown')
 
     // Refresh rotation + old-token reuse revokes session family
     const badOrigin = await inject('POST', '/v1/auth/refresh', {
@@ -315,7 +315,7 @@ async function main(): Promise<void> {
     assert(refreshAfterLogout.statusCode === 401, 'refresh after logout 401')
     checks.push('logout_revokes_session')
 
-    // AC-02: 5 consecutive wrong attempts lock the email for 15 minutes
+    // Verifies five consecutive wrong attempts lock the email for 15 minutes.
     const email3 = newEmail('lock')
     const send3 = await inject('POST', '/v1/auth/email/send', {
       payload: { email: email3 },
@@ -349,9 +349,9 @@ async function main(): Promise<void> {
       ip: ip1,
     })
     assert(lockedCorrect.statusCode === 429, 'correct code rejected while locked')
-    checks.push('ac02_wrong_attempts_lock_15m')
+    checks.push('wrong_attempts_lock_15m')
 
-    // AC-03: same IP 21st send in an hour is rate limited (20 allowed)
+    // Verifies the 21st send from the same IP in an hour is rate limited (20 allowed).
     const ip2 = newIp(randomInt(1, 250))
     const ipEmails: string[] = []
     for (let i = 0; i < 20; i += 1) {
@@ -371,7 +371,7 @@ async function main(): Promise<void> {
     assert(ipLimitedBody.error.code === 'RATE_LIMITED', 'IP limit code')
     assert(ipLimitedBody.error.details.scope === 'rate_limit', 'IP limit scope')
     assert(ipLimitedBody.error.details.retry_after > 0, 'IP limit retry_after')
-    checks.push('ac03_ip_hourly_limit_20')
+    checks.push('ip_hourly_limit_20')
 
     console.log(
       JSON.stringify({

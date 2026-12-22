@@ -19,8 +19,8 @@ export async function referenceTableExists(
 
 /**
  * Counts knowledge bases whose embedding or rerank model references one of the supplied model
- * ids. M3-01 creates knowledge_bases; before that migration the table is absent and the guard
- * safely returns 0. The SQL is fixed (no identifier/user interpolation) and user-scoped.
+ * ids. The table may be absent in older deployments; in that case the guard safely returns 0.
+ * The SQL is fixed (no identifier/user interpolation) and user-scoped.
  */
 export async function countKnowledgeBaseModelRefs(
   client: Queryable,

@@ -5,7 +5,7 @@ import {
 } from './sensitive_filter.js'
 
 /**
- * Streaming wrapper for "发送前隐私保护" output filtering (AC-21).
+ * Streaming wrapper for "发送前隐私保护" output filtering.
  *
  * Text is emitted as soon as the filter can prove the trailing suffix cannot grow into a
  * sensitive pattern (phone/ID/bank/key/custom term). If a match is detected, everything from

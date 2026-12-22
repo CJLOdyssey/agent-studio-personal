@@ -395,7 +395,7 @@ async function awaitWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Prom
 }
 
 /**
- * OpenAI-compatible provider adapter (D11). All requests go through the pinned-DNS SSRF guard;
+ * OpenAI-compatible provider adapter. All requests go through the pinned-DNS SSRF guard;
  * response bodies are validated and never echoed to callers.
  */
 export class OpenAICompatibleAdapter {
@@ -512,9 +512,9 @@ export class OpenAICompatibleAdapter {
   }
 
   /**
-   * Streams an OpenAI-compatible chat completion (D11). Enforces connect/first-token/idle/total
+   * Streams an OpenAI-compatible chat completion. Enforces connect/first-token/idle/total
    * deadlines, parses SSE incrementally, drops reasoning deltas to callers, and maps upstream
-   * errors to the AC-11 provider codes. Stop/disconnect aborts the pinned HTTPS request.
+   * errors to the provider error codes. Stop/disconnect aborts the pinned HTTPS request.
    */
   async *chatStream(
     connection: ProviderConnection,

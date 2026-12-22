@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs'
 import type { Logger } from 'pino'
 
 /**
- * Server-side "发送前隐私保护" rule engine (D21 / D03 / AC-21).
+ * Server-side "发送前隐私保护" rule engine.
  *
  * Rules are evaluated on chat input text, readable attachment excerpts (wired with attachments)
  * and model output. Matching never returns or logs the raw matched text: callers only receive

@@ -24,7 +24,7 @@ async function main(): Promise<void> {
         reject(err)
       })
     })
-    const job = await queue.add('smoke', { kind: 'smoke', payload: { source: 'm1-03' } })
+    const job = await queue.add('smoke', { kind: 'smoke', payload: { source: 'smoke' } })
     const value = await result
     logger.info({ jobId: job.id, kind: value.kind }, 'worker smoke completed')
     // eslint-disable-next-line no-console

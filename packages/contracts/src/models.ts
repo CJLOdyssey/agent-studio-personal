@@ -36,7 +36,7 @@ export interface ProviderCatalogItem {
 }
 
 /**
- * Code-only provider catalog (D11). No secrets live here. Overseas/unsupported adapters stay
+ * Code-only provider catalog. No secrets live here. Overseas/unsupported adapters stay
  * disabled until their consent and adapter flows are implemented.
  */
 export const PROVIDER_CATALOG: readonly ProviderCatalogItem[] = [
@@ -111,7 +111,7 @@ export const MODEL_KEY_MAX_LENGTH = 128
 export const EMBEDDING_DIM_MIN = 1
 export const EMBEDDING_DIM_MAX = 16384
 
-/** Alias characters forbidden by D07/D03 for provider aliases and agent-like names. */
+/** Characters forbidden in provider aliases and agent-like names. */
 export const FORBIDDEN_ALIAS_PATTERN = /["'<>`]/
 
 export const CAPABILITY_KEYS = [

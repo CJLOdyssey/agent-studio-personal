@@ -13,7 +13,7 @@ async function main(): Promise<void> {
     secretAccessKey: config.S3_SECRET_ACCESS_KEY,
   })
   await storage.ensureBucket()
-  const key = `m1-03/${randomUUID()}.txt`
+  const key = `smoke/${randomUUID()}.txt`
   const expected = `object-storage-smoke-${Date.now()}`
   await storage.putText(key, expected)
   const actual = await storage.getText(key)

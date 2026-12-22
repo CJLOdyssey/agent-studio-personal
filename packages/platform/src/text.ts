@@ -1,5 +1,5 @@
 /**
- * D11 token estimator fallback: CJK code points count as 1 token each, other code points as
+ * Token estimator fallback: CJK code points count as 1 token each, other code points as
  * ceil(count / 4), minimum 1. Used only when the provider does not return a usage object.
  */
 export function isCjkCodePoint(codePoint: number): boolean {

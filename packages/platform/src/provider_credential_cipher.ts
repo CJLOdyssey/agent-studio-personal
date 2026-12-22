@@ -74,7 +74,7 @@ function credentialAad(providerId: string): Buffer {
 }
 
 /**
- * AES-256-GCM envelope encryption (D11/D21): a random 32-byte DEK encrypts the API key; the
+ * AES-256-GCM envelope encryption: a random 32-byte DEK encrypts the API key; the
  * DEK is wrapped by KMS/Vault Transit. IV, tag, ciphertext, wrapped DEK and key id are stored
  * separately. AAD binds ciphertext to its provider row to prevent row swapping.
  */

@@ -629,7 +629,7 @@ export class ProviderModelsService {
     })
   }
 
-  /** Marks a provider key invalid after a real upstream 401/403 (D11). */
+  /** Marks a provider key invalid after a real upstream 401/403. */
   async markProviderAuthFailed(userId: string, providerId: string): Promise<void> {
     await this.withUserContext(userId, async (client) => {
       await client.query(
@@ -1028,7 +1028,7 @@ export class ProviderModelsService {
       return updated
     }
 
-    // Disabling the provider/key. Idempotent when already disabled; otherwise apply D03 2.6.
+    // Disabling the provider/key is idempotent when already disabled; otherwise check references, revoke default model links, and audit.
     if (existing.key_status === 'disabled') {
       return mapProvider({
         ...existing,
