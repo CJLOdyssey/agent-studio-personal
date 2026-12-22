@@ -96,7 +96,7 @@ node ./node_modules/vitest/vitest.mjs run \
   `ERROR: sparsevec cannot have more than 1000 non-zero elements for hnsw index`。
   空表时手工建索引可成功（无行可检查），有 dense 4096 向量行时必然失败；现有单测 `kb_search.test.ts` 仅检查表达式字符串，M3-03 集成测试仅使用 4/8 维，未覆盖真实 4096 维。
 - **影响**：D14 使用的真实嵌入模型维度为 4096，属于当前真实供应商配置；索引缺失导致向量召回退化为全表扫描，且每次入库都重复尝试失败 DDL（Worker 日志以 `errorName` 记录导致错误原因不可见）。本轮测试结论 D14 检索指标仍通过，但属于必须修复的产品缺陷。
-- **修复任务**：`FIX-M3-11-01`（待领取）：按决策记录比较并选择方案（截断半精度 `halfvec(4000)`、二值量化或 >4000 维精确扫描），同步索引表达式/查询表达式/维度限制/真实 4096 维集成回归，并改进 DDL 失败日志（记录可安全输出的错误码/消息）。修复前 M3 门禁不得关闭。
+- **修复结果（2026-12-22，已闭环）**：`FIX-M3-11-01` 已完成：`dim > 4000` 改为 `binary_quantize(embedding)::bit(n)` + `bit_hamming_ops` HNSW 取 8× 候选，再以完整 `vector(n)` cosine 精确重排并保留 `similarity` 阈值；Worker 事务 + advisory lock 校验索引定义并自动替换旧 sparsevec 索引，DDL 失败日志保留 `error_name/error_code/error_message/error_detail`。验证：平台/API/Worker 定向单测 3 文件 25/25、新增真实 PG19+pgvector 4096 维索引集成测试 1/1、`m3_03` 集成回归 9/9、本地 `format:check`/`lint`/`typecheck`/`check:process-references`/`check:conventions`/`build` 全通过；提交 `2aff9c4`，远程 CI run `51037805873` 双 job success。真实供应商 4096 维全量黄金重评留 M3-12/门禁阶段复核。
 
 ### 6.2 产品缺陷 2（P2）：知识库检索失败被静默降级为“未找到依据”
 
