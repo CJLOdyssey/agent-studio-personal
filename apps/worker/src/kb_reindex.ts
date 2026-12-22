@@ -784,6 +784,50 @@ export async function processKbReindexJob(input: {
   }
 }
 
+async function markStaleReindexFailed(input: {
+  pool: Pool
+  jobId: string
+  userId: string
+  attempt: number
+}): Promise<boolean> {
+  return withUserContext(input.pool, input.userId, async (client) => {
+    const updated = await client.query<{ id: string; payload: Record<string, unknown> }>(
+      `UPDATE async_jobs
+       SET status = 'failed', error_code = 'INGEST_TIMEOUT', error_message = '知识库重建超时，请重试',
+           finished_at = now(), updated_at = now()
+       WHERE id = $1 AND user_id = $2 AND status = 'running'
+       RETURNING id, payload`,
+      [input.jobId, input.userId],
+    )
+    const row = updated.rows[0]
+    if (!row) return false
+    const kbId = isUuid(row.payload.kb_id) ? row.payload.kb_id : null
+    let kbName = '知识库'
+    if (kbId) {
+      const kbRes = await client.query<{ name: string }>(
+        `SELECT name FROM knowledge_bases WHERE id = $1 AND user_id = $2`,
+        [kbId, input.userId],
+      )
+      kbName = kbRes.rows[0]?.name ?? kbName
+    }
+    await client.query(
+      `INSERT INTO audit_logs (user_id, category, action, target, result, request_id, metadata)
+       VALUES ($1, '知识库与资源', 'kb.reindex.failed', $2, 'failed', $3, $4::jsonb)`,
+      [
+        input.userId,
+        kbName,
+        `job:${row.id}`.slice(0, 64),
+        JSON.stringify({
+          kb_id: kbId,
+          error_code: 'INGEST_TIMEOUT',
+          attempt: input.attempt,
+        }),
+      ],
+    )
+    return true
+  })
+}
+
 export async function runKbReindexSweep(input: {
   sweepPool: Pool
   queue: Queue<KbReindexQueueData>
@@ -807,23 +851,25 @@ export async function runKbReindexSweep(input: {
   )
   let recovered = 0
   for (const job of stale.rows) {
+    let changed = false
     if (job.attempt >= job.max_attempts) {
-      await input.sweepPool.query(
-        `UPDATE async_jobs
-         SET status = 'failed', error_code = 'INGEST_TIMEOUT', error_message = '知识库重建超时，请重试',
-             finished_at = now(), updated_at = now()
-         WHERE id = $1 AND user_id = $2 AND status = 'running'`,
-        [job.id, job.user_id],
-      )
+      changed = await markStaleReindexFailed({
+        pool: input.sweepPool,
+        jobId: job.id,
+        userId: job.user_id,
+        attempt: job.attempt,
+      })
     } else {
-      await input.sweepPool.query(
+      const result = await input.sweepPool.query(
         `UPDATE async_jobs
          SET status = 'queued', progress = 5, run_after = now(),
              error_code = 'INGEST_TIMEOUT', error_message = '知识库重建超时，请重试', updated_at = now()
          WHERE id = $1 AND user_id = $2 AND status = 'running'`,
         [job.id, job.user_id],
       )
+      changed = (result.rowCount ?? 0) > 0
     }
+    if (!changed) continue
     recovered += 1
     input.logger?.warn({ job_id: job.id, attempt: job.attempt }, 'recovered stale kb reindex job')
   }

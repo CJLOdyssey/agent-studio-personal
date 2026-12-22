@@ -229,5 +229,12 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_09_citations.integration.test.ts
 
+      - name: M3-10 knowledge base lifecycle, reindex timeout and active cancellation integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: |
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_10_lifecycle.integration.test.ts
+
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke
