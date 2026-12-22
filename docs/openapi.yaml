@@ -2792,6 +2792,16 @@ paths:
           in: query
           schema:
             type: string
+            enum:
+              - smart
+              - due_date:asc
+              - due_date:desc
+              - priority:desc
+              - priority:asc
+              - created_at:desc
+              - created_at:asc
+              - updated_at:desc
+              - updated_at:asc
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -2967,11 +2977,15 @@ paths:
                 type: object
                 required:
                   - todo
+                  - next_todo
+                  - next_todo_created
                 properties:
                   todo:
                     $ref: '#/components/schemas/Todo'
                   next_todo:
-                    $ref: '#/components/schemas/Todo'
+                    oneOf:
+                      - $ref: '#/components/schemas/Todo'
+                      - type: 'null'
                   next_todo_created:
                     type: boolean
         default:

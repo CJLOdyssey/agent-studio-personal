@@ -40,6 +40,8 @@ import { RESOURCES_SERVICE, ResourcesController } from './resources/resources_co
 import type { ResourcesService } from './resources/resources_service.js'
 import { PROJECTS_SERVICE, ProjectsController } from './projects/projects_controller.js'
 import type { ProjectsService } from './projects/projects_service.js'
+import { TODOS_SERVICE, TodosController } from './todos/todos_controller.js'
+import type { TodosService } from './todos/todos_service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -78,6 +80,7 @@ export class AppModule {
     agents: AgentsService,
     resources: ResourcesService,
     projects: ProjectsService,
+    todos: TodosService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -98,6 +101,7 @@ export class AppModule {
         AgentsController,
         ResourcesController,
         ProjectsController,
+        TodosController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -115,6 +119,7 @@ export class AppModule {
         { provide: AGENTS_SERVICE, useValue: agents },
         { provide: RESOURCES_SERVICE, useValue: resources },
         { provide: PROJECTS_SERVICE, useValue: projects },
+        { provide: TODOS_SERVICE, useValue: todos },
       ],
     }
   }

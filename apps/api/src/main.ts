@@ -38,6 +38,7 @@ import { NotificationsService } from './notifications/notifications.service.js'
 import { AgentsService } from './agents/agents_service.js'
 import { ResourcesService } from './resources/resources_service.js'
 import { ProjectsService } from './projects/projects_service.js'
+import { TodosService } from './todos/todos_service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 
 const { Pool } = pg
@@ -166,6 +167,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     logger,
   })
   const projects = new ProjectsService(pool, storage, audit)
+  const todos = new TodosService(pool, audit)
   const chat = new ChatService({
     pool,
     redis,
@@ -204,6 +206,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       agents,
       resources,
       projects,
+      todos,
     ),
     adapter,
   )

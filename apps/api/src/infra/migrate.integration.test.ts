@@ -55,6 +55,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0012_chat_citations.sql',
       '0013_agents.sql',
       '0014_projects.sql',
+      '0015_todos.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -87,8 +88,11 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'project_memories',
       'projects',
       'providers',
+      'request_idempotency',
       'resources',
       'schema_migrations',
+      'todo_subtasks',
+      'todos',
       'usage_events',
       'usage_monthly_budget_counters',
       'user_settings',
@@ -134,12 +138,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0012_chat_citations.sql',
         '0013_agents.sql',
         '0014_projects.sql',
+        '0015_todos.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('14')
+    expect(count.rows[0]?.total).toBe('15')
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -156,7 +161,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(14)
+      expect(initial.applied).toHaveLength(15)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

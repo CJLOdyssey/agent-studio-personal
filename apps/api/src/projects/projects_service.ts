@@ -112,6 +112,10 @@ interface ProjectRow {
   kb_ids: string[] | null
   file_count: number | string
   conversation_count: number | string
+  todo_count?: number | string
+  todo_todo_count?: number | string
+  todo_doing_count?: number | string
+  todo_done_count?: number | string
   cursor_ts?: string
 }
 
@@ -140,7 +144,8 @@ interface FileRow {
 
 const PROJECT_BASIC_SELECT = `p.id, p.user_id, p.name, p.description, p.instructions, p.icon,
   p.tone, p.status::text AS status, p.archived_at, p.version, p.created_at, p.updated_at,
-  NULL::uuid[] AS kb_ids, 0 AS file_count, 0 AS conversation_count`
+  NULL::uuid[] AS kb_ids, 0 AS file_count, 0 AS conversation_count,
+  0 AS todo_count, 0 AS todo_todo_count, 0 AS todo_doing_count, 0 AS todo_done_count`
 
 const PROJECT_SELECT = `p.id, p.user_id, p.name, p.description, p.instructions, p.icon,
   p.tone, p.status::text AS status, p.archived_at, p.version, p.created_at, p.updated_at,
@@ -156,7 +161,23 @@ const PROJECT_SELECT = `p.id, p.user_id, p.name, p.description, p.instructions, 
   (
     SELECT count(*)::int FROM conversations c
     WHERE c.project_id = p.id AND c.user_id = p.user_id
-  ) AS conversation_count`
+  ) AS conversation_count,
+  (
+    SELECT count(*)::int FROM todos t
+    WHERE t.project_id = p.id AND t.user_id = p.user_id
+  ) AS todo_count,
+  (
+    SELECT count(*)::int FROM todos t
+    WHERE t.project_id = p.id AND t.user_id = p.user_id AND t.status = 'todo'
+  ) AS todo_todo_count,
+  (
+    SELECT count(*)::int FROM todos t
+    WHERE t.project_id = p.id AND t.user_id = p.user_id AND t.status = 'doing'
+  ) AS todo_doing_count,
+  (
+    SELECT count(*)::int FROM todos t
+    WHERE t.project_id = p.id AND t.user_id = p.user_id AND t.status = 'done'
+  ) AS todo_done_count`
 
 const FILE_COLUMNS = `id, file_id, name, ext, size_bytes, excerpt, readable, created_at`
 
@@ -173,7 +194,7 @@ function duplicateNameError(): AppError {
 }
 
 function mapProject(row: ProjectRow): ProjectView {
-  // Todo, scheduled task and artifact tables are introduced with their own feature areas;
+  // Artifact and scheduled-task tables are introduced with their own feature areas;
   // their derived counters remain part of the stable project response contract.
   return {
     id: row.id,
@@ -185,10 +206,10 @@ function mapProject(row: ProjectRow): ProjectView {
     status: row.status,
     kb_ids: row.kb_ids ?? [],
     counts: {
-      total_todos: 0,
-      todo: 0,
-      doing: 0,
-      done: 0,
+      total_todos: Number(row.todo_count ?? 0),
+      todo: Number(row.todo_todo_count ?? 0),
+      doing: Number(row.todo_doing_count ?? 0),
+      done: Number(row.todo_done_count ?? 0),
       conversations: Number(row.conversation_count ?? 0),
       artifacts: 0,
       files: Number(row.file_count ?? 0),
@@ -646,6 +667,13 @@ export class ProjectsService {
          RETURNING id`,
         [projectId, userId],
       )
+      const todos = await client.query<{ id: string }>(
+        `UPDATE todos
+         SET project_id = NULL, version = version + 1, updated_at = now()
+         WHERE project_id = $1 AND user_id = $2
+         RETURNING id`,
+        [projectId, userId],
+      )
       await client.query('DELETE FROM projects WHERE id = $1 AND user_id = $2', [projectId, userId])
       return {
         project: row,
@@ -654,6 +682,7 @@ export class ProjectsService {
         memoryCount: memoryCountRes.rows[0]?.total ?? 0,
         kbCount: kbCountRes.rows[0]?.total ?? 0,
         conversationCount: conversations.rows.length,
+        todoCount: todos.rows.length,
       }
     })
 
@@ -673,6 +702,7 @@ export class ProjectsService {
         memory_count: result.memoryCount,
         kb_count: result.kbCount,
         unbound_conversation_count: result.conversationCount,
+        unbound_todo_count: result.todoCount,
       },
     })
   }

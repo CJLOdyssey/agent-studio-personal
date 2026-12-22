@@ -1834,7 +1834,7 @@ export interface operations {
   }
   'GET /todos': {
     path: {}
-    query: { scope?: "all" | "today" | "7d" | "overdue" | "done"; project_id?: string; q?: string; sort?: string; cursor?: string; limit?: number }
+    query: { scope?: "all" | "today" | "7d" | "overdue" | "done"; project_id?: string; q?: string; sort?: "smart" | "due_date:asc" | "due_date:desc" | "priority:desc" | "priority:asc" | "created_at:desc" | "created_at:asc" | "updated_at:desc" | "updated_at:asc"; cursor?: string; limit?: number }
     headers: {}
     body: undefined
     response: {
@@ -1898,13 +1898,13 @@ export interface operations {
     body: undefined
     response: {
   todo: Todo
-  next_todo?: Todo
-  next_todo_created?: boolean
+  next_todo: Todo | null
+  next_todo_created: boolean
 }
     responses: { '200': {
   todo: Todo
-  next_todo?: Todo
-  next_todo_created?: boolean
+  next_todo: Todo | null
+  next_todo_created: boolean
 }; default: Error }
   }
   'POST /todos/{id}/reopen': {

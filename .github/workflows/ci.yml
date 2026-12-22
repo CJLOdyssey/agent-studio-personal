@@ -251,6 +251,7 @@ jobs:
           apps/api/src/agents/m4_01_agents.integration.test.ts
           apps/api/src/resources/resources.integration.test.ts
           apps/api/src/projects/m4_03_projects.integration.test.ts
+          apps/api/src/todos/m4_04_todos.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke
