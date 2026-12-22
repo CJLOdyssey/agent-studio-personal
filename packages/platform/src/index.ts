@@ -38,7 +38,9 @@ export {
 export {
   embeddingIndexName,
   embeddingIndexSpec,
+  type EmbeddingDistanceOperator,
   type EmbeddingIndexSpec,
+  type EmbeddingIndexStrategy,
 } from './embedding_index.js'
 export {
   defaultDnsLookup,

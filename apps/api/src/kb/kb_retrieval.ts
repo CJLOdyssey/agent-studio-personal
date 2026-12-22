@@ -211,9 +211,52 @@ export class KbRetrievalService {
   }): Promise<CandidateRow[]> {
     const spec = embeddingIndexSpec(input.dim)
     const expr = spec.expression.replace(/\bembedding\b/g, 'c.embedding')
-    const filterSql = input.similarity === null ? '' : `AND (${expr} <=> ${spec.queryCast}) <= $7`
+    const vectorParam = vectorLiteral(input.vector)
+    if (spec.strategy === 'binary_quantize_rerank' && spec.exactExpression && spec.exactQueryCast) {
+      const exactExpr = spec.exactExpression.replace(/\bembedding\b/g, 'c.embedding')
+      const exactQuery = spec.exactQueryCast
+      const threshold =
+        input.similarity === null ? null : Math.max(0, Math.min(1, 1 - input.similarity))
+      const candidatePoolLimit = input.candidateLimit * spec.candidateOversample
+      return this.withUserContext(input.userId, async (client) => {
+        const res = await client.query<CandidateRow>(
+          `WITH candidates AS MATERIALIZED (
+             SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
+                    c.content, c.token_count, c.embedding
+             FROM kb_chunks c
+             JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
+             WHERE c.user_id = $2 AND c.kb_id = $3
+               AND c.embedding_model_id = $4 AND c.embedding_dim = $5
+               AND c.enabled AND d.enabled AND d.status = 'indexed'
+               AND d.generation = c.generation
+             ORDER BY ${expr} ${spec.distanceOperator} ${spec.queryCast} ASC, c.seq ASC, c.id ASC
+             LIMIT $6
+           )
+           SELECT c.chunk_id, c.doc_id, c.doc_name, c.seq, c.content, c.token_count,
+                  1 - (${exactExpr} <=> ${exactQuery}) AS score
+           FROM candidates c
+           WHERE $7::double precision IS NULL
+              OR (${exactExpr} <=> ${exactQuery}) <= $7::double precision
+           ORDER BY score DESC, seq ASC, chunk_id ASC
+           LIMIT $8`,
+          [
+            vectorParam,
+            input.userId,
+            input.kbId,
+            input.modelId,
+            input.dim,
+            candidatePoolLimit,
+            threshold,
+            input.candidateLimit,
+          ],
+        )
+        return res.rows
+      })
+    }
+    const distanceExpr = `${expr} ${spec.distanceOperator} ${spec.queryCast}`
+    const filterSql = input.similarity === null ? '' : `AND (${distanceExpr}) <= $7`
     const params: unknown[] = [
-      vectorLiteral(input.vector),
+      vectorParam,
       input.userId,
       input.kbId,
       input.modelId,
@@ -227,7 +270,7 @@ export class KbRetrievalService {
       const res = await client.query<CandidateRow>(
         `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
                 c.content, c.token_count,
-                1 - (${expr} <=> ${spec.queryCast}) AS score
+                1 - (${distanceExpr}) AS score
          FROM kb_chunks c
          JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
          WHERE c.user_id = $2 AND c.kb_id = $3
@@ -235,7 +278,7 @@ export class KbRetrievalService {
            AND c.enabled AND d.enabled AND d.status = 'indexed'
            AND d.generation = c.generation
            ${filterSql}
-         ORDER BY ${expr} <=> ${spec.queryCast} ASC, c.seq ASC, c.id ASC
+         ORDER BY ${distanceExpr} ASC, c.seq ASC, c.id ASC
          LIMIT $6`,
         params,
       )

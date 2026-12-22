@@ -31,24 +31,44 @@ describe('kb full-text tokenisation', () => {
 })
 
 describe('embedding index spec', () => {
-  it('uses vector, halfvec and sparsevec HNSW expressions by dimension', () => {
+  it('uses exact vector and halfvec HNSW expressions up to 4000 dims', () => {
     expect(embeddingIndexSpec(4)).toEqual({
+      strategy: 'exact',
       expression: '(embedding::vector(4))',
       opclass: 'vector_cosine_ops',
+      distanceOperator: '<=>',
       queryCast: '($1::vector(4))',
+      exactExpression: null,
+      exactQueryCast: null,
+      candidateOversample: 1,
     })
     expect(embeddingIndexSpec(2000).expression).toBe('(embedding::vector(2000))')
     expect(embeddingIndexSpec(2001)).toEqual({
+      strategy: 'exact',
       expression: '(embedding::halfvec(2001))',
       opclass: 'halfvec_cosine_ops',
+      distanceOperator: '<=>',
       queryCast: '(($1::vector)::halfvec(2001))',
+      exactExpression: null,
+      exactQueryCast: null,
+      candidateOversample: 1,
     })
     expect(embeddingIndexSpec(4000).expression).toBe('(embedding::halfvec(4000))')
+  })
+
+  it('uses binary-quantized HNSW candidates plus full-precision cosine rerank above 4000 dims', () => {
     expect(embeddingIndexSpec(4001)).toEqual({
-      expression: '(embedding::sparsevec(4001))',
-      opclass: 'sparsevec_cosine_ops',
-      queryCast: '(($1::vector)::sparsevec(4001))',
+      strategy: 'binary_quantize_rerank',
+      expression: '(binary_quantize(embedding)::bit(4001))',
+      opclass: 'bit_hamming_ops',
+      distanceOperator: '<~>',
+      queryCast: '(binary_quantize($1::vector)::bit(4001))',
+      exactExpression: '(embedding::vector(4001))',
+      exactQueryCast: '($1::vector(4001))',
+      candidateOversample: 8,
     })
+    expect(embeddingIndexSpec(4096).expression).toBe('(binary_quantize(embedding)::bit(4096))')
+    expect(embeddingIndexSpec(16384).exactExpression).toBe('(embedding::vector(16384))')
     expect(embeddingIndexName(4096)).toBe('kb_chunks_embedding_hnsw_4096_idx')
     expect(() => embeddingIndexSpec(0)).toThrow()
     expect(() => embeddingIndexSpec(16385)).toThrow()

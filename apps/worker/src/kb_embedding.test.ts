@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { EmbeddingTransport } from '@agentstudio/platform'
-import { KbEmbeddingError, createEmbeddingClient } from './kb_embedding.js'
+import {
+  KbEmbeddingError,
+  createEmbeddingClient,
+  embeddingIndexErrorFields,
+} from './kb_embedding.js'
 
 const connection = {
   modelId: 'model-1',
@@ -82,5 +86,25 @@ describe('createEmbeddingClient', () => {
         expect((err as KbEmbeddingError).code).toBe('EMBEDDING_FAILED')
       }
     }
+  })
+})
+
+describe('embeddingIndexErrorFields', () => {
+  it('preserves database error name, code, message and detail with safe truncation', () => {
+    const fields = embeddingIndexErrorFields({
+      name: 'error',
+      code: '54000',
+      message: 'sparsevec cannot have more than 1000 non-zero elements for hnsw index',
+      detail: 'detail',
+    })
+    expect(fields).toEqual({
+      error_name: 'error',
+      error_code: '54000',
+      error_message: 'sparsevec cannot have more than 1000 non-zero elements for hnsw index',
+      error_detail: 'detail',
+    })
+    expect(embeddingIndexErrorFields('boom')).toEqual({ error_name: 'boom' })
+    expect(embeddingIndexErrorFields(null)).toEqual({ error_name: 'unknown' })
+    expect(embeddingIndexErrorFields({ message: 'x'.repeat(600) }).error_message).toHaveLength(500)
   })
 })

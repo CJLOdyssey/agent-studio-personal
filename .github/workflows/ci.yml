@@ -208,6 +208,13 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_03_embedding_index.integration.test.ts
 
+      - name: Dense high-dimensional embedding index integration tests (real PostgreSQL/pgvector)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/worker/src/kb_embedding_index.integration.test.ts
+
       - name: M3-05 multi-format ingest pipeline, queue retry and reindex recovery integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'

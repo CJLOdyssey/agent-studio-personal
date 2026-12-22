@@ -459,22 +459,99 @@ export async function embedTextsWithUsage(input: EmbedTextsWithUsageInput): Prom
   return vectors
 }
 
+export interface EmbeddingIndexErrorFields {
+  error_name: string
+  error_code?: string
+  error_message?: string
+  error_detail?: string
+}
+
+/** Preserves pg error code/message/detail for vector index DDL warnings without logging credentials. */
+export function embeddingIndexErrorFields(err: unknown): EmbeddingIndexErrorFields {
+  if (!err || typeof err !== 'object') {
+    return { error_name: typeof err === 'string' && err ? err.slice(0, 80) : 'unknown' }
+  }
+  const value = err as { name?: unknown; code?: unknown; message?: unknown; detail?: unknown }
+  const fields: EmbeddingIndexErrorFields = {
+    error_name: typeof value.name === 'string' && value.name ? value.name.slice(0, 80) : 'unknown',
+  }
+  if (typeof value.code === 'string' && value.code) fields.error_code = value.code.slice(0, 40)
+  if (typeof value.message === 'string' && value.message) {
+    fields.error_message = value.message.slice(0, 500)
+  }
+  if (typeof value.detail === 'string' && value.detail) {
+    fields.error_detail = value.detail.slice(0, 500)
+  }
+  return fields
+}
+
+function normalizeIndexExpression(sql: string): string {
+  return sql.replace(/\s+/g, '').toLowerCase()
+}
+
+interface ExistingEmbeddingIndexRow {
+  expression: string | null
+  predicate: string | null
+  opclass: string
+  access_method: string
+  valid: boolean
+}
+
 export async function ensureKbChunkEmbeddingIndex(
   ddlPool: Pool,
   dim: number,
 ): Promise<{ created: boolean; name: string }> {
   const spec = embeddingIndexSpec(dim)
   const name = embeddingIndexName(dim)
-  const existing = await ddlPool.query<{ reg: string | null }>(
-    'SELECT to_regclass($1)::text AS reg',
-    [name],
-  )
-  if (existing.rows[0]?.reg) return { created: false, name }
-  await ddlPool.query(
-    `CREATE INDEX IF NOT EXISTS ${name}
-       ON kb_chunks USING hnsw (${spec.expression} ${spec.opclass})
-       WITH (m = 16, ef_construction = 64)
-       WHERE embedding_dim = ${dim}`,
-  )
-  return { created: true, name }
+  const expectedPredicate = `(embedding_dim = ${dim})`
+  const client = await ddlPool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      `kb_chunks_embedding_index:${name}`,
+    ])
+    const existing = await client.query<ExistingEmbeddingIndexRow>(
+      `SELECT pg_get_indexdef(i.indexrelid, 1, true) AS expression,
+              pg_get_expr(i.indpred, i.indrelid) AS predicate,
+              opc.opcname AS opclass,
+              am.amname AS access_method,
+              i.indisvalid AS valid
+       FROM pg_class c
+       JOIN pg_index i ON i.indexrelid = c.oid
+       JOIN pg_am am ON am.oid = c.relam
+       JOIN pg_opclass opc ON opc.oid = i.indclass[0]
+       WHERE c.relname = $1 AND c.relkind = 'i' AND pg_table_is_visible(c.oid)`,
+      [name],
+    )
+    const current = existing.rows[0]
+    const matches =
+      current !== undefined &&
+      current.valid &&
+      current.access_method === 'hnsw' &&
+      current.opclass === spec.opclass &&
+      normalizeIndexExpression(current.expression ?? '') ===
+        normalizeIndexExpression(spec.expression) &&
+      normalizeIndexExpression(current.predicate ?? '') ===
+        normalizeIndexExpression(expectedPredicate)
+    if (matches) {
+      await client.query('COMMIT')
+      return { created: false, name }
+    }
+    if (current) {
+      await client.query(`DROP INDEX ${name}`)
+    }
+    await client.query(
+      `CREATE INDEX IF NOT EXISTS ${name}
+         ON kb_chunks USING hnsw (${spec.expression} ${spec.opclass})
+         WITH (m = 16, ef_construction = 64)
+         WHERE embedding_dim = ${dim}`,
+    )
+    await client.query('COMMIT')
+    return { created: true, name }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw err
+  } finally {
+    client.release()
+  }
 }

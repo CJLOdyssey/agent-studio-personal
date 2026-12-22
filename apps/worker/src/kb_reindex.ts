@@ -6,6 +6,7 @@ import {
   KbEmbeddingError,
   createEmbeddingClient,
   embedTextsWithUsage,
+  embeddingIndexErrorFields,
   ensureKbChunkEmbeddingIndex,
   loadEmbeddingModelConnection,
   resolveKmsConfig,
@@ -721,7 +722,11 @@ export async function processKbReindexJob(input: {
     await ensureKbChunkEmbeddingIndex(input.ddlPool ?? pool, connection.embeddingDim).catch(
       (err: unknown) => {
         logger?.warn(
-          { job_id: job.id, embedding_dim: connection.embeddingDim, error: errorName(err) },
+          {
+            job_id: job.id,
+            embedding_dim: connection.embeddingDim,
+            ...embeddingIndexErrorFields(err),
+          },
           'failed to ensure kb chunk vector index',
         )
       },

@@ -63,6 +63,7 @@ function createHarness(input: {
   vectorRows?: CandidateRow[]
   fullTextRows?: CandidateRow[]
   hasChunks?: boolean
+  embeddingDim?: number
   rerankImpl?: () => Promise<never>
 }) {
   const calls: Array<{ sql: string; params: unknown[] | undefined }> = []
@@ -85,9 +86,11 @@ function createHarness(input: {
   const pool = {
     connect: vi.fn(async () => client),
   } as unknown as Pool
+  const embeddingDim = input.embeddingDim ?? 4
+  const queryVector = Array.from({ length: embeddingDim }, (_, index) => (index === 1 ? 1 : 0))
   const embedTexts = vi.fn(async () => ({
-    vectors: [[1, 0, 0, 0]],
-    connection: { embeddingDim: 4, modelId: 'emb-1', modelName: 'embed-model' },
+    vectors: [queryVector],
+    connection: { embeddingDim, modelId: 'emb-1', modelName: 'embed-model' },
   }))
   const rerank = vi.fn(
     input.rerankImpl ??
@@ -226,5 +229,50 @@ describe('RAG retrieval unit boundaries', () => {
     })
     expect(harness.rerank).not.toHaveBeenCalled()
     expect(harness.auditLog).not.toHaveBeenCalled()
+  })
+  it('shortlists binary HNSW candidates and reranks with exact cosine for 4096-dimensional embeddings', async () => {
+    const harness = createHarness({
+      vectorRows: [VECTOR_ROW, VECTOR_ROW_TWO],
+      embeddingDim: 4096,
+    })
+    const outcome = await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ search_mode: 'embedding', using_rerank: false, similarity: 0.7 }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(outcome.rows.map((row) => row.chunk_id)).toEqual(['chunk-a', 'chunk-b'])
+    const vectorCall = harness.calls.find((call) => call.sql.includes('binary_quantize'))
+    expect(vectorCall).toBeDefined()
+    const sql = vectorCall!.sql
+    expect(sql).toContain('WITH candidates AS MATERIALIZED')
+    expect(sql).toContain(
+      '(binary_quantize(c.embedding)::bit(4096)) <~> (binary_quantize($1::vector)::bit(4096)) ASC',
+    )
+    expect(sql).toContain('1 - ((c.embedding::vector(4096)) <=> ($1::vector(4096))) AS score')
+    expect(sql).toContain('$7::double precision IS NULL')
+    expect(sql).toContain('LIMIT $8')
+    expect(sql).toContain('c.enabled AND d.enabled')
+    expect(sql).toContain('d.generation = c.generation')
+    expect(vectorCall!.params).toHaveLength(8)
+    expect(vectorCall!.params![4]).toBe(4096)
+    expect(vectorCall!.params![5]).toBe(400)
+    expect(Number(vectorCall!.params![6])).toBeCloseTo(0.3, 12)
+    expect(vectorCall!.params![7]).toBe(50)
+    expect(harness.rerank).not.toHaveBeenCalled()
+  })
+
+  it('reranks binary candidates without a similarity bound when the threshold is disabled', async () => {
+    const harness = createHarness({ vectorRows: [VECTOR_ROW], embeddingDim: 4096 })
+    await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ using_rerank: false }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    const vectorCall = harness.calls.find((call) => call.sql.includes('binary_quantize'))
+    expect(vectorCall).toBeDefined()
+    expect(vectorCall!.params![6]).toBeNull()
+    expect(vectorCall!.params![7]).toBe(50)
   })
 })
