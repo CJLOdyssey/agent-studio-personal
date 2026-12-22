@@ -102,7 +102,7 @@ node ./node_modules/vitest/vitest.mjs run \
 
 - **现象**：q03（差旅住宿标准）检索测试本身命中 gold（rank 1），但随后对话流内检索嵌入遇到上游限流，API 日志记录 `event=kb_chat_retrieve_skipped`、`error_code=EMBEDDING_FAILED`；SSE 仍返回 `completed` 终态，消息 `run_steps` 为 `retrieve_knowledge: failed / hit_count=0 / failed_kb_count=1`，回答正文却追加「未在知识库中找到依据」并继续生成一段无引用的通用差旅建议。`must_cite` 因此失败。
 - **影响**：将“知识库检索暂时失败”与“知识库确实无相关资料”混为同一用户可见语义，用户无法区分暂时故障与无资料；同时模型在无证据情况下被允许继续常识性回答，容易降低引用可靠性。与 D14 对真实检索/引用可核验的要求不一致。
-- **修复任务**：`FIX-M3-11-02`（待领取）：为检索失败提供可区分语义（优先返回可重试的 SSE error，或在回答/执行步骤中明确披露“检索失败请重试”且不追加“未找到依据”），不把 `failed_kb_count>0` 当作空检索；补充集成测试覆盖对话内嵌入 503/429 降级路径与重试。
+- **修复结果（2026-12-22，已闭环）**：`FIX-M3-11-02` 已完成：对话内 KB 检索无可用引用且 `failedKbCount>0` 时，在 `meta`/`run_step` 后、模型调用前返回可重试 SSE `error`（`code=KB_RETRIEVAL_FAILED`、`retryable=true`、消息「知识库检索失败，请稍后重试」），不生成正文、不追加「未在知识库中找到依据」、不产生成功用量；`run_step` 为 `failed` 并保留底层 `error_code`（如 `EMBEDDING_FAILED`），失败消息保存为 `failed` 并可通过 `/retry` 重新检索。仅 `failedKbCount=0` 的真实空检索保留无依据披露；部分 KB 失败但有引用时以可用引用回答。验证：定向单测 3 文件 23/23（`rag_retrieval_unit` 9、`chat_error_mapping` 5、`m2_09_chat_contract` 9）；真实依赖 `m3_09_citations.integration.test.ts` 6/6（新增 503 检索失败→失败消息→重试恢复引用与 429 同语义两用例，既有空库与重排降级回归通过）；`format:check`/`lint`/`typecheck`/`check:process-references`/`check:conventions`/`build` 全通过；提交 `9cf255c`，远程 CI run `51040216920` 双 job success。同步 `FIX-M3-11-01` 账本/报告回填提交 `063bdbf`（CI run `51038766440` 双绿）。
 
 ### 6.3 测试资产修正（4 项，不影响产品代码）
 
@@ -121,7 +121,7 @@ node ./node_modules/vitest/vitest.mjs run \
 2. **未做 20% 人工抽检校准**：评审模型 `Xing4.1-Preview` 的逐条引用判断未与人工盲评一致率校验；`human_calibration.status=pending_human`。
 3. **未覆盖 D14 专项**：Faithfulness 逐句比例、注入防护、工具/MCP 选择与参数、未确认副作用、格式合规、流式断流/重复拼接/丢字专项、`embedding`/`full_text`/`mixed` 三模式对比、重排开关/候选数/权重消融、query_extension、更换嵌入模型全量重评均未在本轮小样执行。
 4. **真实供应商限流**：本轮真实 AMD 端点频繁 429，脚本退避重试使最终结果可用，但拉长执行到约 11.5 分钟；后续评测应安排独立配额或提前预热/串行化，并在报告中保留重试记录。
-5. **缺陷修复前置**：`FIX-M3-11-01` 与 `FIX-M3-11-02` 未关闭前，M3 门禁不能仅凭本轮指标判定通过；M3-12 全链路测试与门禁应优先处理这两个缺陷或明确门禁阻塞记录。
+5. **缺陷修复进展**：`FIX-M3-11-01` 与 `FIX-M3-11-02` 均已闭环（提交 `2aff9c4`、`9cf255c`，CI run `51037805873`、`51040216920` 双绿）；M3 门禁仍需完成 M3-12 全链路测试、既有 AC 缺口收口与真实供应商 4096 维黄金重评后方可通过。
 6. 本轮无 UI 改动，不新增 V-01 截图基线；测试未在当前会话创建/修改生产代码，仅新增测试、fixture、评测脚本、报告与原始结果。
 
 ## 8. 命令、提交与验证记录
@@ -130,3 +130,4 @@ node ./node_modules/vitest/vitest.mjs run \
 - 真实黄金小样：`node --env-file=.env.test tests/run_rag_golden_sample.mjs`（真实 PG/Redis/MinIO/Vault/API/Worker + AMD 嵌入/生成 + 天翼评审）→ `docs/m3_11_golden_sample_raw.json`；`summary.overall_pass=false`（拒答 2/3），运行日志记录限流重试与 q03 检索跳过。
 - 静态门禁：`pnpm run format:check`、`pnpm run lint`（5 包 0 警告/0 错误）、`pnpm run typecheck`（5/5）、`pnpm run check:process-references`（165 文件）、`pnpm run check:conventions`、`pnpm run build` 均在提交前通过。
 - 提交与远程 CI：代码/测试/报告提交 `0582e54` 已推送 `develop`；远程 CI run `51034039381`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51034039381）`quality-gate` 与 `integration-tests` 双 job success。
+- 缺陷修复记录：`FIX-M3-11-01` 提交 `2aff9c4`（CI run `51037805873` 双绿），账本/报告回填 `063bdbf`（CI run `51038766440` 双绿）；`FIX-M3-11-02` 提交 `9cf255c`（CI run `51040216920` 双绿）。
