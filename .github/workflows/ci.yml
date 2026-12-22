@@ -215,6 +215,13 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_05_pipeline.integration.test.ts
 
+      - name: M3-06 knowledge base authorization isolation and lifecycle integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_06_authorization_flow.integration.test.ts
+
       - name: M3-09 citation traceability, context assembly and multi-KB retrieval integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'
