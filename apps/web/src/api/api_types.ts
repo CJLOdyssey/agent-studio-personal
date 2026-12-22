@@ -1276,6 +1276,16 @@ export interface operations {
     score_detail?: Record<string, unknown>
     content?: string
   }>
+  rerank?: {
+    status: "done" | "failed" | "skipped"
+    degraded: boolean
+    model_id: string | null
+    model_name: string | null
+    duration_ms: number
+    candidate_count: number
+    applied_count: number
+    error_code?: string
+  }
 }
     responses: { '200': {
   duration_ms: number
@@ -1288,6 +1298,16 @@ export interface operations {
     score_detail?: Record<string, unknown>
     content?: string
   }>
+  rerank?: {
+    status: "done" | "failed" | "skipped"
+    degraded: boolean
+    model_id: string | null
+    model_name: string | null
+    duration_ms: number
+    candidate_count: number
+    applied_count: number
+    error_code?: string
+  }
 }; '409': Error; default: Error }
   }
   'GET /knowledge-bases/{id}/test-history': {

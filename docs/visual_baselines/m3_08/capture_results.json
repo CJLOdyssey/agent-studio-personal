@@ -1,0 +1,60 @@
+{
+  "started_at": "2026-12-22T06:44:23.940Z",
+  "stamp": "mxyc98uc",
+  "screenshots": [
+    "production_search_result_rerank_done_1440_light",
+    "production_search_result_rerank_done_1440_dark",
+    "production_search_result_rerank_done_390_light",
+    "production_search_result_rerank_done_390_dark",
+    "production_search_result_rerank_degraded_1440_light",
+    "production_search_result_rerank_degraded_1440_dark",
+    "production_search_result_rerank_degraded_390_light",
+    "production_search_result_rerank_degraded_390_dark",
+    "prototype_search_result_1440_light",
+    "prototype_search_result_1440_dark",
+    "prototype_search_result_390_light",
+    "prototype_search_result_390_dark"
+  ],
+  "checks": {
+    "rerank_done_status": "结果重排完成（搜索结果截图重排-mxyc98uc，候选 3 条，保留 3 条，耗时 11 ms）。",
+    "rerank_done_score_chips": 3,
+    "rerank_done_source_visible": true,
+    "rerank_done_has_source_id": 3,
+    "no_overflow_production_search_result_rerank_done_1440_light": true,
+    "no_overflow_production_search_result_rerank_done_1440_dark": true,
+    "no_overflow_production_search_result_rerank_done_390_light": true,
+    "no_overflow_production_search_result_rerank_done_390_dark": true,
+    "rerank_degraded_status": "结果重排失败，已降级为未重排结果（搜索结果截图重排-mxyc98uc，错误码 PROVIDER_UNAVAILABLE，耗时 8 ms）。",
+    "rerank_degraded_role": "alert",
+    "rerank_degraded_score_chips": 0,
+    "rerank_degraded_source_visible": true,
+    "no_overflow_production_search_result_rerank_degraded_1440_light": true,
+    "no_overflow_production_search_result_rerank_degraded_1440_dark": true,
+    "no_overflow_production_search_result_rerank_degraded_390_light": true,
+    "no_overflow_production_search_result_rerank_degraded_390_dark": true,
+    "prototype_search_test_visible": 1,
+    "no_console_errors": true,
+    "no_page_errors": true,
+    "no_http_failures": true
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "indexed_docs": [
+    {
+      "id": "01a29c7e-8043-741f-9f09-6d5bee9bf679",
+      "name": "refund_priority.md",
+      "chunk_count": 1
+    },
+    {
+      "id": "01a29c7e-93b0-7b10-858e-a3b9ce8528bb",
+      "name": "refund_policy.md",
+      "chunk_count": 1
+    },
+    {
+      "id": "01a29c7e-b05e-7e6a-96ac-c53bda2e7ccc",
+      "name": "refund_manual_review.md",
+      "chunk_count": 1
+    }
+  ]
+}

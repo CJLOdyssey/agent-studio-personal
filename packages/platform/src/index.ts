@@ -8,12 +8,25 @@ export { estimateTokens, isCjkCodePoint } from './text.js'
 export {
   buildSearchTsv,
   buildSearchTsqueryText,
+  applyWeightedRerank,
   fuseWeightedRrf,
   RRF_K,
   selectByTokenBudget,
   type FusedSearchCandidate,
   type RankedSearchCandidate,
+  type RerankedSearchCandidate,
+  type RerankScoreEntry,
 } from './kb_search.js'
+export {
+  normalizeRerankScores,
+  RerankClientError,
+  requestRerank,
+  type RerankErrorCode,
+  type RerankRequest,
+  type RerankResponse,
+  type RerankScore,
+  type RerankTransport,
+} from './rerank_client.js'
 export {
   EmbeddingClientError,
   requestEmbeddings,

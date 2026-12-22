@@ -1474,6 +1474,38 @@ paths:
                           additionalProperties: true
                         content:
                           type: string
+                  rerank:
+                    type: object
+                    description: Present when result reranking is enabled for the knowledge base.
+                    required:
+                      - status
+                      - degraded
+                      - model_id
+                      - model_name
+                      - duration_ms
+                      - candidate_count
+                      - applied_count
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - done
+                          - failed
+                          - skipped
+                      degraded:
+                        type: boolean
+                      model_id:
+                        type: [string, 'null']
+                      model_name:
+                        type: [string, 'null']
+                      duration_ms:
+                        type: integer
+                      candidate_count:
+                        type: integer
+                      applied_count:
+                        type: integer
+                      error_code:
+                        type: string
         '409':
           $ref: '#/components/responses/Conflict'
         default:

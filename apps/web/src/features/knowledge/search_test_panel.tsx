@@ -40,6 +40,26 @@ function configMetaText(config: SearchConfig): string {
   return `当前使用${searchModeLabel(mode)}（${parts.join('，')}），此处仅展示本次请求的真实检索结果。`
 }
 
+function detailNumber(detail: Record<string, unknown> | undefined, key: string): number | null {
+  const value = detail?.[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function scoreText(value: number): string {
+  return value.toFixed(4)
+}
+
+function rerankStatusText(rerank: NonNullable<KbSearchTestResult['rerank']>): string {
+  if (rerank.status === 'skipped') {
+    return '已开启结果重排，但本次没有可重排的候选分段。'
+  }
+  const model = rerank.model_name ?? '重排模型'
+  if (rerank.status === 'failed' || rerank.degraded) {
+    return `结果重排失败，已降级为未重排结果（${model}，错误码 ${rerank.error_code ?? 'PROVIDER_UNAVAILABLE'}，耗时 ${formatNumber(rerank.duration_ms)} ms）。`
+  }
+  return `结果重排完成（${model}，候选 ${formatNumber(rerank.candidate_count)} 条，保留 ${formatNumber(rerank.applied_count)} 条，耗时 ${formatNumber(rerank.duration_ms)} ms）。`
+}
+
 export function SearchTestPanel({
   kb,
   searchConfig = null,
@@ -171,6 +191,30 @@ export function SearchTestPanel({
             查询「{testedFor}」命中 {result.items.length} 个分段，耗时{' '}
             {formatNumber(result.duration_ms)} ms
           </p>
+          {result.rerank && (
+            <div
+              className={cn(
+                styles.rerankBanner,
+                result.rerank.status === 'failed' || result.rerank.degraded
+                  ? styles.rerankBannerFailed
+                  : styles.rerankBannerDone,
+              )}
+              role={result.rerank.degraded ? 'alert' : 'status'}
+              data-testid="kb-rerank-status"
+            >
+              <Icon
+                name={
+                  result.rerank.status === 'failed' || result.rerank.degraded
+                    ? 'alert'
+                    : result.rerank.status === 'skipped'
+                      ? 'info'
+                      : 'check'
+                }
+                size={16}
+              />
+              <span>{rerankStatusText(result.rerank)}</span>
+            </div>
+          )}
           {result.items.length === 0 ? (
             <div className={styles.emptyDocs}>
               <b>没有命中分段</b>
@@ -178,28 +222,82 @@ export function SearchTestPanel({
             </div>
           ) : (
             <ol className={styles.resultList}>
-              {result.items.map((item, index) => (
-                <li
-                  key={item.chunk_id ?? `${item.doc_id ?? 'doc'}-${item.seq ?? index}`}
-                  className={styles.resultCard}
-                >
-                  <div className={styles.resultHead}>
-                    <span className={styles.resultTitle}>
-                      {index + 1}. {item.doc_name ?? '未知文档'}
-                      {item.seq != null ? ` · 分段 #${item.seq + 1}` : ''}
-                    </span>
-                    {item.score != null && (
-                      <span className={styles.resultScore}>得分 {item.score.toFixed(4)}</span>
+              {result.items.map((item, index) => {
+                const detail = item.score_detail as Record<string, unknown> | undefined
+                const rerankScore = detailNumber(detail, 'rerank_score')
+                const recallNorm = detailNumber(detail, 'recall_norm')
+                const rerankWeight = detailNumber(detail, 'rerank_weight')
+                const rrf = detailNumber(detail, 'rrf')
+                const vector = detailNumber(detail, 'vector')
+                const vectorRank = detailNumber(detail, 'vector_rank')
+                const fullText = detailNumber(detail, 'full_text')
+                const fullTextRank = detailNumber(detail, 'full_text_rank')
+                const hasKnownDetail =
+                  rerankScore !== null || rrf !== null || vector !== null || fullText !== null
+                const chunkShort = item.chunk_id ? item.chunk_id.slice(0, 8) : null
+                return (
+                  <li
+                    key={item.chunk_id ?? `${item.doc_id ?? 'doc'}-${item.seq ?? index}`}
+                    className={styles.resultCard}
+                  >
+                    <div className={styles.resultHead}>
+                      <span className={styles.resultTitle}>第 {index + 1} 条命中</span>
+                      {item.score != null && (
+                        <span className={styles.resultScore}>
+                          {rerankScore !== null ? '综合得分' : '得分'} {scoreText(item.score)}
+                        </span>
+                      )}
+                    </div>
+                    {hasKnownDetail && (
+                      <div className={styles.scoreChipRow} aria-label="得分明细">
+                        {rerankScore !== null && (
+                          <span className={cn(styles.scoreChip, styles.scoreChipStrong)}>
+                            重排分 {scoreText(rerankScore)}
+                          </span>
+                        )}
+                        {recallNorm !== null && (
+                          <span className={styles.scoreChip}>召回分 {scoreText(recallNorm)}</span>
+                        )}
+                        {rerankWeight !== null && (
+                          <span className={styles.scoreChip}>
+                            重排权重 {scoreText(rerankWeight)}
+                          </span>
+                        )}
+                        {rrf !== null && (
+                          <span className={styles.scoreChip}>RRF {scoreText(rrf)}</span>
+                        )}
+                        {vector !== null && (
+                          <span className={styles.scoreChip}>
+                            语义 {scoreText(vector)}
+                            {vectorRank !== null ? ` · #${vectorRank}` : ''}
+                          </span>
+                        )}
+                        {fullText !== null && (
+                          <span className={styles.scoreChip}>
+                            全文 {scoreText(fullText)}
+                            {fullTextRank !== null ? ` · #${fullTextRank}` : ''}
+                          </span>
+                        )}
+                      </div>
                     )}
-                  </div>
-                  <p className={styles.resultContent}>{item.content ?? ''}</p>
-                  {item.score_detail && Object.keys(item.score_detail).length > 0 && (
-                    <span className={styles.scoreDetail}>
-                      score_detail: {JSON.stringify(item.score_detail)}
-                    </span>
-                  )}
-                </li>
-              ))}
+                    <p className={styles.resultContent}>{item.content ?? ''}</p>
+                    <div className={styles.resultFoot}>
+                      <span>
+                        来源：{item.doc_name ?? '未知文档'}
+                        {item.seq != null ? ` · 分段 #${item.seq + 1}` : ''}
+                      </span>
+                      {item.chunk_id && (
+                        <span className={styles.sourceId} title={item.chunk_id}>
+                          分段 ID {chunkShort}…
+                        </span>
+                      )}
+                    </div>
+                    {!hasKnownDetail && detail && Object.keys(detail).length > 0 && (
+                      <span className={styles.scoreDetail}>{JSON.stringify(detail)}</span>
+                    )}
+                  </li>
+                )
+              })}
             </ol>
           )}
         </>

@@ -46,6 +46,8 @@ export const envSchema = z.object({
   KB_EMBED_BATCH_SIZE: z.coerce.number().int().min(1).max(64).default(32),
   /** 单次嵌入请求超时（毫秒），默认 60 秒。 */
   KB_EMBED_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(60_000),
+  /** 单次重排请求超时（毫秒），默认 10 秒；超时后降级为未重排结果。 */
+  KB_RERANK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
 })
 
 export type AppConfig = z.infer<typeof envSchema>

@@ -538,4 +538,123 @@ describe('KnowledgeDetailPage', () => {
     expect(await screen.findByRole('button', { name: /新建知识库/ })).toBeInTheDocument()
     expect(listKb).toHaveBeenCalled()
   })
+
+  it('shows rerank status, blended score details and chunk provenance in search test', async () => {
+    getKb.mockResolvedValue(baseKb)
+    getSearchConfig.mockResolvedValue({
+      ...defaultSearchConfig,
+      using_rerank: true,
+      rerank_model_id: rerankModel.id,
+      rerank_candidate_num: 30,
+      rerank_weight: 0.7,
+    })
+    vi.mocked(kbApi.searchTest).mockResolvedValueOnce({
+      duration_ms: 86,
+      items: [
+        {
+          chunk_id: 'abcd1234-ef56-7890-abcd-ef1234567890',
+          doc_id: indexedDoc.id,
+          doc_name: '退款政策.md',
+          seq: 1,
+          score: 0.86,
+          score_detail: {
+            rrf: 0.0123,
+            vector: 0.72,
+            vector_rank: 2,
+            full_text: 0.31,
+            full_text_rank: 1,
+            recall_norm: 0.8,
+            rerank_score: 0.92,
+            rerank_weight: 0.7,
+            final_score: 0.86,
+          },
+          content: '退款申请需在签收后 7 天内提交。',
+        },
+      ],
+      rerank: {
+        status: 'done',
+        degraded: false,
+        model_id: rerankModel.id,
+        model_name: rerankModel.name,
+        duration_ms: 42,
+        candidate_count: 3,
+        applied_count: 1,
+      },
+    })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
+    await user.type(screen.getByRole('textbox', { name: '搜索测试' }), '退款多久到账')
+    await user.click(screen.getByRole('button', { name: '测试搜索' }))
+
+    expect(await screen.findByTestId('kb-rerank-status')).toHaveTextContent(
+      '结果重排完成（bge-reranker-v2，候选 3 条，保留 1 条，耗时 42 ms）',
+    )
+    expect(screen.getByText('综合得分 0.8600')).toBeInTheDocument()
+    expect(screen.getByText('重排分 0.9200')).toBeInTheDocument()
+    expect(screen.getByText('召回分 0.8000')).toBeInTheDocument()
+    expect(screen.getByText('重排权重 0.7000')).toBeInTheDocument()
+    expect(screen.getByText('RRF 0.0123')).toBeInTheDocument()
+    expect(screen.getByText('语义 0.7200 · #2')).toBeInTheDocument()
+    expect(screen.getByText('全文 0.3100 · #1')).toBeInTheDocument()
+    expect(screen.getByText('来源：退款政策.md · 分段 #2')).toBeInTheDocument()
+    expect(screen.getByText('分段 ID abcd1234…')).toHaveAttribute(
+      'title',
+      'abcd1234-ef56-7890-abcd-ef1234567890',
+    )
+    expect(screen.queryByText(/score_detail:/)).not.toBeInTheDocument()
+  })
+
+  it('shows degraded rerank warning and omits rerank scores after timeout', async () => {
+    getKb.mockResolvedValue(baseKb)
+    getSearchConfig.mockResolvedValue({
+      ...defaultSearchConfig,
+      search_mode: 'embedding',
+      using_rerank: true,
+      rerank_model_id: rerankModel.id,
+      similarity: 0.3,
+    })
+    vi.mocked(kbApi.searchTest).mockResolvedValueOnce({
+      duration_ms: 1200,
+      items: [
+        {
+          chunk_id: 'chunk-fallback-1',
+          doc_id: indexedDoc.id,
+          doc_name: '退款政策.md',
+          seq: 0,
+          score: 0.66,
+          score_detail: { vector: 0.66, vector_rank: 1 },
+          content: '退款通常原路退回。',
+        },
+      ],
+      rerank: {
+        status: 'failed',
+        degraded: true,
+        model_id: rerankModel.id,
+        model_name: rerankModel.name,
+        duration_ms: 10000,
+        candidate_count: 2,
+        applied_count: 0,
+        error_code: 'TIMEOUT',
+      },
+    })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
+    await user.type(screen.getByRole('textbox', { name: '搜索测试' }), '退款原路退回')
+    await user.click(screen.getByRole('button', { name: '测试搜索' }))
+
+    const banner = await screen.findByTestId('kb-rerank-status')
+    expect(banner).toHaveAttribute('role', 'alert')
+    expect(banner).toHaveTextContent(
+      '结果重排失败，已降级为未重排结果（bge-reranker-v2，错误码 TIMEOUT，耗时 10,000 ms）',
+    )
+    expect(screen.getByText('得分 0.6600')).toBeInTheDocument()
+    expect(screen.getByText('语义 0.6600 · #1')).toBeInTheDocument()
+    expect(screen.queryByText(/重排分/)).not.toBeInTheDocument()
+    expect(screen.getByText('来源：退款政策.md · 分段 #1')).toBeInTheDocument()
+    expect(screen.getByText('分段 ID chunk-fa…')).toBeInTheDocument()
+  })
 })

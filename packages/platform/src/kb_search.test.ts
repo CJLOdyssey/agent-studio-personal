@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyWeightedRerank,
   buildSearchTsv,
   buildSearchTsqueryText,
   fuseWeightedRrf,
@@ -147,5 +148,67 @@ describe('token budget selection', () => {
     expect(selectByTokenBudget(items, 100)).toEqual(items)
     expect(selectByTokenBudget(items, 0)).toEqual(items)
     expect(selectByTokenBudget([], 100)).toEqual([])
+  })
+})
+
+describe('weighted rerank blending', () => {
+  it('blends normalized rerank scores with max-normalized recall scores', () => {
+    const result = applyWeightedRerank(
+      [
+        { id: 'a', score: 0.8, order: 1, item: 'A' },
+        { id: 'b', score: 0.4, order: 2, item: 'B' },
+        { id: 'c', score: 0.2, order: 3, item: 'C' },
+      ],
+      [
+        { index: 0, score: 0.2 },
+        { index: 1, score: 0.9 },
+        { index: 2, score: 0.6 },
+      ],
+      { rerankWeight: 0.7, similarity: 0 },
+    )
+    expect(result.map((entry) => entry.id)).toEqual(['b', 'c', 'a'])
+    const byId = Object.fromEntries(result.map((entry) => [entry.id, entry]))
+    expect(byId.a!.recallNorm).toBe(1)
+    expect(byId.a!.score).toBeCloseTo(0.44, 12)
+    expect(byId.b!.score).toBeCloseTo(0.78, 12)
+    expect(byId.c!.score).toBeCloseTo(0.495, 12)
+    expect(byId.b!.item).toBe('B')
+  })
+
+  it('filters by rerank score when similarity is positive', () => {
+    const result = applyWeightedRerank(
+      [
+        { id: 'a', score: 0.9, order: 1, item: 'A' },
+        { id: 'b', score: 0.1, order: 2, item: 'B' },
+      ],
+      [
+        { index: 0, score: 0.49 },
+        { index: 1, score: 0.5 },
+      ],
+      { rerankWeight: 0.5, similarity: 0.5 },
+    )
+    expect(result.map((entry) => entry.id)).toEqual(['b'])
+  })
+
+  it('ignores missing, duplicate and out-of-range entries and breaks ties stably', () => {
+    const base = [
+      { id: 'b', score: 1, order: 2, item: 'B' },
+      { id: 'a', score: 1, order: 1, item: 'A' },
+      { id: 'c', score: 1, order: 3, item: 'C' },
+    ]
+    const result = applyWeightedRerank(
+      base,
+      [
+        { index: 0, score: 0.5 },
+        { index: 0, score: 1 },
+        { index: -1, score: 1 },
+        { index: 9, score: 1 },
+        { index: 1, score: 0.5 },
+        { index: 2, score: 1 },
+      ],
+      { rerankWeight: 1, similarity: 0 },
+    )
+    expect(result.map((entry) => entry.id)).toEqual(['c', 'a', 'b'])
+    expect(applyWeightedRerank(base, [], { rerankWeight: 0.5, similarity: 0 })).toEqual([])
   })
 })

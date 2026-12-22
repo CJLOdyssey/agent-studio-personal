@@ -6,7 +6,11 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import pg from 'pg'
 import { Redis } from 'ioredis'
-import type { EmbeddingTransport } from '@agentstudio/platform'
+import {
+  OutboundRequestError,
+  type EmbeddingTransport,
+  type RerankTransport,
+} from '@agentstudio/platform'
 import { createApp, type ApiRuntime } from '../main.js'
 import { hashEmail, hashValueHex } from '../auth/email.js'
 import { CaptureMailProvider } from '../auth/mail-provider.js'
@@ -99,6 +103,16 @@ interface SearchTestBody {
     score_detail: Record<string, unknown>
     content: string
   }>
+  rerank?: {
+    status: 'done' | 'failed' | 'skipped'
+    degraded: boolean
+    model_id: string | null
+    model_name: string | null
+    duration_ms: number
+    candidate_count: number
+    applied_count: number
+    error_code?: string
+  }
 }
 
 interface SearchConfigBody {
@@ -136,6 +150,23 @@ interface EmbedControl {
   failStatus: number
   failRemaining: number
   calls: EmbedCall[]
+  successfulCalls: number
+}
+
+interface RerankCall {
+  model: string
+  query: string
+  documents: string[]
+  top_n: number
+  authorization?: string
+}
+
+interface RerankControl {
+  failStatus: number
+  failRemaining: number
+  delayRemaining: number
+  delayMs: number
+  calls: RerankCall[]
   successfulCalls: number
 }
 
@@ -297,6 +328,16 @@ describe.skipIf(!enabled)(
       calls: [],
       successfulCalls: 0,
     }
+    const rerankControl: RerankControl = {
+      failStatus: 503,
+      failRemaining: 0,
+      delayRemaining: 0,
+      delayMs: 1600,
+      calls: [],
+      successfulCalls: 0,
+    }
+    const originalRerankTimeout = process.env.KB_RERANK_TIMEOUT_MS
+    process.env.KB_RERANK_TIMEOUT_MS = '1000'
 
     const transport: EmbeddingTransport = async (url, options) => {
       const targetUrl = new URL(url)
@@ -313,6 +354,32 @@ describe.skipIf(!enabled)(
         status: response.status,
         headers,
         body: Buffer.from(await response.arrayBuffer()),
+      }
+    }
+
+    const rerankTransport: RerankTransport = async (url, options) => {
+      const targetUrl = new URL(url)
+      try {
+        const response = await fetch(`${embeddingServerBaseUrl}${targetUrl.pathname}`, {
+          method: options.method,
+          ...(options.headers ? { headers: options.headers } : {}),
+          ...(options.body !== undefined ? { body: options.body } : {}),
+          signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+        })
+        const headers: Record<string, string> = {}
+        response.headers.forEach((value, key) => {
+          headers[key] = value
+        })
+        return {
+          status: response.status,
+          headers,
+          body: Buffer.from(await response.arrayBuffer()),
+        }
+      } catch (err) {
+        if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+          throw new OutboundRequestError('TIMEOUT', 'rerank request timed out')
+        }
+        throw err
       }
     }
 
@@ -465,7 +532,7 @@ describe.skipIf(!enabled)(
     }
 
     const usageForModel = async (
-      source: 'kb_ingest_embedding' | 'kb_query_embedding',
+      source: 'kb_ingest_embedding' | 'kb_query_embedding' | 'kb_rerank',
       modelId: string,
     ) =>
       (
@@ -490,6 +557,69 @@ describe.skipIf(!enabled)(
         void (async () => {
           let raw = ''
           for await (const chunk of req) raw += String(chunk)
+          if (req.method === 'POST' && req.url?.endsWith('/rerank')) {
+            let rerankParsed: {
+              model?: unknown
+              query?: unknown
+              documents?: unknown
+              top_n?: unknown
+            } = {}
+            try {
+              rerankParsed = JSON.parse(raw) as typeof rerankParsed
+            } catch {
+              res.writeHead(400, { 'content-type': 'application/json' })
+              res.end(JSON.stringify({ error: { message: 'invalid json' } }))
+              return
+            }
+            const model = typeof rerankParsed.model === 'string' ? rerankParsed.model : ''
+            const query = typeof rerankParsed.query === 'string' ? rerankParsed.query : ''
+            const documents = Array.isArray(rerankParsed.documents)
+              ? rerankParsed.documents.map((item) => String(item))
+              : []
+            const topN =
+              typeof rerankParsed.top_n === 'number' ? rerankParsed.top_n : documents.length
+            const auth = req.headers.authorization
+            rerankControl.calls.push({
+              model,
+              query,
+              documents,
+              top_n: topN,
+              authorization: typeof auth === 'string' ? auth : undefined,
+            })
+            if (rerankControl.failRemaining > 0) {
+              rerankControl.failRemaining -= 1
+              res.writeHead(rerankControl.failStatus, { 'content-type': 'application/json' })
+              res.end(JSON.stringify({ error: { message: 'injected rerank failure' } }))
+              return
+            }
+            if (rerankControl.delayRemaining > 0) {
+              rerankControl.delayRemaining -= 1
+              await delay(rerankControl.delayMs)
+            }
+            if (res.destroyed || res.writableEnded) return
+            const results = documents.map((document, index) => ({
+              index,
+              score: document.includes('重排置顶')
+                ? 0.95
+                : document.includes('重排末尾')
+                  ? 0.05
+                  : 0.5,
+            }))
+            const promptTokens =
+              Array.from(query).length +
+              documents.reduce((sum, document) => sum + Array.from(document).length, 0)
+            rerankControl.successfulCalls += 1
+            res.writeHead(200, { 'content-type': 'application/json' })
+            res.end(
+              JSON.stringify({
+                id: 'rerank-local',
+                model,
+                results,
+                usage: { prompt_tokens: promptTokens, total_tokens: promptTokens },
+              }),
+            )
+            return
+          }
           if (req.method !== 'POST' || req.url !== '/embeddings') {
             res.writeHead(404, { 'content-type': 'application/json' })
             res.end(JSON.stringify({ error: { message: 'not found' } }))
@@ -550,7 +680,11 @@ describe.skipIf(!enabled)(
 
       runtime = await createApp({
         mailProvider: capture,
-        kb: { embeddingTransport: transport, embeddingRetryDelaysMs: [5, 10] },
+        kb: {
+          embeddingTransport: transport,
+          embeddingRetryDelaysMs: [5, 10],
+          rerankTransport,
+        },
       })
       instance = runtime.app.getHttpAdapter().getInstance() as unknown as TestInstance
       await instance.ready()
@@ -639,6 +773,8 @@ describe.skipIf(!enabled)(
     }, 60_000)
 
     afterAll(async () => {
+      if (originalRerankTimeout === undefined) delete process.env.KB_RERANK_TIMEOUT_MS
+      else process.env.KB_RERANK_TIMEOUT_MS = originalRerankTimeout
       await ingestRunner?.close().catch(() => undefined)
       await reindexRunner?.close().catch(() => undefined)
       embeddingServer?.closeAllConnections?.()
@@ -1418,6 +1554,13 @@ describe.skipIf(!enabled)(
       )
       expect(configAudit.rows).toHaveLength(1)
 
+      const disableRerankForRecall = await inject(
+        'PATCH',
+        `/v1/knowledge-bases/${kb7.id}/search-config`,
+        { payload: { using_rerank: false }, headers: authJson },
+      )
+      expectStatus(disableRerankForRecall, 200)
+
       const doc1Content = [
         '# 退款政策',
         '退款申请需要在签收后七日内提交，退款将原路退回。'.repeat(8),
@@ -1456,6 +1599,7 @@ describe.skipIf(!enabled)(
       })
       expectStatus(mixedRes, 200)
       const mixed = mixedRes.json() as SearchTestBody
+      expect(mixed.rerank).toBeUndefined()
       expect(mixed.items.length).toBeGreaterThan(0)
       const mixedRefund = mixed.items.find((item) => item.doc_id === doc1.id)
       expect(mixedRefund).toBeDefined()
@@ -1469,7 +1613,7 @@ describe.skipIf(!enabled)(
       )
       expect(historyAfterMixed.rows[0]?.config_snapshot).toMatchObject({
         search_mode: 'mixed',
-        using_rerank: true,
+        using_rerank: false,
         rerank_model_id: rerankModelId,
         rerank_candidate_num: 40,
         embedding_weight: 0.7,
@@ -1629,6 +1773,299 @@ describe.skipIf(!enabled)(
         ),
       ).toBe(true)
       expect(indexed2.name).toBe('m307-logistics.md')
+    }, 90_000)
+
+    it('reranks with weighted blend, threshold, fallback audit and rerank usage', async () => {
+      rerankControl.failRemaining = 0
+      rerankControl.delayRemaining = 0
+      rerankControl.calls.length = 0
+      rerankControl.successfulCalls = 0
+      const authJson = authHeaders(tokenA, { 'content-type': 'application/json' })
+      const kb = await createKb('M3-08 重排测试知识库', modelAId)
+      const modelRes = await inject('POST', '/v1/models', {
+        payload: {
+          name: 'M3-08 本地重排模型',
+          provider_id: providerId,
+          model_key: 'm308-rerank-local',
+          type: 'rerank',
+        },
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(modelRes, 201)
+      const rerankModelId = (modelRes.json() as { id: string }).id
+
+      const docTop = await uploadDoc(
+        kb.id,
+        tokenA,
+        'm308-top.md',
+        '退款优先处理，退款次日原路退回。 重排置顶',
+        `m308-top-${stamp}`,
+        { chunk_mode: 'custom', chunk_size: 200, chunk_overlap: 0 },
+      )
+      const docGeneral = await uploadDoc(
+        kb.id,
+        tokenA,
+        'm308-general.md',
+        '退款常规处理，退款会在七个工作日内到账。',
+        `m308-general-${stamp}`,
+        { chunk_mode: 'custom', chunk_size: 200, chunk_overlap: 0 },
+      )
+      const docBottom = await uploadDoc(
+        kb.id,
+        tokenA,
+        'm308-bottom.md',
+        '退款延迟处理，需人工审核。 重排末尾',
+        `m308-bottom-${stamp}`,
+        { chunk_mode: 'custom', chunk_size: 200, chunk_overlap: 0 },
+      )
+      for (const doc of [docTop.doc, docGeneral.doc, docBottom.doc]) {
+        await processDoc(doc.id)
+        await waitDoc(doc.id, (d) => d.status === 'indexed')
+      }
+
+      const configRes = await inject('PATCH', `/v1/knowledge-bases/${kb.id}/search-config`, {
+        payload: {
+          search_mode: 'mixed',
+          embedding_weight: 0.5,
+          using_rerank: true,
+          rerank_model_id: rerankModelId,
+          rerank_candidate_num: 10,
+          rerank_weight: 0.8,
+          similarity: 0,
+          limit: 5000,
+        },
+        headers: authJson,
+      })
+      expectStatus(configRes, 200)
+
+      const emptyKb = await createKb('M3-08 空知识库搜索测试', modelAId)
+      const emptyConfig = await inject('PATCH', `/v1/knowledge-bases/${emptyKb.id}/search-config`, {
+        payload: { using_rerank: true, rerank_model_id: rerankModelId },
+        headers: authJson,
+      })
+      expectStatus(emptyConfig, 200)
+      const emptySearch = await inject('POST', `/v1/knowledge-bases/${emptyKb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(emptySearch, 200)
+      const emptyBody = emptySearch.json() as SearchTestBody
+      expect(emptyBody.items).toEqual([])
+      expect(emptyBody.rerank).toMatchObject({
+        status: 'skipped',
+        degraded: false,
+        model_id: rerankModelId,
+        model_name: 'M3-08 本地重排模型',
+        candidate_count: 0,
+        applied_count: 0,
+      })
+      const emptyHistory = await adminPool.query<{ config_snapshot: Record<string, unknown> }>(
+        `SELECT config_snapshot FROM kb_test_history
+         WHERE kb_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+        [emptyKb.id],
+      )
+      expect(emptyHistory.rows[0]?.config_snapshot.rerank).toMatchObject({
+        status: 'skipped',
+        degraded: false,
+      })
+      expect(rerankControl.calls).toHaveLength(0)
+
+      const usageBefore = (await usageForModel('kb_rerank', rerankModelId)).length
+      const successRes = await inject('POST', `/v1/knowledge-bases/${kb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(successRes, 200)
+      const success = successRes.json() as SearchTestBody
+      expect(success.rerank).toMatchObject({
+        status: 'done',
+        degraded: false,
+        model_id: rerankModelId,
+        model_name: 'M3-08 本地重排模型',
+        candidate_count: 3,
+        applied_count: 3,
+      })
+      expect(success.items).toHaveLength(3)
+      expect(success.items[0]?.doc_id).toBe(docTop.doc.id)
+      expect(success.items[0]?.content).toContain('重排置顶')
+      expect(success.items[2]?.doc_id).toBe(docBottom.doc.id)
+      for (const item of success.items) {
+        expect(typeof item.chunk_id).toBe('string')
+        expect(typeof item.doc_name).toBe('string')
+        expect(typeof item.seq).toBe('number')
+        expect(item.score_detail.rerank_weight).toBe(0.8)
+        expect(typeof item.score_detail.rerank_score).toBe('number')
+        expect(typeof item.score_detail.recall_norm).toBe('number')
+        expect(item.score_detail.final_score).toBeCloseTo(item.score, 8)
+        const expected =
+          0.8 * Number(item.score_detail.rerank_score) + 0.2 * Number(item.score_detail.recall_norm)
+        expect(item.score).toBeCloseTo(expected, 8)
+        expect(typeof item.score_detail.rrf).toBe('number')
+        expect(typeof item.score_detail.vector_rank).toBe('number')
+        expect(typeof item.score_detail.full_text_rank).toBe('number')
+      }
+      expect(rerankControl.calls).toHaveLength(1)
+      expect(rerankControl.calls[0]?.model).toBe('m308-rerank-local')
+      expect(rerankControl.calls[0]?.query).toBe('退款')
+      expect(rerankControl.calls[0]?.documents).toHaveLength(3)
+      expect(rerankControl.calls[0]?.top_n).toBe(3)
+      expect(rerankControl.calls[0]?.authorization).toMatch(/^Bearer .+/)
+      expect(typeof success.rerank?.duration_ms).toBe('number')
+
+      const rerankUsage = await usageForModel('kb_rerank', rerankModelId)
+      expect(rerankUsage).toHaveLength(usageBefore + 1)
+      expect(rerankUsage.at(-1)?.status).toBe('succeeded')
+      expect(Number(rerankUsage.at(-1)?.input_tokens)).toBeGreaterThan(0)
+      expect(rerankUsage.at(-1)?.usage_estimated).toBe(false)
+      const successHistory = await adminPool.query<{
+        config_snapshot: Record<string, unknown>
+        results: Array<Record<string, unknown>>
+      }>(
+        `SELECT config_snapshot, results FROM kb_test_history
+         WHERE kb_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+        [kb.id],
+      )
+      expect(successHistory.rows[0]?.config_snapshot).toMatchObject({
+        using_rerank: true,
+        rerank_weight: 0.8,
+        rerank: { status: 'done', degraded: false, model_id: rerankModelId },
+      })
+      expect(successHistory.rows[0]?.results).toHaveLength(3)
+      expect(successHistory.rows[0]?.results[0]).toMatchObject({
+        chunk_id: success.items[0]?.chunk_id,
+        doc_id: docTop.doc.id,
+        doc_name: 'm308-top.md',
+        score: success.items[0]?.score,
+      })
+      expect(successHistory.rows[0]?.results[0]?.score_detail).toMatchObject({
+        rerank_score: 0.95,
+      })
+
+      const thresholdConfig = await inject('PATCH', `/v1/knowledge-bases/${kb.id}/search-config`, {
+        payload: { search_mode: 'embedding', similarity: 0.8, using_rerank: true },
+        headers: authJson,
+      })
+      expectStatus(thresholdConfig, 200)
+      const thresholdRes = await inject('POST', `/v1/knowledge-bases/${kb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(thresholdRes, 200)
+      const threshold = thresholdRes.json() as SearchTestBody
+      expect(threshold.rerank).toMatchObject({
+        status: 'done',
+        degraded: false,
+        candidate_count: 3,
+        applied_count: 1,
+      })
+      expect(threshold.items).toHaveLength(1)
+      expect(threshold.items[0]?.doc_id).toBe(docTop.doc.id)
+      expect(threshold.items[0]?.score_detail.rerank_score).toBe(0.95)
+
+      const mixedConfig = await inject('PATCH', `/v1/knowledge-bases/${kb.id}/search-config`, {
+        payload: { search_mode: 'mixed', similarity: 0, using_rerank: true },
+        headers: authJson,
+      })
+      expectStatus(mixedConfig, 200)
+      const usageBeforeFailure = (await usageForModel('kb_rerank', rerankModelId)).length
+      rerankControl.failRemaining = 1
+      rerankControl.failStatus = 503
+      const degradedRes = await inject('POST', `/v1/knowledge-bases/${kb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(degradedRes, 200)
+      const degraded = degradedRes.json() as SearchTestBody
+      expect(degraded.items).toHaveLength(3)
+      expect(degraded.items.every((item) => !('rerank_score' in item.score_detail))).toBe(true)
+      expect(degraded.items.every((item) => typeof item.score_detail.rrf === 'number')).toBe(true)
+      expect(degraded.rerank).toMatchObject({
+        status: 'failed',
+        degraded: true,
+        model_id: rerankModelId,
+        model_name: 'M3-08 本地重排模型',
+        candidate_count: 3,
+        applied_count: 0,
+        error_code: 'PROVIDER_UNAVAILABLE',
+      })
+      expect((await usageForModel('kb_rerank', rerankModelId)).length).toBe(usageBeforeFailure)
+      const degradedAudit = await adminPool.query<{
+        result: string
+        metadata: Record<string, unknown>
+      }>(
+        `SELECT result::text AS result, metadata FROM audit_logs
+         WHERE user_id = $1 AND action = 'kb.rerank.degraded'
+           AND metadata->>'kb_id' = $2
+         ORDER BY ts DESC, id DESC LIMIT 1`,
+        [userAId, kb.id],
+      )
+      expect(degradedAudit.rows[0]?.result).toBe('failed')
+      expect(degradedAudit.rows[0]?.metadata).toMatchObject({
+        kb_id: kb.id,
+        model_id: rerankModelId,
+        error_code: 'PROVIDER_UNAVAILABLE',
+        candidate_count: 3,
+      })
+
+      const strictEmbedding = await inject('PATCH', `/v1/knowledge-bases/${kb.id}/search-config`, {
+        payload: { search_mode: 'embedding', similarity: 1 },
+        headers: authJson,
+      })
+      expectStatus(strictEmbedding, 200)
+      rerankControl.delayRemaining = 1
+      const timeoutRes = await inject('POST', `/v1/knowledge-bases/${kb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(timeoutRes, 200)
+      const timedOut = timeoutRes.json() as SearchTestBody
+      expect(timedOut.items).toHaveLength(0)
+      expect(timedOut.rerank).toMatchObject({
+        status: 'failed',
+        degraded: true,
+        error_code: 'PROVIDER_TIMEOUT',
+        candidate_count: 3,
+        applied_count: 0,
+      })
+      expect(timedOut.rerank?.duration_ms).toBeGreaterThanOrEqual(900)
+      const timeoutAudit = await adminPool.query<{ metadata: Record<string, unknown> }>(
+        `SELECT metadata FROM audit_logs
+         WHERE user_id = $1 AND action = 'kb.rerank.degraded'
+           AND metadata->>'kb_id' = $2
+         ORDER BY ts DESC, id DESC LIMIT 1`,
+        [userAId, kb.id],
+      )
+      expect(timeoutAudit.rows[0]?.metadata.error_code).toBe('PROVIDER_TIMEOUT')
+
+      const backToMixed = await inject('PATCH', `/v1/knowledge-bases/${kb.id}/search-config`, {
+        payload: { search_mode: 'mixed', similarity: 0 },
+        headers: authJson,
+      })
+      expectStatus(backToMixed, 200)
+      const disableModel = await inject('PATCH', `/v1/models/${rerankModelId}`, {
+        payload: { status: 'disabled' },
+        headers: authJson,
+      })
+      expectStatus(disableModel, 200)
+      const callsBeforeDisabled = rerankControl.calls.length
+      const modelUnavailableRes = await inject('POST', `/v1/knowledge-bases/${kb.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(modelUnavailableRes, 200)
+      const modelUnavailable = modelUnavailableRes.json() as SearchTestBody
+      expect(modelUnavailable.items).toHaveLength(3)
+      expect(modelUnavailable.items.every((item) => !('rerank_score' in item.score_detail))).toBe(
+        true,
+      )
+      expect(modelUnavailable.rerank).toMatchObject({
+        status: 'failed',
+        degraded: true,
+        model_id: rerankModelId,
+        model_name: 'M3-08 本地重排模型',
+        error_code: 'MODEL_UNAVAILABLE',
+      })
+      expect(rerankControl.calls).toHaveLength(callsBeforeDisabled)
     }, 90_000)
 
     it('switches embedding model immediately when a knowledge base has no documents', async () => {

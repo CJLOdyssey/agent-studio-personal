@@ -267,3 +267,75 @@ export function selectByTokenBudget<T extends { token_count: number }>(
   }
   return selected
 }
+
+export interface RerankScoreEntry {
+  index: number
+  score: number
+}
+
+export interface RerankedSearchCandidate<T> {
+  id: string
+  order: number
+  score: number
+  recallScore: number
+  recallNorm: number
+  rerankScore: number
+  item: T
+}
+
+function clampUnitScore(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(1, Math.max(0, value))
+}
+
+/**
+ * Blends normalized rerank scores with max-normalized recall scores:
+ * final = rerankWeight * rerankScore + (1 - rerankWeight) * recallNorm.
+ * Candidates absent from the rerank response are omitted; ties keep recall order then id.
+ */
+export function applyWeightedRerank<T>(
+  candidates: RankedSearchCandidate<T>[],
+  rerankScores: RerankScoreEntry[],
+  options: { rerankWeight: number; similarity: number },
+): RerankedSearchCandidate<T>[] {
+  if (candidates.length === 0 || rerankScores.length === 0) return []
+  const recallScoreOf = (candidate: RankedSearchCandidate<T>): number =>
+    typeof candidate.score === 'number' && Number.isFinite(candidate.score) ? candidate.score : 0
+  const maxRecall = Math.max(0, ...candidates.map(recallScoreOf))
+  const seen = new Set<number>()
+  const blended: RerankedSearchCandidate<T>[] = []
+  for (const entry of rerankScores) {
+    if (
+      !Number.isInteger(entry.index) ||
+      entry.index < 0 ||
+      entry.index >= candidates.length ||
+      seen.has(entry.index)
+    ) {
+      continue
+    }
+    seen.add(entry.index)
+    const rerankScore = clampUnitScore(entry.score)
+    if (options.similarity > 0 && rerankScore < options.similarity) continue
+    const candidate = candidates[entry.index]!
+    const recallScore = recallScoreOf(candidate)
+    const recallNorm = maxRecall > 0 ? clampUnitScore(recallScore / maxRecall) : 0
+    const score = clampUnitScore(
+      options.rerankWeight * rerankScore + (1 - options.rerankWeight) * recallNorm,
+    )
+    blended.push({
+      id: candidate.id,
+      order: candidate.order ?? 0,
+      score,
+      recallScore,
+      recallNorm,
+      rerankScore,
+      item: candidate.item as T,
+    })
+  }
+  blended.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score
+    if (a.order !== b.order) return a.order - b.order
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+  return blended
+}

@@ -6,6 +6,7 @@ import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import type { ObjectStorage } from '../infra/object-storage.js'
 import {
+  applyWeightedRerank,
   buildSearchTsv,
   buildSearchTsqueryText,
   embeddingIndexSpec,
@@ -14,8 +15,10 @@ import {
   selectByTokenBudget,
   type AppConfig,
   type EmbeddingTransport,
+  type RerankTransport,
 } from '@agentstudio/platform'
 import { KbEmbeddingService } from './kb_embedding.js'
+import { KbRerankService } from './kb_rerank.js'
 import { isUuid, nextDocumentName, normalizeDocumentName, validateKbName } from './kb_validation.js'
 import {
   DEFAULT_SEARCH_CONFIG,
@@ -194,9 +197,21 @@ export interface SearchTestItem {
   content: string
 }
 
+export interface SearchTestRerankStatus {
+  status: 'done' | 'failed' | 'skipped'
+  degraded: boolean
+  model_id: string | null
+  model_name: string | null
+  duration_ms: number
+  candidate_count: number
+  applied_count: number
+  error_code?: string
+}
+
 export interface SearchTestResult {
   duration_ms: number
   items: SearchTestItem[]
+  rerank?: SearchTestRerankStatus
 }
 
 export interface SearchConfigView extends SearchConfigData {
@@ -259,6 +274,7 @@ interface KnowledgeBasesServiceDeps {
   config: AppConfig
   embeddingTransport?: EmbeddingTransport
   embeddingRetryDelaysMs?: readonly number[]
+  rerankTransport?: RerankTransport
   logger?: Logger
 }
 
@@ -495,6 +511,7 @@ export class KnowledgeBasesService {
   private readonly storage: ObjectStorage
   private readonly audit: AuditService
   private readonly embedding: KbEmbeddingService
+  private readonly rerank: KbRerankService
   private readonly logger?: Logger
 
   constructor(deps: KnowledgeBasesServiceDeps) {
@@ -506,6 +523,11 @@ export class KnowledgeBasesService {
       config: deps.config,
       ...(deps.embeddingTransport ? { transport: deps.embeddingTransport } : {}),
       ...(deps.embeddingRetryDelaysMs ? { retryDelaysMs: deps.embeddingRetryDelaysMs } : {}),
+    })
+    this.rerank = new KbRerankService({
+      pool: deps.pool,
+      config: deps.config,
+      ...(deps.rerankTransport ? { transport: deps.rerankTransport } : {}),
     })
     this.logger = deps.logger
   }
@@ -2192,10 +2214,15 @@ export class KnowledgeBasesService {
         status: string
         embedding_model_id: string
         search_config: unknown
+        rerank_model_name: string | null
       }>(
-        `SELECT id, status::text AS status, embedding_model_id, search_config
-         FROM knowledge_bases
-         WHERE id = $1 AND user_id = $2`,
+        `SELECT kb.id, kb.status::text AS status, kb.embedding_model_id, kb.search_config,
+                rm.name AS rerank_model_name
+         FROM knowledge_bases kb
+         LEFT JOIN models rm
+           ON rm.user_id = kb.user_id
+          AND rm.id::text = kb.search_config->>'rerank_model_id'
+         WHERE kb.id = $1 AND kb.user_id = $2`,
         [kbId, userId],
       )
       return res.rows[0] ?? null
@@ -2206,6 +2233,17 @@ export class KnowledgeBasesService {
     }
     const started = Date.now()
     const config = normalizeSearchConfig(kb.search_config)
+    const skippedRerank: SearchTestRerankStatus | undefined = config.using_rerank
+      ? {
+          status: 'skipped',
+          degraded: false,
+          model_id: config.rerank_model_id,
+          model_name: kb.rerank_model_name,
+          duration_ms: 0,
+          candidate_count: 0,
+          applied_count: 0,
+        }
+      : undefined
     const hasChunks = await this.withUserContext(userId, async (client) => {
       const res = await client.query<{ has: boolean }>(
         `SELECT EXISTS(
@@ -2222,8 +2260,19 @@ export class KnowledgeBasesService {
     })
     if (!hasChunks) {
       const duration = Date.now() - started
-      await this.recordSearchHistory(userId, kbId, query, { ...config }, [], duration)
-      return { duration_ms: duration, items: [] }
+      await this.recordSearchHistory(
+        userId,
+        kbId,
+        query,
+        { ...config, ...(skippedRerank ? { rerank: skippedRerank } : {}) },
+        [],
+        duration,
+      )
+      return {
+        duration_ms: duration,
+        items: [],
+        ...(skippedRerank ? { rerank: skippedRerank } : {}),
+      }
     }
     const candidateLimit = resolveCandidateLimit(config)
     let embeddingResult: Awaited<ReturnType<KbEmbeddingService['embedTexts']>> | null = null
@@ -2236,7 +2285,8 @@ export class KnowledgeBasesService {
         requestId: context.requestId,
       })
     }
-    const vectorSimilarity = config.search_mode === 'embedding' ? config.similarity : null
+    const vectorSimilarity =
+      config.search_mode === 'embedding' && !config.using_rerank ? config.similarity : null
     const vectorRows =
       config.search_mode === 'full_text' || !embeddingResult
         ? []
@@ -2303,7 +2353,133 @@ export class KnowledgeBasesService {
         }
       })
     }
-    const budgeted = selectByTokenBudget(rankedRows, config.limit)
+    let rerankStatus = skippedRerank
+    let finalRows = rankedRows
+    if (config.using_rerank) {
+      if (!config.rerank_model_id) {
+        rerankStatus = {
+          status: 'failed',
+          degraded: true,
+          model_id: null,
+          model_name: null,
+          duration_ms: 0,
+          candidate_count: rankedRows.length,
+          applied_count: 0,
+          error_code: 'MODEL_UNAVAILABLE',
+        }
+      } else if (rankedRows.length > 0) {
+        const rerankStarted = Date.now()
+        const candidates = rankedRows.slice(0, config.rerank_candidate_num)
+        const candidateCount = candidates.length
+        try {
+          const rerankResult = await this.rerank.rerank({
+            userId,
+            modelId: config.rerank_model_id,
+            query,
+            documents: candidates.map((row) => row.content),
+            requestId: context.requestId,
+          })
+          const reranked = applyWeightedRerank(
+            candidates.map((row) => ({
+              id: row.chunk_id,
+              score: row.score,
+              order: row.seq,
+              item: row,
+            })),
+            rerankResult.results,
+            { rerankWeight: config.rerank_weight, similarity: config.similarity },
+          )
+          finalRows = reranked.map((entry) => {
+            const row = entry.item!
+            return {
+              ...row,
+              score: entry.score,
+              score_detail: {
+                ...row.score_detail,
+                recall_score: entry.recallScore,
+                recall_norm: entry.recallNorm,
+                rerank_score: entry.rerankScore,
+                rerank_weight: config.rerank_weight,
+                final_score: entry.score,
+              },
+            }
+          })
+          const rerankDuration = Date.now() - rerankStarted
+          rerankStatus = {
+            status: 'done',
+            degraded: false,
+            model_id: rerankResult.connection.modelId,
+            model_name: rerankResult.connection.modelName,
+            duration_ms: rerankDuration,
+            candidate_count: candidateCount,
+            applied_count: finalRows.length,
+          }
+          this.logger?.info(
+            {
+              event: 'kb_rerank_completed',
+              step: 'rerank',
+              status: 'done',
+              kb_id: kbId,
+              model_id: rerankResult.connection.modelId,
+              duration_ms: rerankDuration,
+              candidate_count: candidateCount,
+              applied_count: finalRows.length,
+              request_id: context.requestId,
+            },
+            'knowledge rerank completed',
+          )
+        } catch (err) {
+          const errorCode = err instanceof AppError ? err.code : 'PROVIDER_UNAVAILABLE'
+          const rerankDuration = Date.now() - rerankStarted
+          finalRows =
+            config.search_mode === 'embedding' && config.similarity > 0
+              ? rankedRows.filter((row) => row.score >= config.similarity)
+              : rankedRows
+          rerankStatus = {
+            status: 'failed',
+            degraded: true,
+            model_id: config.rerank_model_id,
+            model_name: kb.rerank_model_name,
+            duration_ms: rerankDuration,
+            candidate_count: candidateCount,
+            applied_count: 0,
+            error_code: errorCode,
+          }
+          this.logger?.warn(
+            {
+              event: 'kb_rerank_degraded',
+              step: 'rerank',
+              status: 'failed',
+              kb_id: kbId,
+              model_id: config.rerank_model_id,
+              error_code: errorCode,
+              duration_ms: rerankDuration,
+              candidate_count: candidateCount,
+              request_id: context.requestId,
+            },
+            'knowledge rerank failed; using recall results',
+          )
+          await this.audit.log({
+            userId,
+            category: '知识库与资源',
+            action: 'kb.rerank.degraded',
+            result: 'failed',
+            requestId: context.requestId,
+            target: kbId,
+            ip: context.ip,
+            userAgent: context.userAgent,
+            metadata: {
+              kb_id: kbId,
+              model_id: config.rerank_model_id,
+              error_code: errorCode,
+              duration_ms: rerankDuration,
+              candidate_count: candidateCount,
+            },
+          })
+        }
+      }
+    }
+    const budgeted = selectByTokenBudget(finalRows, config.limit)
     const items: SearchTestItem[] = budgeted.map((row) => ({
       chunk_id: row.chunk_id,
       doc_id: row.doc_id,
@@ -2322,6 +2498,7 @@ export class KnowledgeBasesService {
         ...config,
         embedding_model_id: kb.embedding_model_id,
         ...(embeddingResult ? { embedding_dim: embeddingResult.connection.embeddingDim } : {}),
+        ...(rerankStatus ? { rerank: rerankStatus } : {}),
       },
       items.slice(0, 50).map((item) => ({
         chunk_id: item.chunk_id,
@@ -2333,7 +2510,7 @@ export class KnowledgeBasesService {
       })),
       duration,
     )
-    return { duration_ms: duration, items }
+    return { duration_ms: duration, items, ...(rerankStatus ? { rerank: rerankStatus } : {}) }
   }
 
   private async recordSearchHistory(

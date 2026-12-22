@@ -12,6 +12,7 @@ import {
   loadConfig,
   type AppConfig,
   type EmbeddingTransport,
+  type RerankTransport,
 } from '@agentstudio/platform'
 import { AppModule } from './app.module.js'
 import { HealthService } from './infra/health.service.js'
@@ -59,6 +60,8 @@ export interface KbRuntimeOptions {
   embeddingTransport?: EmbeddingTransport
   /** Test-only override for embedding retry backoff. */
   embeddingRetryDelaysMs?: readonly number[]
+  /** Test-only override for OpenAI-compatible /rerank HTTP transport. */
+  rerankTransport?: RerankTransport
 }
 
 export interface CreateAppOptions {
@@ -156,6 +159,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     ...(options.kb?.embeddingRetryDelaysMs
       ? { embeddingRetryDelaysMs: options.kb.embeddingRetryDelaysMs }
       : {}),
+    ...(options.kb?.rerankTransport ? { rerankTransport: options.kb.rerankTransport } : {}),
     logger,
   })
   const chat = new ChatService({
