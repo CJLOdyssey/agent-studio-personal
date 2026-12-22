@@ -1866,3 +1866,344 @@
     margin-left: 0;
   }
 }
+
+.artifactGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-space-5);
+}
+
+.artifactCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--as-space-5);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface);
+  box-shadow: var(--as-shadow-card);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--as-duration-fast) var(--as-ease-standard),
+    box-shadow var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.artifactCard:hover {
+  border-color: color-mix(in srgb, var(--as-color-accent) 34%, var(--as-color-border-subtle));
+  box-shadow: var(--as-shadow-md);
+}
+
+.artifactCard:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
+}
+
+.artifactCardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-3);
+  min-width: 0;
+}
+
+.artifactIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.artifactCardHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.artifactName {
+  overflow: hidden;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-semibold);
+  line-height: var(--as-line-height-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artifactSub {
+  overflow: hidden;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artifactSummary {
+  display: -webkit-box;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.artifactCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-4);
+  padding-top: var(--as-space-3);
+  border-top: 1px solid var(--as-color-border-subtle);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.artifactOpenLink {
+  color: var(--as-color-accent);
+  font-weight: var(--as-font-weight-medium);
+  white-space: nowrap;
+}
+
+.artifactEmptyActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-3);
+}
+
+.artifactPagingNote {
+  margin: 0;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  line-height: var(--as-line-height-snug);
+  text-align: center;
+}
+
+.artifactForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-5);
+}
+
+.artifactForm .formError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--as-space-3);
+}
+
+.artifactEditorLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--as-space-3);
+}
+
+.artifactCharCount {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.artifactEditArea {
+  min-height: 320px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.artifactDelete {
+  margin-right: auto;
+}
+
+.artifactPreviewWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-4);
+  min-width: 0;
+}
+
+.artifactMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+}
+
+.artifactPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-medium);
+  line-height: 1.5;
+}
+
+.artifactPillAccent {
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.artifactPillCurrent {
+  background: var(--as-color-success-soft);
+  color: var(--as-color-success-text);
+}
+
+.artifactSourceLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-full);
+  background: transparent;
+  color: var(--as-color-accent);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-medium);
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.artifactSourceLink:hover {
+  border-color: var(--as-color-accent);
+  background: var(--as-color-accent-soft);
+}
+
+.artifactNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-3);
+  padding: 9px 12px;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+}
+
+.artifactNotice svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--as-color-accent);
+}
+
+.artifactPreview {
+  margin: 0;
+  padding: var(--as-space-5);
+  max-height: 52vh;
+  overflow: auto;
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.artifactPreview:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
+}
+
+.artifactHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-3);
+}
+
+.artifactHistoryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-4);
+  padding: var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
+}
+
+.artifactHistoryCurrent {
+  border-color: color-mix(in srgb, var(--as-color-accent) 45%, var(--as-color-border-subtle));
+  background: color-mix(in srgb, var(--as-color-accent-soft) 46%, var(--as-color-surface));
+}
+
+.artifactHistoryMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.artifactHistoryTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+}
+
+.artifactHistorySnippet {
+  display: -webkit-box;
+  margin: var(--as-space-2) 0 0;
+  overflow: hidden;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.artifactHistoryCurrentText {
+  flex: none;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-medium);
+}
+
+@media (max-width: 900px) {
+  .artifactGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .artifactHistoryRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .artifactHistoryRow .btn {
+    align-self: flex-start;
+  }
+
+  .artifactEditArea {
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 480px) {
+  .artifactDelete {
+    margin-right: 0;
+  }
+}

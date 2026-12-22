@@ -66,6 +66,11 @@ export type ScheduledTaskCreateBody = operations['POST /scheduled-tasks']['body'
 export type ScheduledTaskUpdateBody = operations['PATCH /scheduled-tasks/{id}']['body']
 export type NotificationItem = components['schemas']['Notification']
 export type NotificationList = operations['GET /notifications']['response']
+export type Artifact = components['schemas']['Artifact']
+export type ArtifactList = operations['GET /artifacts']['response']
+export type ArtifactVersion = components['schemas']['ArtifactVersion']
+export type ArtifactCreateBody = operations['POST /artifacts']['body']
+export type ArtifactUpdateBody = operations['PATCH /artifacts/{id}']['body']
 
 export type ResourceQuery = {
   type?: 'skill' | 'prompt'
@@ -521,5 +526,47 @@ export const notificationsApi = {
     call<'POST /notifications/read-all'>(
       'POST /notifications/read-all',
       '/v1/notifications/read-all',
+    ),
+}
+
+export const artifactsApi = {
+  list: (query: { project_id?: string; q?: string; cursor?: string; limit?: number } = {}) =>
+    call<'GET /artifacts'>(
+      'GET /artifacts',
+      `/v1/artifacts${buildQuery({
+        project_id: query.project_id,
+        q: query.q,
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+  create: (body: ArtifactCreateBody) =>
+    call<'POST /artifacts'>('POST /artifacts', '/v1/artifacts', { body }),
+  get: (id: string) =>
+    call<'GET /artifacts/{id}'>('GET /artifacts/{id}', `/v1/artifacts/${encodeURIComponent(id)}`),
+  update: (id: string, body: ArtifactUpdateBody, version?: number) =>
+    call<'PATCH /artifacts/{id}'>(
+      'PATCH /artifacts/{id}',
+      `/v1/artifacts/${encodeURIComponent(id)}`,
+      {
+        body,
+        headers: version === undefined ? {} : { 'If-Match': String(version) },
+      },
+    ),
+  remove: (id: string) =>
+    call<'DELETE /artifacts/{id}'>(
+      'DELETE /artifacts/{id}',
+      `/v1/artifacts/${encodeURIComponent(id)}`,
+    ),
+  download: (id: string) => apiRequestText(`/v1/artifacts/${encodeURIComponent(id)}/download`),
+  versions: (id: string, includeContent = false) =>
+    call<'GET /artifacts/{id}/versions'>(
+      'GET /artifacts/{id}/versions',
+      `/v1/artifacts/${encodeURIComponent(id)}/versions${includeContent ? '?include_content=true' : ''}`,
+    ),
+  restore: (id: string, revision: number) =>
+    call<'POST /artifacts/{id}/versions/{revision}/restore'>(
+      'POST /artifacts/{id}/versions/{revision}/restore',
+      `/v1/artifacts/${encodeURIComponent(id)}/versions/${revision}/restore`,
     ),
 }

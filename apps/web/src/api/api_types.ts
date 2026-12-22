@@ -346,12 +346,17 @@ export interface Artifact {
   content?: string
   summary?: string | null
   project_id?: string | null
+  project_name?: string | null
   source_conversation_id?: string | null
+  source_conversation_title?: string | null
   source_todo_id?: string | null
+  source_todo_title?: string | null
   source_task_id?: string | null
+  source_task_name?: string | null
   agent_id?: string | null
   agent_name_snapshot?: string | null
   revision: number
+  version_count: number
   version: number
   created_at?: string
   updated_at?: string
@@ -361,7 +366,8 @@ export interface ArtifactVersion {
   id: string
   artifact_id: string
   revision: number
-  content: string
+  content?: string
+  content_chars: number
   summary?: string | null
   source: "create" | "edit" | "restore" | "import"
   created_at: string
@@ -2110,6 +2116,7 @@ export interface operations {
   name?: string
   content?: string
   project_id?: string | null
+  version?: number
 }
     response: Artifact
     responses: { '200': Artifact; '409': Error; default: Error }

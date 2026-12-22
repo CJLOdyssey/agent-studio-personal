@@ -352,12 +352,12 @@
 | `name` | varchar(60) | 自动规范 `.md` 后缀；允许同用户重名 |
 | `type` | `markdown` 固定 | — |
 | `revision` | integer 默认 1，≥1 | 当前版本号 |
-| `summary` | varchar(200) NULL | 前 200 字纯文本 |
+| `summary` | varchar(200) NULL | 服务端从正文生成的前 200 个纯文本字符；创建/编辑正文/恢复时更新 |
 | `content` | text | ≤200,000 字符 |
-| `created_at` / `updated_at` / `version` | — | — |
+| `created_at` / `updated_at` / `version` | — | `version` 为乐观锁版本；每次 PATCH/恢复递增（仅改名/项目也递增），与 `revision` 独立 |
 
 ### 7.6 `artifact_versions`
-`id`、`artifact_id`（级联删除）、`user_id`、`revision integer`、`content text`（≤200,000 字符）、`summary varchar(200) NULL`、`source enum(create,edit,restore,import)`、`created_at`；唯一 `(artifact_id,revision)`；每成果保留最新 20 个版本（含当前），超出删除最旧。
+`id`、`artifact_id`（级联删除）、`user_id`、`revision integer`、`content text`（≤200,000 字符）、`summary varchar(200) NULL`、`source enum(create,edit,restore,import)`、`created_at`；唯一 `(artifact_id,revision)`；当前版本及历史版本均在此表保留行；每成果保留最新 20 个版本（含当前），超出删除最旧。删除成果同事务将 `task_runs.artifact_id` 置空、删除 `notifications` 中 `link.artifact_id` 指向该成果的通知，并写审计 `artifact.delete`（记录解除关联运行数与删除通知数）。
 
 ## 8. 对话与通知
 

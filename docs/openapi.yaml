@@ -3404,7 +3404,7 @@ paths:
     post:
       tags:
         - Artifacts
-      summary: 创建成果（≤60 字名称须含 .md，正文 ≤200000 字）
+      summary: 创建成果（名称自动规范为 ≤60 字并含 .md，正文 ≤200000 字）
       requestBody:
         required: true
         content:
@@ -3418,13 +3418,15 @@ paths:
               properties:
                 name:
                   type: string
-                  maxLength: 60
+                  maxLength: 400
+                  description: 空白转为“未命名成果”；.markdown 规范为 .md，无后缀自动追加 .md，超过 60 字截断基名
                 content:
                   type: string
                   maxLength: 200000
                 summary:
                   type: string
                   maxLength: 200
+                  description: 兼容字段；服务端始终按正文前 200 字纯文本重新生成
                 project_id:
                   type:
                     - string
@@ -3494,7 +3496,8 @@ paths:
               properties:
                 name:
                   type: string
-                  maxLength: 60
+                  maxLength: 400
+                  description: 与创建相同，保存前自动规范为 ≤60 字并含 .md
                 content:
                   type: string
                   maxLength: 200000
@@ -3503,6 +3506,10 @@ paths:
                     - string
                     - 'null'
                   format: uuid
+                version:
+                  type: integer
+                  minimum: 1
+                  description: 可选乐观锁版本，与 If-Match 同时提供时须一致
       responses:
         '200':
           description: 成功
@@ -3517,7 +3524,7 @@ paths:
     delete:
       tags:
         - Artifacts
-      summary: 删除成果（级联版本）
+      summary: 删除成果（级联版本，解除任务运行关联并删除指向它的通知）
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -5735,6 +5742,7 @@ components:
         - name
         - type
         - revision
+        - version_count
         - version
       properties:
         id:
@@ -5750,6 +5758,7 @@ components:
         content:
           type: string
           maxLength: 200000
+          description: 仅详情、创建、编辑与恢复响应返回；列表不返回正文
         summary:
           type:
             - string
@@ -5760,21 +5769,41 @@ components:
             - string
             - 'null'
           format: uuid
+        project_name:
+          type:
+            - string
+            - 'null'
+          description: 当前所属项目名称（实时推导，项目删除后为空）
         source_conversation_id:
           type:
             - string
             - 'null'
           format: uuid
+        source_conversation_title:
+          type:
+            - string
+            - 'null'
+          description: 来源对话标题快照式实时展示；对话删除后来源 ID 置空
         source_todo_id:
           type:
             - string
             - 'null'
           format: uuid
+        source_todo_title:
+          type:
+            - string
+            - 'null'
+          description: 来源待办标题；待办删除后来源 ID 置空
         source_task_id:
           type:
             - string
             - 'null'
           format: uuid
+        source_task_name:
+          type:
+            - string
+            - 'null'
+          description: 来源定时任务标题；任务删除后来源 ID 置空
         agent_id:
           type:
             - string
@@ -5789,6 +5818,11 @@ components:
           type: integer
           minimum: 1
           description: 当前版本号；每次内容变更 +1
+        version_count:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: 当前保留的历史版本数量（含当前版本）
         version:
           type: integer
           minimum: 1
@@ -5805,7 +5839,7 @@ components:
         - id
         - artifact_id
         - revision
-        - content
+        - content_chars
         - source
         - created_at
       properties:
@@ -5821,6 +5855,11 @@ components:
         content:
           type: string
           maxLength: 200000
+          description: 仅 include_content=true 时返回
+        content_chars:
+          type: integer
+          minimum: 0
+          description: 版本正文的字符数（Unicode 码点数）
         summary:
           type:
             - string

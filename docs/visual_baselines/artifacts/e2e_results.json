@@ -1,0 +1,225 @@
+{
+  "started_at": "2026-12-22T23:37:45.470Z",
+  "stamp": "mxzcgflq",
+  "screenshots": [
+    "production_artifacts_empty_1440_light.png",
+    "production_artifacts_conflict_1440_light.png",
+    "production_artifacts_list_1440_light.png",
+    "production_artifacts_list_1440_dark.png",
+    "production_artifacts_list_390_light.png",
+    "production_artifacts_list_390_dark.png",
+    "production_artifacts_preview_1440_light.png",
+    "production_artifacts_preview_1440_dark.png",
+    "production_artifacts_preview_390_light.png",
+    "production_artifacts_preview_390_dark.png",
+    "production_artifacts_editor_1440_light.png",
+    "production_artifacts_history_1440_light.png",
+    "prototype_artifacts_list_1440_light.png",
+    "prototype_artifacts_list_1440_dark.png",
+    "prototype_artifacts_preview_1440_light.png",
+    "prototype_artifacts_list_390_light.png"
+  ],
+  "checks": {
+    "project_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"f9be1e0a-fbd4-4317-9646-f4305c09ac14\",\"name\":\"成果验收项目-mxzcgflq\",\"description\":null,\"instructions\":null,\"icon\":\"成\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\"doing\":0,\"done\":0,\"conversations\":0,\"art"
+    },
+    "source_todo_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a2a01e-43e4-7887-967b-1a80f44099a1\",\"title\":\"删除演练来源待办-mxzcgflq\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"status\":\"todo\",\"completed_at\":null,\"repeat_of\":null,\"linked_conversation_id\":null,\""
+    },
+    "empty_state_visible": {
+      "ok": true,
+      "evidence": "成果\n0"
+    },
+    "create_artifact_normalized_name": {
+      "ok": true,
+      "evidence": "# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复"
+    },
+    "preview_shows_ai_implicit_notice": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv1\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n版本历史（1）\n下载 .md"
+    },
+    "artifact_created_in_backend": {
+      "ok": true,
+      "evidence": "{\"items\":[{\"id\":\"01a2a01e-5195-7215-82c2-246ea41d95c9\",\"name\":\"E2E 周会要点-mxzcgflq.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"f9be1e0a-fbd4-4317-9646-f4305c09ac14\",\"project_name\":\""
+    },
+    "edit_creates_v2": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv2\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第二版\n\n## 目标\n- 验证编辑生成新版本\n\n## 结论\n- 第二版为当前版本\n删除\n编辑\n版本历史（2）\n下载 .md"
+    },
+    "history_lists_v2_and_v1": {
+      "ok": true,
+      "evidence": "v2\n编辑\n当前版本\n2026/12/23 07:37\n46 字符\n\n项目周会第二版 目标 验证编辑生成新版本 结论 第二版为当前版本\n\n正在使用 | v1\n创建\n2026/12/23 07:37\n50 字符\n\n项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\n\n恢复此版本"
+    },
+    "restore_creates_v3": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv3\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n版本历史（3）\n下载 .md"
+    },
+    "version_rows_create_edit_restore": {
+      "ok": true,
+      "evidence": "200 create,edit,restore"
+    },
+    "download_filename_normalized": {
+      "ok": true,
+      "evidence": "suggested=E2E 周会要点-mxzcgflq.md"
+    },
+    "download_contains_implicit_ai_metadata": {
+      "ok": true,
+      "evidence": "<!--\nAI 生成内容隐式标识\n服务提供者：AgentStudio Personal\n内容 ID：01a2a01e-5195-7215-82c2-246ea41d95c9:3\n成果版本：v3\n导出时间：2026-12-22T23:37:53.568Z\n说明：本成果由 AgentStudio Personal 管理，可能包含 AI 生成或辅助编辑内容。\n-->\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复"
+    },
+    "detail_before_conflict_ok": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a01e-5195-7215-82c2-246ea41d95c9\",\"name\":\"E2E 周会要点-mxzcgflq.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"f9be1e0a-fbd4-4317-9646-f4305c09ac14\",\"proje"
+    },
+    "concurrent_server_update_succeeds": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a01e-5195-7215-82c2-246ea41d95c9\",\"name\":\"E2E 周会要点-mxzcgflq.md\",\"type\":\"markdown\",\"summary\":\"服务端并发更新 其他页面先保存了这份成果。\",\"project_id\":\"f9be1e0a-fbd4-4317-9646-f4305c09ac14\",\"project_name\":\"成果验收项目-mxzcgflq\",\"source_"
+    },
+    "conflict_prompt_and_reload_action": {
+      "ok": true,
+      "evidence": "编辑成果\n\n保存后会记录当前版本，可随时在版本历史中查看或恢复。成果仅支持 Markdown（.md），其他后缀会自动替换为 .md。\n\n成果已在其他页面或窗口更新，当前编辑内容尚未保存。请加载最新版本后再编辑。\n加载最新内容\n成果名称（.md）\n必填\n最多 60 个字符；不写后缀或使用其他后缀时会自动规范为 .md。\n所属项目\n未归属项目\n成果验收项目-mxzcgflq\n成果内容（Markdown）\n必填\n8 / 200,000 字符\n保存后由服务端更新摘要；编辑或恢复历史时，旧内容会保留为可恢复版本（最多保留 20 个版本）。\n取消\n保存为新版本"
+    },
+    "conflict_reload_shows_latest": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv4\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 服务端并发更新\n\n其他页面先保存了这份成果。\n删除\n编辑\n版本历史（4）\n下载 .md"
+    },
+    "final_edit_v5": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv5\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n版本历史（5）\n下载 .md"
+    },
+    "second_artifact_created": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a01e-61d8-70bf-83d6-e2ae45a99339\",\"name\":\"运营复盘-mxzcgflq.md\",\"type\":\"markdown\",\"summary\":\"运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\",\"project_id\":null,\"project_name\":null,\"source_conversation_"
+    },
+    "delete_target_created": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a01e-61e5-7390-8f72-448cad4160fb\",\"name\":\"删除演练-mxzcgflq.md\",\"type\":\"markdown\",\"summary\":\"待删除成果 删除后版本、关联通知应清理，来源待办应保留。\",\"project_id\":null,\"project_name\":null,\"source_conversation_id\":null,\"source_conversation_t"
+    },
+    "list_shows_project_and_manual_source": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n成果验收项目-mxzcgflq · 手动创建 · 更新于 2026/12/23 07:37\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+    },
+    "tab_count_tracks_real_artifacts": {
+      "ok": true,
+      "evidence": "成果\n3"
+    },
+    "search_filters_by_name_or_content": {
+      "ok": true,
+      "evidence": "运营复盘-mxzcgflq.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 07:37\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →"
+    },
+    "project_filter_limits_results": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n成果验收项目-mxzcgflq · 手动创建 · 更新于 2026/12/23 07:37\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+    },
+    "delete_removes_card": {
+      "ok": true,
+      "evidence": [
+        "运营复盘-mxzcgflq.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 07:37\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →",
+        "E2E 周会要点-mxzcgflq.md\n成果验收项目-mxzcgflq · 手动创建 · 更新于 2026/12/23 07:37\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+      ]
+    },
+    "delete_cascade_removes_versions_and_notifications": {
+      "ok": true,
+      "evidence": "artifact=404 versions=0 notifications=0"
+    },
+    "delete_keeps_source_todo": {
+      "ok": true,
+      "evidence": "200 {\"id\":\"01a2a01e-43e4-7887-967b-1a80f44099a1\",\"title\":\"删除演练来源待办-mxzcgflq\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"sta"
+    },
+    "persisted_after_reload": {
+      "ok": true,
+      "evidence": "E2E 周会要点-mxzcgflq.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzcgflq\nv5\n更新于 2026/12/23 07:37\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n版本历史（5）\n下载 .md"
+    },
+    "visual_evidence_saved": {
+      "ok": true,
+      "evidence": "screenshots=16"
+    },
+    "no_unexpected_page_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    }
+  },
+  "visual_comparison": [
+    {
+      "item": "V-ART-01",
+      "production": "production_artifacts_list_1440_light.png",
+      "prototype": "prototype_artifacts_list_1440_light.png",
+      "status": "difference_logged",
+      "detail": "生产成果列表使用真实 PostgreSQL 数据、服务端搜索/项目筛选、真实数量页签与服务端版本数；原型为本地演示种子数据。卡片结构、图标、项目/来源/更新时间、摘要与版本信息保持一致；原型历史版本数量口径为旧版本条数，生产按真实版本总数展示并附「当前版本」标识。"
+    },
+    {
+      "item": "V-ART-02",
+      "production": "production_artifacts_preview_1440_light.png",
+      "prototype": "prototype_artifacts_preview_1440_light.png",
+      "status": "difference_logged",
+      "detail": "生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与删除/编辑/版本历史/下载操作；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据。生产把原型「更多」菜单中的历史版本提升为主按钮，避免隐藏关键验收动作；来源对象可回跳真实对话/待办/定时任务。"
+    },
+    {
+      "item": "V-ART-03",
+      "production": "production_artifacts_history_1440_light.png",
+      "prototype": "prototype_artifacts_list_1440_light.png",
+      "status": "difference_logged",
+      "detail": "历史版本弹窗沿用原型列表卡、版本胶囊、时间与恢复操作；生产显示服务端 content_chars 与摘要，并标记当前版本不可恢复。原型展示旧版本数量，生产展示真实来源（创建/编辑/恢复）与当前版本状态；恢复语义由后端先补存当前内容再生成新 revision。"
+    },
+    {
+      "item": "V-ART-04",
+      "production": "production_artifacts_editor_1440_light.png",
+      "prototype": "prototype_artifacts_list_1440_light.png",
+      "status": "difference_logged",
+      "detail": "编辑器保留原型名称、项目与 Markdown 文本域，增加字符计数、服务端名称规范提示与 If-Match 版本冲突恢复入口（加载最新内容）。原型本地直接保存；生产显示真实乐观锁冲突提示并保留明确恢复路径。"
+    },
+    {
+      "item": "V-ART-05",
+      "production": "production_artifacts_list_390_light.png",
+      "prototype": "prototype_artifacts_list_390_light.png",
+      "status": "difference_logged",
+      "detail": "390 移动端生产列表单列卡片，弹窗转换为底部抽屉；暗色使用应用主题令牌。原型 390 参考用于核对卡片层叠与留白。"
+    },
+    {
+      "item": "V-ART-06",
+      "production": "production_artifacts_empty_1440_light.png",
+      "prototype": "prototype_artifacts_list_1440_light.png",
+      "status": "difference_logged",
+      "detail": "生产空态仅展示当前账号真实空数据与「新建成果」「去对话生成」入口，不预置演示成果；原型初始工作区含演示种子数据，因此不存在可对照的初始空态图。"
+    }
+  ],
+  "api_state": {
+    "projectId": "f9be1e0a-fbd4-4317-9646-f4305c09ac14",
+    "todoId": "01a2a01e-43e4-7887-967b-1a80f44099a1",
+    "artifactId": "01a2a01e-5195-7215-82c2-246ea41d95c9",
+    "firstArtifactId": "01a2a01e-5195-7215-82c2-246ea41d95c9",
+    "download": {
+      "filename": "E2E 周会要点-mxzcgflq.md",
+      "bytes": 398,
+      "path": "docs/visual_baselines/artifacts/downloaded_artifact_sample.md"
+    },
+    "secondArtifactId": "01a2a01e-61d8-70bf-83d6-e2ae45a99339",
+    "deleteArtifactId": "01a2a01e-61e5-7390-8f72-448cad4160fb",
+    "notificationId": "01a2a01e-620b-7926-928a-cc4b098d86ee",
+    "deleteName": "删除演练-mxzcgflq.md"
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "allowed_http_failures": [
+    {
+      "status": 409,
+      "method": "PATCH",
+      "path": "/v1/artifacts/01a2a01e-5195-7215-82c2-246ea41d95c9"
+    }
+  ],
+  "expected_http_failures": [
+    {
+      "status": 409,
+      "method": "PATCH",
+      "path": "/v1/artifacts/01a2a01e-5195-7215-82c2-246ea41d95c9"
+    }
+  ],
+  "userId": "01a2a01e-434b-7a59-962c-457ccc633878",
+  "completed_at": "2026-12-22T23:38:12.562Z"
+}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  artifactsApi,
   projectsApi,
   todosApi,
   type Project,
@@ -20,6 +21,7 @@ import ui from '../../components/ui/ui.module.css'
 import { TodoDrawer } from './todo_drawer'
 import { TodoModal, type TodoModalState } from './todo_modal'
 import { ScheduledTab } from './scheduled_tab'
+import { ArtifactsTab } from './artifacts_tab'
 import styles from './workspace.module.css'
 import {
   TODO_PRIORITY_LABEL,
@@ -46,7 +48,8 @@ const TAB_DESCRIPTIONS: Record<WorkspaceTab, string> = {
   tasks: '集中管理手动待办任务与优先级、截止时间，在列表、看板或日历中推进，并可关联项目。',
   projects: '按项目沉淀上下文；待办任务的未完成数量会随状态变化实时同步。',
   scheduled: '按预设时间自动运行任务，查看下次运行时间与最近运行历史。',
-  artifacts: '成果功能尚未开放，此入口不会展示任何演示数据。',
+  artifacts:
+    '统一管理 Markdown 成果，支持在线编辑、版本历史、恢复旧版本与下载；来源对象删除后不会连带删除成果。',
 }
 
 const SCOPE_OPTIONS: Array<{ value: TodoScope; label: string }> = [
@@ -138,6 +141,7 @@ function MoveMenu({
 export function WorkspacePage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = tabFromParam(searchParams.get('tab'))
   const today = shanghaiTodayKey()
@@ -154,6 +158,7 @@ export function WorkspacePage() {
   const [quickBusy, setQuickBusy] = useState(false)
   const [drawerId, setDrawerId] = useState<string | null>(null)
   const [scheduledCreateSignal, setScheduledCreateSignal] = useState(0)
+  const [artifactCreateSignal, setArtifactCreateSignal] = useState(0)
   const [modalState, setModalState] = useState<TodoModalState | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TodoItem | null>(null)
   const [busyTodoId, setBusyTodoId] = useState<string | null>(null)
@@ -177,6 +182,10 @@ export function WorkspacePage() {
   const projectsQuery = useQuery({
     queryKey: ['projects', 'list'],
     queryFn: () => projectsApi.list({ limit: 100 }),
+  })
+  const artifactCountQuery = useQuery({
+    queryKey: ['artifacts', 'list', { project: 'all', q: '', limit: 100 }],
+    queryFn: () => artifactsApi.list({ limit: 100 }),
   })
 
   const trimmedSearch = debouncedSearch.trim()
@@ -456,7 +465,21 @@ export function WorkspacePage() {
         <Icon name="plus" size={16} />
         <span>新建定时任务</span>
       </button>
-    ) : undefined
+    ) : (
+      <>
+        <button type="button" className={cn(ui.btn)} onClick={() => navigate('/chat')}>
+          去对话生成
+        </button>
+        <button
+          type="button"
+          className={cn(ui.btn, ui.btnPrimary)}
+          onClick={() => setArtifactCreateSignal((value) => value + 1)}
+        >
+          <Icon name="plus" size={16} />
+          <span>新建成果</span>
+        </button>
+      </>
+    )
 
   const todosWithDue = visibleTodos.filter((todo) => todo.due_date)
   const undatedCount = visibleTodos.length - todosWithDue.length
@@ -520,10 +543,19 @@ export function WorkspacePage() {
             role="tab"
             aria-selected={activeTab === 'artifacts'}
             className={cn(styles.tab, activeTab === 'artifacts' && styles.tabActive)}
+            title={
+              artifactCountQuery.data?.next_cursor
+                ? '最近更新的 100 份成果，共 100+ 份成果'
+                : `共 ${artifactCountQuery.data?.items.length ?? 0} 份成果`
+            }
             onClick={() => switchTab('artifacts')}
           >
             成果
-            <span className={styles.tabPending}>待接入</span>
+            <span className={styles.tabCount}>
+              {artifactCountQuery.data?.next_cursor
+                ? '100+'
+                : (artifactCountQuery.data?.items.length ?? 0)}
+            </span>
           </button>
         </div>
 
@@ -1230,10 +1262,11 @@ export function WorkspacePage() {
         )}
 
         {activeTab === 'artifacts' && (
-          <div className={styles.emptyState}>
-            <b>成果暂未开放</b>
-            <span>成果的编辑、版本历史与下载将在后续迭代接入，此处不会展示演示数据。</span>
-          </div>
+          <ArtifactsTab
+            projects={projects}
+            createSignal={artifactCreateSignal}
+            focusArtifactId={searchParams.get('artifact')}
+          />
         )}
       </ShellPlaceholder>
 

@@ -47,6 +47,8 @@ import {
   ScheduledTasksController,
 } from './scheduled/scheduled_controller.js'
 import type { ScheduledTasksService } from './scheduled/scheduled_service.js'
+import { ARTIFACTS_SERVICE, ArtifactsController } from './artifacts/artifacts_controller.js'
+import type { ArtifactsService } from './artifacts/artifacts_service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -87,6 +89,7 @@ export class AppModule {
     projects: ProjectsService,
     todos: TodosService,
     scheduledTasks: ScheduledTasksService,
+    artifacts: ArtifactsService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -109,6 +112,7 @@ export class AppModule {
         ProjectsController,
         TodosController,
         ScheduledTasksController,
+        ArtifactsController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -128,6 +132,7 @@ export class AppModule {
         { provide: PROJECTS_SERVICE, useValue: projects },
         { provide: TODOS_SERVICE, useValue: todos },
         { provide: SCHEDULED_TASKS_SERVICE, useValue: scheduledTasks },
+        { provide: ARTIFACTS_SERVICE, useValue: artifacts },
       ],
     }
   }
