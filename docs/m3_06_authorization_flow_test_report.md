@@ -43,6 +43,7 @@ M3-06 已完成：新增真实依赖集成测试 `apps/api/src/kb/m3_06_authoriz
 - 环境：本地真实 PostgreSQL 19 + pgvector、Redis 8.12、MinIO、Vault 2.2.2；Node v24.24.0；API 与 Worker 使用当前仓库构建产物。
 - 命令：`RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/kb/m3_06_authorization_flow.integration.test.ts`
 - 结果：**Test Files 1 passed，Tests 3 passed（tests 约 10.53s，Duration 35.14s）**。
+- 提交与远程 CI：实现/报告提交 `4ab95d7` 已推送 `develop`；远程 CI run `51014533857`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51014533857）`quality-gate` 51s + `integration-tests` 3m10s 双 job success，CI 日志 M3-06 独立 step 实跑 `Test Files 1 passed / Tests 3 passed`（4.86s）。
 - 嵌入边界：未使用真实第三方嵌入 Key；启动本地真实 HTTP `/embeddings` OpenAI 兼容契约服务并通过公开 `EmbeddingTransport` 注入，真实执行 API/Worker/Vault/预算/DB/队列/审计/对象存储路径，无服务层 mock 或伪造成功，已披露未做公网实调。
 - 本轮无生产源码/前端改动，无 UI 变更，不新增 V-01 视觉基线。
 
