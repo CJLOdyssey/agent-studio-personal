@@ -75,3 +75,4 @@ E03 原 M3-10 验收包含「智能体与项目引用移除」，但 `agents`/`p
 - 集成测试定向：`RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/kb/m3_10_lifecycle.integration.test.ts` → **Test Files 1 passed，Tests 3 passed（tests 7.75s，Duration 32.46s）**。
 - 受影响回归：`RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/kb/m3_05_pipeline.integration.test.ts` → **Test Files 1 passed，Tests 4 passed（35.70s）**。
 - 静态与构建门禁在提交前执行并记录到 `docs/execution_progress.md`。
+- 提交与远程 CI：实现/测试/报告提交 `3940fb3`；首轮 CI run `51019507273` 因 M3-10 step 使用 `run: |` 将命令与测试路径拆成两条命令，导致执行无路径 `vitest run` 误跑全量并发生并发互扰（14 failed），该 step 失败与 M3-10 用例本身无关。修复提交 `5d032d0` 改为 `run: >-` 后，远程 CI run `51020607193`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51020607193）`quality-gate` 与 `integration-tests` 双 job success，M3-10 独立 step 通过。
