@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../auth_store'
 import { ChatStreamError, streamChatRequest, type ChatSseEvent } from '../../api/chat_stream'
-import { chatApi } from '../../api/endpoints'
+import { chatApi, type Citation } from '../../api/endpoints'
+import { formatRunStepLabel } from './chat_format'
 
 export interface LiveAttachment {
   name: string
@@ -18,11 +19,6 @@ export interface LiveError {
   requestId?: string
 }
 
-export interface LiveCitation {
-  title: string
-  url?: string
-}
-
 export interface LiveExchange {
   kind: 'send' | 'retry'
   conversationId: string | null
@@ -33,7 +29,7 @@ export interface LiveExchange {
   error: LiveError | null
   modelName: string | null
   runSteps: string[]
-  citations: LiveCitation[]
+  citations: Citation[]
   usage: { input_tokens: number; output_tokens: number; usage_estimated: boolean } | null
 }
 
@@ -64,6 +60,53 @@ function asString(value: unknown): string | undefined {
 
 function asNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function parseCitation(value: unknown): Citation | null {
+  if (typeof value !== 'object' || value === null) return null
+  const record = value as Record<string, unknown>
+  const index = asNumber(record.index)
+  const seq = asNumber(record.seq)
+  const score = asNumber(record.score)
+  const kbId = asString(record.kb_id)
+  const kbName = asString(record.kb_name)
+  const docId = asString(record.doc_id)
+  const docName = asString(record.doc_name)
+  const chunkId = asString(record.chunk_id)
+  const excerpt = asString(record.excerpt)
+  if (
+    index === undefined ||
+    !Number.isInteger(index) ||
+    index < 1 ||
+    index > 20 ||
+    seq === undefined ||
+    score === undefined ||
+    !kbId ||
+    !kbName ||
+    !docId ||
+    !docName ||
+    !chunkId ||
+    !excerpt
+  ) {
+    return null
+  }
+  const scoreKind =
+    record.score_kind === 'relative' || record.score_kind === 'rerank'
+      ? record.score_kind
+      : undefined
+  return {
+    index,
+    kb_id: kbId,
+    kb_name: kbName,
+    doc_id: docId,
+    doc_name: docName,
+    chunk_id: chunkId,
+    seq,
+    score,
+    excerpt,
+    ...(scoreKind ? { score_kind: scoreKind } : {}),
+    ...(record.truncated === true ? { truncated: true } : {}),
+  }
 }
 
 export function useChatStream(options: UseChatStreamOptions) {
@@ -140,11 +183,7 @@ export function useChatStream(options: UseChatStreamOptions) {
         return
       }
       if (event.event === 'run_step') {
-        const label =
-          asString(data.label) ??
-          asString(data.title) ??
-          asString(data.summary) ??
-          asString(data.step)
+        const label = formatRunStepLabel(data)
         if (label) {
           updateLive((current) => ({
             ...current,
@@ -160,16 +199,12 @@ export function useChatStream(options: UseChatStreamOptions) {
           : Array.isArray(data.items)
             ? data.items
             : []
-        const citations: LiveCitation[] = []
+        const citations: Citation[] = []
         for (const item of raw) {
-          if (typeof item !== 'object' || item === null) continue
-          const record = item as Record<string, unknown>
-          const title = asString(record.title) ?? asString(record.name)
-          if (!title) continue
-          const url = asString(record.url)
-          citations.push(url ? { title, url } : { title })
+          const citation = parseCitation(item)
+          if (citation) citations.push(citation)
         }
-        if (citations.length > 0) updateLive((current) => ({ ...current, citations }))
+        updateLive((current) => ({ ...current, citations }))
         return
       }
       if (event.event === 'usage') {

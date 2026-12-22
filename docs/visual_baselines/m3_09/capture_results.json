@@ -1,0 +1,128 @@
+{
+  "started_at": "2026-12-22T07:48:06.022Z",
+  "stamp": "mxyej5za",
+  "screenshots": [
+    "production_citations_1440_light",
+    "production_citations_1440_dark",
+    "production_citations_390_light",
+    "production_citations_390_dark",
+    "production_citation_detail_1440_light",
+    "production_citation_detail_1440_dark",
+    "production_citation_detail_390_light",
+    "production_no_evidence_1440_light",
+    "production_no_evidence_1440_dark",
+    "production_no_evidence_390_light",
+    "prototype_citations_1440_light",
+    "prototype_citations_1440_dark",
+    "prototype_citations_390_light",
+    "prototype_citations_390_dark",
+    "prototype_citation_modal_1440_light",
+    "prototype_no_evidence_1440_light",
+    "prototype_no_evidence_1440_dark",
+    "prototype_no_evidence_390_light"
+  ],
+  "checks": {
+    "citation_detail_api_source": "current",
+    "citation_detail_api_content": "退款政策说明：退款申请需要在签收后七日内提交，退款审核通过后金额原路退回支付账户。",
+    "citation_card_count": 2,
+    "citation_region_text": "知识库引用 · 2 条\n点击查看原文片段\n1\n退款政策.md · 第 1 段\n售后知识库-mxyej5za\n相对得分 1.00\n退款政策说明：退款申请需要在签收后七日内提交，退款审核通过后金额原路退回支付账户。\n2\n售后流程.md · 第 1 段\n售后知识库-mxyej5za\n相对得分 0.33\n售后流程说明：退款审核优先处理，审核通过后原路退回；如有异常将转人工复核。",
+    "execution_steps_visible": 1,
+    "no_overflow_production_citations_1440_light": true,
+    "no_overflow_production_citations_1440_dark": true,
+    "no_overflow_production_citations_390_light": true,
+    "no_overflow_production_citations_390_dark": true,
+    "citation_dialog_title": "引用详情",
+    "citation_dialog_content": "退款政策说明：退款申请需要在签收后七日内提交，退款审核通过后金额原路退回支付账户。",
+    "no_overflow_production_citation_detail_1440_light": true,
+    "no_overflow_production_citation_detail_1440_dark": true,
+    "no_overflow_production_citation_detail_390_light": true,
+    "no_evidence_visible": 1,
+    "no_evidence_citation_region": 0,
+    "no_overflow_production_no_evidence_1440_light": true,
+    "no_overflow_production_no_evidence_1440_dark": true,
+    "no_overflow_production_no_evidence_390_light": true,
+    "prototype_citation_cards": 3,
+    "prototype_citation_text": "知识库引用 · 3 条\n本地演示检索 · 点击查看原文片段\n1\n产品手册 v3.2.pdf · 积分兑换规则\n产品知识库 · 相关度 0.96\n会员积分仅支持兑换优惠券与指定权益，不可提现或转赠；首期仅覆盖线上商城订单，单笔订单积分抵扣上限为订单金额的 20%。\n2\n常见问题汇总.md · 退款与有效期\n产品知识库 · 相关度 0.91\n积分兑换成功后不支持直接退回；若订单发生退款，未使用的优惠券自动作废，已消耗积分在退款完成后原路返还。优惠券有效期为 7 天。\n3\n功能与版本说明.docx · 并发与风控\n产品知识库 · 相关度 0.69\nv3.2 新增单用户单日兑换上限 3 次与并发库存校验；同一请求只生成一条兑换记录，库存不足时返回明确的失败提示。",
+    "prototype_no_evidence_text": "执行已完成 · 用时 2.0s\n查看步骤 ▾",
+    "no_console_errors": true,
+    "no_page_errors": true,
+    "no_http_failures": true
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "seeded": {
+    "kb_id": "01a29cb8-d66c-79b2-8b89-36b0d8d7ef2c",
+    "empty_kb_id": "01a29cb8-d6af-7891-8130-a270dc53279d",
+    "documents": [
+      {
+        "documentId": "01a29cb8-d6c4-7cdd-b56f-df4b17070823",
+        "chunkId": "01a29cb8-d6d3-7293-b7d7-9116e26cb718",
+        "name": "退款政策.md"
+      },
+      {
+        "documentId": "01a29cb8-d6ea-7f65-9c0a-dc06c6f65b6b",
+        "chunkId": "01a29cb8-d6ee-769b-9b78-b558fc5dcbcd",
+        "name": "售后流程.md"
+      }
+    ]
+  },
+  "chat": {
+    "conversation_id": "01a29cb8-d748-72fa-9265-f458fb5a75b1",
+    "message_id": "01a29cb8-d77b-7337-9e7b-7ea12db0edd7",
+    "event_types": [
+      "meta",
+      "run_step",
+      "delta",
+      "delta",
+      "delta",
+      "citations",
+      "usage",
+      "done"
+    ],
+    "citations": [
+      {
+        "index": 1,
+        "kb_id": "01a29cb8-d66c-79b2-8b89-36b0d8d7ef2c",
+        "kb_name": "售后知识库-mxyej5za",
+        "doc_id": "01a29cb8-d6c4-7cdd-b56f-df4b17070823",
+        "doc_name": "退款政策.md",
+        "chunk_id": "01a29cb8-d6d3-7293-b7d7-9116e26cb718",
+        "seq": 1,
+        "score": 1,
+        "excerpt": "退款政策说明：退款申请需要在签收后七日内提交，退款审核通过后金额原路退回支付账户。",
+        "score_kind": "relative"
+      },
+      {
+        "index": 2,
+        "kb_id": "01a29cb8-d66c-79b2-8b89-36b0d8d7ef2c",
+        "kb_name": "售后知识库-mxyej5za",
+        "doc_id": "01a29cb8-d6ea-7f65-9c0a-dc06c6f65b6b",
+        "doc_name": "售后流程.md",
+        "chunk_id": "01a29cb8-d6ee-769b-9b78-b558fc5dcbcd",
+        "seq": 1,
+        "score": 0.3333,
+        "excerpt": "售后流程说明：退款审核优先处理，审核通过后原路退回；如有异常将转人工复核。",
+        "score_kind": "relative"
+      }
+    ],
+    "answer": "根据《退款政策》与《售后流程》[1][2]，退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。"
+  },
+  "no_evidence_chat": {
+    "conversation_id": "01a29cb8-d802-7c75-9fe8-78686bb72838",
+    "message_id": "01a29cb8-d804-7437-98ff-e569eeec8a20",
+    "event_types": [
+      "meta",
+      "run_step",
+      "delta",
+      "delta",
+      "delta",
+      "delta",
+      "citations",
+      "usage",
+      "done"
+    ],
+    "citations": [],
+    "answer": "暂时没有找到关于发票开具的说明，建议联系财务确认。\n\n未在知识库中找到依据。"
+  }
+}

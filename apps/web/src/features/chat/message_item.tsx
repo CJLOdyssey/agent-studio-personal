@@ -2,6 +2,8 @@ import type { Message } from '../../api/endpoints'
 import { cn } from '../../lib/cn'
 import { Icon } from '../../components/ui/icon'
 import { MarkdownContent } from './markdown_content'
+import { CitationList } from './citation_list'
+import { formatRunStepLabel } from './chat_format'
 import type { LiveAttachment, LiveExchange } from './use_chat_stream'
 import styles from './chat_page.module.css'
 
@@ -64,6 +66,9 @@ export function ServerMessageItem({
   const stopped = message.status === 'stopped'
   const streaming = message.status === 'streaming'
   const citations = message.citations ?? []
+  const runStepLabels = (message.run_steps ?? [])
+    .map((step) => formatRunStepLabel(step))
+    .filter((label): label is string => label !== null)
   return (
     <article className={cn(styles.msg, styles.msgAssistant)} data-role="assistant">
       <AssistantAvatar />
@@ -78,6 +83,16 @@ export function ServerMessageItem({
               </span>
             )}
           </div>
+        )}
+        {runStepLabels.length > 0 && (
+          <details className={styles.runSteps}>
+            <summary>执行步骤（{runStepLabels.length}）</summary>
+            <ol>
+              {runStepLabels.map((step, index) => (
+                <li key={`${step}-${index}`}>{step}</li>
+              ))}
+            </ol>
+          </details>
         )}
         {message.content && <MarkdownContent content={message.content} />}
         {streaming && message.content.length === 0 && (
@@ -117,17 +132,11 @@ export function ServerMessageItem({
           </div>
         )}
         {citations.length > 0 && (
-          <div className={styles.citations}>
-            <div className={styles.citationsTitle}>引用来源</div>
-            <ol>
-              {citations.map((citation) => (
-                <li key={`${citation.doc_id}-${citation.chunk_id}-${citation.index}`}>
-                  {citation.doc_name}
-                  {citation.kb_name ? ` · ${citation.kb_name}` : ''}
-                </li>
-              ))}
-            </ol>
-          </div>
+          <CitationList
+            citations={citations}
+            conversationId={message.conversation_id}
+            messageId={message.id}
+          />
         )}
       </div>
     </article>
@@ -196,22 +205,12 @@ export function LiveExchangeItem({ live }: { live: LiveExchange }) {
             </div>
           )}
           {live.citations.length > 0 && (
-            <div className={styles.citations}>
-              <div className={styles.citationsTitle}>引用来源</div>
-              <ol>
-                {live.citations.map((citation, index) => (
-                  <li key={`${citation.title}-${index}`}>
-                    {citation.url && /^https?:\/\//i.test(citation.url) ? (
-                      <a href={citation.url} target="_blank" rel="noopener noreferrer nofollow">
-                        {citation.title}
-                      </a>
-                    ) : (
-                      citation.title
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <CitationList
+              citations={live.citations}
+              conversationId={live.conversationId}
+              messageId={live.assistantMessageId}
+              detailEnabled={live.status === 'done' || live.status === 'stopped'}
+            />
           )}
           {live.usage && live.status === 'done' && (
             <div className={styles.msgMeta}>

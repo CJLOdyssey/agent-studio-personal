@@ -15,6 +15,8 @@ export type ModelTestResponse = operations['POST /models/{id}/test']['response']
 export type ProviderDeleteResponse = operations['DELETE /providers/{id}']['response']
 export type Conversation = components['schemas']['Conversation']
 export type Message = components['schemas']['Message']
+export type Citation = components['schemas']['Citation']
+export type CitationDetail = components['schemas']['CitationDetail']
 export type FileRecord = components['schemas']['File']
 export type ConversationList = operations['GET /conversations']['response']
 export type MessageList = operations['GET /conversations/{id}/messages']['response']
@@ -152,6 +154,10 @@ export const chatApi = {
     form.append('file', file, file.name)
     return apiRequest<FileRecord>('/v1/files', { method: 'POST', body: form })
   },
+  getCitationDetail: (conversationId: string, messageId: string, index: number) =>
+    apiRequest<CitationDetail>(
+      `/v1/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/citations/${index}`,
+    ),
   stopMessage: (conversationId: string, messageId: string) =>
     apiRequest<void>(`/v1/conversations/${encodeURIComponent(conversationId)}/stop`, {
       method: 'POST',

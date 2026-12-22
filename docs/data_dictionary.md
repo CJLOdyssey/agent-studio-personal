@@ -362,7 +362,7 @@
 ## 8. 对话与通知
 
 ### 8.1 `conversations`
-`id`、`user_id`、`project_id uuid NULL`（项目/智能体/任务/待办表在后续里程碑创建后补 `ON DELETE SET NULL` 外键）、`agent_id uuid NULL`、`agent_name_snapshot varchar(30) NULL`、`model_id uuid NULL ON DELETE SET NULL`、`model_name_snapshot varchar(100) NULL`、`task_id uuid NULL`、`source_todo_id uuid NULL`、`title varchar(60)`（默认首条文本前 30 字/附件名）、`status conversation_status 默认 idle`、`last_message_at timestamptz NULL`、`created_at`、`updated_at`、`version`。索引 `(user_id, project_id, updated_at DESC)`、`(user_id, updated_at DESC)`。
+`id`、`user_id`、`project_id uuid NULL`（项目/智能体/任务/待办表在后续里程碑创建后补 `ON DELETE SET NULL` 外键）、`agent_id uuid NULL`、`agent_name_snapshot varchar(30) NULL`、`model_id uuid NULL ON DELETE SET NULL`、`model_name_snapshot varchar(100) NULL`、`kb_ids uuid[] NOT NULL DEFAULT '{}'`（最多 10 个，M3-09 起保存当前知识库选择；M4 接入智能体/项目绑定后与其合并去重）、`task_id uuid NULL`、`source_todo_id uuid NULL`、`title varchar(60)`（默认首条文本前 30 字/附件名）、`status conversation_status 默认 idle`、`last_message_at timestamptz NULL`、`created_at`、`updated_at`、`version`。索引 `(user_id, project_id, updated_at DESC)`、`(user_id, updated_at DESC)`。
 
 ### 8.2 `messages`
 | 字段 | 类型/约束 | 说明 |
@@ -372,8 +372,8 @@
 | `content` | text 默认 `''` | ≤200,000 字符；用户输入 ≤20,000 字符（超出前端限制） |
 | `status` | message_status | 用户消息完成即 `complete` |
 | `attachments` | jsonb 默认 `[]` | 元素 `{name,size_bytes,chars,excerpt(≤6000)}`，最多 5 个；不包含二进制 |
-| `citations` | jsonb 默认 `[]` | 元素 `{index,kb_id,kb_name,doc_id,doc_name,chunk_id,seq,score,excerpt(≤500)}`，最多 20 条；同时写 `message_citations` 便于核查 |
-| `run_steps` | jsonb 默认 `[]` | 真实步骤：`{step:"retrieve_knowledge/query_rewrite/rerank/generate/tool_call",status:"done/skipped/failed/denied",duration_ms,kb_names?,hit_count?,tool_call_id?,tool_name?,source?,risk_level?}`；`tool_call` 仅来自 `tool_calls` 真实记录，不得伪造 |
+| `citations` | jsonb 默认 `[]` | 元素 `{index,kb_id,kb_name,doc_id,doc_name,chunk_id,seq,score,excerpt(≤500),score_kind?:relative/rerank,truncated?:true}`，最多 20 条且仅保留正文实际引用的 `[n]`；同时写 `message_citations` 便于核查 |
+| `run_steps` | jsonb 默认 `[]` | 真实步骤：`{step:"retrieve_knowledge/query_rewrite/rerank/generate/tool_call",status:"done/skipped/failed/denied",duration_ms,kb_names?,hit_count?,skipped_kb_count?,failed_kb_count?,model_name?,error_code?,tool_call_id?,tool_name?,source?,risk_level?}`；`tool_call` 仅来自 `tool_calls` 真实记录，不得伪造 |
 | `finish_reason` | `stop/stopped/length/error/NULL` | — |
 | `model_name_snapshot` | varchar(100) NULL | — |
 | `input_tokens` / `output_tokens` | integer NULL | 流式生成中/失败时为 NULL；完成或停止时写入供应商返回或估算值，`usage_estimated boolean 默认 false`（缺失供应商 usage 置 true） |
@@ -381,7 +381,7 @@
 | `created_at` / `updated_at` | timestamptz | — |
 
 ### 8.3 `message_citations`
-`id`、`message_id`（级联删除）、`user_id`、`ref_index smallint`、`kb_id uuid NULL`、`kb_name varchar(30)`、`doc_id uuid NULL`、`doc_name varchar(80)`、`chunk_id uuid NULL`、`chunk_seq integer NULL`、`score numeric(6,4)`、`excerpt varchar(500)`、`created_at`。知识库删除后保留快照字段（`kb_id/doc_id/chunk_id` 外键 `ON DELETE SET NULL`）。
+`id`、`message_id`（级联删除，与 `user_id` 组合外键保证同属主）、`user_id`、`ref_index smallint`（1–20）、`kb_id uuid NULL`、`kb_name varchar(200)`、`doc_id uuid NULL`、`doc_name varchar(400)`、`chunk_id uuid NULL`、`chunk_seq integer`、`score numeric(7,4)`（0–1）、`excerpt varchar(500)`、`created_at`；唯一约束 `(message_id, ref_index)`，启用本人 RLS 并授予应用账号 CRUD。知识库/文档/分段删除后保留快照字段，对应外键 `ON DELETE SET NULL`。
 
 ### 8.4 `notifications`
 `id uuid PK DEFAULT uuidv7()`、`user_id FK users ON DELETE CASCADE`、`type notification_type`（`success/info/warning/danger`）、`title varchar(80)`（非空）、`body varchar(300) NULL`、`read_at timestamptz NULL`、`link jsonb NULL`（对象，`{view, tab, task_id, artifact_id, conversation_id, todo_id, project_id, kb_id}` 白名单键；`view` 为前端白名单视图字符串，`tab` 为页签字符串，其余为 UUID）、`idempotency_key varchar(120) NULL`、`created_at timestamptz`。部分唯一索引 `(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL` 用于预算 80%/100% 每用户每日每阈值最多一次提醒；列表索引 `(user_id, read_at, created_at DESC, id DESC)` 与 `(user_id, created_at DESC, id DESC)`；启用 RLS（仅本人）并授予 `agentstudio_app` CRUD。`POST /notifications/{id}/read` 跨用户或不存在返回 404；保留最近 200 条或 90 天。

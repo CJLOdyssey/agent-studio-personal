@@ -15,6 +15,8 @@ export interface PreparedReplay {
   errorMessage: string | null
   retryable: boolean
   durationMs: number
+  citations?: unknown[]
+  runSteps?: unknown[]
 }
 
 const REPLAY_DELTA_CHARS = 200
@@ -29,6 +31,11 @@ export function streamChatReplay(replay: PreparedReplay, sink: SseSink, requestI
       model: replay.modelName,
       agent_id: replay.agentId,
     })
+    for (const step of replay.runSteps ?? []) {
+      if (step && typeof step === 'object' && !Array.isArray(step)) {
+        writer.write('run_step', { ...(step as Record<string, unknown>) })
+      }
+    }
     if (replay.content.length > 0) {
       const chars = Array.from(replay.content)
       for (let offset = 0; offset < chars.length; offset += REPLAY_DELTA_CHARS) {
@@ -43,6 +50,9 @@ export function streamChatReplay(replay: PreparedReplay, sink: SseSink, requestI
         request_id: requestId,
       })
     } else {
+      if (replay.citations !== undefined) {
+        writer.write('citations', { items: replay.citations })
+      }
       writer.write('usage', {
         input_tokens: replay.inputTokens,
         output_tokens: replay.outputTokens,

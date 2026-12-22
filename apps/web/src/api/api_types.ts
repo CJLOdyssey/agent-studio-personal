@@ -358,6 +358,7 @@ export interface Conversation {
   project_id?: string | null
   agent_id?: string | null
   model_id?: string | null
+  kb_ids?: Array<string>
   agent_name_snapshot?: string | null
   model_name_snapshot?: string | null
   task_id?: string | null
@@ -399,13 +400,29 @@ export interface Message {
 export interface Citation {
   index: number
   kb_id: string
-  kb_name?: string
+  kb_name: string
   doc_id: string
   doc_name: string
   chunk_id: string
-  seq?: number
-  score?: number
+  seq: number
+  score: number
+  score_kind?: "relative" | "rerank"
   excerpt: string
+  truncated?: boolean
+}
+
+export interface CitationDetail {
+  index: number
+  kb_id: string | null
+  kb_name: string
+  doc_id: string | null
+  doc_name: string
+  chunk_id: string | null
+  seq: number
+  score: number
+  excerpt: string
+  content: string | null
+  content_source: "current" | "modified" | "deleted"
 }
 
 export interface UsageSummary {
@@ -701,6 +718,7 @@ export interface components {
     Conversation: Conversation
     Message: Message
     Citation: Citation
+    CitationDetail: CitationDetail
     UsageSummary: UsageSummary
     Notification: Notification
     AuditLog: AuditLog
@@ -2120,6 +2138,14 @@ export interface operations {
   next_cursor?: string | null
 }; default: Error }
   }
+  'GET /conversations/{id}/messages/{message_id}/citations/{index}': {
+    path: { id: string; message_id: string; index: number }
+    query: {}
+    headers: {}
+    body: undefined
+    response: CitationDetail
+    responses: { '200': CitationDetail; '400': Error; '404': Error; default: Error }
+  }
   'POST /chat/stream': {
     path: {}
     query: {}
@@ -2131,6 +2157,7 @@ export interface operations {
   model_id?: string
   content: string
   attachment_file_ids?: Array<string>
+  kb_ids?: Array<string>
 }
     response: string
     responses: { '200': string; '400': Error; '403': Error; '409': Error; '429': Error; default: Error }

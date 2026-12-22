@@ -6,12 +6,8 @@ import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import type { ObjectStorage } from '../infra/object-storage.js'
 import {
-  applyWeightedRerank,
   buildSearchTsv,
-  buildSearchTsqueryText,
-  embeddingIndexSpec,
   estimateTokens,
-  fuseWeightedRrf,
   selectByTokenBudget,
   type AppConfig,
   type EmbeddingTransport,
@@ -19,12 +15,12 @@ import {
 } from '@agentstudio/platform'
 import { KbEmbeddingService } from './kb_embedding.js'
 import { KbRerankService } from './kb_rerank.js'
+import { KbRetrievalService, vectorLiteral, type SearchTestRerankStatus } from './kb_retrieval.js'
 import { isUuid, nextDocumentName, normalizeDocumentName, validateKbName } from './kb_validation.js'
 import {
   DEFAULT_SEARCH_CONFIG,
   mergeSearchConfig,
   normalizeSearchConfig,
-  resolveCandidateLimit,
   searchConfigUpdateSchema,
   type SearchConfigData,
 } from './search_config.js'
@@ -197,17 +193,6 @@ export interface SearchTestItem {
   content: string
 }
 
-export interface SearchTestRerankStatus {
-  status: 'done' | 'failed' | 'skipped'
-  degraded: boolean
-  model_id: string | null
-  model_name: string | null
-  duration_ms: number
-  candidate_count: number
-  applied_count: number
-  error_code?: string
-}
-
 export interface SearchTestResult {
   duration_ms: number
   items: SearchTestItem[]
@@ -216,16 +201,6 @@ export interface SearchTestResult {
 
 export interface SearchConfigView extends SearchConfigData {
   updated_at: string
-}
-
-interface CandidateRow {
-  chunk_id: string
-  doc_id: string
-  doc_name: string
-  seq: number
-  content: string
-  token_count: number
-  score: number | string
 }
 
 interface KnowledgeBaseRow {
@@ -459,10 +434,6 @@ function mapJob(row: JobRow): JobView {
   }
 }
 
-function vectorLiteral(vector: number[]): string {
-  return `[${vector.join(',')}]`
-}
-
 function validateChunkContent(raw: string): string {
   const content = raw.trim()
   if (!content) {
@@ -512,6 +483,7 @@ export class KnowledgeBasesService {
   private readonly audit: AuditService
   private readonly embedding: KbEmbeddingService
   private readonly rerank: KbRerankService
+  private readonly retrieval: KbRetrievalService
   private readonly logger?: Logger
 
   constructor(deps: KnowledgeBasesServiceDeps) {
@@ -529,7 +501,18 @@ export class KnowledgeBasesService {
       config: deps.config,
       ...(deps.rerankTransport ? { transport: deps.rerankTransport } : {}),
     })
+    this.retrieval = new KbRetrievalService({
+      pool: deps.pool,
+      embedding: this.embedding,
+      rerank: this.rerank,
+      audit: deps.audit,
+      ...(deps.logger ? { logger: deps.logger } : {}),
+    })
     this.logger = deps.logger
+  }
+
+  getRetrievalService(): KbRetrievalService {
+    return this.retrieval
   }
 
   private async withUserContext<T>(
@@ -2208,278 +2191,31 @@ export class KnowledgeBasesService {
         { field: 'query', reason: 'blank' },
       ])
     }
-    const kb = await this.withUserContext(userId, async (client) => {
-      const res = await client.query<{
-        id: string
-        status: string
-        embedding_model_id: string
-        search_config: unknown
-        rerank_model_name: string | null
-      }>(
-        `SELECT kb.id, kb.status::text AS status, kb.embedding_model_id, kb.search_config,
-                rm.name AS rerank_model_name
-         FROM knowledge_bases kb
-         LEFT JOIN models rm
-           ON rm.user_id = kb.user_id
-          AND rm.id::text = kb.search_config->>'rerank_model_id'
-         WHERE kb.id = $1 AND kb.user_id = $2`,
-        [kbId, userId],
-      )
-      return res.rows[0] ?? null
-    })
+    const kb = await this.retrieval.loadSearchableKb(userId, kbId)
     if (!kb) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     if (kb.status === 'reindexing') {
       throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法检索，请等待重建完成')
     }
     const started = Date.now()
-    const config = normalizeSearchConfig(kb.search_config)
-    const skippedRerank: SearchTestRerankStatus | undefined = config.using_rerank
-      ? {
-          status: 'skipped',
-          degraded: false,
-          model_id: config.rerank_model_id,
-          model_name: kb.rerank_model_name,
-          duration_ms: 0,
-          candidate_count: 0,
-          applied_count: 0,
-        }
-      : undefined
-    const hasChunks = await this.withUserContext(userId, async (client) => {
-      const res = await client.query<{ has: boolean }>(
-        `SELECT EXISTS(
-           SELECT 1
-           FROM kb_chunks c
-           JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
-           WHERE c.user_id = $1 AND c.kb_id = $2
-             AND c.enabled AND d.enabled AND d.status = 'indexed'
-             AND d.generation = c.generation
-         ) AS has`,
-        [userId, kbId],
-      )
-      return Boolean(res.rows[0]?.has)
-    })
-    if (!hasChunks) {
+    const config = kb.search_config
+    const outcome = await this.retrieval.searchSingleKb({ userId, kb, query, context })
+    if (!outcome.hasChunks) {
       const duration = Date.now() - started
       await this.recordSearchHistory(
         userId,
         kbId,
         query,
-        { ...config, ...(skippedRerank ? { rerank: skippedRerank } : {}) },
+        { ...config, ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}) },
         [],
         duration,
       )
       return {
         duration_ms: duration,
         items: [],
-        ...(skippedRerank ? { rerank: skippedRerank } : {}),
+        ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}),
       }
     }
-    const candidateLimit = resolveCandidateLimit(config)
-    let embeddingResult: Awaited<ReturnType<KbEmbeddingService['embedTexts']>> | null = null
-    if (config.search_mode !== 'full_text') {
-      embeddingResult = await this.embedding.embedTexts({
-        userId,
-        modelId: kb.embedding_model_id,
-        texts: [query],
-        source: 'kb_query_embedding',
-        requestId: context.requestId,
-      })
-    }
-    const vectorSimilarity =
-      config.search_mode === 'embedding' && !config.using_rerank ? config.similarity : null
-    const vectorRows =
-      config.search_mode === 'full_text' || !embeddingResult
-        ? []
-        : await this.queryVectorCandidates({
-            userId,
-            kbId,
-            modelId: kb.embedding_model_id,
-            vector: embeddingResult.vectors[0]!,
-            dim: embeddingResult.connection.embeddingDim,
-            candidateLimit,
-            similarity: vectorSimilarity,
-          })
-    const tsq = buildSearchTsqueryText(query)
-    const fullTextRows =
-      config.search_mode === 'embedding' || !tsq
-        ? []
-        : await this.queryFullTextCandidates(userId, kbId, tsq, candidateLimit)
-
-    type RankedRow = Omit<CandidateRow, 'score'> & {
-      score: number
-      score_detail: Record<string, unknown>
-    }
-    let rankedRows: RankedRow[]
-    if (config.search_mode === 'embedding') {
-      rankedRows = vectorRows.map((row) => ({
-        ...row,
-        score: Number(row.score),
-        score_detail: { vector: Number(row.score) },
-      }))
-    } else if (config.search_mode === 'full_text') {
-      rankedRows = fullTextRows.map((row) => ({
-        ...row,
-        score: Number(row.score),
-        score_detail: { full_text: Number(row.score) },
-      }))
-    } else {
-      const fused = fuseWeightedRrf<CandidateRow>(
-        vectorRows.map((row) => ({
-          id: row.chunk_id,
-          score: Number(row.score),
-          order: row.seq,
-          item: row,
-        })),
-        fullTextRows.map((row) => ({
-          id: row.chunk_id,
-          score: Number(row.score),
-          order: row.seq,
-          item: row,
-        })),
-        config.embedding_weight,
-      )
-      rankedRows = fused.map((entry) => {
-        const row = entry.item!
-        return {
-          ...row,
-          score: Number(entry.score),
-          score_detail: {
-            rrf: entry.rrf,
-            vector_rank: entry.vectorRank,
-            full_text_rank: entry.fullTextRank,
-            vector_score: entry.vectorScore,
-            full_text_score: entry.fullTextScore,
-          },
-        }
-      })
-    }
-    let rerankStatus = skippedRerank
-    let finalRows = rankedRows
-    if (config.using_rerank) {
-      if (!config.rerank_model_id) {
-        rerankStatus = {
-          status: 'failed',
-          degraded: true,
-          model_id: null,
-          model_name: null,
-          duration_ms: 0,
-          candidate_count: rankedRows.length,
-          applied_count: 0,
-          error_code: 'MODEL_UNAVAILABLE',
-        }
-      } else if (rankedRows.length > 0) {
-        const rerankStarted = Date.now()
-        const candidates = rankedRows.slice(0, config.rerank_candidate_num)
-        const candidateCount = candidates.length
-        try {
-          const rerankResult = await this.rerank.rerank({
-            userId,
-            modelId: config.rerank_model_id,
-            query,
-            documents: candidates.map((row) => row.content),
-            requestId: context.requestId,
-          })
-          const reranked = applyWeightedRerank(
-            candidates.map((row) => ({
-              id: row.chunk_id,
-              score: row.score,
-              order: row.seq,
-              item: row,
-            })),
-            rerankResult.results,
-            { rerankWeight: config.rerank_weight, similarity: config.similarity },
-          )
-          finalRows = reranked.map((entry) => {
-            const row = entry.item!
-            return {
-              ...row,
-              score: entry.score,
-              score_detail: {
-                ...row.score_detail,
-                recall_score: entry.recallScore,
-                recall_norm: entry.recallNorm,
-                rerank_score: entry.rerankScore,
-                rerank_weight: config.rerank_weight,
-                final_score: entry.score,
-              },
-            }
-          })
-          const rerankDuration = Date.now() - rerankStarted
-          rerankStatus = {
-            status: 'done',
-            degraded: false,
-            model_id: rerankResult.connection.modelId,
-            model_name: rerankResult.connection.modelName,
-            duration_ms: rerankDuration,
-            candidate_count: candidateCount,
-            applied_count: finalRows.length,
-          }
-          this.logger?.info(
-            {
-              event: 'kb_rerank_completed',
-              step: 'rerank',
-              status: 'done',
-              kb_id: kbId,
-              model_id: rerankResult.connection.modelId,
-              duration_ms: rerankDuration,
-              candidate_count: candidateCount,
-              applied_count: finalRows.length,
-              request_id: context.requestId,
-            },
-            'knowledge rerank completed',
-          )
-        } catch (err) {
-          const errorCode = err instanceof AppError ? err.code : 'PROVIDER_UNAVAILABLE'
-          const rerankDuration = Date.now() - rerankStarted
-          finalRows =
-            config.search_mode === 'embedding' && config.similarity > 0
-              ? rankedRows.filter((row) => row.score >= config.similarity)
-              : rankedRows
-          rerankStatus = {
-            status: 'failed',
-            degraded: true,
-            model_id: config.rerank_model_id,
-            model_name: kb.rerank_model_name,
-            duration_ms: rerankDuration,
-            candidate_count: candidateCount,
-            applied_count: 0,
-            error_code: errorCode,
-          }
-          this.logger?.warn(
-            {
-              event: 'kb_rerank_degraded',
-              step: 'rerank',
-              status: 'failed',
-              kb_id: kbId,
-              model_id: config.rerank_model_id,
-              error_code: errorCode,
-              duration_ms: rerankDuration,
-              candidate_count: candidateCount,
-              request_id: context.requestId,
-            },
-            'knowledge rerank failed; using recall results',
-          )
-          await this.audit.log({
-            userId,
-            category: '知识库与资源',
-            action: 'kb.rerank.degraded',
-            result: 'failed',
-            requestId: context.requestId,
-            target: kbId,
-            ip: context.ip,
-            userAgent: context.userAgent,
-            metadata: {
-              kb_id: kbId,
-              model_id: config.rerank_model_id,
-              error_code: errorCode,
-              duration_ms: rerankDuration,
-              candidate_count: candidateCount,
-            },
-          })
-        }
-      }
-    }
-    const budgeted = selectByTokenBudget(finalRows, config.limit)
+    const budgeted = selectByTokenBudget(outcome.rows, config.limit)
     const items: SearchTestItem[] = budgeted.map((row) => ({
       chunk_id: row.chunk_id,
       doc_id: row.doc_id,
@@ -2497,8 +2233,8 @@ export class KnowledgeBasesService {
       {
         ...config,
         embedding_model_id: kb.embedding_model_id,
-        ...(embeddingResult ? { embedding_dim: embeddingResult.connection.embeddingDim } : {}),
-        ...(rerankStatus ? { rerank: rerankStatus } : {}),
+        ...(outcome.embeddingDim ? { embedding_dim: outcome.embeddingDim } : {}),
+        ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}),
       },
       items.slice(0, 50).map((item) => ({
         chunk_id: item.chunk_id,
@@ -2510,7 +2246,11 @@ export class KnowledgeBasesService {
       })),
       duration,
     )
-    return { duration_ms: duration, items, ...(rerankStatus ? { rerank: rerankStatus } : {}) }
+    return {
+      duration_ms: duration,
+      items,
+      ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}),
+    }
   }
 
   private async recordSearchHistory(
@@ -2535,75 +2275,6 @@ export class KnowledgeBasesService {
           Math.max(0, Math.round(durationMs)),
         ],
       )
-    })
-  }
-
-  private async queryVectorCandidates(input: {
-    userId: string
-    kbId: string
-    modelId: string
-    vector: number[]
-    dim: number
-    candidateLimit: number
-    similarity: number | null
-  }): Promise<CandidateRow[]> {
-    const spec = embeddingIndexSpec(input.dim)
-    const expr = spec.expression.replace(/\bembedding\b/g, 'c.embedding')
-    const filterSql = input.similarity === null ? '' : `AND (${expr} <=> ${spec.queryCast}) <= $7`
-    const params: unknown[] = [
-      vectorLiteral(input.vector),
-      input.userId,
-      input.kbId,
-      input.modelId,
-      input.dim,
-      input.candidateLimit,
-    ]
-    if (input.similarity !== null) {
-      params.push(Math.max(0, Math.min(1, 1 - input.similarity)))
-    }
-    return this.withUserContext(input.userId, async (client) => {
-      const res = await client.query<CandidateRow>(
-        `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
-                c.content, c.token_count,
-                1 - (${expr} <=> ${spec.queryCast}) AS score
-         FROM kb_chunks c
-         JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
-         WHERE c.user_id = $2 AND c.kb_id = $3
-           AND c.embedding_model_id = $4 AND c.embedding_dim = $5
-           AND c.enabled AND d.enabled AND d.status = 'indexed'
-           AND d.generation = c.generation
-           ${filterSql}
-         ORDER BY ${expr} <=> ${spec.queryCast} ASC, c.seq ASC, c.id ASC
-         LIMIT $6`,
-        params,
-      )
-      return res.rows
-    })
-  }
-
-  private async queryFullTextCandidates(
-    userId: string,
-    kbId: string,
-    tsquery: string,
-    candidateLimit: number,
-  ): Promise<CandidateRow[]> {
-    return this.withUserContext(userId, async (client) => {
-      const res = await client.query<CandidateRow>(
-        `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
-                c.content, c.token_count,
-                ts_rank_cd(c.search_tsv, q.query) AS score
-         FROM kb_chunks c
-         JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
-         CROSS JOIN (SELECT to_tsquery('simple', $1) AS query) q
-         WHERE c.user_id = $2 AND c.kb_id = $3
-           AND c.search_tsv @@ q.query
-           AND c.enabled AND d.enabled AND d.status = 'indexed'
-           AND d.generation = c.generation
-         ORDER BY score DESC, c.seq ASC, c.id ASC
-         LIMIT $4`,
-        [tsquery, userId, kbId, candidateLimit],
-      )
-      return res.rows
     })
   }
 }

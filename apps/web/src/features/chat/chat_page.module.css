@@ -713,27 +713,248 @@
 
 .citations {
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 12px;
   border: 1px solid var(--as-color-border-subtle);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--as-color-surface-raised);
   font-size: 12.5px;
 }
 
+.citationsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
 .citationsTitle {
-  margin-bottom: 4px;
   color: var(--as-color-text-secondary);
   font-weight: 600;
 }
 
-.citations ol {
-  margin: 0 0 0 18px;
+.citationsHint {
+  color: var(--as-color-text-muted);
+  font-size: 11.5px;
+}
+
+.citationList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.citationCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: 9px;
+  background: var(--as-color-surface-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--as-duration-fast) var(--as-ease-standard),
+    background var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.citationCard:hover {
+  border-color: color-mix(in srgb, var(--as-color-accent) 40%, var(--as-color-border-subtle));
+  background: var(--as-color-surface-hover);
+}
+
+.citationCard:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
+}
+
+.citationIndex {
+  display: inline-flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.citationBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.citationTitle {
+  color: var(--as-color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.citationMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--as-color-text-muted);
+  font-size: 11.5px;
+}
+
+.citationKb {
   color: var(--as-color-text-secondary);
 }
 
-.citations a {
+.citationScore {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-accent-soft);
   color: var(--as-color-accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.citationExcerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--as-color-text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.citationDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.citationDetailMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.citationMetaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-secondary);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.citationDetailLoading {
+  color: var(--as-color-text-muted);
+  font-size: 12px;
+}
+
+.citationDetailNotice {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--as-color-warning-soft);
+  color: var(--as-color-warning-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.citationDetailText {
+  max-height: 55vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: 9px;
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-primary);
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.citationDetailText:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
+}
+
+.citationModalActions {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.citationCopyFeedback {
+  flex: 1;
+  min-width: 120px;
+  color: var(--as-color-text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.citationCloseBtn,
+.citationCopyBtn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--as-radius-sm);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.citationCloseBtn {
+  border: 1px solid var(--as-color-border-subtle);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-secondary);
+}
+
+.citationCloseBtn:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
+.citationCopyBtn {
+  border: 1px solid var(--as-color-accent);
+  background: var(--as-color-accent);
+  color: var(--as-color-text-on-accent);
+}
+
+.citationCopyBtn:hover {
+  border-color: var(--as-color-accent-hover);
+  background: var(--as-color-accent-hover);
+}
+
+.citationCloseBtn:focus-visible,
+.citationCopyBtn:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
 }
 
 .runSteps {

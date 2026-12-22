@@ -29,6 +29,13 @@ import { enforceChatRateLimit } from './chat_rate_limit.js'
 import { resolveChatUsage } from './chat_usage.js'
 import { streamChatReplay, type PreparedReplay } from './chat_stream_replay.js'
 import { estimateTokens } from './token_estimate.js'
+import {
+  buildNoEvidenceInstruction,
+  ensureNoEvidenceDisclosure,
+  selectCitedCitations,
+  type KbCitationSnapshot,
+} from '@agentstudio/platform'
+import type { KbRetrievalService, KnowledgeRetrievalResult } from '../kb/kb_retrieval.js'
 import type { FilesService, MessageAttachmentView } from '../files/files_service.js'
 import { SensitiveContentFilter, type SensitiveDetection } from './sensitive_filter.js'
 import { SensitiveStreamBuffer } from './sensitive_stream.js'
@@ -52,6 +59,7 @@ interface ConversationRow {
   project_id: string | null
   agent_id: string | null
   model_id: string | null
+  kb_ids: string[]
   agent_name_snapshot: string | null
   model_name_snapshot: string | null
   task_id: string | null
@@ -94,6 +102,7 @@ export interface ConversationView {
   project_id: string | null
   agent_id: string | null
   model_id: string | null
+  kb_ids: string[]
   agent_name_snapshot: string | null
   model_name_snapshot: string | null
   task_id: string | null
@@ -126,6 +135,20 @@ export interface MessageView {
   updated_at: string
 }
 
+export interface CitationDetailView {
+  index: number
+  kb_id: string | null
+  kb_name: string
+  doc_id: string | null
+  doc_name: string
+  chunk_id: string | null
+  seq: number
+  score: number
+  excerpt: string
+  content: string | null
+  content_source: 'current' | 'modified' | 'deleted'
+}
+
 export interface PreparedStream {
   kind: 'chat' | 'retry'
   userId: string
@@ -140,6 +163,8 @@ export interface PreparedStream {
   idempotencyHash: string
   budgetReservation: BudgetReservation
   sensitiveFilterEnabled: boolean
+  kbIds: string[]
+  retrieval: KnowledgeRetrievalResult
 }
 
 export type PreparedChatResult =
@@ -166,7 +191,7 @@ interface IdemRecord {
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
 const HISTORY_LIMIT = 20
 const MAX_MESSAGE_CHARS = 200_000
-const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id,
+const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id, c.kb_ids,
   c.agent_name_snapshot, c.model_name_snapshot, c.task_id, c.source_todo_id, c.title,
   c.status, c.last_message_at, c.version, c.created_at, c.updated_at`
 
@@ -197,6 +222,7 @@ function mapConversation(row: ConversationRow): ConversationView {
     project_id: row.project_id,
     agent_id: row.agent_id,
     model_id: row.model_id,
+    kb_ids: asArray(row.kb_ids).filter((value): value is string => typeof value === 'string'),
     agent_name_snapshot: row.agent_name_snapshot,
     model_name_snapshot: row.model_name_snapshot,
     task_id: row.task_id,
@@ -253,6 +279,7 @@ export interface ChatServiceDeps {
   heartbeatMs?: number
   sensitiveFilter?: SensitiveContentFilter
   files?: FilesService
+  knowledgeRetrieval?: KbRetrievalService
 }
 
 export class ChatService {
@@ -267,6 +294,7 @@ export class ChatService {
   private readonly retryDelayMs: number
   private readonly sensitiveFilter: SensitiveContentFilter
   private readonly filesService: FilesService | null
+  private readonly retrieval: KbRetrievalService | null
   readonly heartbeatMs: number
 
   constructor(deps: ChatServiceDeps) {
@@ -281,6 +309,7 @@ export class ChatService {
     this.retryDelayMs = deps.retryDelayMs ?? 1000
     this.heartbeatMs = deps.heartbeatMs ?? 15_000
     this.filesService = deps.files ?? null
+    this.retrieval = deps.knowledgeRetrieval ?? null
     this.sensitiveFilter =
       deps.sensitiveFilter ??
       new SensitiveContentFilter({
@@ -497,6 +526,59 @@ export class ChatService {
     })
   }
 
+  async getCitationDetail(
+    userId: string,
+    conversationId: string,
+    messageId: string,
+    index: number,
+  ): Promise<CitationDetailView> {
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        ref_index: number
+        kb_id: string | null
+        kb_name: string
+        doc_id: string | null
+        doc_name: string
+        chunk_id: string | null
+        chunk_seq: number
+        score: string | number
+        excerpt: string
+        current_content: string | null
+      }>(
+        `SELECT mc.ref_index, mc.kb_id, mc.kb_name, mc.doc_id, mc.doc_name, mc.chunk_id,
+                mc.chunk_seq, mc.score, mc.excerpt, c.content AS current_content
+         FROM message_citations mc
+         JOIN messages m ON m.id = mc.message_id AND m.user_id = mc.user_id
+         LEFT JOIN kb_chunks c ON c.id = mc.chunk_id AND c.user_id = mc.user_id
+         WHERE mc.message_id = $1 AND mc.user_id = $2
+           AND mc.ref_index = $3 AND m.conversation_id = $4`,
+        [messageId, userId, index, conversationId],
+      )
+      const row = res.rows[0]
+      if (!row) throw new AppError(404, 'NOT_FOUND', '引用不存在')
+      const content = row.current_content
+      const contentSource =
+        !row.chunk_id || content === null
+          ? 'deleted'
+          : content.includes(row.excerpt)
+            ? 'current'
+            : 'modified'
+      return {
+        index: row.ref_index,
+        kb_id: row.kb_id,
+        kb_name: row.kb_name,
+        doc_id: row.doc_id,
+        doc_name: row.doc_name,
+        chunk_id: row.chunk_id,
+        seq: row.chunk_seq,
+        score: Number(row.score),
+        excerpt: row.excerpt,
+        content,
+        content_source: contentSource,
+      }
+    })
+  }
+
   // ---------------------------------------------------------------------------
   // Preflight protections: rate limit, sensitive filter, budget
   // ---------------------------------------------------------------------------
@@ -660,6 +742,16 @@ export class ChatService {
       return res.rows[0]
     })
     if (!row) throw new AppError(409, 'CONFLICT', '幂等请求的结果已不可用')
+    const runSteps = asArray(row.run_steps)
+    const citations = asArray(row.citations)
+    const kbAttempted =
+      citations.length > 0 ||
+      runSteps.some(
+        (step) =>
+          typeof step === 'object' &&
+          step !== null &&
+          (step as { step?: unknown }).step === 'retrieve_knowledge',
+      )
     return {
       conversationId: row.conversation_id,
       messageId: row.id,
@@ -677,6 +769,8 @@ export class ChatService {
       errorMessage: record.error_message ?? null,
       retryable: record.retryable ?? false,
       durationMs: record.duration_ms ?? 0,
+      ...(runSteps.length > 0 ? { runSteps } : {}),
+      ...(kbAttempted ? { citations } : {}),
     }
   }
 
@@ -688,11 +782,17 @@ export class ChatService {
     globalInstructions: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }>,
     newUserContent?: string,
+    knowledge?: { referencesBlock: string | null; noEvidence: boolean },
   ): ChatMessage[] {
     const messages: ChatMessage[] = []
     const instructions = globalInstructions.trim()
     if (instructions.length > 0) {
       messages.push({ role: 'system', content: instructions.slice(0, 2000) })
+    }
+    if (knowledge?.referencesBlock) {
+      messages.push({ role: 'system', content: knowledge.referencesBlock })
+    } else if (knowledge?.noEvidence) {
+      messages.push({ role: 'system', content: buildNoEvidenceInstruction() })
     }
     for (const item of history) {
       if (item.role !== 'user' && item.role !== 'assistant') continue
@@ -748,6 +848,52 @@ export class ChatService {
           : undefined,
       )
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
+  }
+
+  private normalizeKbIds(kbIds: string[] | undefined): string[] {
+    if (!kbIds || kbIds.length === 0) return []
+    return [...new Set(kbIds)].slice(0, 10)
+  }
+
+  private async validateOwnedKbIds(userId: string, kbIds: string[]): Promise<void> {
+    if (kbIds.length === 0) return
+    const count = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ id: string }>(
+        `SELECT id FROM knowledge_bases WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+        [userId, kbIds],
+      )
+      return res.rows.length
+    })
+    if (count !== kbIds.length) {
+      throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    }
+  }
+
+  private async retrieveKnowledge(
+    userId: string,
+    kbIds: string[],
+    query: string,
+    context: RequestContext,
+  ): Promise<KnowledgeRetrievalResult> {
+    if (kbIds.length === 0) {
+      return {
+        attempted: false,
+        requestedKbCount: 0,
+        effectiveKbCount: 0,
+        hitCount: 0,
+        citations: [],
+        contextText: null,
+        runSteps: [],
+        rerankDegraded: false,
+        skippedKbCount: 0,
+        failedKbCount: 0,
+        truncatedCount: 0,
+      }
+    }
+    if (!this.retrieval) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', '知识库服务暂不可用，请稍后重试')
+    }
+    return this.retrieval.searchForChat({ userId, kbIds, query, context })
   }
 
   private async loadChatAttachments(
@@ -808,6 +954,7 @@ export class ChatService {
       model_id: input.model_id ?? null,
       content: input.content,
       attachment_file_ids: attachmentIds,
+      kb_ids: input.kb_ids ?? null,
     }
     const hash = sha256(normalized)
     const redisKey = this.idempotencyKey(userId, 'chat/stream', idempotencyKey)
@@ -864,6 +1011,9 @@ export class ChatService {
         throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
       }
     }
+    const inputKbIds = input.kb_ids !== undefined ? this.normalizeKbIds(input.kb_ids) : null
+    const selectedKbIds = inputKbIds ?? this.normalizeKbIds(existing?.kb_ids)
+    if (inputKbIds) await this.validateOwnedKbIds(userId, inputKbIds)
 
     const attachments = await this.loadChatAttachments(userId, input.attachment_file_ids)
 
@@ -882,6 +1032,7 @@ export class ChatService {
       userId,
       input.model_id ?? existing?.model_id ?? undefined,
     )
+    const retrieval = await this.retrieveKnowledge(userId, selectedKbIds, input.content, context)
 
     const created = await this.withUserContext(userId, async (client) => {
       let conversation: ConversationRow
@@ -906,6 +1057,10 @@ export class ChatService {
         model.globalInstructions,
         history,
         this.buildUserContentWithAttachments(input.content, attachments),
+        {
+          referencesBlock: retrieval.contextText,
+          noEvidence: selectedKbIds.length > 0 && retrieval.citations.length === 0,
+        },
       )
       const budgetReservation = await reserveBudget(
         client,
@@ -919,15 +1074,18 @@ export class ChatService {
            SET model_id = $1, model_name_snapshot = $2,
                project_id = COALESCE($3::uuid, project_id),
                agent_id = COALESCE($4::uuid, agent_id),
+               kb_ids = CASE WHEN $5::boolean THEN $6::uuid[] ELSE kb_ids END,
                status = 'replying', last_message_at = clock_timestamp(),
                version = version + 1, updated_at = now()
-           WHERE c.id = $5 AND c.user_id = $6
+           WHERE c.id = $7 AND c.user_id = $8
            RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
           [
             model.modelId,
             model.modelName,
             input.project_id ?? null,
             input.agent_id ?? null,
+            inputKbIds !== null,
+            selectedKbIds,
             existing.id,
             userId,
           ],
@@ -936,8 +1094,8 @@ export class ChatService {
       } else {
         const inserted = await client.query<ConversationRow>(
           `INSERT INTO conversations
-             (user_id, project_id, agent_id, model_id, model_name_snapshot, title, status, last_message_at)
-           VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, 'replying', clock_timestamp())
+             (user_id, project_id, agent_id, model_id, model_name_snapshot, kb_ids, title, status, last_message_at)
+           VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6::uuid[], $7, 'replying', clock_timestamp())
            RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
           [
             userId,
@@ -945,6 +1103,7 @@ export class ChatService {
             input.agent_id ?? null,
             model.modelId,
             model.modelName,
+            selectedKbIds,
             defaultConversationTitle(input.content),
           ],
         )
@@ -961,15 +1120,21 @@ export class ChatService {
       const userMessage = userMessageRes.rows[0]!
       const assistantRes = await client.query<MessageRow>(
         `INSERT INTO messages
-           (user_id, conversation_id, role, content, status, model_name_snapshot,
+           (user_id, conversation_id, role, content, status, model_name_snapshot, run_steps,
             created_at, updated_at)
-         SELECT $1, $2, 'assistant', '', 'streaming', $3,
+         SELECT $1, $2, 'assistant', '', 'streaming', $3, $4::jsonb,
                 GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond'),
                 GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond')
          FROM messages m
-         WHERE m.id = $4 AND m.conversation_id = $2 AND m.user_id = $1
+         WHERE m.id = $5 AND m.conversation_id = $2 AND m.user_id = $1
          RETURNING ${MESSAGE_COLUMNS}`,
-        [userId, conversation.id, model.modelName, userMessage.id],
+        [
+          userId,
+          conversation.id,
+          model.modelName,
+          JSON.stringify(retrieval.runSteps),
+          userMessage.id,
+        ],
       )
       const assistantMessage = assistantRes.rows[0]!
       await client.query(
@@ -995,6 +1160,8 @@ export class ChatService {
       idempotencyHash: hash,
       budgetReservation: created.budgetReservation,
       sensitiveFilterEnabled,
+      kbIds: selectedKbIds,
+      retrieval,
     }
   }
 
@@ -1097,6 +1264,13 @@ export class ChatService {
       userId,
       loaded.conversation.model_id ?? undefined,
     )
+    const kbIds = this.normalizeKbIds(loaded.conversation.kb_ids)
+    const retrieval = await this.retrieveKnowledge(
+      userId,
+      kbIds,
+      loaded.lastHistory.content,
+      context,
+    )
 
     const updated = await this.withUserContext(userId, async (client) => {
       const convLock = await client.query<ConversationRow>(
@@ -1129,6 +1303,10 @@ export class ChatService {
         model.globalInstructions,
         history.slice(0, -1),
         this.buildStoredUserContentWithAttachments(lastHistory.content, lastHistory.attachments),
+        {
+          referencesBlock: retrieval.contextText,
+          noEvidence: kbIds.length > 0 && retrieval.citations.length === 0,
+        },
       )
       const budgetReservation = await reserveBudget(
         client,
@@ -1139,11 +1317,12 @@ export class ChatService {
       const assistantUpdate = await client.query<MessageRow>(
         `UPDATE messages
          SET content = '', status = 'streaming', finish_reason = NULL,
-             model_name_snapshot = $1, input_tokens = NULL, output_tokens = NULL,
+             model_name_snapshot = $1, citations = '[]'::jsonb, run_steps = $2::jsonb,
+             input_tokens = NULL, output_tokens = NULL,
              usage_estimated = false, attempt = attempt + 1, updated_at = clock_timestamp()
-         WHERE id = $2 AND conversation_id = $3 AND user_id = $4 AND status = 'failed'
+         WHERE id = $3 AND conversation_id = $4 AND user_id = $5 AND status = 'failed'
          RETURNING ${MESSAGE_COLUMNS}`,
-        [model.modelName, messageId, conversationId, userId],
+        [model.modelName, JSON.stringify(retrieval.runSteps), messageId, conversationId, userId],
       )
       const assistantMessage = assistantUpdate.rows[0]
       if (!assistantMessage) {
@@ -1151,6 +1330,10 @@ export class ChatService {
           { field: 'message_id', reason: 'not_retryable' },
         ])
       }
+      await client.query('DELETE FROM message_citations WHERE message_id = $1 AND user_id = $2', [
+        messageId,
+        userId,
+      ])
       await client.query(
         `UPDATE conversations
          SET model_id = $1, model_name_snapshot = $2, status = 'replying',
@@ -1175,6 +1358,8 @@ export class ChatService {
       idempotencyHash: hash,
       budgetReservation: updated.budgetReservation,
       sensitiveFilterEnabled,
+      kbIds,
+      retrieval,
     }
   }
 
@@ -1233,6 +1418,47 @@ export class ChatService {
     await new Promise<void>((resolve) => setTimeout(resolve, ms))
   }
 
+  private async replaceMessageCitations(
+    client: PoolClient,
+    userId: string,
+    messageId: string,
+    citations: KbCitationSnapshot[],
+  ): Promise<void> {
+    await client.query('DELETE FROM message_citations WHERE message_id = $1 AND user_id = $2', [
+      messageId,
+      userId,
+    ])
+    for (const item of citations) {
+      await client.query(
+        `INSERT INTO message_citations
+           (user_id, message_id, ref_index, kb_id, kb_name, doc_id, doc_name, chunk_id,
+            chunk_seq, score, excerpt)
+         VALUES (
+           $1, $2, $3,
+           (SELECT id FROM knowledge_bases WHERE id = $4::uuid AND user_id = $1),
+           $5,
+           (SELECT id FROM kb_documents WHERE id = $6::uuid AND user_id = $1),
+           $7,
+           (SELECT id FROM kb_chunks WHERE id = $8::uuid AND user_id = $1),
+           $9, $10, $11
+         )`,
+        [
+          userId,
+          messageId,
+          item.index,
+          item.kb_id,
+          item.kb_name,
+          item.doc_id,
+          item.doc_name,
+          item.chunk_id,
+          item.seq,
+          item.score,
+          item.excerpt,
+        ],
+      )
+    }
+  }
+
   private async persistCompleted(
     prepared: PreparedStream,
     content: string,
@@ -1242,23 +1468,32 @@ export class ChatService {
     usageEstimated: boolean,
     providerName: string,
     requestId: string,
+    citations: KbCitationSnapshot[],
   ): Promise<void> {
     await this.withUserContext(prepared.userId, async (client) => {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'complete', finish_reason = $2::message_finish_reason,
-             input_tokens = $3, output_tokens = $4, usage_estimated = $5, updated_at = now()
-         WHERE id = $6 AND conversation_id = $7 AND user_id = $8`,
+             input_tokens = $3, output_tokens = $4, usage_estimated = $5,
+             citations = $6::jsonb, updated_at = now()
+         WHERE id = $7 AND conversation_id = $8 AND user_id = $9`,
         [
           content,
           finishReason,
           inputTokens,
           outputTokens,
           usageEstimated,
+          JSON.stringify(citations),
           prepared.assistantMessageId,
           prepared.conversationId,
           prepared.userId,
         ],
+      )
+      await this.replaceMessageCitations(
+        client,
+        prepared.userId,
+        prepared.assistantMessageId,
+        citations,
       )
       await client.query(
         `UPDATE conversations
@@ -1306,21 +1541,30 @@ export class ChatService {
     content: string,
     inputTokens: number,
     outputTokens: number,
+    citations: KbCitationSnapshot[],
   ): Promise<void> {
     await this.withUserContext(prepared.userId, async (client) => {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'stopped', finish_reason = 'stopped',
-             input_tokens = $2, output_tokens = $3, usage_estimated = true, updated_at = now()
-         WHERE id = $4 AND conversation_id = $5 AND user_id = $6 AND status = 'streaming'`,
+             input_tokens = $2, output_tokens = $3, usage_estimated = true,
+             citations = $4::jsonb, updated_at = now()
+         WHERE id = $5 AND conversation_id = $6 AND user_id = $7 AND status = 'streaming'`,
         [
           content,
           inputTokens,
           outputTokens,
+          JSON.stringify(citations),
           prepared.assistantMessageId,
           prepared.conversationId,
           prepared.userId,
         ],
+      )
+      await this.replaceMessageCitations(
+        client,
+        prepared.userId,
+        prepared.assistantMessageId,
+        citations,
       )
       await client.query(
         `UPDATE conversations
@@ -1337,10 +1581,15 @@ export class ChatService {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'failed', finish_reason = 'error',
-             input_tokens = NULL, output_tokens = NULL, usage_estimated = false, updated_at = now()
+             input_tokens = NULL, output_tokens = NULL, usage_estimated = false,
+             citations = '[]'::jsonb, updated_at = now()
          WHERE id = $2 AND conversation_id = $3 AND user_id = $4`,
         [content, prepared.assistantMessageId, prepared.conversationId, prepared.userId],
       )
+      await client.query('DELETE FROM message_citations WHERE message_id = $1 AND user_id = $2', [
+        prepared.assistantMessageId,
+        prepared.userId,
+      ])
       await client.query(
         `UPDATE conversations
          SET status = 'failed', version = version + 1, updated_at = now()
@@ -1392,6 +1641,9 @@ export class ChatService {
         model: prepared.model.modelName,
         agent_id: prepared.agentId,
       })
+      for (const step of prepared.retrieval.runSteps) {
+        write('run_step', { ...step })
+      }
       metaLatencyMs = Date.now() - prepared.startedAt
 
       if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
@@ -1511,6 +1763,23 @@ export class ChatService {
         throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
       }
 
+      let citedCitations = selectCitedCitations(prepared.retrieval.citations, content)
+      if (!sensitiveHit) {
+        const disclosure = ensureNoEvidenceDisclosure(
+          content,
+          prepared.kbIds.length > 0,
+          prepared.retrieval.citations.length,
+        )
+        if (disclosure.appended) {
+          const appended = disclosure.appended
+          if (content.length + appended.length > MAX_MESSAGE_CHARS) {
+            content = content.slice(0, Math.max(0, MAX_MESSAGE_CHARS - appended.length))
+          }
+          content += appended
+          write('delta', { text: appended })
+          citedCitations = selectCitedCitations(prepared.retrieval.citations, content)
+        }
+      }
       outcome = 'completed'
       const {
         input_tokens: inputTokens,
@@ -1532,7 +1801,11 @@ export class ChatService {
         usageEstimated,
         connection.providerName,
         context.requestId,
+        citedCitations,
       )
+      if (prepared.kbIds.length > 0) {
+        write('citations', { items: citedCitations })
+      }
       if (sensitiveHit) {
         await this.logSensitiveAudit(
           prepared.userId,
@@ -1583,15 +1856,24 @@ export class ChatService {
         )
         const outputTokens = estimateTokens(streamBuffer ? streamBuffer.rawText : content)
         const durationMs = Date.now() - prepared.startedAt
-        await this.persistStopped(prepared, content, inputTokens, outputTokens).catch(
-          (persistErr: unknown) =>
-            this.logger.error(
-              {
-                request_id: context.requestId,
-                error: persistErr instanceof Error ? persistErr.name : 'unknown',
-              },
-              'failed to persist stopped message',
-            ),
+        const stoppedCitations =
+          prepared.kbIds.length > 0
+            ? selectCitedCitations(prepared.retrieval.citations, content)
+            : []
+        await this.persistStopped(
+          prepared,
+          content,
+          inputTokens,
+          outputTokens,
+          stoppedCitations,
+        ).catch((persistErr: unknown) =>
+          this.logger.error(
+            {
+              request_id: context.requestId,
+              error: persistErr instanceof Error ? persistErr.name : 'unknown',
+            },
+            'failed to persist stopped message',
+          ),
         )
         if (sensitiveHit) {
           await this.logSensitiveAudit(
@@ -1603,6 +1885,9 @@ export class ChatService {
           ).catch(() => undefined)
         }
         if (sink.isOpen() && !internals.clientClosed) {
+          if (prepared.kbIds.length > 0) {
+            write('citations', { items: stoppedCitations })
+          }
           write('usage', {
             input_tokens: inputTokens,
             output_tokens: outputTokens,

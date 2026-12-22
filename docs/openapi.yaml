@@ -3587,6 +3587,40 @@ paths:
                       - 'null'
         default:
           $ref: '#/components/responses/Error'
+  /conversations/{id}/messages/{message_id}/citations/{index}:
+    get:
+      tags:
+        - Conversations
+      summary: 引用详情与原文回查
+      description: 返回回答时保存的引用快照及当前分段原文；原文已删除时返回 content=null 与 content_source=deleted。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: message_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: index
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitationDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
   /chat/stream:
     post:
       tags:
@@ -3623,6 +3657,13 @@ paths:
                 attachment_file_ids:
                   type: array
                   maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                kb_ids:
+                  type: array
+                  maxItems: 10
+                  description: 本次对话使用的知识库（必须属于当前用户；省略时沿用会话已保存的知识库）
                   items:
                     type: string
                     format: uuid
@@ -5630,6 +5671,12 @@ components:
             - string
             - 'null'
           format: uuid
+        kb_ids:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uuid
         agent_name_snapshot:
           type:
             - string
@@ -5787,9 +5834,12 @@ components:
       required:
         - index
         - kb_id
+        - kb_name
         - doc_id
-        - chunk_id
         - doc_name
+        - chunk_id
+        - seq
+        - score
         - excerpt
       properties:
         index:
@@ -5813,9 +5863,77 @@ components:
           type: integer
         score:
           type: number
+          minimum: 0
+          maximum: 1
+          description: 重排完成时为融合得分；未重排时为库内归一化相对得分
+        score_kind:
+          type: string
+          enum:
+            - relative
+            - rerank
         excerpt:
           type: string
           maxLength: 500
+        truncated:
+          type: boolean
+          description: 首条分段超过上下文 token 预算时被截断
+    CitationDetail:
+      type: object
+      required:
+        - index
+        - kb_id
+        - kb_name
+        - doc_id
+        - doc_name
+        - chunk_id
+        - seq
+        - score
+        - excerpt
+        - content
+        - content_source
+      properties:
+        index:
+          type: integer
+          minimum: 1
+          maximum: 20
+        kb_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        kb_name:
+          type: string
+        doc_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        doc_name:
+          type: string
+        chunk_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        seq:
+          type: integer
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        excerpt:
+          type: string
+          maxLength: 500
+        content:
+          type:
+            - string
+            - 'null'
+        content_source:
+          type: string
+          enum:
+            - current
+            - modified
+            - deleted
     UsageSummary:
       type: object
       required:

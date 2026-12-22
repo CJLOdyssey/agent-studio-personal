@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
+import { AppError } from '../errors.js'
 import type { AuthService } from '../auth/auth.service.js'
 import type { ChatService, PreparedChatResult, RequestContext } from './chat.service.js'
 import {
@@ -135,6 +136,25 @@ export class ChatController {
       context,
     )
     await this.writePrepared(reply, prepared, context)
+  }
+
+  @Get('conversations/:id/messages/:message_id/citations/:index')
+  async getCitationDetail(
+    @Param('id') id: string,
+    @Param('message_id') messageId: string,
+    @Param('index') index: string,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    requireUuidParam(id, 'id')
+    requireUuidParam(messageId, 'message_id')
+    const parsed = Number(index)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 20) {
+      throw new AppError(400, 'VALIDATION_ERROR', '请求参数不正确', [
+        { field: 'index', reason: 'invalid_citation_index' },
+      ])
+    }
+    return this.chat.getCitationDetail(userId, id, messageId, parsed)
   }
 
   @Post('conversations/:id/stop')

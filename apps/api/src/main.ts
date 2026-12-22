@@ -175,6 +175,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     heartbeatMs: options.chat?.heartbeatMs,
     sensitiveFilter,
     files,
+    knowledgeRetrieval: knowledgeBases.getRetrievalService(),
   })
   const settings = new SettingsService({ pool, audit, logger })
   const notifications = new NotificationsService(pool)

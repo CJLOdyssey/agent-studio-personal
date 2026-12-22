@@ -69,3 +69,24 @@ export {
   type StoredCredential,
   type TransitKms,
 } from './provider_credential_cipher.js'
+
+export {
+  assembleKbContext,
+  buildCitationExcerpt,
+  buildNoEvidenceInstruction,
+  buildReferencesBlock,
+  ensureNoEvidenceDisclosure,
+  extractCitedIndices,
+  mergeNormalizedKbCandidates,
+  NO_EVIDENCE_PHRASE,
+  REFERENCES_USAGE_RULE,
+  selectCitedCitations,
+  truncateToTokenBudget,
+  type AssembledKbContext,
+  type KbCitationSnapshot,
+  type KbContextCandidate,
+  type KbContextItem,
+  type KbMergeItem,
+  type KbRecallGroup,
+  type NormalizedKbCandidate,
+} from './kb_context.js'

@@ -208,5 +208,12 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_03_embedding_index.integration.test.ts
 
+      - name: M3-09 citation traceability, context assembly and multi-KB retrieval integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_09_citations.integration.test.ts
+
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

@@ -13,6 +13,7 @@ export const chatStreamBodySchema = z
     conversation_id: uuidField().optional(),
     project_id: uuidField().optional(),
     agent_id: uuidField().optional(),
+    kb_ids: z.array(uuidField()).max(10).optional(),
     model_id: uuidField().optional(),
     content: z
       .string()
