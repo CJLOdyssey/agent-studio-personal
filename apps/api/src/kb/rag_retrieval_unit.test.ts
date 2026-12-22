@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Pool } from 'pg'
+import type { AuditService } from '../audit/audit.service.js'
+import { AppError } from '../errors.js'
+import type { KbEmbeddingService } from './kb_embedding.js'
+import type { KbRerankService } from './kb_rerank.js'
+import { KbRetrievalService, type SearchableKnowledgeBase } from './kb_retrieval.js'
+import { DEFAULT_SEARCH_CONFIG, type SearchConfigData } from './search_config.js'
+
+interface CandidateRow {
+  chunk_id: string
+  doc_id: string
+  doc_name: string
+  seq: number
+  content: string
+  token_count: number
+  score: number
+}
+
+const VECTOR_ROW: CandidateRow = {
+  chunk_id: 'chunk-a',
+  doc_id: 'doc-a',
+  doc_name: 'manual.md',
+  seq: 1,
+  content: 'Alpha manual content',
+  token_count: 12,
+  score: 0.9,
+}
+const VECTOR_ROW_TWO: CandidateRow = {
+  chunk_id: 'chunk-b',
+  doc_id: 'doc-b',
+  doc_name: 'policy.md',
+  seq: 2,
+  content: 'Beta policy content',
+  token_count: 12,
+  score: 0.6,
+}
+const VECTOR_ROW_THREE: CandidateRow = {
+  chunk_id: 'chunk-c',
+  doc_id: 'doc-c',
+  doc_name: 'pricing.md',
+  seq: 3,
+  content: 'Gamma pricing content',
+  token_count: 12,
+  score: 0.3,
+}
+
+function kbWith(
+  config: Partial<SearchConfigData> = {},
+  name = 'RAG 单元知识库',
+): SearchableKnowledgeBase {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    name,
+    status: 'ready',
+    embedding_model_id: '22222222-2222-4222-8222-222222222222',
+    rerank_model_name: 'rerank-model',
+    search_config: { ...DEFAULT_SEARCH_CONFIG, ...config },
+  }
+}
+
+function createHarness(input: {
+  vectorRows?: CandidateRow[]
+  fullTextRows?: CandidateRow[]
+  hasChunks?: boolean
+  rerankImpl?: () => Promise<never>
+}) {
+  const calls: Array<{ sql: string; params: unknown[] | undefined }> = []
+  const client = {
+    query: vi.fn(async (sql: string, params?: unknown[]) => {
+      calls.push({ sql, params })
+      if (sql.includes('SELECT EXISTS(')) {
+        return { rows: [{ has: input.hasChunks ?? true }], rowCount: 1 }
+      }
+      if (sql.includes('ts_rank_cd')) {
+        return { rows: input.fullTextRows ?? [], rowCount: (input.fullTextRows ?? []).length }
+      }
+      if (sql.includes('1 - (')) {
+        return { rows: input.vectorRows ?? [], rowCount: (input.vectorRows ?? []).length }
+      }
+      return { rows: [], rowCount: 0 }
+    }),
+    release: vi.fn(),
+  }
+  const pool = {
+    connect: vi.fn(async () => client),
+  } as unknown as Pool
+  const embedTexts = vi.fn(async () => ({
+    vectors: [[1, 0, 0, 0]],
+    connection: { embeddingDim: 4, modelId: 'emb-1', modelName: 'embed-model' },
+  }))
+  const rerank = vi.fn(
+    input.rerankImpl ??
+      (async () => {
+        throw new Error('rerank should not be called')
+      }),
+  )
+  const auditLog = vi.fn(async (_input: unknown) => undefined)
+  const service = new KbRetrievalService({
+    pool,
+    embedding: { embedTexts } as unknown as KbEmbeddingService,
+    rerank: { rerank } as unknown as KbRerankService,
+    audit: { log: auditLog } as unknown as AuditService,
+  })
+  return { service, embedTexts, rerank, auditLog, calls }
+}
+
+const CONTEXT = { requestId: 'req-rag-unit', ip: '203.0.113.10', userAgent: 'vitest' }
+const USER_ID = '33333333-3333-4333-8333-333333333333'
+const RERANK_MODEL_ID = '44444444-4444-4444-8444-444444444444'
+
+describe('RAG retrieval unit boundaries', () => {
+  it('filters disabled documents/chunks and generation mismatch in both recall queries', async () => {
+    const harness = createHarness({ vectorRows: [VECTOR_ROW], fullTextRows: [VECTOR_ROW] })
+    const outcome = await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ using_rerank: false }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(outcome.rows.map((row) => row.chunk_id)).toEqual(['chunk-a'])
+    expect(harness.rerank).not.toHaveBeenCalled()
+    const recallSql = harness.calls
+      .map((call) => call.sql)
+      .filter((sql) => sql.includes('c.id AS chunk_id'))
+    expect(recallSql).toHaveLength(2)
+    for (const sql of recallSql) {
+      expect(sql).toContain("c.enabled AND d.enabled AND d.status = 'indexed'")
+      expect(sql).toContain('d.generation = c.generation')
+    }
+  })
+
+  it('passes the 1 - similarity upper bound to embedding recall as a threshold filter', async () => {
+    const harness = createHarness({ vectorRows: [VECTOR_ROW] })
+    await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ search_mode: 'embedding', using_rerank: false, similarity: 0.7 }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    const vectorCall = harness.calls.find((call) => call.sql.includes('<=>'))
+    expect(vectorCall).toBeDefined()
+    expect(vectorCall!.sql).toContain('<= $7')
+    expect(vectorCall!.params).toHaveLength(7)
+    expect(Number(vectorCall!.params![6])).toBeCloseTo(0.3, 12)
+  })
+
+  it('falls back to recall rows and audits when rerank fails', async () => {
+    const harness = createHarness({
+      vectorRows: [VECTOR_ROW, VECTOR_ROW_TWO, VECTOR_ROW_THREE],
+      rerankImpl: async () => {
+        throw new AppError(503, 'PROVIDER_UNAVAILABLE', 'rerank upstream down')
+      },
+    })
+    const outcome = await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ using_rerank: true, rerank_model_id: RERANK_MODEL_ID }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(outcome.rows.map((row) => row.chunk_id)).toEqual(['chunk-a', 'chunk-b', 'chunk-c'])
+    expect(outcome.rerankStatus).toMatchObject({
+      status: 'failed',
+      degraded: true,
+      model_id: RERANK_MODEL_ID,
+      model_name: 'rerank-model',
+      candidate_count: 3,
+      applied_count: 0,
+      error_code: 'PROVIDER_UNAVAILABLE',
+    })
+    expect(harness.rerank).toHaveBeenCalledTimes(1)
+    expect(harness.auditLog).toHaveBeenCalledTimes(1)
+    expect(harness.auditLog.mock.calls[0]![0]).toMatchObject({
+      userId: USER_ID,
+      action: 'kb.rerank.degraded',
+      result: 'failed',
+      requestId: CONTEXT.requestId,
+      target: kbWith().id,
+      metadata: {
+        kb_id: kbWith().id,
+        model_id: RERANK_MODEL_ID,
+        error_code: 'PROVIDER_UNAVAILABLE',
+        candidate_count: 3,
+      },
+    })
+  })
+
+  it('degrades with MODEL_UNAVAILABLE without calling rerank when model id is missing', async () => {
+    const harness = createHarness({ vectorRows: [VECTOR_ROW, VECTOR_ROW_TWO] })
+    const outcome = await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ using_rerank: true, rerank_model_id: null }),
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(outcome.rows.map((row) => row.chunk_id)).toEqual(['chunk-a', 'chunk-b'])
+    expect(outcome.rerankStatus).toMatchObject({
+      status: 'failed',
+      degraded: true,
+      model_id: null,
+      candidate_count: 2,
+      applied_count: 0,
+      error_code: 'MODEL_UNAVAILABLE',
+    })
+    expect(harness.rerank).not.toHaveBeenCalled()
+    // The API validation rejects using_rerank=true without a model; this defensive branch
+    // must still degrade cleanly without calling the provider or pretending rerank ran.
+    expect(harness.auditLog).not.toHaveBeenCalled()
+  })
+
+  it('skips rerank without audit when recall has no candidates', async () => {
+    const harness = createHarness({ vectorRows: [], fullTextRows: [] })
+    const outcome = await harness.service.searchSingleKb({
+      userId: USER_ID,
+      kb: kbWith({ using_rerank: true }),
+      query: 'no-match',
+      context: CONTEXT,
+    })
+    expect(outcome.hasChunks).toBe(true)
+    expect(outcome.rows).toEqual([])
+    expect(outcome.rerankStatus).toMatchObject({
+      status: 'skipped',
+      degraded: false,
+      candidate_count: 0,
+      applied_count: 0,
+    })
+    expect(harness.rerank).not.toHaveBeenCalled()
+    expect(harness.auditLog).not.toHaveBeenCalled()
+  })
+})

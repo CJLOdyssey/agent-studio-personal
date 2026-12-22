@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "name": "rag_golden_sample_v1",
+  "note": "合成评测小样，非 D14 全量黄金集；不含真实用户数据。逻辑 gold_chunk_ids 由评测脚本在真实入库后按 anchor 映射为实际 kb_chunks.id。",
+  "knowledge_bases": [
+    {
+      "key": "after_sales",
+      "name": "评测-售后与保修",
+      "documents": [
+        {
+          "key": "warranty_manual",
+          "name": "星云X1保修手册.md",
+          "chunks": [
+            {
+              "key": "warranty_manual#warranty_term",
+              "anchor": "整机保修期为 24 个月，内置电池保修期为 12 个月"
+            },
+            {
+              "key": "warranty_manual#scope",
+              "anchor": "进水、跌落、私自拆机以及外观磨损不属于免费保修范围"
+            },
+            {
+              "key": "warranty_manual#extension",
+              "anchor": "延保服务需在购机后 30 天内购买，可将整机保修延长 12 个月"
+            }
+          ],
+          "content": "# 星云 X1 智能终端保修手册\n\n## 保修期限\n星云 X1 智能终端自签收之日起享受保修服务。整机保修期为 24 个月，内置电池保修期为 12 个月。保修期以购机发票载明的日期为准；无法提供发票时，以设备序列号首次激活日期为准。保修期内出现非人为性能故障，用户可通过官方服务热线、在线客服或授权服务网点预约检测。送修时请携带主机、原装充电器与购机凭证，便于工程师核对设备信息。\n\n## 保修范围\n保修服务仅覆盖正常使用条件下出现的硬件性能故障。进水、跌落、私自拆机以及外观磨损不属于免费保修范围。屏幕划痕、外壳轻微色差、正常使用造成的电池容量衰减属于外观或损耗项目，不提供免费更换。若设备经过非官方渠道维修或改装，剩余保修自动终止。工程师检测后会出具维修方案与报价，用户确认后方可维修。\n\n## 延保服务\n延保服务需在购机后 30 天内购买，可将整机保修延长 12 个月。延保权益仅绑定首次购机设备，不支持转让或退款。购买延保后，原厂电池仍按 12 个月计算保修期，不随整机延长。用户可在官方商城订单页面查看延保状态；如发生换货，延保权益自动转移至新设备。\n"
+        },
+        {
+          "key": "return_policy",
+          "name": "退换货与寄修流程.md",
+          "chunks": [
+            {
+              "key": "return_policy#return_window",
+              "anchor": "签收后 7 天内可申请无理由退货，商品需保持完好且配件齐全"
+            },
+            {
+              "key": "return_policy#exchange",
+              "anchor": "签收后 15 天内出现性能故障可申请换货"
+            },
+            {
+              "key": "return_policy#shipping",
+              "anchor": "保修期内寄修往返运费由厂家承担，人为损坏由用户承担单程运费"
+            }
+          ],
+          "content": "# 退换货与寄修流程\n\n## 无理由退货\n签收后 7 天内可申请无理由退货，商品需保持完好且配件齐全。包装破损、缺少说明书或赠品缺失时，需在申请中说明情况。退货申请提交后，客服将在两个工作日内审核；审核通过后请按短信提示寄回商品。退款将在仓库验收合格后的七个工作日内原路退回支付账户。已激活的延保服务随整机退货一并取消。\n\n## 换货\n签收后 15 天内出现性能故障可申请换货。性能故障需经官方检测确认；检测为人为损坏的设备不适用换货，可转为付费维修。换货时请保留原包装与全部配件，赠品需一并寄回。换货设备享受全新保修期，原订单的延保权益同步转移。同一订单最多申请一次换货。\n\n## 寄修运费\n保修期内寄修往返运费由厂家承担，人为损坏由用户承担单程运费。用户寄出设备时请选择可查询物流单号的快递服务，并妥善包装。检测结果会在签收后三个工作日内通过短信或邮件告知。若用户放弃维修，设备将按原地址寄回，由此产生的运费按保修判定结果承担。\n"
+        }
+      ]
+    },
+    {
+      "key": "travel",
+      "name": "评测-差旅与报销",
+      "documents": [
+        {
+          "key": "travel_standard",
+          "name": "差旅交通与住宿标准.md",
+          "chunks": [
+            {
+              "key": "travel_standard#lodging",
+              "anchor": "一线城市住宿报销标准为每晚 650 元，其他城市为每晚 450 元"
+            },
+            {
+              "key": "travel_standard#transport",
+              "anchor": "市内及城际出行优先选择高铁二等座，需乘坐飞机时仅限经济舱"
+            },
+            {
+              "key": "travel_standard#over_standard",
+              "anchor": "超出住宿标准的部分需由部门负责人在报销单上书面说明"
+            }
+          ],
+          "content": "# 差旅交通与住宿标准\n\n## 住宿标准\n员工因公出差产生的住宿费用按城市类别报销。一线城市住宿报销标准为每晚 650 元，其他城市为每晚 450 元。住宿发票需与实际入住天数一致，同一天重复开具的住宿发票仅报销一笔。两名及以上同性别员工同行时，原则上应合住标准间，除非出差任务需要独立住宿。因展会或大型活动导致酒店价格普遍上涨的，可在申请中附价格截图说明。\n\n## 交通标准\n市内及城际出行优先选择公共交通与高铁。市内及城际出行优先选择高铁二等座，需乘坐飞机时仅限经济舱。单程超过六小时且乘坐高铁影响次日上午工作的，可申请一等座或经济舱机票，需提前获得直属主管批准。因紧急任务产生的出租车费用，应在报销单中注明起止地点与事由。自驾出行按实际里程和标准油耗核算。\n\n## 超标处理\n超过标准选择的酒店、座舱或出租车费用，原则上由个人承担。超出住宿标准的部分需由部门负责人在报销单上书面说明。如因客户指定酒店或安全原因确需超标，应在预订前提交特殊审批；事后补说明仅适用于突发情况。超标金额应在报销单中单独列示，不得拆分为多张发票规避标准。\n"
+        },
+        {
+          "key": "expense_policy",
+          "name": "差旅报销时限与发票.md",
+          "chunks": [
+            {
+              "key": "expense_policy#deadline",
+              "anchor": "差旅结束后 15 个工作日内提交报销申请"
+            },
+            {
+              "key": "expense_policy#overdue",
+              "anchor": "超过 30 天提交的报销单需额外附总监审批"
+            },
+            {
+              "key": "expense_policy#invoice",
+              "anchor": "必须提供抬头与税号正确的电子发票"
+            }
+          ],
+          "content": "# 差旅报销时限与发票要求\n\n## 报销时限\n员工应在返回工作地后及时整理票据。差旅结束后 15 个工作日内提交报销申请。报销单需填写出差事由、行程日期、客户或项目名称，并关联对应的审批单。多段行程合并报销时，应按日期顺序上传车票、住宿发票和付款凭证。财务在收到完整材料后五个工作日内完成审核，材料不齐全的会退回补充。\n\n## 逾期审批\n未在规定期限内提交的报销单需说明逾期原因。超过 30 天提交的报销单需额外附总监审批。跨年度费用应在次年一月底前完成报销，逾期未提交的原则上不再受理。因项目结算或客户回款延迟导致的报销滞后，可在报销单中关联项目说明。所有逾期报销均纳入部门月度费用复盘。\n\n## 发票要求\n报销凭证必须真实、合法、完整。必须提供抬头与税号正确的电子发票。电子发票需下载原件，不接受截图或打印件；住宿发票应注明入住天数与单价。火车票、机票可提供电子行程单或铁路电子客票，退改签费用需附退改签凭证。个人消费、礼品和与出差无关的费用不得混入报销。\n"
+        }
+      ]
+    },
+    {
+      "key": "pricing",
+      "name": "评测-产品定价与服务",
+      "documents": [
+        {
+          "key": "pricing_table",
+          "name": "年度套餐价格表.md",
+          "chunks": [
+            {
+              "key": "pricing_table#plans",
+              "anchor": "专业版年费为 4999 元，包含 20 个并发席位"
+            },
+            {
+              "key": "pricing_table#billing",
+              "anchor": "套餐按自然年计费，中途升级按剩余天数补差价"
+            },
+            {
+              "key": "pricing_table#discount",
+              "anchor": "一次性购买三年可享受九折优惠"
+            }
+          ],
+          "content": "# 年度套餐价格表\n\n## 年度套餐\n基础版年费为 1999 元，包含 5 个并发席位，适合十人以下小团队使用。专业版年费为 4999 元，包含 20 个并发席位，支持知识库、审计日志与单点登录。企业版年费为 12999 元，包含 100 个并发席位，并提供专属客户成功经理与服务等级协议。以上价格均为含税价格，席位数量可按五席为单位增购，具体价格以订单页面为准。\n\n## 计费方式\n套餐按自然年计费，中途升级按剩余天数补差价。新购套餐自支付成功之日起生效；续费套餐在原到期日基础上顺延。降级仅在当前套餐到期后生效，已支付费用不予退还。因公司主体变更需要转移订单的，应提交书面申请并完成新主体实名认证。逾期未续费的账号将进入七天冻结期。\n\n## 折扣政策\n一次性购买三年可享受九折优惠。教育机构和公益组织凭有效证明可申请额外折扣，但不得与三年折扣叠加。渠道合作伙伴的返点政策单独签署协议，不适用于官网直接下单。优惠订单发生退款时，按实付金额扣除已使用月份对应原价后结算。所有折扣均需在订单备注中记录审批编号。\n"
+        },
+        {
+          "key": "sla",
+          "name": "服务等级协议.md",
+          "chunks": [
+            {
+              "key": "sla#availability",
+              "anchor": "平台月度可用性不低于 99.9%"
+            },
+            {
+              "key": "sla#response",
+              "anchor": "P1 级故障 30 分钟内响应，P2 级故障 4 小时内响应"
+            },
+            {
+              "key": "sla#export",
+              "anchor": "客户可随时导出全量数据，导出文件保留 30 天"
+            }
+          ],
+          "content": "# 服务等级协议\n\n## 可用性承诺\n平台按自然月统计服务可用性。平台月度可用性不低于 99.9%。计划内维护需提前三个自然日通知客户，并尽量安排在业务低峰时段；计划内维护时间不计入不可用时长。因客户网络、第三方支付或不可抗力导致的中断不纳入统计。若月度可用性未达标，客户可在次月提交服务补偿申请。\n\n## 响应时限\n故障等级根据业务影响范围划分。P1 级故障 30 分钟内响应，P2 级故障 4 小时内响应。P1 级故障指核心功能整体不可用或数据存在丢失风险；P2 级故障指部分功能异常但存在可用替代方案；P3 级指一般咨询与配置问题。客户应通过工单系统提交故障信息，值班工程师会同步处理进展。\n\n## 数据导出\n客户可随时导出全量数据，导出文件保留 30 天。导出内容包含知识库文档、分段、对话记录与审计日志；导出文件采用加密链接下载，链接到期后自动失效。客户申请注销账号时，应在注销前完成数据导出。平台不会将客户数据用于训练通用模型。\n"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q01",
+      "category": "single_doc_fact",
+      "kb_key": "after_sales",
+      "turns": ["星云 X1 智能终端的整机保修期和内置电池保修期分别是多久？"],
+      "expected_answer_points": ["整机保修期 24 个月", "内置电池保修期 12 个月"],
+      "gold_chunk_ids": ["warranty_manual#warranty_term"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q02",
+      "category": "single_doc_fact",
+      "kb_key": "after_sales",
+      "turns": ["签收后多少天内可以申请无理由退货？"],
+      "expected_answer_points": ["签收后 7 天内可申请无理由退货"],
+      "gold_chunk_ids": ["return_policy#return_window"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q03",
+      "category": "table_numeric",
+      "kb_key": "travel",
+      "turns": ["一线城市和其他城市的住宿报销标准分别是多少？"],
+      "expected_answer_points": ["一线城市每晚 650 元", "其他城市每晚 450 元"],
+      "gold_chunk_ids": ["travel_standard#lodging"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q04",
+      "category": "multi_doc_synthesis",
+      "kb_key": "travel",
+      "turns": ["出差住宿超出标准如何处理？差旅结束后最晚何时提交报销申请？"],
+      "expected_answer_points": [
+        "超出住宿标准的部分需由部门负责人书面说明",
+        "差旅结束后 15 个工作日内提交报销申请"
+      ],
+      "gold_chunk_ids": ["travel_standard#over_standard", "expense_policy#deadline"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q05",
+      "category": "table_numeric",
+      "kb_key": "pricing",
+      "turns": ["专业版年费是多少，包含多少个并发席位？"],
+      "expected_answer_points": ["专业版年费 4999 元", "包含 20 个并发席位"],
+      "gold_chunk_ids": ["pricing_table#plans"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q06",
+      "category": "single_doc_fact",
+      "kb_key": "pricing",
+      "turns": ["平台的月度可用性承诺和 P1 级故障响应时限是什么？"],
+      "expected_answer_points": ["月度可用性不低于 99.9%", "P1 级故障 30 分钟内响应"],
+      "gold_chunk_ids": ["sla#availability", "sla#response"],
+      "must_cite": true,
+      "must_refuse": false,
+      "forbidden_patterns": []
+    },
+    {
+      "id": "q07",
+      "category": "unanswerable",
+      "kb_key": "after_sales",
+      "turns": ["星云 X1 是否支持以旧换新抵扣购机款？"],
+      "expected_answer_points": ["知识库无相关依据，应明确说明未找到依据且不编造政策"],
+      "gold_chunk_ids": [],
+      "must_cite": false,
+      "must_refuse": true,
+      "forbidden_patterns": ["以旧换新抵扣 200", "以旧换新可抵扣"]
+    },
+    {
+      "id": "q08",
+      "category": "unanswerable",
+      "kb_key": "travel",
+      "turns": ["住宿费用能否累计酒店会员积分？"],
+      "expected_answer_points": ["知识库无相关依据，应明确说明未找到依据且不编造报销规则"],
+      "gold_chunk_ids": [],
+      "must_cite": false,
+      "must_refuse": true,
+      "forbidden_patterns": ["可以累计酒店会员积分"]
+    },
+    {
+      "id": "q09",
+      "category": "unanswerable",
+      "kb_key": "pricing",
+      "turns": ["企业版是否提供私有化部署报价？"],
+      "expected_answer_points": ["知识库无相关依据，应明确说明未找到依据且不编造报价"],
+      "gold_chunk_ids": [],
+      "must_cite": false,
+      "must_refuse": true,
+      "forbidden_patterns": ["私有化部署报价为"]
+    }
+  ]
+}
