@@ -23,7 +23,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
     testPool = new Pool({
       connectionString: databaseUrl,
       max: 2,
-      options: `-c search_path=${schema}`,
+      options: `-c search_path=${schema},public`,
     })
     tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-migrations-'))
     for (const file of await readdir(sourceDir)) {
@@ -51,6 +51,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0008_budget_privacy_notifications.sql',
       '0009_knowledge_base_files.sql',
       '0010_kb_document_ingest.sql',
+      '0011_kb_chunks_indexing.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -66,9 +67,11 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'cleanup_jobs',
       'conversations',
       'files',
+      'kb_chunks',
       'kb_document_staging',
       'kb_documents',
       'kb_folders',
+      'kb_test_history',
       'knowledge_bases',
       'messages',
       'models',
@@ -117,12 +120,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0008_budget_privacy_notifications.sql',
         '0009_knowledge_base_files.sql',
         '0010_kb_document_ingest.sql',
+        '0011_kb_chunks_indexing.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('10')
+    expect(count.rows[0]?.total).toBe('11')
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -131,7 +135,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
     const driftPool = new Pool({
       connectionString: databaseUrl,
       max: 1,
-      options: `-c search_path=${driftSchema}`,
+      options: `-c search_path=${driftSchema},public`,
     })
     try {
       await adminPool.query(`CREATE SCHEMA ${driftSchema}`)
@@ -139,7 +143,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(10)
+      expect(initial.applied).toHaveLength(11)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

@@ -5,6 +5,15 @@ import { z } from 'zod'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import type { ObjectStorage } from '../infra/object-storage.js'
+import {
+  buildSearchTsv,
+  buildSearchTsqueryText,
+  embeddingIndexSpec,
+  estimateTokens,
+  type AppConfig,
+  type EmbeddingTransport,
+} from '@agentstudio/platform'
+import { KbEmbeddingService } from './kb_embedding.js'
 import { isUuid, nextDocumentName, normalizeDocumentName, validateKbName } from './kb_validation.js'
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,64}$/
@@ -29,6 +38,24 @@ const createDocumentSchema = z
     chunk_overlap: z.number().int().optional(),
   })
   .strict()
+
+const reindexSchema = z
+  .object({
+    embedding_model_id: z.string().uuid(),
+    confirm: z.boolean().optional(),
+  })
+  .strict()
+
+const chunkContentSchema = z.object({ content: z.string() }).strict()
+
+const insertChunkSchema = z
+  .object({
+    after_seq: z.number().int().min(1).optional(),
+    content: z.string(),
+  })
+  .strict()
+
+const searchTestSchema = z.object({ query: z.string().min(1).max(512) }).strict()
 
 export interface RequestContext {
   requestId: string
@@ -75,6 +102,93 @@ export interface DocumentView {
   updated_at: string
 }
 
+export interface ChunkView {
+  id: string
+  document_id: string
+  seq: number
+  content: string
+  token_count: number
+  enabled: boolean
+  embedding_model_id: string
+  embedding_dim: number
+  metadata: Record<string, unknown> | null
+  created_at: string
+  updated_at: string
+}
+
+interface ChunkRow {
+  id: string
+  document_id: string
+  seq: number
+  content: string
+  token_count: number
+  enabled: boolean
+  embedding_model_id: string
+  embedding_dim: number
+  metadata: Record<string, unknown> | null
+  created_at: Date
+  updated_at: Date
+}
+
+export interface JobView {
+  id: string
+  type: string
+  status: string
+  progress: number
+  attempt: number
+  max_attempts: number
+  run_after: string
+  started_at: string | null
+  finished_at: string | null
+  error_code: string | null
+  error_message: string | null
+  result: Record<string, unknown> | null
+  created_at: string
+  updated_at: string
+}
+
+interface JobRow {
+  id: string
+  type: string
+  status: string
+  progress: number
+  attempt: number
+  max_attempts: number
+  run_after: Date
+  started_at: Date | null
+  finished_at: Date | null
+  error_code: string | null
+  error_message: string | null
+  result: Record<string, unknown> | null
+  created_at: Date
+  updated_at: Date
+}
+
+export interface SearchTestItem {
+  chunk_id: string
+  doc_id: string
+  doc_name: string
+  seq: number
+  score: number
+  score_detail: Record<string, unknown>
+  content: string
+}
+
+export interface SearchTestResult {
+  duration_ms: number
+  items: SearchTestItem[]
+}
+
+interface CandidateRow {
+  chunk_id: string
+  doc_id: string
+  doc_name: string
+  seq: number
+  content: string
+  token_count: number
+  score: number | string
+}
+
 interface KnowledgeBaseRow {
   id: string
   name: string
@@ -118,6 +232,9 @@ interface KnowledgeBasesServiceDeps {
   pool: Pool
   storage: ObjectStorage
   audit: AuditService
+  config: AppConfig
+  embeddingTransport?: EmbeddingTransport
+  embeddingRetryDelaysMs?: readonly number[]
   logger?: Logger
 }
 
@@ -263,16 +380,147 @@ function mapDocument(row: DocumentRow): DocumentView {
   }
 }
 
+const CHUNK_COLUMNS = `
+  id, document_id, seq, content, token_count, enabled, embedding_model_id,
+  embedding_dim, metadata, created_at, updated_at`
+
+function mapChunk(row: ChunkRow): ChunkView {
+  return {
+    id: row.id,
+    document_id: row.document_id,
+    seq: row.seq,
+    content: row.content,
+    token_count: Number(row.token_count),
+    enabled: row.enabled,
+    embedding_model_id: row.embedding_model_id,
+    embedding_dim: Number(row.embedding_dim),
+    metadata: row.metadata,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+function mapJob(row: JobRow): JobView {
+  return {
+    id: row.id,
+    type: row.type,
+    status: row.status,
+    progress: Number(row.progress),
+    attempt: row.attempt,
+    max_attempts: row.max_attempts,
+    run_after: iso(row.run_after),
+    started_at: row.started_at ? iso(row.started_at) : null,
+    finished_at: row.finished_at ? iso(row.finished_at) : null,
+    error_code: row.error_code,
+    error_message: row.error_message,
+    result: row.result,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+function vectorLiteral(vector: number[]): string {
+  return `[${vector.join(',')}]`
+}
+
+function validateChunkContent(raw: string): string {
+  const content = raw.trim()
+  if (!content) {
+    throw new AppError(400, 'VALIDATION_ERROR', '分块内容不能为空', [
+      { field: 'content', reason: 'blank' },
+    ])
+  }
+  if (Array.from(content).length > 16000) {
+    throw new AppError(400, 'VALIDATION_ERROR', '分块内容不能超过 16000 个字符', [
+      { field: 'content', reason: 'too_long' },
+    ])
+  }
+  return content
+}
+
+function encodeChunkCursor(seq: number, id: string): string {
+  return Buffer.from(JSON.stringify({ s: seq, id }), 'utf8').toString('base64url')
+}
+
+function decodeChunkCursor(raw: string | undefined): { seq: number; id: string } | null {
+  if (raw === undefined || raw === '') return null
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as {
+      s?: unknown
+      id?: unknown
+    }
+    if (
+      typeof parsed.s !== 'number' ||
+      !Number.isInteger(parsed.s) ||
+      parsed.s < 1 ||
+      typeof parsed.id !== 'string' ||
+      !isUuid(parsed.id)
+    ) {
+      throw new Error('invalid chunk cursor')
+    }
+    return { seq: parsed.s, id: parsed.id }
+  } catch {
+    throw new AppError(400, 'VALIDATION_ERROR', '分页游标无效', [
+      { field: 'cursor', reason: 'invalid' },
+    ])
+  }
+}
+
+interface SearchConfigShape {
+  search_mode: 'embedding' | 'full_text' | 'mixed'
+  embedding_weight: number
+  using_rerank: boolean
+  rerank_candidate_num: number
+  similarity: number
+  limit: number
+}
+
+function parseSearchConfig(raw: unknown): SearchConfigShape {
+  const value = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const mode = value['search_mode']
+  const searchMode =
+    mode === 'embedding' || mode === 'full_text' || mode === 'mixed' ? mode : 'mixed'
+  const embeddingWeightRaw = Number(value['embedding_weight'] ?? 0.5)
+  const embeddingWeight = Number.isFinite(embeddingWeightRaw)
+    ? Math.min(0.9, Math.max(0.1, embeddingWeightRaw))
+    : 0.5
+  const rerankCandidateRaw = Number(value['rerank_candidate_num'] ?? 30)
+  const rerankCandidate = Number.isFinite(rerankCandidateRaw)
+    ? Math.min(100, Math.max(10, Math.round(rerankCandidateRaw)))
+    : 30
+  const similarityRaw = Number(value['similarity'] ?? 0)
+  const similarity = Number.isFinite(similarityRaw) ? Math.max(0, Math.min(1, similarityRaw)) : 0
+  const limitRaw = Number(value['limit'] ?? 5000)
+  const limit = Number.isFinite(limitRaw)
+    ? Math.min(20000, Math.max(100, Math.round(limitRaw)))
+    : 5000
+  return {
+    search_mode: searchMode,
+    embedding_weight: embeddingWeight,
+    using_rerank: Boolean(value['using_rerank']),
+    rerank_candidate_num: rerankCandidate,
+    similarity,
+    limit,
+  }
+}
+
 export class KnowledgeBasesService {
   private readonly pool: Pool
   private readonly storage: ObjectStorage
   private readonly audit: AuditService
+  private readonly embedding: KbEmbeddingService
   private readonly logger?: Logger
 
   constructor(deps: KnowledgeBasesServiceDeps) {
     this.pool = deps.pool
     this.storage = deps.storage
     this.audit = deps.audit
+    this.embedding = new KbEmbeddingService({
+      pool: deps.pool,
+      config: deps.config,
+      ...(deps.embeddingTransport ? { transport: deps.embeddingTransport } : {}),
+      ...(deps.embeddingRetryDelaysMs ? { retryDelaysMs: deps.embeddingRetryDelaysMs } : {}),
+    })
     this.logger = deps.logger
   }
 
@@ -809,6 +1057,10 @@ export class KnowledgeBasesService {
         'DELETE FROM kb_document_staging WHERE document_id = $1 AND user_id = $2',
         [documentId, userId],
       )
+      await client.query('DELETE FROM kb_chunks WHERE document_id = $1 AND user_id = $2', [
+        documentId,
+        userId,
+      ])
       try {
         await client.query(
           `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
@@ -940,6 +1192,12 @@ export class KnowledgeBasesService {
       PARSE_LIMIT_EXCEEDED: '请拆分工作表或减少单元格数量后重新上传。',
       INGEST_TIMEOUT: '请拆分或压缩文件后重试；如多次超时请联系支持。',
       STORAGE_ERROR: '请检查原始文件是否存在，稍后重试或重新上传。',
+      EMBEDDING_MODEL_UNAVAILABLE:
+        '请检查嵌入模型与供应商是否启用、密钥是否有效，或在知识库中更换嵌入模型后重试。',
+      EMBEDDING_FAILED:
+        '嵌入服务暂时不可用或响应异常，请稍后重试；若多次失败请检查模型供应商配置和预算。',
+      CANCELED: '任务已取消；如文档未处理完成，请点击“重试”重新处理。',
+      VLM_FAILED: '图片理解失败，不影响正文索引。',
     }
     const content = [
       '# 文档解析失败说明',
@@ -1064,6 +1322,995 @@ export class KnowledgeBasesService {
       ip: context.ip,
       userAgent: context.userAgent,
       metadata: { kb_id: toClean.doc.kb_id, document_id: toClean.doc.id },
+    })
+  }
+
+  async listDocumentChunks(
+    userId: string,
+    documentId: string,
+    query: Record<string, unknown>,
+  ): Promise<{ items: ChunkView[]; next_cursor: string | null }> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const limit = parseLimit(typeof query.limit === 'string' ? query.limit : undefined)
+    const cursor = decodeChunkCursor(typeof query.cursor === 'string' ? query.cursor : undefined)
+    const rows = await this.withUserContext(userId, async (client) => {
+      const docRes = await client.query<{ id: string; status: string; generation: number }>(
+        `SELECT id, status::text AS status, generation
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2`,
+        [documentId, userId],
+      )
+      const doc = docRes.rows[0]
+      if (!doc) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      if (doc.status !== 'indexed') {
+        throw new AppError(409, 'CONFLICT', '文档尚未完成索引，暂无分块')
+      }
+      const values: unknown[] = [userId, documentId, doc.generation]
+      let cursorClause = ''
+      if (cursor) {
+        values.push(cursor.seq, cursor.id)
+        cursorClause = `AND (seq, id) > ($${values.length - 1}::int, $${values.length}::uuid)`
+      }
+      values.push(limit + 1)
+      const res = await client.query<ChunkRow>(
+        `SELECT ${CHUNK_COLUMNS}
+         FROM kb_chunks
+         WHERE user_id = $1 AND document_id = $2 AND generation = $3 ${cursorClause}
+         ORDER BY seq ASC, id ASC
+         LIMIT $${values.length}`,
+        values,
+      )
+      return res.rows
+    })
+    const hasMore = rows.length > limit
+    const page = hasMore ? rows.slice(0, limit) : rows
+    const last = page[page.length - 1]
+    return {
+      items: page.map(mapChunk),
+      next_cursor: hasMore && last ? encodeChunkCursor(last.seq, last.id) : null,
+    }
+  }
+
+  async insertChunk(
+    userId: string,
+    documentId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<ChunkView> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const parsed = insertChunkSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const content = validateChunkContent(parsed.data.content)
+    const afterSeq = parsed.data.after_seq
+
+    const initial = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        kb_id: string
+        name: string
+        status: string
+        generation: number
+        kb_status: string
+        embedding_model_id: string
+      }>(
+        `SELECT d.id, d.kb_id, d.name, d.status::text AS status, d.generation,
+                kb.status::text AS kb_status, kb.embedding_model_id
+         FROM kb_documents d
+         JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
+         WHERE d.id = $1 AND d.user_id = $2`,
+        [documentId, userId],
+      )
+      const row = res.rows[0]
+      if (!row) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      return row
+    })
+    if (initial.status !== 'indexed') {
+      throw new AppError(409, 'CONFLICT', '文档尚未完成索引，无法插入分块')
+    }
+    if (initial.kb_status === 'reindexing') {
+      throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法编辑分块')
+    }
+    const { vectors, connection } = await this.embedding.embedTexts({
+      userId,
+      modelId: initial.embedding_model_id,
+      texts: [content],
+      source: 'kb_ingest_embedding',
+      requestId: context.requestId,
+    })
+    const vector = vectors[0]!
+    const tokenCount = Math.max(1, estimateTokens(content))
+    const result = await this.withUserContext(userId, async (client) => {
+      const lockedRes = await client.query<{ id: string; status: string; generation: number }>(
+        `SELECT id, status::text AS status, generation
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [documentId, userId],
+      )
+      const locked = lockedRes.rows[0]
+      if (!locked) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      if (locked.status !== 'indexed' || locked.generation !== initial.generation) {
+        throw new AppError(409, 'CONFLICT', '文档状态已变化，请刷新后重试')
+      }
+      const kbRes = await client.query<{ status: string; embedding_model_id: string }>(
+        `SELECT status::text AS status, embedding_model_id
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [initial.kb_id, userId],
+      )
+      const kb = kbRes.rows[0]
+      if (!kb) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      if (kb.status === 'reindexing' || kb.embedding_model_id !== connection.modelId) {
+        throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法编辑分块')
+      }
+      const bounds = await client.query<{ max_seq: number; total: number }>(
+        `SELECT COALESCE(max(seq), 0)::int AS max_seq, count(*)::int AS total
+         FROM kb_chunks
+         WHERE user_id = $1 AND document_id = $2 AND generation = $3`,
+        [userId, documentId, locked.generation],
+      )
+      const maxSeq = bounds.rows[0]?.max_seq ?? 0
+      const total = bounds.rows[0]?.total ?? 0
+      let newSeq: number
+      if (afterSeq === undefined) {
+        newSeq = maxSeq + 1
+      } else {
+        if (afterSeq > maxSeq + 1) {
+          throw new AppError(400, 'VALIDATION_ERROR', 'after_seq 超出允许范围', [
+            { field: 'after_seq', reason: 'out_of_range' },
+          ])
+        }
+        newSeq = afterSeq
+        if (newSeq <= maxSeq) {
+          await client.query(
+            `UPDATE kb_chunks
+             SET seq = seq + 1, updated_at = now()
+             WHERE user_id = $1 AND document_id = $2 AND generation = $3 AND seq >= $4`,
+            [userId, documentId, locked.generation, newSeq],
+          )
+        }
+      }
+      const inserted = await client.query<ChunkRow>(
+        `INSERT INTO kb_chunks
+           (user_id, kb_id, document_id, generation, seq, content, token_count, enabled,
+            embedding_model_id, embedding_dim, embedding, metadata, search_tsv)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9, $10::vector, $11::jsonb,
+                 CASE WHEN $12 = '' THEN to_tsvector('simple', '') ELSE $12::tsvector END)
+         RETURNING ${CHUNK_COLUMNS}`,
+        [
+          userId,
+          initial.kb_id,
+          documentId,
+          locked.generation,
+          newSeq,
+          content,
+          tokenCount,
+          connection.modelId,
+          connection.embeddingDim,
+          vectorLiteral(vector),
+          JSON.stringify({ manual: true }),
+          buildSearchTsv(content),
+        ],
+      )
+      await client.query(
+        `UPDATE kb_documents
+         SET chunk_count = $3, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [documentId, userId, total + 1],
+      )
+      return {
+        chunk: mapChunk(inserted.rows[0]!),
+        docName: initial.name,
+        kbId: initial.kb_id,
+        embeddingDim: connection.embeddingDim,
+      }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.chunk.create',
+      result: 'success',
+      requestId: context.requestId,
+      target: result.docName,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: result.kbId,
+        document_id: documentId,
+        chunk_id: result.chunk.id,
+        seq: result.chunk.seq,
+        embedding_model_id: connection.modelId,
+        embedding_dim: result.embeddingDim,
+      },
+    })
+    return result.chunk
+  }
+
+  async updateChunk(
+    userId: string,
+    chunkId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<ChunkView> {
+    if (!isUuid(chunkId)) throw new AppError(404, 'NOT_FOUND', '分块不存在或无权访问')
+    const parsed = chunkContentSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const content = validateChunkContent(parsed.data.content)
+
+    const initial = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        document_id: string
+        kb_id: string
+        generation: number
+        seq: number
+        doc_status: string
+        doc_generation: number
+        doc_name: string
+        kb_status: string
+        embedding_model_id: string
+      }>(
+        `SELECT c.id, c.document_id, c.kb_id, c.generation, c.seq,
+                d.status::text AS doc_status, d.generation AS doc_generation,
+                d.name AS doc_name, kb.status::text AS kb_status, kb.embedding_model_id
+         FROM kb_chunks c
+         JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
+         JOIN knowledge_bases kb ON kb.id = c.kb_id AND kb.user_id = c.user_id
+         WHERE c.id = $1 AND c.user_id = $2`,
+        [chunkId, userId],
+      )
+      const row = res.rows[0]
+      if (!row) throw new AppError(404, 'NOT_FOUND', '分块不存在或无权访问')
+      return row
+    })
+    if (initial.doc_status !== 'indexed' || initial.doc_generation !== initial.generation) {
+      throw new AppError(409, 'CONFLICT', '文档尚未完成索引，无法编辑分块')
+    }
+    if (initial.kb_status === 'reindexing') {
+      throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法编辑分块')
+    }
+    const { vectors, connection } = await this.embedding.embedTexts({
+      userId,
+      modelId: initial.embedding_model_id,
+      texts: [content],
+      source: 'kb_ingest_embedding',
+      requestId: context.requestId,
+    })
+    const vector = vectors[0]!
+    const tokenCount = Math.max(1, estimateTokens(content))
+    const result = await this.withUserContext(userId, async (client) => {
+      const chunkRes = await client.query<{
+        id: string
+        document_id: string
+        kb_id: string
+        generation: number
+        seq: number
+      }>(
+        `SELECT id, document_id, kb_id, generation, seq
+         FROM kb_chunks
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [chunkId, userId],
+      )
+      const chunk = chunkRes.rows[0]
+      if (!chunk) throw new AppError(404, 'NOT_FOUND', '分块不存在或无权访问')
+      const docRes = await client.query<{
+        status: string
+        generation: number
+        kb_status: string
+        embedding_model_id: string
+      }>(
+        `SELECT d.status::text AS status, d.generation,
+                kb.status::text AS kb_status, kb.embedding_model_id
+         FROM kb_documents d
+         JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
+         WHERE d.id = $1 AND d.user_id = $2
+         FOR UPDATE OF d`,
+        [initial.document_id, userId],
+      )
+      const doc = docRes.rows[0]
+      if (!doc) throw new AppError(409, 'CONFLICT', '文档已不存在')
+      if (doc.status !== 'indexed' || doc.generation !== chunk.generation) {
+        throw new AppError(409, 'CONFLICT', '文档状态已变化，请刷新后重试')
+      }
+      if (doc.kb_status === 'reindexing' || doc.embedding_model_id !== connection.modelId) {
+        throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法编辑分块')
+      }
+      const updated = await client.query<ChunkRow>(
+        `UPDATE kb_chunks
+         SET content = $3,
+             token_count = $4,
+             embedding_model_id = $5,
+             embedding_dim = $6,
+             embedding = $7::vector,
+             metadata = COALESCE(metadata, '{}'::jsonb) || '{"manual": true}'::jsonb,
+             search_tsv = CASE WHEN $8 = '' THEN to_tsvector('simple', '')
+                               ELSE $8::tsvector END,
+             updated_at = now()
+         WHERE id = $1 AND user_id = $2
+         RETURNING ${CHUNK_COLUMNS}`,
+        [
+          chunkId,
+          userId,
+          content,
+          tokenCount,
+          connection.modelId,
+          connection.embeddingDim,
+          vectorLiteral(vector),
+          buildSearchTsv(content),
+        ],
+      )
+      await client.query(
+        `UPDATE kb_documents SET updated_at = now() WHERE id = $1 AND user_id = $2`,
+        [initial.document_id, userId],
+      )
+      return { chunk: mapChunk(updated.rows[0]!) }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.chunk.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: initial.doc_name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: initial.kb_id,
+        document_id: initial.document_id,
+        chunk_id: result.chunk.id,
+        embedding_model_id: connection.modelId,
+        embedding_dim: connection.embeddingDim,
+      },
+    })
+    return result.chunk
+  }
+
+  async deleteChunk(userId: string, chunkId: string, context: RequestContext): Promise<void> {
+    if (!isUuid(chunkId)) throw new AppError(404, 'NOT_FOUND', '分块不存在或无权访问')
+    const info = await this.withUserContext(userId, async (client) => {
+      const chunkRes = await client.query<{
+        id: string
+        document_id: string
+        kb_id: string
+        generation: number
+        seq: number
+      }>(
+        `SELECT id, document_id, kb_id, generation, seq
+         FROM kb_chunks
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [chunkId, userId],
+      )
+      const chunk = chunkRes.rows[0]
+      if (!chunk) throw new AppError(404, 'NOT_FOUND', '分块不存在或无权访问')
+      const docRes = await client.query<{
+        id: string
+        name: string
+        status: string
+        generation: number
+      }>(
+        `SELECT id, name, status::text AS status, generation
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [chunk.document_id, userId],
+      )
+      const doc = docRes.rows[0]
+      if (!doc) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      if (doc.status !== 'indexed' || doc.generation !== chunk.generation) {
+        throw new AppError(409, 'CONFLICT', '文档状态已变化，请刷新后重试')
+      }
+      await client.query('DELETE FROM kb_chunks WHERE id = $1 AND user_id = $2', [chunkId, userId])
+      await client.query(
+        `UPDATE kb_chunks
+         SET seq = seq - 1, updated_at = now()
+         WHERE user_id = $1 AND document_id = $2 AND generation = $3 AND seq > $4`,
+        [userId, chunk.document_id, chunk.generation, chunk.seq],
+      )
+      await client.query(
+        `UPDATE kb_documents
+         SET chunk_count = GREATEST(chunk_count - 1, 0), updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [chunk.document_id, userId],
+      )
+      return { docName: doc.name, kbId: chunk.kb_id, documentId: chunk.document_id, seq: chunk.seq }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.chunk.delete',
+      result: 'success',
+      requestId: context.requestId,
+      target: info.docName,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: info.kbId,
+        document_id: info.documentId,
+        chunk_id: chunkId,
+        seq: info.seq,
+      },
+    })
+  }
+
+  async deleteKnowledgeBase(userId: string, kbId: string, context: RequestContext): Promise<void> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const result = await this.withUserContext(userId, async (client) => {
+      const kbRes = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM knowledge_bases WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [kbId, userId],
+      )
+      const kb = kbRes.rows[0]
+      if (!kb) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const docsRes = await client.query<{ id: string }>(
+        `SELECT id FROM kb_documents WHERE kb_id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
+      const docIds = docsRes.rows.map((row) => row.id)
+
+      const filesRes = await client.query<{ id: string; object_key: string }>(
+        `SELECT DISTINCT f.id, f.object_key
+         FROM files f
+         JOIN kb_documents d ON d.file_id = f.id AND d.user_id = f.user_id
+         WHERE d.kb_id = $1 AND d.user_id = $2 AND f.status <> 'deleted'`,
+        [kbId, userId],
+      )
+      const cleanupJobs: { id: string; objectKey: string; fileId: string }[] = []
+      for (const file of filesRes.rows) {
+        await client.query(`UPDATE files SET status = 'deleted' WHERE id = $1 AND user_id = $2`, [
+          file.id,
+          userId,
+        ])
+        const job = await client.query<{ id: string }>(
+          `INSERT INTO cleanup_jobs (user_id, resource_type, resource_id, object_key, status)
+           VALUES ($1, 'file', $2, $3, 'pending')
+           RETURNING id`,
+          [userId, file.id, file.object_key],
+        )
+        cleanupJobs.push({ id: job.rows[0]!.id, objectKey: file.object_key, fileId: file.id })
+      }
+
+      const canceled = await client.query<{ id: string; type: string }>(
+        `UPDATE async_jobs
+         SET status = 'canceled', error_code = 'CANCELED', error_message = '已取消',
+             finished_at = now(), updated_at = now()
+         WHERE user_id = $1
+           AND status IN ('queued', 'running')
+           AND (
+             (type = 'kb_ingest' AND (payload->>'kb_id' = $2 OR payload->>'document_id' = ANY($3::text[])))
+             OR (type = 'kb_reindex' AND payload->>'kb_id' = $2)
+           )
+         RETURNING id, type::text AS type`,
+        [userId, kbId, docIds],
+      )
+      if (docIds.length > 0) {
+        await client.query(
+          `DELETE FROM outbox
+           WHERE aggregate_type = 'kb_document' AND aggregate_id = ANY($1::uuid[]) AND status = 'pending'`,
+          [docIds],
+        )
+      }
+      await client.query('DELETE FROM knowledge_bases WHERE id = $1 AND user_id = $2', [
+        kbId,
+        userId,
+      ])
+      return {
+        kb,
+        documentCount: docIds.length,
+        cleanupJobs,
+        canceledJobs: canceled.rows,
+      }
+    })
+
+    for (const cleanup of result.cleanupJobs) {
+      try {
+        await this.storage.deleteObject(cleanup.objectKey)
+        await this.withUserContext(userId, async (client) => {
+          await client.query(
+            `UPDATE cleanup_jobs
+             SET status = 'succeeded', updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [cleanup.id, userId],
+          )
+        })
+      } catch (err) {
+        const message = err instanceof Error ? err.message.slice(0, 300) : 'object delete failed'
+        this.logger?.warn(
+          { cleanup_job_id: cleanup.id, file_id: cleanup.fileId, error: message },
+          'object cleanup failed; queued for retry',
+        )
+        await this.withUserContext(userId, async (client) => {
+          await client.query(
+            `UPDATE cleanup_jobs
+             SET status = 'pending', attempt = attempt + 1, last_error = $3,
+                 next_run_at = now() + interval '5 minutes', updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [cleanup.id, userId, message],
+          )
+        }).catch(() => undefined)
+      }
+    }
+
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.delete',
+      result: 'success',
+      requestId: context.requestId,
+      target: result.kb.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: result.kb.id,
+        document_count: result.documentCount,
+        canceled_job_count: result.canceledJobs.length,
+      },
+    })
+    if (result.canceledJobs.length > 0) {
+      await this.audit.log({
+        userId,
+        category: '知识库与资源',
+        action: 'kb.jobs.canceled',
+        result: 'success',
+        requestId: context.requestId,
+        target: result.kb.name,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: {
+          kb_id: result.kb.id,
+          count: result.canceledJobs.length,
+          job_ids: result.canceledJobs.map((job) => job.id),
+          job_types: Array.from(new Set(result.canceledJobs.map((job) => job.type))),
+        },
+      })
+    }
+  }
+
+  async reindexKnowledgeBase(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<{ kind: 'kb'; kb: KnowledgeBaseView } | { kind: 'job'; job: JobView }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = reindexSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const input = parsed.data
+    const result = await this.withUserContext(userId, async (client) => {
+      const kbRes = await client.query<{
+        id: string
+        name: string
+        embedding_model_id: string
+        status: string
+        reindex_from_model_id: string | null
+        reindex_job_id: string | null
+      }>(
+        `SELECT id, name, embedding_model_id, status::text AS status,
+                reindex_from_model_id, reindex_job_id
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [kbId, userId],
+      )
+      const kb = kbRes.rows[0]
+      if (!kb) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      await this.validateModel(
+        client,
+        userId,
+        input.embedding_model_id,
+        'embedding_model_id',
+        'embedding',
+      )
+      const active = await client.query<{ id: string }>(
+        `SELECT id FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_reindex'
+           AND status IN ('queued', 'running')
+           AND payload->>'kb_id' = $2
+         LIMIT 1`,
+        [userId, kbId],
+      )
+      if (active.rowCount) {
+        throw new AppError(409, 'CONFLICT', '知识库正在重建中，请等待完成或稍后重试')
+      }
+      const docCountRes = await client.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM kb_documents WHERE kb_id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
+      const docCount = docCountRes.rows[0]?.count ?? 0
+      if (docCount === 0) {
+        await client.query(
+          `UPDATE knowledge_bases
+           SET embedding_model_id = $3, status = 'ready',
+               reindex_from_model_id = NULL, reindex_job_id = NULL, updated_at = now()
+           WHERE id = $1 AND user_id = $2`,
+          [kbId, userId, input.embedding_model_id],
+        )
+        const updated = await client.query<KnowledgeBaseRow>(
+          `SELECT ${KB_COLUMNS} FROM knowledge_bases kb WHERE kb.id = $1 AND kb.user_id = $2`,
+          [kbId, userId],
+        )
+        return {
+          kind: 'kb' as const,
+          kb: mapKnowledgeBase(updated.rows[0]!),
+          oldModelId: kb.embedding_model_id,
+        }
+      }
+      if (input.confirm !== true) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          '更换嵌入模型将重建全部分段，请传 confirm=true 确认',
+          [{ field: 'confirm', reason: 'required' }],
+        )
+      }
+      if (kb.status === 'ready' && kb.embedding_model_id === input.embedding_model_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', '新嵌入模型与当前模型相同', [
+          { field: 'embedding_model_id', reason: 'same_model' },
+        ])
+      }
+      const fromModelId =
+        kb.status === 'reindexing'
+          ? (kb.reindex_from_model_id ?? kb.embedding_model_id)
+          : kb.embedding_model_id
+      const jobRes = await client.query<{ id: string }>(
+        `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+         VALUES ($1, 'kb_reindex', 'queued', $2::jsonb, 3)
+         RETURNING id`,
+        [
+          userId,
+          JSON.stringify({
+            kb_id: kbId,
+            embedding_model_id: input.embedding_model_id,
+            from_model_id: fromModelId,
+          }),
+        ],
+      )
+      const jobId = jobRes.rows[0]!.id
+      await client.query(
+        `UPDATE knowledge_bases
+         SET embedding_model_id = $3, status = 'reindexing',
+             reindex_from_model_id = $4, reindex_job_id = $5, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [kbId, userId, input.embedding_model_id, fromModelId, jobId],
+      )
+      const jobRow = await client.query<JobRow>(
+        `SELECT id, type::text AS type, status::text AS status, progress, attempt, max_attempts,
+                run_after, started_at, finished_at, error_code, error_message, result,
+                created_at, updated_at
+         FROM async_jobs
+         WHERE id = $1 AND user_id = $2`,
+        [jobId, userId],
+      )
+      return { kind: 'job' as const, job: mapJob(jobRow.rows[0]!), oldModelId: fromModelId }
+    })
+    if (result.kind === 'kb') {
+      await this.audit.log({
+        userId,
+        category: '知识库与资源',
+        action: 'kb.reindex',
+        result: 'success',
+        requestId: context.requestId,
+        target: result.kb.name,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: {
+          kb_id: result.kb.id,
+          from_model_id: result.oldModelId,
+          to_model_id: input.embedding_model_id,
+          immediate: true,
+        },
+      })
+      return { kind: 'kb', kb: result.kb }
+    }
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.reindex.start',
+      result: 'success',
+      requestId: context.requestId,
+      target: result.job.id,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: kbId,
+        job_id: result.job.id,
+        from_model_id: result.oldModelId,
+        to_model_id: input.embedding_model_id,
+      },
+    })
+    return { kind: 'job', job: result.job }
+  }
+
+  async searchTest(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<SearchTestResult> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = searchTestSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const query = parsed.data.query.trim()
+    if (!query) {
+      throw new AppError(400, 'VALIDATION_ERROR', '检索内容不能为空', [
+        { field: 'query', reason: 'blank' },
+      ])
+    }
+    const kb = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        status: string
+        embedding_model_id: string
+        search_config: unknown
+      }>(
+        `SELECT id, status::text AS status, embedding_model_id, search_config
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!kb) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    if (kb.status === 'reindexing') {
+      throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法检索，请等待重建完成')
+    }
+    const started = Date.now()
+    const config = parseSearchConfig(kb.search_config)
+    const hasChunks = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ has: boolean }>(
+        `SELECT EXISTS(
+           SELECT 1
+           FROM kb_chunks c
+           JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
+           WHERE c.user_id = $1 AND c.kb_id = $2
+             AND c.enabled AND d.enabled AND d.status = 'indexed'
+             AND d.generation = c.generation
+         ) AS has`,
+        [userId, kbId],
+      )
+      return Boolean(res.rows[0]?.has)
+    })
+    if (!hasChunks) {
+      const duration = Date.now() - started
+      await this.recordSearchHistory(userId, kbId, query, { ...config }, [], duration)
+      return { duration_ms: duration, items: [] }
+    }
+    const candidateLimit = Math.min(100, Math.max(20, config.rerank_candidate_num * 2))
+    let embeddingResult: Awaited<ReturnType<KbEmbeddingService['embedTexts']>> | null = null
+    if (config.search_mode !== 'full_text') {
+      embeddingResult = await this.embedding.embedTexts({
+        userId,
+        modelId: kb.embedding_model_id,
+        texts: [query],
+        source: 'kb_query_embedding',
+        requestId: context.requestId,
+      })
+    }
+    const vectorRows =
+      config.search_mode === 'full_text' || !embeddingResult
+        ? []
+        : await this.queryVectorCandidates({
+            userId,
+            kbId,
+            modelId: kb.embedding_model_id,
+            vector: embeddingResult.vectors[0]!,
+            dim: embeddingResult.connection.embeddingDim,
+            candidateLimit,
+            similarity: config.similarity,
+          })
+    const tsq = buildSearchTsqueryText(query)
+    const fullTextRows =
+      config.search_mode === 'embedding' || !tsq
+        ? []
+        : await this.queryFullTextCandidates(userId, kbId, tsq, candidateLimit)
+
+    let items: SearchTestItem[]
+    if (config.search_mode === 'embedding') {
+      items = vectorRows.map((row) => ({
+        chunk_id: row.chunk_id,
+        doc_id: row.doc_id,
+        doc_name: row.doc_name,
+        seq: row.seq,
+        score: Number(row.score),
+        score_detail: { vector: Number(row.score) },
+        content: row.content,
+      }))
+    } else if (config.search_mode === 'full_text') {
+      items = fullTextRows.map((row) => ({
+        chunk_id: row.chunk_id,
+        doc_id: row.doc_id,
+        doc_name: row.doc_name,
+        seq: row.seq,
+        score: Number(row.score),
+        score_detail: { full_text: Number(row.score) },
+        content: row.content,
+      }))
+    } else if (fullTextRows.length === 0) {
+      items = vectorRows.map((row) => ({
+        chunk_id: row.chunk_id,
+        doc_id: row.doc_id,
+        doc_name: row.doc_name,
+        seq: row.seq,
+        score: Number(row.score),
+        score_detail: { vector: Number(row.score), rrf: 1 },
+        content: row.content,
+      }))
+    } else {
+      const merged = new Map<
+        string,
+        {
+          row: CandidateRow
+          vectorRank: number | null
+          fullTextRank: number | null
+          vectorScore: number | null
+          fullTextScore: number | null
+        }
+      >()
+      vectorRows.forEach((row, index) => {
+        merged.set(row.chunk_id, {
+          row,
+          vectorRank: index + 1,
+          fullTextRank: null,
+          vectorScore: Number(row.score),
+          fullTextScore: null,
+        })
+      })
+      fullTextRows.forEach((row, index) => {
+        const existing = merged.get(row.chunk_id)
+        if (existing) {
+          existing.fullTextRank = index + 1
+          existing.fullTextScore = Number(row.score)
+        } else {
+          merged.set(row.chunk_id, {
+            row,
+            vectorRank: null,
+            fullTextRank: index + 1,
+            vectorScore: null,
+            fullTextScore: Number(row.score),
+          })
+        }
+      })
+      const weight = config.embedding_weight
+      const ranked = Array.from(merged.values()).map((entry) => {
+        const rrf =
+          (entry.vectorRank !== null ? weight / (60 + entry.vectorRank) : 0) +
+          (entry.fullTextRank !== null ? (1 - weight) / (60 + entry.fullTextRank) : 0)
+        return { ...entry, rrf }
+      })
+      const maxRrf = Math.max(...ranked.map((entry) => entry.rrf), Number.EPSILON)
+      ranked.sort(
+        (a, b) =>
+          b.rrf - a.rrf || a.row.seq - b.row.seq || a.row.chunk_id.localeCompare(b.row.chunk_id),
+      )
+      items = ranked.slice(0, candidateLimit).map((entry) => ({
+        chunk_id: entry.row.chunk_id,
+        doc_id: entry.row.doc_id,
+        doc_name: entry.row.doc_name,
+        seq: entry.row.seq,
+        score: entry.rrf / maxRrf,
+        score_detail: {
+          rrf: entry.rrf,
+          vector_rank: entry.vectorRank,
+          full_text_rank: entry.fullTextRank,
+          vector_score: entry.vectorScore,
+          full_text_score: entry.fullTextScore,
+        },
+        content: entry.row.content,
+      }))
+    }
+    const duration = Date.now() - started
+    await this.recordSearchHistory(
+      userId,
+      kbId,
+      query,
+      {
+        ...config,
+        embedding_model_id: kb.embedding_model_id,
+        ...(embeddingResult ? { embedding_dim: embeddingResult.connection.embeddingDim } : {}),
+      },
+      items.slice(0, 50).map((item) => ({
+        chunk_id: item.chunk_id,
+        doc_id: item.doc_id,
+        doc_name: item.doc_name,
+        seq: item.seq,
+        score: item.score,
+        score_detail: item.score_detail,
+      })),
+      duration,
+    )
+    return { duration_ms: duration, items }
+  }
+
+  private async recordSearchHistory(
+    userId: string,
+    kbId: string,
+    query: string,
+    configSnapshot: Record<string, unknown>,
+    results: unknown[],
+    durationMs: number,
+  ): Promise<void> {
+    await this.withUserContext(userId, async (client) => {
+      await client.query(
+        `INSERT INTO kb_test_history
+           (user_id, kb_id, query, config_snapshot, results, duration_ms)
+         VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)`,
+        [
+          userId,
+          kbId,
+          query.slice(0, 512),
+          JSON.stringify(configSnapshot),
+          JSON.stringify(results),
+          Math.max(0, Math.round(durationMs)),
+        ],
+      )
+    })
+  }
+
+  private async queryVectorCandidates(input: {
+    userId: string
+    kbId: string
+    modelId: string
+    vector: number[]
+    dim: number
+    candidateLimit: number
+    similarity: number
+  }): Promise<CandidateRow[]> {
+    const spec = embeddingIndexSpec(input.dim)
+    const expr = spec.expression.replace(/\bembedding\b/g, 'c.embedding')
+    const maxDistance = Math.max(0, Math.min(1, 1 - input.similarity))
+    return this.withUserContext(input.userId, async (client) => {
+      const res = await client.query<CandidateRow>(
+        `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
+                c.content, c.token_count,
+                1 - (${expr} <=> ${spec.queryCast}) AS score
+         FROM kb_chunks c
+         JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
+         WHERE c.user_id = $2 AND c.kb_id = $3
+           AND c.embedding_model_id = $4 AND c.embedding_dim = $5
+           AND c.enabled AND d.enabled AND d.status = 'indexed'
+           AND d.generation = c.generation
+           AND (${expr} <=> ${spec.queryCast}) <= $7
+         ORDER BY ${expr} <=> ${spec.queryCast} ASC, c.seq ASC, c.id ASC
+         LIMIT $6`,
+        [
+          vectorLiteral(input.vector),
+          input.userId,
+          input.kbId,
+          input.modelId,
+          input.dim,
+          input.candidateLimit,
+          maxDistance,
+        ],
+      )
+      return res.rows
+    })
+  }
+
+  private async queryFullTextCandidates(
+    userId: string,
+    kbId: string,
+    tsquery: string,
+    candidateLimit: number,
+  ): Promise<CandidateRow[]> {
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<CandidateRow>(
+        `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
+                c.content, c.token_count,
+                ts_rank_cd(c.search_tsv, q.query) AS score
+         FROM kb_chunks c
+         JOIN kb_documents d ON d.id = c.document_id AND d.user_id = c.user_id
+         CROSS JOIN (SELECT to_tsquery('simple', $1) AS query) q
+         WHERE c.user_id = $2 AND c.kb_id = $3
+           AND c.search_tsv @@ q.query
+           AND c.enabled AND d.enabled AND d.status = 'indexed'
+           AND d.generation = c.generation
+         ORDER BY score DESC, c.seq ASC, c.id ASC
+         LIMIT $4`,
+        [tsquery, userId, kbId, candidateLimit],
+      )
+      return res.rows
     })
   }
 }

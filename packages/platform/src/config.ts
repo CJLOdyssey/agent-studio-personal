@@ -42,6 +42,10 @@ export const envSchema = z.object({
   KB_PARSE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(7_200_000).default(1_800_000),
   /** 解析子进程 V8 堆内存上限（MB），默认 2048。 */
   KB_PARSE_MEMORY_MB: z.coerce.number().int().min(256).max(8192).default(2048),
+  /** 嵌入单批文本条数（D09 要求 16–64 条），默认 32。 */
+  KB_EMBED_BATCH_SIZE: z.coerce.number().int().min(1).max(64).default(32),
+  /** 单次嵌入请求超时（毫秒），默认 60 秒。 */
+  KB_EMBED_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(60_000),
 })
 
 export type AppConfig = z.infer<typeof envSchema>

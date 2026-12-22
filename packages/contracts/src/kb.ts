@@ -1,9 +1,14 @@
 export const KB_INGEST_QUEUE_NAME = 'agentstudio-kb-ingest' as const
+export const KB_REINDEX_QUEUE_NAME = 'agentstudio-kb-reindex' as const
 export const KB_INGEST_MAX_ATTEMPTS = 3 as const
 export const KB_INGEST_RETRY_BACKOFF_SECONDS = [5, 30, 120] as const
 
 export function kbIngestQueueJobId(jobId: string, attempt: number): string {
   return `kb_ingest_${jobId}_${attempt}`
+}
+
+export function kbReindexQueueJobId(jobId: string, attempt: number): string {
+  return `kb_reindex_${jobId}_${attempt}`
 }
 
 export const KB_DOCUMENT_ERROR_CODES = [

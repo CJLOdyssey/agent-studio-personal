@@ -7,7 +7,12 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import multipart from '@fastify/multipart'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Logger } from 'pino'
-import { createLogger, loadConfig, type AppConfig } from '@agentstudio/platform'
+import {
+  createLogger,
+  loadConfig,
+  type AppConfig,
+  type EmbeddingTransport,
+} from '@agentstudio/platform'
 import { AppModule } from './app.module.js'
 import { HealthService } from './infra/health.service.js'
 import { ObjectStorage } from './infra/object-storage.js'
@@ -49,12 +54,20 @@ export interface ChatRuntimeOptions {
   sensitiveRulesPath?: string
 }
 
+export interface KbRuntimeOptions {
+  /** Test-only override for OpenAI-compatible /embeddings HTTP transport. */
+  embeddingTransport?: EmbeddingTransport
+  /** Test-only override for embedding retry backoff. */
+  embeddingRetryDelaysMs?: readonly number[]
+}
+
 export interface CreateAppOptions {
   /** Test-only override; production uses createMailProvider(config). */
   mailProvider?: MailProvider
   /** Test-only override for capturing structured logs during integration checks. */
   logger?: Logger
   chat?: ChatRuntimeOptions
+  kb?: KbRuntimeOptions
 }
 
 export async function createApp(options: CreateAppOptions = {}): Promise<ApiRuntime> {
@@ -132,7 +145,19 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     kbDocumentMaxBytes: config.KB_DOCUMENT_MAX_BYTES,
     uploadQuotaBytes: config.UPLOAD_QUOTA_BYTES,
   })
-  const knowledgeBases = new KnowledgeBasesService({ pool, storage, audit, logger })
+  const knowledgeBases = new KnowledgeBasesService({
+    pool,
+    storage,
+    audit,
+    config,
+    ...(options.kb?.embeddingTransport
+      ? { embeddingTransport: options.kb.embeddingTransport }
+      : {}),
+    ...(options.kb?.embeddingRetryDelaysMs
+      ? { embeddingRetryDelaysMs: options.kb.embeddingRetryDelaysMs }
+      : {}),
+    logger,
+  })
   const chat = new ChatService({
     pool,
     redis,

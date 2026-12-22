@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -74,6 +75,37 @@ export class KnowledgeBasesController {
     )
   }
 
+  @Delete('knowledge-bases/:id')
+  @HttpCode(204)
+  async deleteKnowledgeBase(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    await this.kbs.deleteKnowledgeBase(userId, id, requestContext(req))
+  }
+
+  @Post('knowledge-bases/:id/reindex')
+  async reindexKnowledgeBase(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    const result = await this.kbs.reindexKnowledgeBase(userId, id, body, requestContext(req))
+    if (result.kind === 'job') {
+      reply.status(202)
+      return result.job
+    }
+    reply.status(200)
+    return result.kb
+  }
+
+  @Post('knowledge-bases/:id/search-test')
+  @HttpCode(200)
+  async searchTest(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.searchTest(userId, id, body, requestContext(req))
+  }
+
   @Get('knowledge-bases/:id/documents')
   async listDocuments(
     @Param('id') id: string,
@@ -122,5 +154,39 @@ export class KnowledgeBasesController {
   async deleteDocument(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     await this.kbs.deleteDocument(userId, id, requestContext(req))
+  }
+
+  @Get('documents/:id/chunks')
+  async listDocumentChunks(
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.listDocumentChunks(
+      userId,
+      id,
+      typeof query === 'object' && query !== null ? (query as Record<string, unknown>) : {},
+    )
+  }
+
+  @Post('documents/:id/chunks')
+  @HttpCode(200)
+  async insertChunk(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.insertChunk(userId, id, body, requestContext(req))
+  }
+
+  @Patch('chunks/:id')
+  async updateChunk(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateChunk(userId, id, body, requestContext(req))
+  }
+
+  @Delete('chunks/:id')
+  @HttpCode(204)
+  async deleteChunk(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    await this.kbs.deleteChunk(userId, id, requestContext(req))
   }
 }

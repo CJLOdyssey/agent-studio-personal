@@ -73,6 +73,7 @@ interface KbWorkerDist {
     memoryMb?: number
     concurrency?: number
     retryBackoffSeconds?: readonly number[]
+    embedTexts?: EmbedTextsStub
   }) => KbRunner
   processKbIngestJob: (input: {
     pool: pg.Pool
@@ -83,8 +84,30 @@ interface KbWorkerDist {
     timeoutMs?: number
     memoryMb?: number
     retryBackoffSeconds?: readonly number[]
+    embedTexts?: EmbedTextsStub
   }) => Promise<KbProcessResult>
 }
+
+type EmbedTextsStub = (call: {
+  connection: { embeddingDim: number }
+  texts: string[]
+  timeoutMs: number
+}) => Promise<{ vectors: number[][]; promptTokens: number | null; usageEstimated: boolean }>
+
+function deterministicEmbedding(dim: number, text: string): number[] {
+  const vector = Array.from({ length: dim }, (): number => 0)
+  vector[0] = 1
+  let hash = 0
+  for (const char of text) hash = (hash * 31 + char.codePointAt(0)!) % 9973
+  if (dim > 1) vector[1] = hash / 9973
+  return vector
+}
+
+const embedTextsStub: EmbedTextsStub = async ({ connection, texts }) => ({
+  vectors: texts.map((text) => deterministicEmbedding(connection.embeddingDim, text)),
+  promptTokens: texts.reduce((sum, text) => sum + Math.max(1, Math.ceil(text.length / 4)), 0),
+  usageEstimated: false,
+})
 
 function cookieToken(res: InjectResult): string {
   const raw = res.headers['set-cookie']
@@ -408,6 +431,7 @@ describe.skipIf(!enabled)('M3-02 document parsing worker, retry and error report
       timeoutMs: 15_000,
       memoryMb: 512,
       concurrency: 2,
+      embedTexts: embedTextsStub,
     })
   }, 60_000)
 
@@ -484,7 +508,7 @@ describe.skipIf(!enabled)('M3-02 document parsing worker, retry and error report
     const indexed = await waitDoc(doc.id, (d) => d.status === 'indexed')
     expect(indexed.progress).toBe(100)
     expect(indexed.char_count).toBeGreaterThan(0)
-    expect(indexed.chunk_count).toBe(0)
+    expect(indexed.chunk_count).toBeGreaterThan(0)
     expect(indexed.error_code).toBeNull()
     expect(indexed.error_message).toBeNull()
 
@@ -730,6 +754,7 @@ describe.skipIf(!enabled)('M3-02 document parsing worker, retry and error report
       userId: userAId,
       timeoutMs: 5,
       memoryMb: 256,
+      embedTexts: embedTextsStub,
     })
     expect(first).toMatchObject({
       processed: false,
@@ -768,6 +793,7 @@ describe.skipIf(!enabled)('M3-02 document parsing worker, retry and error report
       userId: userAId,
       timeoutMs: 5,
       memoryMb: 256,
+      embedTexts: embedTextsStub,
     })
     expect(second).toMatchObject({ reason: 'retry_scheduled', errorCode: 'INGEST_TIMEOUT' })
     expect((await latestJob(retryDoc.doc.id)).attempt).toBe(2)
@@ -784,6 +810,7 @@ describe.skipIf(!enabled)('M3-02 document parsing worker, retry and error report
       userId: userAId,
       timeoutMs: 5,
       memoryMb: 256,
+      embedTexts: embedTextsStub,
     })
     expect(third).toMatchObject({ processed: false, reason: 'failed', errorCode: 'INGEST_TIMEOUT' })
     row = await adminPool.query(

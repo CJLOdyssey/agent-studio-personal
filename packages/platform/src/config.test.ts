@@ -37,6 +37,8 @@ describe('loadConfig', () => {
     expect(cfg.UPLOAD_QUOTA_BYTES).toBe(53_687_091_200)
     expect(cfg.KB_PARSE_TIMEOUT_MS).toBe(1_800_000)
     expect(cfg.KB_PARSE_MEMORY_MB).toBe(2048)
+    expect(cfg.KB_EMBED_BATCH_SIZE).toBe(32)
+    expect(cfg.KB_EMBED_TIMEOUT_MS).toBe(60_000)
   })
 
   it('fails fast without echoing secret values', () => {

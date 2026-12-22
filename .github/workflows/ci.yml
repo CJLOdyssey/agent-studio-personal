@@ -198,5 +198,12 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_02_parse_worker.integration.test.ts
 
+      - name: M3-03 chunking, embeddings, fulltext/vector index, reindex and KB deletion integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_03_embedding_index.integration.test.ts
+
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

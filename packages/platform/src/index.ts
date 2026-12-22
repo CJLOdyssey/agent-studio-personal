@@ -4,3 +4,47 @@ export { createLogger, REDACT_PATHS } from './logger.js'
 export type { CreateLoggerOptions } from './logger.js'
 export { ObjectStorage } from './object-storage.js'
 export type { ObjectStorageConfig } from './object-storage.js'
+export { estimateTokens, isCjkCodePoint } from './text.js'
+export { buildSearchTsv, buildSearchTsqueryText } from './kb_search.js'
+export {
+  EmbeddingClientError,
+  requestEmbeddings,
+  type EmbeddingErrorCode,
+  type EmbeddingRequest,
+  type EmbeddingResponse,
+  type EmbeddingTransport,
+} from './embedding_client.js'
+export {
+  embeddingIndexName,
+  embeddingIndexSpec,
+  type EmbeddingIndexSpec,
+} from './embedding_index.js'
+export {
+  defaultDnsLookup,
+  isBlockedIp,
+  OutboundRequestError,
+  OutboundUrlError,
+  safeHttpRequest,
+  safeHttpRequestStream,
+  validateOutboundUrl,
+  type DnsLookupFamily,
+  type DnsLookupFn,
+  type DnsLookupResult,
+  type OutboundRequestErrorCode,
+  type OutboundStreamResponse,
+  type OutboundStreamTransport,
+  type OutboundUrlErrorCode,
+  type SafeHttpResponse,
+  type SafeRequestOptions,
+  type ValidatedOutboundTarget,
+  type ValidateOutboundOptions,
+} from './outbound_url.js'
+export {
+  keyHint,
+  isValidApiKey,
+  ProviderCredentialCipher,
+  VaultTransitKms,
+  type EncryptedCredential,
+  type StoredCredential,
+  type TransitKms,
+} from './provider_credential_cipher.js'

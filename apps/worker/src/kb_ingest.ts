@@ -14,13 +14,24 @@ import {
   kbDocumentErrorRetryable,
   kbIngestQueueJobId,
 } from '@agentstudio/contracts'
-import type { ObjectStorage } from '@agentstudio/platform'
+import { buildSearchTsv, type EmbeddingTransport, type ObjectStorage } from '@agentstudio/platform'
 import {
   KB_PARSE_ERROR_MESSAGES,
   KbParseError,
   extensionFromFileName,
   isSupportedKbExtension,
 } from './kb_parser.js'
+import {
+  KbEmbeddingError,
+  createEmbeddingClient,
+  embedTextsWithUsage,
+  ensureKbChunkEmbeddingIndex,
+  loadEmbeddingModelConnection,
+  resolveKmsConfig,
+  type EmbedTextsFn,
+  type KmsConfig,
+} from './kb_embedding.js'
+import { chunkDocument, type KbChunkMode } from './kb_chunker.js'
 import { connectionFromUrl } from './worker.js'
 
 const DEFAULT_PARSE_TIMEOUT_MS = 30 * 60 * 1000
@@ -385,6 +396,70 @@ function runParseChild(input: {
   })
 }
 
+function vectorLiteral(vector: number[]): string {
+  return `[${vector.join(',')}]`
+}
+
+export async function insertChunkRows(input: {
+  client: PoolClient
+  userId: string
+  kbId: string
+  documentId: string
+  generation: number
+  chunks: Array<{ content: string; token_count: number; metadata: Record<string, unknown> }>
+  embeddings: number[][]
+  embeddingModelId: string
+  embeddingDim: number
+}): Promise<void> {
+  const batchSize = 100
+  for (let offset = 0; offset < input.chunks.length; offset += batchSize) {
+    const batch = input.chunks.slice(offset, offset + batchSize)
+    const values: unknown[] = []
+    const rows: string[] = []
+    batch.forEach((chunk, index) => {
+      const base = index * 12
+      const placeholders = [
+        `$${base + 1}`,
+        `$${base + 2}`,
+        `$${base + 3}`,
+        `$${base + 4}`,
+        `$${base + 5}`,
+        `$${base + 6}`,
+        `$${base + 7}`,
+        `$${base + 8}`,
+        `$${base + 9}`,
+        `$${base + 10}::vector`,
+        `$${base + 11}::jsonb`,
+        `$12::text`,
+      ]
+      const tsvPlaceholder = `$${base + 12}`
+      placeholders[11] = `CASE WHEN ${tsvPlaceholder} = '' THEN to_tsvector('simple', '') ELSE ${tsvPlaceholder}::tsvector END`
+      rows.push(`(${placeholders.join(', ')})`)
+      values.push(
+        input.userId,
+        input.kbId,
+        input.documentId,
+        input.generation,
+        offset + index + 1,
+        chunk.content,
+        chunk.token_count,
+        input.embeddingModelId,
+        input.embeddingDim,
+        vectorLiteral(input.embeddings[offset + index]!),
+        JSON.stringify(chunk.metadata),
+        buildSearchTsv(chunk.content),
+      )
+    })
+    await input.client.query(
+      `INSERT INTO kb_chunks
+         (user_id, kb_id, document_id, generation, seq, content, token_count,
+          embedding_model_id, embedding_dim, embedding, metadata, search_tsv)
+       VALUES ${rows.join(', ')}`,
+      values,
+    )
+  }
+}
+
 async function finalizeIndexed(input: {
   pool: Pool
   userId: string
@@ -393,12 +468,24 @@ async function finalizeIndexed(input: {
   jobId: string
   generation: number
   parsed: ParsedOutput
+  chunks: Array<{ content: string; token_count: number; metadata: Record<string, unknown> }>
+  embeddings: number[][]
+  embeddingModelId: string
+  embeddingDim: number
   charCount: number
   parser: string
   parserVersion: string
   logger?: KbIngestLogger
 }): Promise<'indexed' | 'canceled'> {
   return withUserContext(input.pool, input.userId, async (client) => {
+    const kbRes = await client.query<{ id: string; status: string; embedding_model_id: string }>(
+      `SELECT id, status, embedding_model_id
+       FROM knowledge_bases
+       WHERE id = $1 AND user_id = $2
+       FOR UPDATE`,
+      [input.kbId, input.userId],
+    )
+    const kb = kbRes.rows[0]
     const docRes = await client.query<{
       id: string
       kb_id: string
@@ -414,6 +501,7 @@ async function finalizeIndexed(input: {
     )
     const doc = docRes.rows[0]
     if (
+      !kb ||
       !doc ||
       doc.status !== 'processing' ||
       doc.generation !== input.generation ||
@@ -427,6 +515,12 @@ async function finalizeIndexed(input: {
         [input.jobId, input.userId, failureMessage('CANCELED')],
       )
       return 'canceled'
+    }
+    if (kb.embedding_model_id !== input.embeddingModelId) {
+      throw new KbEmbeddingError(
+        'EMBEDDING_MODEL_UNAVAILABLE',
+        '知识库嵌入模型已变更，文档将按新模型重新处理',
+      )
     }
     await client.query(
       `INSERT INTO kb_document_staging
@@ -453,12 +547,27 @@ async function finalizeIndexed(input: {
         input.parserVersion,
       ],
     )
+    await client.query('DELETE FROM kb_chunks WHERE document_id = $1 AND user_id = $2', [
+      input.documentId,
+      input.userId,
+    ])
+    await insertChunkRows({
+      client,
+      userId: input.userId,
+      kbId: input.kbId,
+      documentId: input.documentId,
+      generation: input.generation,
+      chunks: input.chunks,
+      embeddings: input.embeddings,
+      embeddingModelId: input.embeddingModelId,
+      embeddingDim: input.embeddingDim,
+    })
     await client.query(
       `UPDATE kb_documents
-       SET status = 'indexed', char_count = $3, chunk_count = 0,
+       SET status = 'indexed', char_count = $3, chunk_count = $4,
            error_code = NULL, error_message = NULL, updated_at = now()
-       WHERE id = $1 AND user_id = $2 AND generation = $4`,
-      [input.documentId, input.userId, input.charCount, input.generation],
+       WHERE id = $1 AND user_id = $2 AND generation = $5`,
+      [input.documentId, input.userId, input.charCount, input.chunks.length, input.generation],
     )
     await client.query(
       `UPDATE async_jobs
@@ -473,6 +582,9 @@ async function finalizeIndexed(input: {
           kb_id: input.kbId,
           status: 'indexed',
           char_count: input.charCount,
+          chunk_count: input.chunks.length,
+          embedding_model_id: input.embeddingModelId,
+          embedding_dim: input.embeddingDim,
           generation: input.generation,
           parser: input.parser,
           parser_version: input.parserVersion,
@@ -491,6 +603,9 @@ async function finalizeIndexed(input: {
           document_id: input.documentId,
           generation: input.generation,
           char_count: input.charCount,
+          chunk_count: input.chunks.length,
+          embedding_model_id: input.embeddingModelId,
+          embedding_dim: input.embeddingDim,
         }),
       ],
     )
@@ -589,6 +704,10 @@ async function recordIngestFailure(input: {
       doc.id,
       userId,
     ])
+    await client.query('DELETE FROM kb_chunks WHERE document_id = $1 AND user_id = $2', [
+      doc.id,
+      userId,
+    ])
     await client.query(
       `INSERT INTO audit_logs (user_id, category, action, target, result, request_id, metadata)
        VALUES ($1, '知识库与资源', 'kb.document.ingest_failed', $2, 'failed', $3, $4::jsonb)`,
@@ -611,6 +730,8 @@ async function recordIngestFailure(input: {
 
 export async function processKbIngestJob(input: {
   pool: Pool
+  sweepPool?: Pool
+  ddlPool?: Pool
   storage: ObjectStorage
   redis: Redis
   jobId: string
@@ -620,6 +741,11 @@ export async function processKbIngestJob(input: {
   memoryMb?: number
   retryBackoffSeconds?: readonly number[]
   childPath?: string
+  kmsConfig?: KmsConfig
+  embedTexts?: EmbedTextsFn
+  embedBatchSize?: number
+  embedTimeoutMs?: number
+  embedRetryDelaysMs?: readonly number[]
 }): Promise<KbIngestProcessResult> {
   const { pool, storage, redis, jobId, userId, logger } = input
   const timeoutMs = input.timeoutMs ?? DEFAULT_PARSE_TIMEOUT_MS
@@ -699,6 +825,76 @@ export async function processKbIngestJob(input: {
       typeof parsed.metadata.parser === 'string' ? parsed.metadata.parser : 'agentstudio-kb-parser'
     const parserVersion =
       typeof parsed.metadata.parser_version === 'string' ? parsed.metadata.parser_version : '1.0.0'
+    const indexConfig = await withUserContext(pool, userId, async (client) => {
+      const res = await client.query<{
+        embedding_model_id: string
+        chunk_mode: KbChunkMode
+        chunk_size: number | null
+        chunk_overlap: number | null
+      }>(
+        `SELECT kb.embedding_model_id, d.chunk_mode::text AS chunk_mode,
+                d.chunk_size, d.chunk_overlap
+         FROM kb_documents d
+         JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
+         WHERE d.id = $1 AND d.user_id = $2 AND d.generation = $3`,
+        [doc.id, userId, doc.generation],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!indexConfig) {
+      await markJobCanceled({ pool, userId, jobId: job.id, documentId: doc.id })
+      return {
+        processed: false,
+        jobId: job.id,
+        documentId: doc.id,
+        reason: 'canceled',
+        errorCode: 'CANCELED',
+      }
+    }
+    const chunks = chunkDocument(parsed.text, {
+      mode: indexConfig.chunk_mode,
+      chunkSize: indexConfig.chunk_size,
+      chunkOverlap: indexConfig.chunk_overlap,
+      extension,
+      metadata: parsed.metadata,
+    })
+    if (chunks.length === 0) {
+      throw new IngestFailure('PARSE_EMPTY_TEXT', undefined, true)
+    }
+    await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 40 })
+    const kmsConfig = resolveKmsConfig(input.kmsConfig)
+    const connection = await loadEmbeddingModelConnection({
+      pool,
+      userId,
+      modelId: indexConfig.embedding_model_id,
+      kmsConfig,
+    })
+    const embeddings = await embedTextsWithUsage({
+      pool,
+      userId,
+      connection,
+      texts: chunks.map((chunk) => chunk.content),
+      source: 'kb_ingest_embedding',
+      requestId: job.id,
+      ...(input.embedBatchSize !== undefined ? { batchSize: input.embedBatchSize } : {}),
+      ...(input.embedTimeoutMs !== undefined ? { timeoutMs: input.embedTimeoutMs } : {}),
+      ...(input.embedTexts ? { embedTexts: input.embedTexts } : {}),
+      ...(input.embedRetryDelaysMs !== undefined
+        ? { retryDelaysMs: input.embedRetryDelaysMs }
+        : {}),
+      ...(logger ? { logger } : {}),
+      onBatchComplete: async (completed, total) => {
+        const progress = 40 + Math.floor((45 * completed) / Math.max(1, total))
+        await updateProgress({
+          pool,
+          userId,
+          jobId: job.id,
+          documentId: doc.id,
+          progress: Math.min(85, progress),
+        })
+      },
+    })
+    await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 90 })
     const outcome = await finalizeIndexed({
       pool,
       userId,
@@ -707,6 +903,10 @@ export async function processKbIngestJob(input: {
       jobId: job.id,
       generation: doc.generation,
       parsed,
+      chunks,
+      embeddings,
+      embeddingModelId: connection.modelId,
+      embeddingDim: connection.embeddingDim,
       charCount,
       parser: parserName,
       parserVersion,
@@ -721,8 +921,25 @@ export async function processKbIngestJob(input: {
         errorCode: 'CANCELED',
       }
     }
+    await ensureKbChunkEmbeddingIndex(
+      input.ddlPool ?? input.sweepPool ?? pool,
+      connection.embeddingDim,
+    ).catch((err: unknown) => {
+      logger?.warn(
+        { job_id: job.id, embedding_dim: connection.embeddingDim, error: errorName(err) },
+        'failed to ensure kb chunk vector index',
+      )
+    })
     logger?.info(
-      { job_id: job.id, document_id: doc.id, char_count: charCount, attempt: job.attempt },
+      {
+        job_id: job.id,
+        document_id: doc.id,
+        char_count: charCount,
+        chunk_count: chunks.length,
+        embedding_model_id: connection.modelId,
+        embedding_dim: connection.embeddingDim,
+        attempt: job.attempt,
+      },
       'kb ingest completed',
     )
     return { processed: true, jobId: job.id, documentId: doc.id, status: 'indexed' }
@@ -734,6 +951,10 @@ export async function processKbIngestJob(input: {
       code = normalizeErrorCode(err.code)
       message = err.message || failureMessage(code)
       permanent = err.permanent || !kbDocumentErrorRetryable(code)
+    } else if (err instanceof KbEmbeddingError) {
+      code = normalizeErrorCode(err.code)
+      message = err.message || failureMessage(code)
+      permanent = err.options.permanent ?? false
     } else if (err instanceof KbParseError) {
       code = normalizeErrorCode(err.code)
       message = err.message || failureMessage(code)
@@ -825,6 +1046,10 @@ export async function runKbIngestSweep(input: {
         )
         await input.sweepPool.query(
           'DELETE FROM kb_document_staging WHERE document_id = $1 AND user_id = $2',
+          [documentId, job.user_id],
+        )
+        await input.sweepPool.query(
+          'DELETE FROM kb_chunks WHERE document_id = $1 AND user_id = $2',
           [documentId, job.user_id],
         )
       }
@@ -954,7 +1179,18 @@ export function createKbIngestRunner(input: {
   concurrency?: number
   retryBackoffSeconds?: readonly number[]
   childPath?: string
+  kmsConfig?: KmsConfig
+  embedTexts?: EmbedTextsFn
+  embeddingTransport?: EmbeddingTransport
+  embedBatchSize?: number
+  embedTimeoutMs?: number
 }) {
+  const embedTexts =
+    input.embedTexts ??
+    createEmbeddingClient({
+      ...(input.embeddingTransport ? { transport: input.embeddingTransport } : {}),
+      ...(input.embedTimeoutMs !== undefined ? { timeoutMs: input.embedTimeoutMs } : {}),
+    })
   const connection = connectionFromUrl(input.redisUrl)
   const queue = new Queue<KbIngestQueueData>(KB_INGEST_QUEUE_NAME, { connection })
   const lockRedis = new Redis(input.redisUrl, {
@@ -990,6 +1226,11 @@ export function createKbIngestRunner(input: {
           ? { retryBackoffSeconds: input.retryBackoffSeconds }
           : {}),
         ...(input.childPath !== undefined ? { childPath: input.childPath } : {}),
+        ...(input.kmsConfig !== undefined ? { kmsConfig: input.kmsConfig } : {}),
+        embedTexts,
+        ...(input.embedBatchSize !== undefined ? { embedBatchSize: input.embedBatchSize } : {}),
+        ...(input.embedTimeoutMs !== undefined ? { embedTimeoutMs: input.embedTimeoutMs } : {}),
+        ddlPool: input.sweepPool,
       })
       if (!result.processed) {
         input.logger?.info(
@@ -1035,6 +1276,11 @@ export function createKbIngestRunner(input: {
           ? { retryBackoffSeconds: input.retryBackoffSeconds }
           : {}),
         ...(input.childPath !== undefined ? { childPath: input.childPath } : {}),
+        ...(input.kmsConfig !== undefined ? { kmsConfig: input.kmsConfig } : {}),
+        embedTexts,
+        ...(input.embedBatchSize !== undefined ? { embedBatchSize: input.embedBatchSize } : {}),
+        ...(input.embedTimeoutMs !== undefined ? { embedTimeoutMs: input.embedTimeoutMs } : {}),
+        ddlPool: input.sweepPool,
       }),
     close: async () => {
       await worker.close().catch(() => undefined)
