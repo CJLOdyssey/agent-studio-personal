@@ -113,6 +113,13 @@
 - 提示词模板选择会**覆盖**当前系统提示词，执行前需确认替换（若当前内容非空）。模板含变量时先弹出“填入变量”表单：已填变量替换为文本，未填变量保留 `{{name}}` 原样作为普通文本，不进行运行时求值（详见 D13 第 2 节）。
 - 记忆轮数 0–50 整数，默认 6；0 表示不携带历史。模型参数：仅当模型能力声明支持时生效；保存时对越界值裁剪并提示（温度范围取模型配置，默认 0–2；`max_tokens ≤ max_output_tokens`；`context_tier` 必须在 `context_tiers` 中）。
 
+### 2.7.1 试运行
+
+- 试运行使用智能体已保存的模型、系统提示词、绑定技能与知识库真实调用，不创建正式对话/消息、不写入会话历史；输出与对话页一致展示知识库引用、耗时、Token 用量与真实执行步骤，供应商/模型失败在面板内显示脱敏错误（`role=alert`）。
+- 试运行记录仅保存在当前浏览器标签页的 `sessionStorage`（按智能体隔离，最多 30 条）；「清空记录」只清本地列表并调用 `POST /agents/{id}/trial/clear` 记录审计 `agent_trial_cleared`，不删除用量账本、审计或任何正式对话；`usage_events.source='agent_trial'`、`conversation_id=NULL`。
+- 绑定工具/MCP 的试运行必须走真实执行器与副作用确认，与正式对话相同；工具执行器与确认链路接入前显式返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不展示伪造工具摘要或假确认。
+- `Idempotency-Key` 可选；同键同 payload 重放返回相同 `trial_id` 且不重复调用上游，同键不同 payload 返回 `409 CONFLICT`。
+
 ### 2.8 对话与消息
 
 - 对话 `status`：`idle`（已创建未发送）、`replying`（流式生成中）、`replied`（最后一条助手消息完成）、`failed`（最后一条助手消息失败/中断）。同一对话同一时刻最多一条 `streaming` 助手消息。
@@ -122,7 +129,7 @@
 - 工具调用：`tool_calls` 随消息持久化；只读工具直接执行；副作用工具在执行前进入 `pending`，用户在 120 秒内调用确认接口选择允许一次或拒绝，超时/拒绝/断连/停止一律不执行；同一 `call_id` 首个决定生效，冲突返回 409；工具结果截断至 32 KB 进入模型；单消息最多 8 轮、每轮最多 4 个串行调用；含工具调用总时长上限 600 秒；连续 3 次同工具失败终止。对话删除/自动清理时 `tool_calls` 级联删除（审计保留）。
 - 流式异常中断（网络或上游错误）：已输出内容保留为 `status=failed`、`finish_reason=error`（未输出则内容为空），可对失败消息发起重试；不自动重连。
 - 失败重试：只允许对 `failed` 的最后一条助手消息发起重试，新建一次尝试（`attempt+1`）并保留失败尝试记录（界面只展示最新尝试；用量按实际调用计）；重试请求使用新的 `Idempotency-Key`，仅用于本次重试的重复提交去重。
-- 自动清理：仅清理 `updated_at < now − days` 且不在生成中的对话；清理时级联消息/引用，成果 `source_conversation_id` 置空，通知中对应链接置空；写审计记录清理条数。定时任务生成的对话同样适用。
+- 自动清理：仅清理 `updated_at < now − days` 且不在生成中的对话；清理时级联消息/引用/`tool_calls`，成果 `source_conversation_id` 置空、用量 `conversation_id` 置空、通知 `link.conversation_id` 置 JSON `null`；写审计 `conversations_auto_cleaned`（手工清理为 `conversations_cleaned`）记录清理条数与留存天数。定时任务生成的对话同样适用；提供清理预览与立即清理接口，设置 UI 归后续设置页接入。试运行孤立 `tool_calls`（`conversation_id/message_id` 均空）按用户审计留存期清理。
 - 项目上下文：打开某项目对话设置当前项目；归档/删除项目清空；用户可手动清除；发送时项目须 `active`，否则返回 `PROJECT_ARCHIVED`。
 
 ### 2.9 成果
@@ -152,7 +159,7 @@
 
 ### 2.12 通知
 
-- 类型：`success | info | warning | danger`；已读/未读；`link` 仅允许白名单视图与对应对象 ID；点击校验对象存在与归属，不存在提示“目标已删除”。
+- 类型：`success | info | warning | danger`；已读/未读；`link` 仅允许白名单视图与对应对象 ID；列表返回派生 `target_status=available|deleted`，点击前校验对象存在与归属，目标已删除时保留通知并提示“目标已删除”且不跳转。
 - 保留：最近 200 条或 90 天（先到者为准），未读不单独永久保留；清理由后台任务执行。
 
 ## 3. 跨对象级联速查
@@ -168,7 +175,7 @@
 | 智能体 | `agent_id=null`，留快照 | — | `agent_id=null` | `agent_id=null` 留快照 | — | — | 写审计 |
 | 定时任务 | 保留对话 | — | 自身与运行记录删除 | 保留成果 | — | — | 删除 `link` 指向该任务的通知 |
 | 成果 | —（无持久化草稿） | — | 运行记录 `artifact_id=null` | — | — | — | 删除 `link` 指向该成果的通知 |
-| 对话 | — | `linked_conversation_id=null` | 运行记录 `conversation_id=null` | `source_conversation_id=null` | — | — | `tool_calls` 级联删除；清理相关通知；审计保留 |
+| 对话 | — | `linked_conversation_id=null` | 运行记录 `conversation_id=null` | `source_conversation_id=null` | — | — | `tool_calls` 级联删除；用量 `conversation_id=null`；通知 `link.conversation_id` 置 JSON `null` 并判定目标已删除；审计保留 |
 | 文件夹 | — | — | — | — | — | 内含知识库移至根目录 | 写审计 |
 
 ## 4. 错误与恢复统一原则

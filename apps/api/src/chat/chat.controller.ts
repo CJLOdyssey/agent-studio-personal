@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   Body,
   Controller,
@@ -16,8 +17,14 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import { AppError } from '../errors.js'
 import type { AuthService } from '../auth/auth.service.js'
-import type { ChatService, PreparedChatResult, RequestContext } from './chat.service.js'
+import type {
+  ChatService,
+  PreparedChatResult,
+  PreparedTrialResult,
+  RequestContext,
+} from './chat.service.js'
 import {
+  agentTrialBodySchema,
   chatStreamBodySchema,
   conversationListQuerySchema,
   conversationPatchSchema,
@@ -96,6 +103,60 @@ export class ChatController {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     requireUuidParam(id, 'id')
     return this.chat.listMessages(userId, id, parseWith(messageListQuerySchema, query))
+  }
+
+  private async writeTrialPrepared(
+    reply: FastifyReply,
+    prepared: PreparedTrialResult,
+    context: RequestContext,
+  ): Promise<void> {
+    reply.hijack()
+    const sink = new RawSseSink(reply.raw, this.chat.heartbeatMs)
+    try {
+      if (prepared.type === 'replay') {
+        this.chat.streamTrialReplay(prepared.replay, sink)
+      } else {
+        await this.chat.streamPrepared(prepared.stream, sink, context)
+      }
+    } finally {
+      sink.end()
+    }
+  }
+
+  @Post('agents/:id/trial')
+  @HttpCode(200)
+  async streamTrial(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const requestedAt = Date.now()
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    requireUuidParam(id, 'id')
+    const input = parseWith(agentTrialBodySchema, body)
+    const rawIdempotencyKey = getHeader(req, 'idempotency-key')
+    const idempotencyKey = rawIdempotencyKey
+      ? parseIdempotencyKey(rawIdempotencyKey)
+      : `trial-${requestedAt}-${randomUUID()}`
+    const context = requestContext(req)
+    const prepared = await this.chat.prepareTrialStream(
+      userId,
+      id,
+      input.message,
+      idempotencyKey,
+      requestedAt,
+      context,
+    )
+    await this.writeTrialPrepared(reply, prepared, context)
+  }
+
+  @Post('agents/:id/trial/clear')
+  @HttpCode(204)
+  async clearTrialHistory(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    requireUuidParam(id, 'id')
+    await this.chat.auditTrialCleared(userId, id, requestContext(req))
   }
 
   private async writePrepared(

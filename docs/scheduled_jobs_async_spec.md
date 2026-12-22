@@ -101,6 +101,13 @@
 | 审计留存清理 | 每日按各用户 `audit_retention_days` 分批删除过期 `audit_logs`，写一条系统审计“清理过期操作记录”（不属于个人可删范围） | 保留期内可查 |
 | 预算提醒 | 每次计费调用后检查当月累计，达到 80% 且当日未提醒过 → 写站内 `warning` 通知；达到 100% 且硬限制开 → 写 `danger` 通知 | 每日每阈值最多一次 |
 
+### 4.1 对话与试运行审计清理实现（M4-08）
+
+- 自动清理：维护 Worker 每日 03:30（Asia/Shanghai）按每个用户 `user_settings.auto_cleanup_enabled=true` 与 `auto_cleanup_days ∈ {90,180,365}` 扫描 `status <> 'replying'` 且 `updated_at < now() - make_interval(days => auto_cleanup_days)` 的对话；事务内 `FOR UPDATE OF c SKIP LOCKED` 领取，删除对话后由外键级联 `messages`、`message_citations`、`tool_calls`，`artifacts.source_conversation_id` 与 `usage_events.conversation_id` 置空，`notifications.link` 中对应 `conversation_id` 置 JSON `null`，写审计 `conversations_auto_cleaned`（category `助手`，metadata `{deleted_count, retention_days, mode:'auto'}`）。成果与用量账本不删除。
+- 手工清理：`GET /v1/settings/cleanup-preview` 只读统计符合当前用户阈值的非生成中对话；`POST /v1/settings/cleanup` 在事务中执行同样清理，写 `conversations_cleaned`（metadata 含 `deleted_count/retention_days/mode:'manual'`）；再次调用返回 `deleted_count=0`。
+- 试运行 `tool_calls`：`POST /v1/agents/{id}/trial` 不创建对话/消息，`usage_events.source='agent_trial'` 且 `conversation_id=NULL`；若产生工具调用则 `tool_calls.conversation_id/message_id` 均为空。维护任务按用户 `COALESCE(user_settings.audit_retention_days,180)` 删除超期孤立调用（保留审计）；正式对话调用随对话/消息级联清理。
+- 试运行工具/MCP 执行与副作用确认依赖工具执行器（M4-13～M4-18）；接入前绑定 `tool_ids/mcp_ids` 的试运行显式返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不写伪造调用记录。
+
 ## 5. 可靠性与死信
 
 - 每个消费者都做幂等；任务状态迁移用条件更新（`WHERE status='queued'`），避免重复消费者重复执行。

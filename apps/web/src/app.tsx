@@ -14,11 +14,8 @@ import { ResourcesPage } from './features/resources/resources_page'
 import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
 import { WorkspacePage } from './features/workspace/workspace_page'
-import {
-  AuditPlaceholder,
-  NotificationsPlaceholder,
-  UsagePlaceholder,
-} from './pages/placeholder_pages'
+import { NotificationsPage } from './features/notifications/notifications_page'
+import { AuditPlaceholder, UsagePlaceholder } from './pages/placeholder_pages'
 
 export function App() {
   const [queryClient] = useState(
@@ -62,7 +59,7 @@ export function App() {
                 <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/models" element={<ModelsPage />} />
                 <Route path="/usage" element={<UsagePlaceholder />} />
-                <Route path="/notifications" element={<NotificationsPlaceholder />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/audit" element={<AuditPlaceholder />} />
               </Route>

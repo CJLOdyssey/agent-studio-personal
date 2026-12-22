@@ -382,6 +382,76 @@ export class SettingsService {
     return result.view
   }
 
+  async getCleanupPreview(userId: string): Promise<{
+    eligible_count: number
+    auto_cleanup_days: number
+    auto_cleanup_enabled: boolean
+  }> {
+    return this.withUserContext(userId, async (client) => {
+      const settings = await this.ensureSettings(client, userId)
+      const res = await client.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM conversations
+          WHERE user_id = $1 AND status <> 'replying'
+            AND updated_at < now() - make_interval(days => $2)`,
+        [userId, settings.auto_cleanup_days],
+      )
+      return {
+        eligible_count: res.rows[0]?.count ?? 0,
+        auto_cleanup_days: settings.auto_cleanup_days,
+        auto_cleanup_enabled: settings.auto_cleanup_enabled,
+      }
+    })
+  }
+
+  async runConversationCleanup(
+    userId: string,
+    context: SettingsContext,
+  ): Promise<{ deleted_count: number; auto_cleanup_days: number }> {
+    const result = await this.withUserContext(userId, async (client) => {
+      const settings = await this.ensureSettings(client, userId)
+      const due = await client.query<{ id: string }>(
+        `SELECT id FROM conversations
+          WHERE user_id = $1 AND status <> 'replying'
+            AND updated_at < now() - make_interval(days => $2)
+          FOR UPDATE`,
+        [userId, settings.auto_cleanup_days],
+      )
+      const ids = due.rows.map((row) => row.id)
+      if (ids.length === 0) return { deleted_count: 0, days: settings.auto_cleanup_days }
+      await client.query(
+        `UPDATE notifications
+            SET link = jsonb_set(link, '{conversation_id}', 'null'::jsonb, true)
+          WHERE user_id = $1
+            AND link IS NOT NULL
+            AND link->>'conversation_id' = ANY($2::text[])
+            AND link->>'conversation_id' IS DISTINCT FROM 'null'`,
+        [userId, ids],
+      )
+      const deleted = await client.query(
+        `DELETE FROM conversations
+          WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status <> 'replying'`,
+        [userId, ids],
+      )
+      return { deleted_count: deleted.rowCount ?? 0, days: settings.auto_cleanup_days }
+    })
+    await this.audit.log({
+      userId,
+      category: '助手',
+      action: 'conversations_cleaned',
+      result: 'success',
+      requestId: context.requestId,
+      target: 'conversations',
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        deleted_count: result.deleted_count,
+        retention_days: result.days,
+        mode: 'manual',
+      },
+    })
+    return { deleted_count: result.deleted_count, auto_cleanup_days: result.days }
+  }
+
   async resetSettings(userId: string, context: SettingsContext): Promise<SettingsView> {
     const result = await this.withUserContext(userId, async (client) => {
       const current = await this.ensureSettings(client, userId)

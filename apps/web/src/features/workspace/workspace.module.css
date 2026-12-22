@@ -1640,6 +1640,11 @@
   box-shadow: var(--as-shadow-card);
 }
 
+.scheduleCardFocus {
+  border-color: var(--as-color-accent);
+  box-shadow: 0 0 0 2px var(--as-color-accent-soft);
+}
+
 .scheduleHead {
   display: flex;
   align-items: flex-start;

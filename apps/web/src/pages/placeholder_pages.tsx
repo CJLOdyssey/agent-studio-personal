@@ -79,20 +79,6 @@ export function UsagePlaceholder() {
   )
 }
 
-export function NotificationsPlaceholder() {
-  return (
-    <ShellPlaceholder title="消息中心" description="查看预算提醒与系统通知">
-      <section className={styles.emptyCard}>
-        <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="bell" size={24} />
-        </span>
-        <h2>消息中心暂未开放</h2>
-        <p>预算达到 80% 或 100% 时的系统通知会在此展示。</p>
-      </section>
-    </ShellPlaceholder>
-  )
-}
-
 export function AuditPlaceholder() {
   return (
     <div>

@@ -33,6 +33,7 @@ export const ACCOUNT_DELETION_TABLES = [
   'artifact_versions',
   'artifacts',
   'scheduled_tasks',
+  'tool_calls',
   'messages',
   'conversations',
   'usage_events',

@@ -1,0 +1,204 @@
+{
+  "started_at": "2026-12-22T22:54:35.045Z",
+  "stamp": "mxzawwth",
+  "screenshots": [
+    "production_trial_done_1440_light.png",
+    "production_trial_done_1440_dark.png",
+    "production_trial_done_390_light.png",
+    "production_trial_done_390_dark.png",
+    "production_trial_failed_1440_light.png",
+    "production_notifications_1440_light.png",
+    "production_notifications_1440_dark.png",
+    "production_notifications_390_light.png",
+    "production_notifications_390_dark.png",
+    "prototype_notifications_1440_light.png",
+    "prototype_notifications_1440_dark.png"
+  ],
+  "checks": {
+    "provider_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"DeepSeek\",\"vendor_option\":\"deepseek\",\"alias\":null,\"base_url\":null,\"key_hint\":\"••••7890\",\"key_status\":\"invalid\",\"verified_at\":null,\"last_error_code\""
+    },
+    "chat_model_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a29ff6-c39f-7cc9-9987-72102d7dcf8d\",\"provider_id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"试运行验收模型\",\"model_key\":\"chat-trial-ok\",\"type\":\"chat\",\"embedding_dim\":null,\"capabilities\":{\"conte"
+    },
+    "embedding_model_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a29ff6-c3b0-7257-9d3d-60082a6308fe\",\"provider_id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"试运行嵌入模型\",\"model_key\":\"embed-trial-stub\",\"type\":\"embedding\",\"embedding_dim\":4,\"capabilities\":{}"
+    },
+    "kb_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a29ff6-c3f9-742a-a3c7-609064b887e3\",\"name\":\"试运行验收知识库 mxzawwth\",\"description\":null,\"folder_id\":null,\"embedding_model_id\":\"01a29ff6-c3b0-7257-9d3d-60082a6308fe\",\"agent_model_id\":null,\"vlm_model"
+    },
+    "kb_full_text_search_config": {
+      "ok": true,
+      "evidence": 200
+    },
+    "skill_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a29ff6-c464-7fbf-8ec6-c675ae21fe2f\",\"type\":\"skill\",\"name\":\"引用技能 mxzawwth\",\"description\":\"要求标注引用\",\"content\":\"回答时保留知识库引用编号。\",\"status\":\"enabled\",\"tool\":null,\"mcp\":null,\"reference_count\":0,\"versi"
+    },
+    "agent_configured": {
+      "ok": true,
+      "evidence": "200 {\"id\":\"01a29ff6-c4a9-713b-aa65-4e09ebe3561b\",\"name\":\"试运行验收助手 mxzawwth\",\"description\":\"真实试运行浏览器验收\",\"icon\":\"试\",\"system_prompt\":\"你是严谨的验收助手。\",\"model_id\":\"01a29ff6-c39f-7cc9-9987-72102d7dcf8d\",\"model_params\":{\"max_tokens\":256,\"temperature\":0.3},"
+    },
+    "trial_panel_visible": {
+      "ok": true,
+      "evidence": "right panel rendered"
+    },
+    "trial_answer_rendered": {
+      "ok": true,
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。"
+    },
+    "trial_citation_rendered": {
+      "ok": true,
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+    },
+    "trial_usage_rendered": {
+      "ok": true,
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+    },
+    "trial_duration_rendered": {
+      "ok": true,
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+    },
+    "trial_real_upstream_prompt": {
+      "ok": true,
+      "evidence": "{\"model\":\"chat-trial-ok\",\"temperature\":0.3,\"max_tokens\":256}"
+    },
+    "trial_saved_in_session_storage": {
+      "ok": true,
+      "evidence": "{\"key\":\"agentstudio:agent-trial:v1:01a29ff6-c4a9-713b-aa65-4e09ebe3561b\",\"count\":1}"
+    },
+    "trial_usage_event_recorded": {
+      "ok": true,
+      "evidence": "{\"count\":1}"
+    },
+    "trial_creates_no_conversation": {
+      "ok": true,
+      "evidence": "conversations=1"
+    },
+    "trial_clear_only_browser": {
+      "ok": true,
+      "evidence": "toast shown and sessionStorage cleared"
+    },
+    "trial_clear_keeps_usage_and_audit": {
+      "ok": true,
+      "evidence": "{\"usage\":1,\"audit\":1}"
+    },
+    "trial_clear_persists_after_reload": {
+      "ok": true,
+      "evidence": "no restored trial exchanges after reload"
+    },
+    "trial_failure_visible": {
+      "ok": true,
+      "evidence": "试运行失败模型\n供应商鉴权失败，请检查 API Key（请求 641610a3）"
+    },
+    "notifications_list_rendered": {
+      "ok": true,
+      "evidence": "items=4"
+    },
+    "notification_deleted_status": {
+      "ok": true,
+      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 06:54\n目标已删除\n—"
+    },
+    "notification_deleted_chip": {
+      "ok": true,
+      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 06:54\n目标已删除\n—"
+    },
+    "notification_deleted_click_toast": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/notifications"
+    },
+    "notification_jump_scheduled_task": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/workspace?tab=scheduled&task=01a29ff6-c4e6-785a-a321-9773ae054387"
+    },
+    "scheduled_task_focused_from_notification": {
+      "ok": true,
+      "evidence": "data-focused=true"
+    },
+    "notification_jump_usage": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/usage"
+    },
+    "cleanup_settings_saved": {
+      "ok": true,
+      "evidence": 200
+    },
+    "cleanup_preview_one": {
+      "ok": true,
+      "evidence": "{\"eligible_count\":1,\"auto_cleanup_days\":90,\"auto_cleanup_enabled\":true}"
+    },
+    "cleanup_deleted_one": {
+      "ok": true,
+      "evidence": "{\"deleted_count\":1,\"auto_cleanup_days\":90}"
+    },
+    "cleanup_old_conversation_removed": {
+      "ok": true,
+      "evidence": "{\"count\":0}"
+    },
+    "notification_target_deleted_after_cleanup": {
+      "ok": true,
+      "evidence": "超期对话通知\n信息\n清理后应提示目标已删除\n2026/12/23 06:54\n目标已删除\n—"
+    },
+    "cleaned_notification_click_toast": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/notifications"
+    },
+    "no_unexpected_page_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    }
+  },
+  "visual_comparison": [
+    {
+      "item": "V-TRL-01",
+      "production": "production_trial_done_1440_light.png",
+      "prototype": "docs/visual_baselines/agents/prototype_agent_detail_1440_light.png",
+      "status": "difference_logged",
+      "detail": "生产为持久化右栏试运行面板（真实 SSE、引用、耗时、Token、sessionStorage 清空），原型为配置/能力/试运行三 Tab 本地模拟；生产改为右栏便于边配置边试运行，记录与审计口径按 AC-41 真实化。"
+    },
+    {
+      "item": "V-TRL-02",
+      "production": "production_trial_done_390_light.png",
+      "prototype": "docs/visual_baselines/agents/prototype_agent_detail_390_light.png",
+      "status": "difference_logged",
+      "detail": "移动端生产以底部抽屉 + FAB 展示试运行，保留输入、停止与清空；原型为 Tab 内联本地模拟。"
+    },
+    {
+      "item": "V-NTF-01",
+      "production": "production_notifications_1440_light.png",
+      "prototype": "prototype_notifications_1440_light.png",
+      "status": "difference_logged",
+      "detail": "生产消息中心按真实通知展示筛选、未读、类型标签与目标状态；目标已删除显示 chip 与点击 toast，不跳转。原型为演示通知列表且含「清理已读」「演示主线」按钮，生产仅保留有 API 契约的「全部标为已读」（清理已读无对应接口，不在本任务范围）。"
+    },
+    {
+      "item": "V-NTF-02",
+      "production": "production_notifications_390_dark.png",
+      "prototype": "prototype_notifications_1440_dark.png",
+      "status": "difference_logged",
+      "detail": "生产增加 390 移动端单列响应式与暗色令牌；原型暗色参考仅验证配色层级。"
+    }
+  ],
+  "api_state": {
+    "notifications": {
+      "nTask": "01a29ff6-c4fc-7069-8758-6bf105c6bd0c",
+      "nDeleted": "01a29ff6-c507-752b-acf1-d412d5d7dd3a",
+      "nOld": "01a29ff6-c509-7c14-8e47-ef9b4d6b9fa7",
+      "nUsage": "01a29ff6-c50c-73a8-8237-7149dcbab160"
+    }
+  },
+  "console_errors": [],
+  "expected_console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "expected_http_failures": [],
+  "userId": "01a29ff6-c2b3-75bf-a790-c74e03aa721c",
+  "completed_at": "2026-12-22T22:54:51.795Z"
+}

@@ -469,6 +469,7 @@ export interface Notification {
   link?: {
     view?: string
     tab?: string | null
+    run_id?: string | null
     task_id?: string | null
     artifact_id?: string | null
     conversation_id?: string | null
@@ -476,6 +477,7 @@ export interface Notification {
     project_id?: string | null
     kb_id?: string | null
   } | null
+  target_status: "available" | "deleted"
   created_at: string
 }
 
@@ -887,6 +889,36 @@ export interface operations {
 }
     response: Settings
     responses: { '200': Settings; '400': Error; '409': Error; default: Error }
+  }
+  'GET /settings/cleanup-preview': {
+    path: {}
+    query: {}
+    headers: {}
+    body: undefined
+    response: {
+  eligible_count: number
+  auto_cleanup_days: number
+  auto_cleanup_enabled: boolean
+}
+    responses: { '200': {
+  eligible_count: number
+  auto_cleanup_days: number
+  auto_cleanup_enabled: boolean
+}; default: Error }
+  }
+  'POST /settings/cleanup': {
+    path: {}
+    query: {}
+    headers: {}
+    body: undefined
+    response: {
+  deleted_count: number
+  auto_cleanup_days: number
+}
+    responses: { '200': {
+  deleted_count: number
+  auto_cleanup_days: number
+}; default: Error }
   }
   'GET /settings/memories': {
     path: {}
@@ -1589,6 +1621,14 @@ export interface operations {
 }
     response: string
     responses: { '200': string; default: Error }
+  }
+  'POST /agents/{id}/trial/clear': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: void
+    responses: { '204': void; default: Error }
   }
   'GET /resources': {
     path: {}

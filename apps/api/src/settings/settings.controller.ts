@@ -67,6 +67,19 @@ export class SettingsController {
     return this.settings.resetSettings(userId, contextOf(req))
   }
 
+  @Get('settings/cleanup-preview')
+  async getCleanupPreview(@Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.settings.getCleanupPreview(userId)
+  }
+
+  @Post('settings/cleanup')
+  @HttpCode(200)
+  async runConversationCleanup(@Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.settings.runConversationCleanup(userId, contextOf(req))
+  }
+
   @Get('usage/summary')
   async getUsageSummary(@Query() query: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

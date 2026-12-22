@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
@@ -152,7 +152,7 @@ export interface CitationDetailView {
 }
 
 export interface PreparedStream {
-  kind: 'chat' | 'retry'
+  kind: 'chat' | 'retry' | 'trial'
   userId: string
   conversationId: string
   assistantMessageId: string
@@ -167,10 +167,34 @@ export interface PreparedStream {
   sensitiveFilterEnabled: boolean
   kbIds: string[]
   retrieval: KnowledgeRetrievalResult
+  trialId?: string
+  modelParams?: { temperature?: number; max_tokens?: number }
 }
 
 export type PreparedChatResult =
   { type: 'stream'; stream: PreparedStream } | { type: 'replay'; replay: PreparedReplay }
+
+export interface PreparedTrialReplay {
+  trialId: string
+  events: Array<{ event: string; data: Record<string, unknown> }>
+}
+
+export type PreparedTrialResult =
+  { type: 'stream'; stream: PreparedStream } | { type: 'replay'; replay: PreparedTrialReplay }
+
+export interface TrialAgentRow {
+  id: string
+  name: string
+  system_prompt: string
+  model_id: string | null
+  model_params: Record<string, unknown>
+  history_turns: number
+  kb_ids: string[]
+  skill_ids: string[]
+  tool_ids: string[]
+  mcp_ids: string[]
+  prompt_id: string | null
+}
 
 interface IdemRecord {
   status: 'processing' | 'done'
@@ -188,6 +212,8 @@ interface IdemRecord {
   error_message?: string
   retryable?: boolean
   duration_ms?: number
+  trial_id?: string
+  events?: Array<{ event: string; data: Record<string, unknown> }>
 }
 
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
@@ -200,6 +226,22 @@ const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model
 const MESSAGE_COLUMNS = `id, user_id, conversation_id, role, content, status, finish_reason,
   model_name_snapshot, agent_name_snapshot, attachments, citations, run_steps,
   input_tokens, output_tokens, usage_estimated, attempt, created_at, updated_at`
+
+const DEFAULT_ASSISTANT_PROMPT =
+  '你是一名专业、可靠的 AI 助手。请使用清晰、准确的中文回答用户问题；不确定时请明确说明。'
+const SKILLS_CONTEXT_CHAR_LIMIT = 8000
+
+interface TrialSkillRow {
+  id: string
+  name: string
+  content: string
+}
+
+function stringsFromArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && item.length > 0)
+    : []
+}
 
 class ClientStoppedError extends Error {
   constructor() {
@@ -1454,6 +1496,265 @@ export class ChatService {
   }
 
   // ---------------------------------------------------------------------------
+  // Agent trial: real model + KB + skills, no conversation/message persistence
+  // ---------------------------------------------------------------------------
+
+  private extractAgentModelParams(
+    model: ChatModelResolution,
+    raw: Record<string, unknown>,
+  ): { temperature?: number; max_tokens?: number } {
+    const caps = (model.modelCapabilities ?? {}) as Record<string, unknown>
+    const result: { temperature?: number; max_tokens?: number } = {}
+    if (
+      typeof raw.temperature === 'number' &&
+      Number.isFinite(raw.temperature) &&
+      caps.supports_temperature === true
+    ) {
+      result.temperature = raw.temperature
+    }
+    if (
+      typeof raw.max_tokens === 'number' &&
+      Number.isInteger(raw.max_tokens) &&
+      raw.max_tokens > 0
+    ) {
+      const maxOutput =
+        typeof caps.max_output_tokens === 'number' && caps.max_output_tokens > 0
+          ? Math.floor(caps.max_output_tokens)
+          : null
+      result.max_tokens = maxOutput ? Math.min(raw.max_tokens, maxOutput) : raw.max_tokens
+    }
+    return result
+  }
+
+  async prepareTrialStream(
+    userId: string,
+    agentId: string,
+    content: string,
+    idempotencyKey: string,
+    requestedAt: number,
+    context: RequestContext,
+  ): Promise<PreparedTrialResult> {
+    const hash = sha256({ agent_id: agentId, message: content })
+    const scope = `agents/${agentId}/trial`
+    const redisKey = this.idempotencyKey(userId, scope, idempotencyKey)
+    const existing = await this.reserveIdempotency(redisKey, hash)
+    if (existing) {
+      if (existing.trial_id && Array.isArray(existing.events) && existing.events.length > 0) {
+        return {
+          type: 'replay',
+          replay: { trialId: existing.trial_id, events: existing.events },
+        }
+      }
+      throw new AppError(409, 'CONFLICT', '幂等请求的结果已不可用')
+    }
+    try {
+      await this.enforceChatRateLimit(userId)
+      const prepared = await this.buildTrialPrepared(
+        userId,
+        agentId,
+        content,
+        redisKey,
+        hash,
+        requestedAt,
+        context,
+      )
+      await this.storeIdem(redisKey, {
+        status: 'processing',
+        hash,
+        trial_id: prepared.trialId,
+        model_name: prepared.model.modelName,
+        agent_id: prepared.agentId,
+      })
+      return { type: 'stream', stream: prepared }
+    } catch (err) {
+      await this.maybeAuditQuotaError(userId, err, context)
+      await this.redis.del(redisKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  private async buildTrialPrepared(
+    userId: string,
+    agentId: string,
+    content: string,
+    redisKey: string,
+    hash: string,
+    requestedAt: number,
+    context: RequestContext,
+  ): Promise<PreparedStream> {
+    const trialId = randomUUID()
+    const agent = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<TrialAgentRow>(
+        `SELECT id, name, system_prompt, model_id, model_params, history_turns,
+                kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id
+           FROM agents WHERE id = $1 AND user_id = $2`,
+        [agentId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!agent) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
+
+    const toolIds = stringsFromArray(agent.tool_ids)
+    const mcpIds = stringsFromArray(agent.mcp_ids)
+    if (toolIds.length > 0 || mcpIds.length > 0) {
+      throw new AppError(
+        409,
+        'TOOL_RUNTIME_UNAVAILABLE',
+        '工具/MCP 运行时尚未接入，暂无法试运行已绑定工具或 MCP 的智能体',
+      )
+    }
+
+    const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
+    if (sensitiveFilterEnabled) {
+      const detection = this.sensitiveFilter.detect(content)
+      if (detection) {
+        await this.logSensitiveAudit(userId, detection, 'input', `trial:${trialId}`, context)
+        throw this.sensitiveBlockedError(detection)
+      }
+    }
+
+    const model = await this.providerModels.resolveChatModel(userId, agent.model_id ?? undefined)
+    const kbIds = this.normalizeKbIds(stringsFromArray(agent.kb_ids))
+    const retrieval = await this.retrieveKnowledge(userId, kbIds, content, context)
+
+    const skillIds = [...new Set(stringsFromArray(agent.skill_ids))].slice(0, 20)
+    let skillsBlock: string | null = null
+    if (skillIds.length > 0) {
+      const skillRows = await this.withUserContext(userId, async (client) => {
+        const res = await client.query<TrialSkillRow>(
+          `SELECT id, name, content FROM resources
+            WHERE user_id = $1 AND id = ANY($2::uuid[]) AND type = 'skill' AND status = 'enabled'`,
+          [userId, skillIds],
+        )
+        return res.rows
+      })
+      const byId = new Map(skillRows.map((row) => [row.id, row]))
+      let remaining = SKILLS_CONTEXT_CHAR_LIMIT
+      const blocks: string[] = []
+      for (const id of skillIds) {
+        const row = byId.get(id)
+        if (!row || remaining <= 0) continue
+        const body = row.content.trim()
+        if (!body) continue
+        const slice = body.slice(0, remaining)
+        const truncated = slice.length < body.length
+        remaining -= slice.length
+        blocks.push(`### 技能：${row.name}\n${slice}${truncated ? '\n[技能内容已截断]' : ''}`)
+      }
+      if (blocks.length > 0) {
+        skillsBlock = `[已绑定技能]\n以下技能由用户配置，请遵循其指导完成任务：\n${blocks.join('\n\n')}`
+      }
+    }
+
+    const promptParts: string[] = []
+    const globalInstructions = model.globalInstructions.trim()
+    const agentPrompt = agent.system_prompt.trim()
+    if (globalInstructions) promptParts.push(globalInstructions)
+    if (agentPrompt) promptParts.push(`[智能体角色与系统提示词]\n${agentPrompt}`)
+    if (!globalInstructions && !agentPrompt) promptParts.push(DEFAULT_ASSISTANT_PROMPT)
+    if (skillsBlock) promptParts.push(skillsBlock)
+
+    const promptMessages: ChatMessage[] = []
+    if (promptParts.length > 0) {
+      promptMessages.push({ role: 'system', content: promptParts.join('\n\n') })
+    }
+    if (retrieval.contextText) {
+      promptMessages.push({ role: 'system', content: retrieval.contextText })
+    } else if (
+      kbIds.length > 0 &&
+      retrieval.failedKbCount === 0 &&
+      retrieval.citations.length === 0
+    ) {
+      promptMessages.push({ role: 'system', content: buildNoEvidenceInstruction() })
+    }
+    promptMessages.push({ role: 'user', content })
+
+    const budgetReservation = await this.withUserContext(userId, async (client) =>
+      reserveBudget(client, userId, this.promptTokenEstimate(promptMessages)),
+    )
+
+    const modelParams = this.extractAgentModelParams(
+      model,
+      agent.model_params && typeof agent.model_params === 'object' ? agent.model_params : {},
+    )
+    return {
+      kind: 'trial',
+      userId,
+      conversationId: `trial:${trialId}`,
+      assistantMessageId: trialId,
+      userMessageId: null,
+      model,
+      agentId: agent.id,
+      promptMessages,
+      startedAt: requestedAt,
+      idempotencyRedisKey: redisKey,
+      idempotencyHash: hash,
+      budgetReservation,
+      sensitiveFilterEnabled,
+      kbIds,
+      retrieval,
+      trialId,
+      ...(Object.keys(modelParams).length > 0 ? { modelParams } : {}),
+    }
+  }
+
+  async auditTrialCleared(userId: string, agentId: string, context: RequestContext): Promise<void> {
+    const agent = await this.loadOwnedAgent(userId, agentId)
+    await this.audit.log({
+      userId,
+      category: '智能体',
+      action: 'agent_trial_cleared',
+      result: 'success',
+      requestId: context.requestId,
+      target: agentId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { agent_name: agent.name, surface: 'browser_session_storage_only' },
+    })
+  }
+
+  private async persistTrialCompleted(
+    prepared: PreparedStream,
+    requestId: string,
+    providerName: string,
+    inputTokens: number,
+    outputTokens: number,
+    usageEstimated: boolean,
+  ): Promise<void> {
+    await this.withUserContext(prepared.userId, async (client) => {
+      await client.query(
+        `INSERT INTO usage_events
+           (user_id, request_id, model_id, model_name, provider_name, source, agent_id,
+            conversation_id, input_tokens, output_tokens, calls, usage_estimated, cost_estimate, status)
+         VALUES ($1, $2, $3, $4, $5, 'agent_trial', $6, NULL, $7, $8, 1, $9, 0, 'succeeded')`,
+        [
+          prepared.userId,
+          requestId.slice(0, 64),
+          prepared.model.modelId,
+          prepared.model.modelName,
+          providerName.slice(0, 40),
+          prepared.agentId,
+          inputTokens,
+          outputTokens,
+          usageEstimated,
+        ],
+      )
+      await applyBudgetUsage(
+        client,
+        prepared.userId,
+        prepared.budgetReservation,
+        inputTokens + outputTokens,
+      )
+    })
+  }
+
+  private async releaseTrialBudget(prepared: PreparedStream): Promise<void> {
+    await this.withUserContext(prepared.userId, async (client) => {
+      await releaseBudgetReservation(client, prepared.userId, prepared.budgetReservation)
+    })
+  }
+
+  // ---------------------------------------------------------------------------
   // Stop
   // ---------------------------------------------------------------------------
 
@@ -1710,7 +2011,22 @@ export class ChatService {
     })
 
     const writer = new ChatSseWriter(sink)
-    const write = (event: string, data: Record<string, unknown>): void => writer.write(event, data)
+    const recordedEvents: Array<{ event: string; data: Record<string, unknown> }> = []
+    const write = (event: string, data: Record<string, unknown>): void => {
+      if (prepared.kind === 'trial') recordedEvents.push({ event, data })
+      writer.write(event, data)
+    }
+    const storeFinalIdem = async (record: IdemRecord): Promise<void> => {
+      if (prepared.kind === 'trial') {
+        await this.storeIdem(prepared.idempotencyRedisKey, {
+          ...record,
+          trial_id: prepared.trialId,
+          events: recordedEvents,
+        })
+      } else {
+        await this.storeIdem(prepared.idempotencyRedisKey, record)
+      }
+    }
 
     let content = ''
     const streamBuffer = prepared.sensitiveFilterEnabled
@@ -1725,12 +2041,20 @@ export class ChatService {
     let sensitiveHit: SensitiveDetection | null = null
 
     try {
-      write('meta', {
-        conversation_id: prepared.conversationId,
-        message_id: prepared.assistantMessageId,
-        model: prepared.model.modelName,
-        agent_id: prepared.agentId,
-      })
+      if (prepared.kind === 'trial') {
+        write('meta', {
+          trial_id: prepared.trialId,
+          model: prepared.model.modelName,
+          agent_id: prepared.agentId,
+        })
+      } else {
+        write('meta', {
+          conversation_id: prepared.conversationId,
+          message_id: prepared.assistantMessageId,
+          model: prepared.model.modelName,
+          agent_id: prepared.agentId,
+        })
+      }
       for (const step of prepared.retrieval.runSteps) {
         write('run_step', { ...step })
       }
@@ -1763,6 +2087,12 @@ export class ChatService {
             {
               model_key: prepared.model.modelKey,
               messages: prepared.promptMessages,
+              ...(prepared.modelParams?.temperature !== undefined
+                ? { temperature: prepared.modelParams.temperature }
+                : {}),
+              ...(prepared.modelParams?.max_tokens !== undefined
+                ? { max_tokens: prepared.modelParams.max_tokens }
+                : {}),
             },
             { signal: stream.abort.signal, timeouts: this.streamTimeouts },
           )
@@ -1885,17 +2215,49 @@ export class ChatService {
       )
       const durationMs = Date.now() - prepared.startedAt
 
-      await this.persistCompleted(
-        prepared,
-        content,
-        finishReason,
-        inputTokens,
-        outputTokens,
-        usageEstimated,
-        connection.providerName,
-        context.requestId,
-        citedCitations,
-      )
+      if (prepared.kind === 'trial') {
+        await this.persistTrialCompleted(
+          prepared,
+          context.requestId,
+          connection.providerName,
+          inputTokens,
+          outputTokens,
+          usageEstimated,
+        )
+        await this.audit
+          .log({
+            userId: prepared.userId,
+            category: '智能体',
+            action: 'agent_trial_completed',
+            result: 'success',
+            requestId: context.requestId,
+            target: prepared.agentId,
+            ip: context.ip,
+            userAgent: context.userAgent,
+            metadata: {
+              trial_id: prepared.trialId,
+              model_name: prepared.model.modelName,
+              duration_ms: durationMs,
+              input_tokens: inputTokens,
+              output_tokens: outputTokens,
+              usage_estimated: usageEstimated,
+              citation_count: citedCitations.length,
+            },
+          })
+          .catch(() => undefined)
+      } else {
+        await this.persistCompleted(
+          prepared,
+          content,
+          finishReason,
+          inputTokens,
+          outputTokens,
+          usageEstimated,
+          connection.providerName,
+          context.requestId,
+          citedCitations,
+        )
+      }
       if (prepared.kbIds.length > 0) {
         write('citations', { items: citedCitations })
       }
@@ -1904,7 +2266,7 @@ export class ChatService {
           prepared.userId,
           sensitiveHit,
           'output',
-          prepared.conversationId,
+          prepared.kind === 'trial' ? `trial:${prepared.trialId}` : prepared.conversationId,
           context,
         ).catch(() => undefined)
       }
@@ -1914,12 +2276,20 @@ export class ChatService {
         usage_estimated: usageEstimated,
         cost_estimate: 0,
       })
-      write('done', {
-        message_id: prepared.assistantMessageId,
-        finish_reason: finishReason,
-        duration_ms: durationMs,
-      })
-      await this.storeIdem(prepared.idempotencyRedisKey, {
+      if (prepared.kind === 'trial') {
+        write('done', {
+          trial_id: prepared.trialId,
+          finish_reason: finishReason,
+          duration_ms: durationMs,
+        })
+      } else {
+        write('done', {
+          message_id: prepared.assistantMessageId,
+          finish_reason: finishReason,
+          duration_ms: durationMs,
+        })
+      }
+      await storeFinalIdem({
         status: 'done',
         hash: prepared.idempotencyHash,
         conversation_id: prepared.conversationId,
@@ -1953,27 +2323,39 @@ export class ChatService {
           prepared.kbIds.length > 0
             ? selectCitedCitations(prepared.retrieval.citations, content)
             : []
-        await this.persistStopped(
-          prepared,
-          content,
-          inputTokens,
-          outputTokens,
-          stoppedCitations,
-        ).catch((persistErr: unknown) =>
-          this.logger.error(
-            {
-              request_id: context.requestId,
-              error: persistErr instanceof Error ? persistErr.name : 'unknown',
-            },
-            'failed to persist stopped message',
-          ),
-        )
+        if (prepared.kind === 'trial') {
+          await this.releaseTrialBudget(prepared).catch((persistErr: unknown) =>
+            this.logger.error(
+              {
+                request_id: context.requestId,
+                error: persistErr instanceof Error ? persistErr.name : 'unknown',
+              },
+              'failed to release trial budget',
+            ),
+          )
+        } else {
+          await this.persistStopped(
+            prepared,
+            content,
+            inputTokens,
+            outputTokens,
+            stoppedCitations,
+          ).catch((persistErr: unknown) =>
+            this.logger.error(
+              {
+                request_id: context.requestId,
+                error: persistErr instanceof Error ? persistErr.name : 'unknown',
+              },
+              'failed to persist stopped message',
+            ),
+          )
+        }
         if (sensitiveHit) {
           await this.logSensitiveAudit(
             prepared.userId,
             sensitiveHit,
             'output',
-            prepared.conversationId,
+            prepared.kind === 'trial' ? `trial:${prepared.trialId}` : prepared.conversationId,
             context,
           ).catch(() => undefined)
         }
@@ -1987,13 +2369,21 @@ export class ChatService {
             usage_estimated: true,
             cost_estimate: 0,
           })
-          write('done', {
-            message_id: prepared.assistantMessageId,
-            finish_reason: 'stopped',
-            duration_ms: durationMs,
-          })
+          if (prepared.kind === 'trial') {
+            write('done', {
+              trial_id: prepared.trialId,
+              finish_reason: 'stopped',
+              duration_ms: durationMs,
+            })
+          } else {
+            write('done', {
+              message_id: prepared.assistantMessageId,
+              finish_reason: 'stopped',
+              duration_ms: durationMs,
+            })
+          }
         }
-        await this.storeIdem(prepared.idempotencyRedisKey, {
+        await storeFinalIdem({
           status: 'done',
           hash: prepared.idempotencyHash,
           conversation_id: prepared.conversationId,
@@ -2016,15 +2406,27 @@ export class ChatService {
             .markProviderAuthFailed(prepared.userId, prepared.model.providerId)
             .catch(() => undefined)
         }
-        await this.persistFailed(prepared, content).catch((persistErr: unknown) =>
-          this.logger.error(
-            {
-              request_id: context.requestId,
-              error: persistErr instanceof Error ? persistErr.name : 'unknown',
-            },
-            'failed to persist failed message',
-          ),
-        )
+        if (prepared.kind === 'trial') {
+          await this.releaseTrialBudget(prepared).catch((persistErr: unknown) =>
+            this.logger.error(
+              {
+                request_id: context.requestId,
+                error: persistErr instanceof Error ? persistErr.name : 'unknown',
+              },
+              'failed to release trial budget',
+            ),
+          )
+        } else {
+          await this.persistFailed(prepared, content).catch((persistErr: unknown) =>
+            this.logger.error(
+              {
+                request_id: context.requestId,
+                error: persistErr instanceof Error ? persistErr.name : 'unknown',
+              },
+              'failed to persist failed message',
+            ),
+          )
+        }
         if (sink.isOpen() && !internals.clientClosed) {
           write('error', {
             code: failure.code,
@@ -2033,7 +2435,7 @@ export class ChatService {
             request_id: context.requestId,
           })
         }
-        await this.storeIdem(prepared.idempotencyRedisKey, {
+        await storeFinalIdem({
           status: 'done',
           hash: prepared.idempotencyHash,
           conversation_id: prepared.conversationId,
@@ -2052,14 +2454,18 @@ export class ChatService {
         })
         await this.audit.log({
           userId: prepared.userId,
-          category: '模型服务',
-          action: 'chat_stream_failed',
+          category: prepared.kind === 'trial' ? '智能体' : '模型服务',
+          action: prepared.kind === 'trial' ? 'agent_trial_failed' : 'chat_stream_failed',
           result: 'failed',
           requestId: context.requestId,
-          target: prepared.conversationId,
+          target: prepared.kind === 'trial' ? prepared.agentId : prepared.conversationId,
           ip: context.ip,
           userAgent: context.userAgent,
-          metadata: { error_code: failure.code, model_name: prepared.model.modelName },
+          metadata: {
+            error_code: failure.code,
+            model_name: prepared.model.modelName,
+            ...(prepared.kind === 'trial' ? { trial_id: prepared.trialId } : {}),
+          },
         })
       }
     } finally {
@@ -2087,5 +2493,14 @@ export class ChatService {
 
   streamReplay(replay: PreparedReplay, sink: SseSink, requestId: string): void {
     streamChatReplay(replay, sink, requestId)
+  }
+
+  streamTrialReplay(replay: PreparedTrialReplay, sink: SseSink): void {
+    try {
+      const writer = new ChatSseWriter(sink)
+      for (const item of replay.events) writer.write(item.event, item.data)
+    } finally {
+      sink.end()
+    }
   }
 }

@@ -469,6 +469,12 @@ export function WorkspacePage() {
     calendarByDate.set(key, bucket)
   }
   const drawerTodo = drawerId ? todoById.get(drawerId) : undefined
+  const focusTodoId = searchParams.get('todo')
+
+  useEffect(() => {
+    if (!focusTodoId || activeTab !== 'tasks') return
+    if (allTodosQuery.isSuccess && todoById.has(focusTodoId)) setDrawerId(focusTodoId)
+  }, [activeTab, allTodosQuery.isSuccess, focusTodoId, todoById])
 
   return (
     <div className={styles.page}>
@@ -1216,7 +1222,11 @@ export function WorkspacePage() {
         )}
 
         {activeTab === 'scheduled' && (
-          <ScheduledTab projects={projects} createSignal={scheduledCreateSignal} />
+          <ScheduledTab
+            projects={projects}
+            createSignal={scheduledCreateSignal}
+            focusTaskId={searchParams.get('task')}
+          />
         )}
 
         {activeTab === 'artifacts' && (

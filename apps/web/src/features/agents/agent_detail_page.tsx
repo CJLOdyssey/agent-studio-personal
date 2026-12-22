@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
+import { AgentTrialPanel } from './agent_trial_panel'
 import styles from './agents.module.css'
 import {
   AGENT_DESCRIPTION_MAX_CHARS,
@@ -835,9 +836,10 @@ export function AgentDetailPage() {
             </div>
           </section>
 
-          <aside className={styles.sidePanel} aria-label="配置摘要">
-            <div className={styles.summaryCard}>
-              <h2 className={styles.sideTitle}>当前配置</h2>
+          <aside className={styles.sidePanel} aria-label="试运行与配置摘要">
+            <AgentTrialPanel agentId={id} agentName={draft.name.trim() || agent.name} />
+            <details className={cn(styles.summaryCard, styles.summaryDetails)}>
+              <summary className={styles.sideTitle}>当前配置摘要</summary>
               <dl className={styles.summaryList}>
                 <div>
                   <dt>名称</dt>
@@ -866,9 +868,9 @@ export function AgentDetailPage() {
               </dl>
               <p className={styles.summaryNote}>
                 修改后约 {Math.round(AUTOSAVE_DELAY_MS / 100) / 10}{' '}
-                秒自动保存；出现校验错误时不会保存。
+                秒自动保存；出现校验错误时不会保存。试运行使用已保存的配置。
               </p>
-            </div>
+            </details>
           </aside>
         </div>
       </div>

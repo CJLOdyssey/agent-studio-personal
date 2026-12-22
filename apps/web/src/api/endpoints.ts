@@ -64,6 +64,8 @@ export type ScheduledTaskRun = components['schemas']['TaskRun']
 export type ScheduledTaskRunList = operations['GET /scheduled-tasks/{id}/runs']['response']
 export type ScheduledTaskCreateBody = operations['POST /scheduled-tasks']['body']
 export type ScheduledTaskUpdateBody = operations['PATCH /scheduled-tasks/{id}']['body']
+export type NotificationItem = components['schemas']['Notification']
+export type NotificationList = operations['GET /notifications']['response']
 
 export type ResourceQuery = {
   type?: 'skill' | 'prompt'
@@ -342,6 +344,11 @@ export const agentsApi = {
     }),
   remove: (id: string) =>
     call<'DELETE /agents/{id}'>('DELETE /agents/{id}', `/v1/agents/${encodeURIComponent(id)}`),
+  clearTrial: (id: string) =>
+    call<'POST /agents/{id}/trial/clear'>(
+      'POST /agents/{id}/trial/clear',
+      `/v1/agents/${encodeURIComponent(id)}/trial/clear`,
+    ),
 }
 
 export const resourcesApi = {
@@ -482,9 +489,37 @@ export const settingsApi = {
   reset: () => call<'POST /settings/reset'>('POST /settings/reset', '/v1/settings/reset'),
   usageSummary: () =>
     call<'GET /usage/summary'>('GET /usage/summary', '/v1/usage/summary?range=month'),
+  cleanupPreview: () =>
+    call<'GET /settings/cleanup-preview'>(
+      'GET /settings/cleanup-preview',
+      '/v1/settings/cleanup-preview',
+    ),
+  cleanupNow: () =>
+    call<'POST /settings/cleanup'>('POST /settings/cleanup', '/v1/settings/cleanup'),
   unreadCount: () =>
     call<'GET /notifications/unread-count'>(
       'GET /notifications/unread-count',
       '/v1/notifications/unread-count',
+    ),
+}
+
+export const notificationsApi = {
+  list: (
+    filter: 'all' | 'unread' | 'success' | 'info' | 'warning' | 'danger' = 'all',
+    cursor?: string,
+  ) =>
+    call<'GET /notifications'>(
+      'GET /notifications',
+      `/v1/notifications${buildQuery({ filter: filter === 'all' ? undefined : filter, cursor, limit: '20' })}`,
+    ),
+  markRead: (id: string) =>
+    call<'POST /notifications/{id}/read'>(
+      'POST /notifications/{id}/read',
+      `/v1/notifications/${encodeURIComponent(id)}/read`,
+    ),
+  markAllRead: () =>
+    call<'POST /notifications/read-all'>(
+      'POST /notifications/read-all',
+      '/v1/notifications/read-all',
     ),
 }

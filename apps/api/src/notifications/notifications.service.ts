@@ -15,6 +15,7 @@ export interface NotificationView {
   body: string | null
   read_at: string | null
   link: Record<string, unknown> | null
+  target_status: 'available' | 'deleted'
   created_at: string
 }
 
@@ -39,6 +40,42 @@ const notificationListQuerySchema = z
   .strict()
 
 export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>
+
+const TARGET_TABLES = {
+  conversation_id: 'conversations',
+  task_id: 'scheduled_tasks',
+  artifact_id: 'artifacts',
+  todo_id: 'todos',
+  project_id: 'projects',
+  kb_id: 'knowledge_bases',
+} as const
+
+type TargetField = keyof typeof TARGET_TABLES
+
+function linkString(link: Record<string, unknown> | null, field: string): string | null {
+  const value = link?.[field]
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+function primaryTargetField(link: Record<string, unknown> | null): TargetField | null {
+  if (!link) return null
+  const view = linkString(link, 'view')
+  const tab = linkString(link, 'tab')
+  if (view === 'chat') return 'conversation_id'
+  if (view === 'workspace') {
+    if (tab === 'scheduled') return 'task_id'
+    if (tab === 'artifacts') return 'artifact_id'
+    if (tab === 'projects') return 'project_id'
+    if (tab === 'tasks' || tab === 'todos') return 'todo_id'
+    for (const field of ['task_id', 'artifact_id', 'todo_id', 'project_id', 'kb_id'] as const) {
+      if (linkString(link, field)) return field
+    }
+    return null
+  }
+  if (view === 'project') return 'project_id'
+  if (view === 'knowledge' || view === 'kb') return 'kb_id'
+  return null
+}
 
 function iso(value: Date | string | null): string | null {
   if (value === null) return null
@@ -102,6 +139,31 @@ export class NotificationsService {
       const hasMore = rows.length > query.limit
       const page = hasMore ? rows.slice(0, query.limit) : rows
       const last = page[page.length - 1]
+      const existence = new Map<TargetField, Set<string>>()
+      const wanted = new Map<TargetField, Set<string>>()
+      for (const row of page) {
+        const field = primaryTargetField(row.link)
+        const id = field ? linkString(row.link, field) : null
+        if (!field || !id) continue
+        const bucket = wanted.get(field) ?? new Set<string>()
+        bucket.add(id)
+        wanted.set(field, bucket)
+      }
+      for (const [field, ids] of wanted) {
+        const table = TARGET_TABLES[field]
+        const found = await client.query<{ id: string }>(
+          `SELECT id::text AS id FROM ${table} WHERE user_id = $1 AND id = ANY($2::uuid[])`,
+          [userId, [...ids]],
+        )
+        existence.set(field, new Set(found.rows.map((item) => item.id)))
+      }
+      const targetStatus = (link: Record<string, unknown> | null): 'available' | 'deleted' => {
+        const field = primaryTargetField(link)
+        if (!field) return 'available'
+        const id = linkString(link, field)
+        if (!id) return 'deleted'
+        return existence.get(field)?.has(id) ? 'available' : 'deleted'
+      }
       return {
         items: page.map((row) => ({
           id: row.id,
@@ -110,6 +172,7 @@ export class NotificationsService {
           body: row.body,
           read_at: iso(row.read_at),
           link: row.link && typeof row.link === 'object' ? row.link : null,
+          target_status: targetStatus(row.link && typeof row.link === 'object' ? row.link : null),
           created_at: iso(row.created_at) ?? new Date(0).toISOString(),
         })),
         next_cursor: hasMore && last?.cursor_ts ? encodeChatCursor(last.cursor_ts, last.id) : null,

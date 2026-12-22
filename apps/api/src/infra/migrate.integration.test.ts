@@ -58,6 +58,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0015_todos.sql',
       '0016_scheduled_tasks.sql',
       '0017_scheduled_task_custom_schedule.sql',
+      '0018_tool_calls.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -99,6 +100,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'task_runs',
       'todo_subtasks',
       'todos',
+      'tool_calls',
       'usage_events',
       'usage_monthly_budget_counters',
       'user_settings',
@@ -147,12 +149,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0015_todos.sql',
         '0016_scheduled_tasks.sql',
         '0017_scheduled_task_custom_schedule.sql',
+        '0018_tool_calls.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('17')
+    expect(count.rows[0]?.total).toBe('18')
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -169,7 +172,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(17)
+      expect(initial.applied).toHaveLength(18)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

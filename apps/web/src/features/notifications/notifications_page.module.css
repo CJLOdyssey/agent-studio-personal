@@ -1,0 +1,318 @@
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-sm);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-4);
+  padding: var(--as-space-5) var(--as-space-6);
+  border-bottom: 1px solid var(--as-color-border-subtle);
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.filterBtn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--as-radius-full);
+  background: transparent;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
+  cursor: pointer;
+}
+
+.filterBtn:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
+.filterBtn:focus-visible,
+.readAllBtn:focus-visible,
+.item:focus-visible,
+.retryBtn:focus-visible,
+.loadMoreBtn:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 2px;
+}
+
+.filterActive {
+  border-color: var(--as-color-accent);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.summary {
+  flex-shrink: 0;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.readAllBtn,
+.retryBtn,
+.loadMoreBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
+  cursor: pointer;
+}
+
+.readAllBtn:hover:not(:disabled),
+.retryBtn:hover,
+.loadMoreBtn:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+}
+
+.readAllBtn:disabled,
+.loadMoreBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-4);
+  width: 100%;
+  padding: var(--as-space-5) var(--as-space-6);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+}
+
+.item:disabled {
+  cursor: wait;
+}
+
+.itemUnread {
+  background: var(--as-color-accent-soft);
+}
+
+.itemUnread:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--as-color-accent-soft) 78%, var(--as-color-surface-hover));
+}
+
+.itemDeleted .itemTitle,
+.itemDeleted .itemBody {
+  color: var(--as-color-text-muted);
+}
+
+.typeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--as-radius-full);
+}
+
+.toneSuccess {
+  background: var(--as-color-success-soft);
+  color: var(--as-color-success-text);
+}
+
+.toneInfo {
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.toneWarning {
+  background: var(--as-color-warning-soft);
+  color: var(--as-color-warning-text);
+}
+
+.toneDanger {
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}
+
+.itemMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.itemTitle {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-md);
+  font-weight: var(--as-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.unreadDot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-accent);
+}
+
+.typeLabel {
+  padding: 1px 7px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.itemBody {
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.itemMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.deletedChip {
+  padding: 1px 7px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-secondary);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--as-color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.empty,
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--as-space-3);
+  padding: 56px var(--as-space-6);
+  color: var(--as-color-text-secondary);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-muted);
+}
+
+.empty h2 {
+  margin: 0;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.empty p,
+.state p {
+  max-width: 440px;
+  margin: 0;
+  font-size: var(--as-font-size-sm);
+  line-height: 1.6;
+}
+
+.loadMoreWrap {
+  display: flex;
+  justify-content: center;
+  padding: var(--as-space-5);
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--as-space-4);
+  }
+
+  .filters {
+    margin-inline: calc(-1 * var(--as-space-1));
+    padding-inline: var(--as-space-1);
+  }
+
+  .summary {
+    padding-inline: 2px;
+  }
+
+  .item {
+    gap: var(--as-space-3);
+    padding: var(--as-space-4);
+  }
+
+  .typeIcon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .readAllBtn {
+    width: 100%;
+  }
+}

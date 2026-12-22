@@ -255,6 +255,8 @@ jobs:
           apps/api/src/kb/knowledge_base_reference_snapshot.integration.test.ts
           apps/api/src/scheduled/m4_07_scheduled_tasks.integration.test.ts
           apps/worker/src/m4_07_scheduled_tasks.integration.test.ts
+          apps/api/src/chat/m4_08_agent_trial_notifications_cleanup.integration.test.ts
+          apps/worker/src/m4_08_conversation_cleanup.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

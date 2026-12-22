@@ -274,6 +274,7 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       artifacts: 1,
       assistant_memories: 1,
       scheduled_tasks: 1,
+      tool_calls: 0,
       task_runs: 1,
       auth_sessions: 2,
       files: 0,

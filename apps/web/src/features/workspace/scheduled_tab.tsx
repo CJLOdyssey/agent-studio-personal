@@ -30,6 +30,7 @@ import { newIdempotencyKey } from './workspace_utils'
 interface ScheduledTabProps {
   projects: Project[]
   createSignal: number
+  focusTaskId?: string | null
 }
 
 interface EditorState {
@@ -92,15 +93,22 @@ function durationLabel(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(1)} 秒`
 }
 
-export function ScheduledTab({ projects, createSignal }: ScheduledTabProps) {
+export function ScheduledTab({ projects, createSignal, focusTaskId }: ScheduledTabProps) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [historyTaskId, setHistoryTaskId] = useState<string | null>(null)
+  const [highlightTaskId, setHighlightTaskId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ScheduledTaskItem | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [busyRunId, setBusyRunId] = useState<string | null>(null)
   const lastSignal = useRef(createSignal)
+
+  useEffect(() => {
+    if (!focusTaskId) return
+    setHistoryTaskId(focusTaskId)
+    setHighlightTaskId(focusTaskId)
+  }, [focusTaskId])
 
   const tasksQuery = useQuery({
     queryKey: ['scheduled-tasks'],
@@ -115,6 +123,17 @@ export function ScheduledTab({ projects, createSignal }: ScheduledTabProps) {
   const projectById = useMemo(() => new Map(projects.map((item) => [item.id, item])), [projects])
   const agentById = useMemo(() => new Map(agents.map((item) => [item.id, item])), [agents])
   const historyTask = tasks.find((item) => item.id === historyTaskId) ?? null
+
+  useEffect(() => {
+    if (!highlightTaskId) return
+    const timer = window.setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(
+        `[data-task-id="${CSS.escape(highlightTaskId)}"]`,
+      )
+      card?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [highlightTaskId, tasks.length])
 
   const runsQuery = useQuery({
     queryKey: ['scheduled-runs', historyTaskId],
@@ -272,7 +291,15 @@ export function ScheduledTab({ projects, createSignal }: ScheduledTabProps) {
             const archivedPause = task.paused_by_project_archive
             const busy = busyId === task.id
             return (
-              <article key={task.id} className={styles.scheduleCard} data-task-id={task.id}>
+              <article
+                key={task.id}
+                className={cn(
+                  styles.scheduleCard,
+                  highlightTaskId === task.id && styles.scheduleCardFocus,
+                )}
+                data-task-id={task.id}
+                data-focused={highlightTaskId === task.id ? 'true' : undefined}
+              >
                 <div className={styles.scheduleHead}>
                   <div className={styles.scheduleTitleWrap}>
                     <span className={styles.scheduleIcon}>

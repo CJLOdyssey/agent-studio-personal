@@ -26,6 +26,18 @@ export const chatStreamBodySchema = z
 
 export type ChatStreamInput = z.infer<typeof chatStreamBodySchema>
 
+export const agentTrialBodySchema = z
+  .object({
+    message: z
+      .string()
+      .max(20_000)
+      .transform((value) => value.trim())
+      .refine((value) => value.length >= 1, 'message must not be blank'),
+  })
+  .strict()
+
+export type AgentTrialInput = z.infer<typeof agentTrialBodySchema>
+
 export const conversationPatchSchema = z
   .object({
     title: z

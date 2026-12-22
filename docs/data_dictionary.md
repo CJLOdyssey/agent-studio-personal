@@ -252,7 +252,7 @@
 | `error_code` / `duration_ms` | varchar(40) NULL / integer NULL | 脱敏错误码与耗时 |
 | `confirmed_at` / `created_at` / `finished_at` | timestamptz NULL / timestamptz / timestamptz NULL | 确认与执行时间 |
 
-索引 `(user_id, created_at DESC)`、`(conversation_id, created_at)`。待确认状态主记录在 Redis（`tool_confirm:{call_id}`，TTL 120 秒）并落本表 `pending`；超时置 `expired`、用户拒绝置 `denied`、停止/断连/清理置 `canceled`；任何非批准路径都绝不执行。
+索引 `(user_id, created_at DESC, id DESC)`、`(conversation_id, created_at) WHERE conversation_id IS NOT NULL`、`(user_id, created_at) WHERE conversation_id IS NULL`（试运行孤立调用）。待确认状态主记录在 Redis（`tool_confirm:{call_id}`，TTL 120 秒）并落本表 `pending`；超时置 `expired`、用户拒绝置 `denied`、停止/断连/清理置 `canceled`；任何非批准路径都绝不执行。正式对话调用随对话/消息删除级联清理；试运行调用 `conversation_id/message_id` 均为空，按用户 `user_settings.audit_retention_days`（默认 180 天）由维护任务清理并保留审计。试运行绑定工具/MCP 在工具执行器接入前返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不产生伪造调用记录。
 
 ### 5.6 `agents`
 | 字段 | 类型/约束 | 说明 |
@@ -384,7 +384,7 @@
 `id`、`message_id`（级联删除，与 `user_id` 组合外键保证同属主）、`user_id`、`ref_index smallint`（1–20）、`kb_id uuid NULL`、`kb_name varchar(200)`、`doc_id uuid NULL`、`doc_name varchar(400)`、`chunk_id uuid NULL`、`chunk_seq integer`、`score numeric(7,4)`（0–1）、`excerpt varchar(500)`、`created_at`；唯一约束 `(message_id, ref_index)`，启用本人 RLS 并授予应用账号 CRUD。知识库/文档/分段删除后保留快照字段，对应外键 `ON DELETE SET NULL`。
 
 ### 8.4 `notifications`
-`id uuid PK DEFAULT uuidv7()`、`user_id FK users ON DELETE CASCADE`、`type notification_type`（`success/info/warning/danger`）、`title varchar(80)`（非空）、`body varchar(300) NULL`、`read_at timestamptz NULL`、`link jsonb NULL`（对象，`{view, tab, task_id, artifact_id, conversation_id, todo_id, project_id, kb_id}` 白名单键；`view` 为前端白名单视图字符串，`tab` 为页签字符串，其余为 UUID）、`idempotency_key varchar(120) NULL`、`created_at timestamptz`。部分唯一索引 `(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL` 用于预算 80%/100% 每用户每日每阈值最多一次提醒；列表索引 `(user_id, read_at, created_at DESC, id DESC)` 与 `(user_id, created_at DESC, id DESC)`；启用 RLS（仅本人）并授予 `agentstudio_app` CRUD。`POST /notifications/{id}/read` 跨用户或不存在返回 404；保留最近 200 条或 90 天。
+`id uuid PK DEFAULT uuidv7()`、`user_id FK users ON DELETE CASCADE`、`type notification_type`（`success/info/warning/danger`）、`title varchar(80)`（非空）、`body varchar(300) NULL`、`read_at timestamptz NULL`、`link jsonb NULL`（对象，`{view, tab, run_id, task_id, artifact_id, conversation_id, todo_id, project_id, kb_id}` 白名单键；`view` 为前端白名单视图字符串，`tab` 为页签字符串，其余为 UUID；对象删除后引用字段置 JSON `null` 或删除通知）、`idempotency_key varchar(120) NULL`、`created_at timestamptz`。部分唯一索引 `(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL` 用于预算 80%/100% 每用户每日每阈值最多一次提醒；列表索引 `(user_id, read_at, created_at DESC, id DESC)` 与 `(user_id, created_at DESC, id DESC)`；启用 RLS（仅本人）并授予 `agentstudio_app` CRUD。`POST /notifications/{id}/read` 跨用户或不存在返回 404；保留最近 200 条或 90 天。API 列表派生 `target_status: available|deleted`（非落库列）：按 `link.view/tab` 与对应对象表校验归属与存在性，无对象 ID 的 `usage/settings` 等视图视为可用；对话清理后 `link.conversation_id=null` 判定为 `deleted`，前端提示“目标已删除”且不跳转。
 
 ## 9. 用量、审计与任务
 
@@ -407,7 +407,7 @@
 | `status` | `succeeded/failed` | 失败记录 Token 可计入已消耗（供应商计费时），默认计入 |
 | `created_at` | timestamptz | — |
 
-索引：`(user_id, ts DESC)`、`(user_id, model_name, ts)`、`(user_id, source, ts)`。账本长期保留（账号注销除外），不设 500 条上限（原型限制是本地演示限制）。预算累计口径：当月 `ts` 在 `Asia/Shanghai` 自然月内所有事件 `input_tokens + output_tokens`。
+索引：`(user_id, ts DESC)`、`(user_id, model_name, ts)`、`(user_id, source, ts)`。账本长期保留（账号注销除外），不设 500 条上限（原型限制是本地演示限制）。预算累计口径：当月 `ts` 在 `Asia/Shanghai` 自然月内所有事件 `input_tokens + output_tokens`。试运行写入 `source='agent_trial'`、`conversation_id=NULL`、`agent_id` 为对应智能体，不创建正式对话/消息；清空试运行记录仅清浏览器 `sessionStorage` 并写审计，不删除用量账本。
 
 ### 9.2 `audit_logs`（只追加）
 `id uuid PK`、`user_id uuid NOT NULL`、`ts timestamptz`、`category varchar(20)`（项目/任务/模型服务/智能体/知识库与资源/工具与外部服务/助手/安全/用量统计/账号/系统）、`action varchar(40)`、`target varchar(200) NULL`（脱敏摘要，不含密钥/正文）、`result enum(success,blocked,failed)`、`ip_hash bytea NULL`、`user_agent_hash bytea NULL`、`request_id varchar(64)`、`metadata jsonb NULL`（仅白名单结构化字段，如 `changed_fields`、`hit_category`）。应用数据库账号仅 `INSERT/SELECT` 权限，无 `UPDATE/DELETE`（清理通过独立特权任务按保留期删除）。导出 CSV 按保留期与筛选。
