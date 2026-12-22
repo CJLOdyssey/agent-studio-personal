@@ -38,6 +38,11 @@ export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/docume
 export type SearchConfig = components['schemas']['SearchConfig']
 export type SearchConfigUpdate = components['schemas']['SearchConfigUpdate']
 export type KbDocumentPatchBody = operations['PATCH /documents/{id}']['body']
+export type Agent = components['schemas']['Agent']
+export type AgentList = operations['GET /agents']['response']
+export type AgentCreateBody = operations['POST /agents']['body']
+export type AgentUpdateBody = operations['PATCH /agents/{id}']['body']
+export type AgentWarning = NonNullable<Agent['warnings']>[number]
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()
@@ -296,6 +301,20 @@ export const kbApi = {
 export const jobsApi = {
   get: (id: string) =>
     call<'GET /jobs/{id}'>('GET /jobs/{id}', `/v1/jobs/${encodeURIComponent(id)}`),
+}
+
+export const agentsApi = {
+  list: () => call<'GET /agents'>('GET /agents', '/v1/agents'),
+  get: (id: string) =>
+    call<'GET /agents/{id}'>('GET /agents/{id}', `/v1/agents/${encodeURIComponent(id)}`),
+  create: (body: AgentCreateBody) => call<'POST /agents'>('POST /agents', '/v1/agents', { body }),
+  update: (id: string, body: AgentUpdateBody, version?: number) =>
+    call<'PATCH /agents/{id}'>('PATCH /agents/{id}', `/v1/agents/${encodeURIComponent(id)}`, {
+      body,
+      headers: version === undefined ? {} : { 'If-Match': String(version) },
+    }),
+  remove: (id: string) =>
+    call<'DELETE /agents/{id}'>('DELETE /agents/{id}', `/v1/agents/${encodeURIComponent(id)}`),
 }
 
 export const settingsApi = {

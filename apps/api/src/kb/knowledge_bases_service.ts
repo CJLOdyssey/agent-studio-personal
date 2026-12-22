@@ -2126,6 +2126,30 @@ export class KnowledgeBasesService {
     })
   }
 
+  async listKnowledgeBaseAgents(
+    userId: string,
+    kbId: string,
+  ): Promise<{ items: { id: string; name: string }[] }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const items = await this.withUserContext(userId, async (client) => {
+      const kb = await client.query<{ id: string }>(
+        `SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
+      if (kb.rows.length === 0) {
+        throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      }
+      const res = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM agents
+         WHERE user_id = $1 AND $2::uuid = ANY(kb_ids)
+         ORDER BY name ASC, id ASC`,
+        [userId, kbId],
+      )
+      return res.rows
+    })
+    return { items }
+  }
+
   async deleteKnowledgeBase(userId: string, kbId: string, context: RequestContext): Promise<void> {
     if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     const result = await this.withUserContext(userId, async (client) => {
@@ -2183,6 +2207,13 @@ export class KnowledgeBasesService {
           [docIds],
         )
       }
+      const unboundAgents = await client.query<{ id: string }>(
+        `UPDATE agents
+         SET kb_ids = array_remove(kb_ids, $2::uuid), version = version + 1, updated_at = now()
+         WHERE user_id = $1 AND $2::uuid = ANY(kb_ids)
+         RETURNING id`,
+        [userId, kbId],
+      )
       await client.query('DELETE FROM knowledge_bases WHERE id = $1 AND user_id = $2', [
         kbId,
         userId,
@@ -2192,6 +2223,7 @@ export class KnowledgeBasesService {
         documentCount: docIds.length,
         cleanupJobs,
         canceledJobs: canceled.rows,
+        unboundAgentIds: unboundAgents.rows.map((row) => row.id),
       }
     })
 
@@ -2237,6 +2269,7 @@ export class KnowledgeBasesService {
         kb_id: result.kb.id,
         document_count: result.documentCount,
         canceled_job_count: result.canceledJobs.length,
+        unbound_agent_count: result.unboundAgentIds.length,
       },
     })
     if (result.canceledJobs.length > 0) {

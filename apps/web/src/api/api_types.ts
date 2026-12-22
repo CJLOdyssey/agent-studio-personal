@@ -193,6 +193,11 @@ export interface Agent {
   updated_at?: string
   tool_ids?: Array<string>
   mcp_ids?: Array<string>
+  warnings?: Array<{
+    field: string
+    code: string
+    message: string
+  }>
 }
 
 export interface Resource {
@@ -1532,7 +1537,7 @@ export interface operations {
   'PATCH /agents/{id}': {
     path: { id: string }
     query: {}
-    headers: {}
+    headers: { 'If-Match'?: string }
     body: {
   name?: string
   description?: string | null
@@ -1543,7 +1548,9 @@ export interface operations {
     temperature?: number | null
     max_tokens?: number | null
     context_tier?: string | null
+    [key: string]: unknown
   }
+  version?: number
   history_turns?: number
   kb_ids?: Array<string>
   skill_ids?: Array<string>

@@ -419,7 +419,7 @@ export class ProviderModelsService {
     if (await referenceTableExists(client, 'agents')) {
       const res = await client.query(
         `UPDATE agents
-         SET model_id = NULL, updated_at = now()
+         SET model_id = NULL, version = version + 1, updated_at = now()
          WHERE user_id = $1 AND model_id = ANY($2::uuid[])`,
         [userId, affectedModelIds],
       )

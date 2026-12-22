@@ -34,6 +34,8 @@ import {
   NotificationsController,
 } from './notifications/notifications.controller.js'
 import type { NotificationsService } from './notifications/notifications.service.js'
+import { AGENTS_SERVICE, AgentsController } from './agents/agents_controller.js'
+import type { AgentsService } from './agents/agents_service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -69,6 +71,7 @@ export class AppModule {
     notifications: NotificationsService,
     files: FilesService,
     knowledgeBases: KnowledgeBasesService,
+    agents: AgentsService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -86,6 +89,7 @@ export class AppModule {
         KnowledgeBasesController,
         SettingsController,
         NotificationsController,
+        AgentsController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -100,6 +104,7 @@ export class AppModule {
         { provide: NOTIFICATIONS_SERVICE, useValue: notifications },
         { provide: FILES_SERVICE, useValue: files },
         { provide: KNOWLEDGE_BASES_SERVICE, useValue: knowledgeBases },
+        { provide: AGENTS_SERVICE, useValue: agents },
       ],
     }
   }

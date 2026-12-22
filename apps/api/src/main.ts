@@ -35,6 +35,7 @@ import { FilesService } from './files/files_service.js'
 import { KnowledgeBasesService } from './kb/knowledge_bases_service.js'
 import { SettingsService } from './settings/settings.service.js'
 import { NotificationsService } from './notifications/notifications.service.js'
+import { AgentsService } from './agents/agents_service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 
 const { Pool } = pg
@@ -179,6 +180,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   })
   const settings = new SettingsService({ pool, audit, logger })
   const notifications = new NotificationsService(pool)
+  const agents = new AgentsService(pool, audit)
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(
@@ -194,6 +196,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       notifications,
       files,
       knowledgeBases,
+      agents,
     ),
     adapter,
   )

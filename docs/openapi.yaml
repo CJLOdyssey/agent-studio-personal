@@ -2016,6 +2016,12 @@ paths:
       summary: 更新智能体（白名单字段）
       parameters:
         - $ref: '#/components/parameters/Id'
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: 乐观锁版本号（也可在请求体传 version）
       requestBody:
         required: true
         content:
@@ -2044,7 +2050,8 @@ paths:
                   format: uuid
                 model_params:
                   type: object
-                  additionalProperties: false
+                  additionalProperties: true
+                  description: 仅保留当前模型支持的参数；未知或不支持字段保存时剔除并在响应的 warnings 中说明
                   properties:
                     thinking_level:
                       type:
@@ -2066,6 +2073,10 @@ paths:
                       type:
                         - string
                         - 'null'
+                version:
+                  type: integer
+                  minimum: 1
+                  description: 乐观锁版本；与 If-Match 二选一，同时提供时必须一致
                 history_turns:
                   type: integer
                   minimum: 0
@@ -5034,6 +5045,22 @@ components:
           items:
             type: string
             format: uuid
+        warnings:
+          type: array
+          description: 仅更新接口返回保存时的裁剪、移除或忽略提示
+          items:
+            type: object
+            required:
+              - field
+              - code
+              - message
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
     Resource:
       type: object
       required:

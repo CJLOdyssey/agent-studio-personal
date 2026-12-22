@@ -869,6 +869,21 @@ export class ChatService {
     }
   }
 
+  private async loadOwnedAgent(
+    userId: string,
+    agentId: string,
+  ): Promise<{ id: string; name: string }> {
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM agents WHERE id = $1 AND user_id = $2`,
+        [agentId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
+    return row
+  }
+
   private async retrieveKnowledge(
     userId: string,
     kbIds: string[],
@@ -1023,6 +1038,15 @@ export class ChatService {
     const selectedKbIds = inputKbIds ?? this.normalizeKbIds(existing?.kb_ids)
     if (inputKbIds) await this.validateOwnedKbIds(userId, inputKbIds)
 
+    let inputAgentSnapshot: string | null = null
+    if (input.agent_id) {
+      const agent = await this.loadOwnedAgent(userId, input.agent_id)
+      inputAgentSnapshot =
+        existing?.agent_id === input.agent_id && existing.agent_name_snapshot
+          ? existing.agent_name_snapshot
+          : agent.name
+    }
+
     const attachments = await this.loadChatAttachments(userId, input.attachment_file_ids)
 
     const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
@@ -1085,6 +1109,8 @@ export class ChatService {
            SET model_id = $1, model_name_snapshot = $2,
                project_id = COALESCE($3::uuid, project_id),
                agent_id = COALESCE($4::uuid, agent_id),
+               agent_name_snapshot = CASE WHEN $4::uuid IS NOT NULL THEN $9::text
+                                          ELSE agent_name_snapshot END,
                kb_ids = CASE WHEN $5::boolean THEN $6::uuid[] ELSE kb_ids END,
                status = 'replying', last_message_at = clock_timestamp(),
                version = version + 1, updated_at = now()
@@ -1099,19 +1125,23 @@ export class ChatService {
             selectedKbIds,
             existing.id,
             userId,
+            inputAgentSnapshot,
           ],
         )
         conversation = updated.rows[0]!
       } else {
         const inserted = await client.query<ConversationRow>(
           `INSERT INTO conversations
-             (user_id, project_id, agent_id, model_id, model_name_snapshot, kb_ids, title, status, last_message_at)
-           VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6::uuid[], $7, 'replying', clock_timestamp())
+             (user_id, project_id, agent_id, agent_name_snapshot, model_id, model_name_snapshot,
+              kb_ids, title, status, last_message_at)
+           VALUES ($1, $2::uuid, $3::uuid, $4, $5, $6, $7::uuid[], $8, 'replying',
+                   clock_timestamp())
            RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
           [
             userId,
             input.project_id ?? null,
             input.agent_id ?? null,
+            inputAgentSnapshot,
             model.modelId,
             model.modelName,
             selectedKbIds,
@@ -1123,17 +1153,25 @@ export class ChatService {
 
       const userMessageRes = await client.query<MessageRow>(
         `INSERT INTO messages
-           (user_id, conversation_id, role, content, status, attachments, created_at, updated_at)
-         VALUES ($1, $2, 'user', $3, 'complete', $4::jsonb, clock_timestamp(), clock_timestamp())
+           (user_id, conversation_id, role, content, status, attachments, agent_name_snapshot,
+            created_at, updated_at)
+         VALUES ($1, $2, 'user', $3, 'complete', $4::jsonb, $5, clock_timestamp(),
+                 clock_timestamp())
          RETURNING ${MESSAGE_COLUMNS}`,
-        [userId, conversation.id, input.content, JSON.stringify(attachments)],
+        [
+          userId,
+          conversation.id,
+          input.content,
+          JSON.stringify(attachments),
+          conversation.agent_name_snapshot,
+        ],
       )
       const userMessage = userMessageRes.rows[0]!
       const assistantRes = await client.query<MessageRow>(
         `INSERT INTO messages
-           (user_id, conversation_id, role, content, status, model_name_snapshot, run_steps,
-            created_at, updated_at)
-         SELECT $1, $2, 'assistant', '', 'streaming', $3, $4::jsonb,
+           (user_id, conversation_id, role, content, status, model_name_snapshot,
+            agent_name_snapshot, run_steps, created_at, updated_at)
+         SELECT $1, $2, 'assistant', '', 'streaming', $3, $6, $4::jsonb,
                 GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond'),
                 GREATEST(clock_timestamp(), m.created_at + interval '1 microsecond')
          FROM messages m
@@ -1145,6 +1183,7 @@ export class ChatService {
           model.modelName,
           JSON.stringify(retrieval.runSteps),
           userMessage.id,
+          conversation.agent_name_snapshot,
         ],
       )
       const assistantMessage = assistantRes.rows[0]!

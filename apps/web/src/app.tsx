@@ -8,10 +8,11 @@ import { LoginPage } from './pages/login_page'
 import { ModelsPage } from './features/models/models_page'
 import { KnowledgeListPage } from './features/knowledge/knowledge_list_page'
 import { KnowledgeDetailPage } from './features/knowledge/knowledge_detail_page'
+import { AgentsListPage } from './features/agents/agents_list_page'
+import { AgentDetailPage } from './features/agents/agent_detail_page'
 import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
 import {
-  AgentsPlaceholder,
   AuditPlaceholder,
   NotificationsPlaceholder,
   ResourcesPlaceholder,
@@ -54,7 +55,8 @@ export function App() {
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:conversationId" element={<ChatPage />} />
                 <Route path="/workspace" element={<WorkspacePlaceholder />} />
-                <Route path="/agents" element={<AgentsPlaceholder />} />
+                <Route path="/agents" element={<AgentsListPage />} />
+                <Route path="/agents/:id" element={<AgentDetailPage />} />
                 <Route path="/knowledge" element={<KnowledgeListPage />} />
                 <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
                 <Route path="/resources" element={<ResourcesPlaceholder />} />

@@ -100,6 +100,12 @@ export class KnowledgeBasesController {
     )
   }
 
+  @Get('knowledge-bases/:id/agents')
+  async listKnowledgeBaseAgents(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.listKnowledgeBaseAgents(userId, id)
+  }
+
   @Delete('knowledge-bases/:id')
   @HttpCode(204)
   async deleteKnowledgeBase(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
