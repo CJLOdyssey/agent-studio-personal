@@ -59,6 +59,7 @@
 | 无 KB 对话回归 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/chat/m2_05_chat.integration.test.ts` | **13/13 通过**（无 KB 请求仍 `meta→delta→usage→done`，不新增 `citations` 事件） |
 | 聊天/SSE/配置定向单测 | `apps/api/src/chat/m2_09_chat_contract.test.ts`、`sse.test.ts`、`chat_error_mapping.test.ts`、`kb/search_config.test.ts` | 4 文件 **25/25 通过** |
 | 本地迁移 | `pnpm --filter @agentstudio/api run migrate` | `applied:["0012_chat_citations.sql"]`，其余 0001–0011 skipped |
+| 迁移回归 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/infra/migrate.integration.test.ts` | **2/2 通过**（新 schema 全量应用 0001–0012 共 12 个迁移、幂等复跑、含 `message_citations` 表；校验和不一致迁移拒绝） |
 | 全仓静态检查 | `pnpm run format:check`、`pnpm run lint`、`pnpm run typecheck`、`pnpm run api:types:check`、`pnpm run tokens:check`、`pnpm run check:process-references`、`pnpm run check:conventions` | 全部退出码 0：format 匹配；lint 5 包 0 warnings/0 errors；typecheck 5/5；API 类型与 OpenAPI 一致；设计令牌一致；过程引用扫描 163 个运行时文件/脚本通过；提交信息规范检查通过 |
 | 全仓构建 | `pnpm run build` | contracts/platform/api/worker/web 全部构建通过；Web 195 modules，CSS 121.01 kB、JS 619.26 kB（仅既有 >500 kB chunk 提示）；`@agentstudio/platform`/`@agentstudio/api` 构建通过 |
 | V-01 真实浏览器采集 | `node scripts/chat_citations_visual_capture.mjs`（输出 `/tmp/agentstudio_visual/m3_09`，归档 `docs/visual_baselines/m3_09/`） | **18 张 PNG**（生产 10 + 原型 8）归档；`capture_results.json` `ok=true`；全部 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true`；引用卡 2 条、详情 API `content_source=current`、弹窗原文匹配、无依据文案可见且引用区域 0 |
@@ -88,6 +89,7 @@
 6. **原型无依据截图截在运行中**：no-hit 演示初始只等待未命中提示会截到执行中 2/4；改为等待最后 `.msg-run` 同时含 `知识库未命中` 与 `执行已完成` 后截图，并增加原型 390 视口引用/无依据截图。
 7. **提交前检查修复**：Prettier 报告 8 个文件差异并修正；`citation_list.tsx` 未使用 `cn` 引入导致 lint warning 并移除；过程引用扫描命中 2 处注释（`kb_context.ts` 的 D12 编号与采集脚本注释的 M3-09 编号），改为自包含描述后 `check:process-references`/`check:conventions` 通过。
 8. **契约一致性核对**：核对 `docs/openapi.yaml` 的 `CitationDetail`（required 含 `content` 可空）、`CitationDetailView` 与生成 `api_types.ts`，`truncated` 不在详情 schema 内且前端未对详情读取该字段；`pnpm run api:types:check` 通过。
+9. **CI 迁移集成期望未同步 0012**：首次推送 CI（run `51004067773`）`integration-tests` 在 `migrate.integration.test.ts` 失败：期望 11 个迁移/11 张表，实际新增 `0012_chat_citations.sql` 与 `message_citations` 表。更新迁移列表（12 个）、表列表、复跑计数与漂移测试长度断言后本地定向复跑 2/2 通过；提交 `d1eb69e` 推送 develop，远程 CI run `51004793067`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51004793067）`quality-gate` 51s 与 `integration-tests` 2m42s 双 job success，含 M3-09 独立集成步骤。
 
 ## 5. V-01 视觉对照与差异清单
 
