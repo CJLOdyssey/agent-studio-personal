@@ -40,6 +40,7 @@ vi.mock('../../api/endpoints', () => ({
     createDocument: vi.fn(),
     getDocument: vi.fn(),
     retryDocument: vi.fn(),
+    documentErrorReport: vi.fn(),
     updateDocument: vi.fn(),
     deleteDocument: vi.fn(),
     listChunks: vi.fn(),
@@ -56,6 +57,7 @@ const reindexKb = vi.mocked(kbApi.reindex)
 const listDocuments = vi.mocked(kbApi.listDocuments)
 const getSearchConfig = vi.mocked(kbApi.getSearchConfig)
 const updateSearchConfig = vi.mocked(kbApi.updateSearchConfig)
+const documentErrorReport = vi.mocked(kbApi.documentErrorReport)
 const updateDocument = vi.mocked(kbApi.updateDocument)
 const createDocument = vi.mocked(kbApi.createDocument)
 const listModels = vi.mocked(modelsApi.listModels)
@@ -165,6 +167,18 @@ const indexedDoc: KbDocument = {
   char_count: 1200,
   created_at: '2026-12-21T08:00:00.000Z',
   updated_at: '2026-12-21T09:00:00.000Z',
+}
+
+const failedDoc: KbDocument = {
+  ...indexedDoc,
+  id: 'doc-failed',
+  name: '损坏文件.pdf',
+  status: 'failed',
+  progress: 20,
+  chunk_count: 0,
+  char_count: 0,
+  error_code: 'PARSE_CORRUPTED',
+  error_message: '文件已损坏或受密码保护',
 }
 
 const failedJob: KbJob = {
@@ -519,6 +533,42 @@ describe('KnowledgeDetailPage', () => {
     await waitFor(() =>
       expect(updateDocument).toHaveBeenLastCalledWith(indexedDoc.id, { enabled: true }),
     )
+  })
+
+  it('downloads the markdown error report for a failed document and surfaces failures', async () => {
+    getKb.mockResolvedValue(baseKb)
+    listDocuments.mockResolvedValue({ items: [failedDoc], next_cursor: null })
+    documentErrorReport.mockResolvedValueOnce({
+      text: '# 文档解析失败说明\n\n- 错误码：PARSE_CORRUPTED',
+      filename: 'document-error-doc-failed.md',
+    })
+    const createObjectURL = vi.fn(() => 'blob:error-report')
+    const revokeObjectURL = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true })
+    let downloadedFilename = ''
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloadedFilename = this.download
+    })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+
+    expect(await screen.findByText('损坏文件.pdf')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '下载错误说明' }))
+    await waitFor(() => expect(documentErrorReport).toHaveBeenCalledWith(failedDoc.id))
+    expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    expect(downloadedFilename).toBe('document-error-doc-failed.md')
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:error-report')
+
+    documentErrorReport.mockRejectedValueOnce(
+      new ApiError(409, 'CONFLICT', '文档未处于失败状态，无需下载错误说明'),
+    )
+    await user.click(screen.getByRole('button', { name: '下载错误说明' }))
+    expect(await screen.findByText('文档未处于失败状态，无需下载错误说明')).toBeInTheDocument()
+    clickSpy.mockRestore()
   })
 
   it('deletes a knowledge base after confirmation and returns to the list', async () => {

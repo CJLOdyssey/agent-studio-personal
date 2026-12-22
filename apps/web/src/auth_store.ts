@@ -138,11 +138,11 @@ async function sendRequest(path: string, init: RequestInit, headers: Headers): P
   return fetch(path, { ...init, headers, credentials: 'include' })
 }
 
-export async function apiRequest<T>(
+async function authorizedRequest(
   path: string,
-  init: RequestInit = {},
-  options: ApiRequestOptions = {},
-): Promise<T> {
+  init: RequestInit,
+  options: ApiRequestOptions,
+): Promise<Response> {
   const useAuth = options.auth !== false
   const retry = options.retryOnUnauthorized !== false
   const headers = new Headers(init.headers)
@@ -180,7 +180,7 @@ export async function apiRequest<T>(
 
   if (response.status === 401 && useAuth && retry) {
     if (await refreshAccessToken()) {
-      return apiRequest<T>(path, init, {
+      return authorizedRequest(path, init, {
         ...options,
         retryOnUnauthorized: false,
         retryNetwork: false,
@@ -204,8 +204,47 @@ export async function apiRequest<T>(
       payload.error?.request_id,
     )
   }
+  return response
+}
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const response = await authorizedRequest(path, init, options)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+export interface ApiTextResponse {
+  text: string
+  filename: string | null
+}
+
+function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)
+  const plainMatch = /filename\s*=\s*"?([^";]+)"?/i.exec(header)
+  const raw = utf8Match?.[1] ?? plainMatch?.[1]
+  if (!raw) return null
+  try {
+    return decodeURIComponent(raw.trim())
+  } catch {
+    return raw.trim()
+  }
+}
+
+export async function apiRequestText(
+  path: string,
+  init: RequestInit = {},
+  options: ApiRequestOptions = {},
+): Promise<ApiTextResponse> {
+  const response = await authorizedRequest(path, init, options)
+  return {
+    text: await response.text(),
+    filename: parseContentDispositionFilename(response.headers.get('Content-Disposition')),
+  }
 }
 
 export function consumeAccessTokenKey(): void {

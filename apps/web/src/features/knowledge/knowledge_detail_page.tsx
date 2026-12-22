@@ -67,6 +67,7 @@ export function KnowledgeDetailPage() {
   const [deleteDoc, setDeleteDoc] = useState<KbDocument | null>(null)
   const [deleteKbOpen, setDeleteKbOpen] = useState(false)
   const [docActionError, setDocActionError] = useState<string | null>(null)
+  const [downloadingErrorDocId, setDownloadingErrorDocId] = useState<string | null>(null)
   const [docQuery, setDocQuery] = useState('')
   const [docSort, setDocSort] = useState<'updated' | 'name'>('updated')
   const [targetEmbedding, setTargetEmbedding] = useState('')
@@ -192,6 +193,28 @@ export function KnowledgeDetailPage() {
     },
     onError: (error) => setDocActionError(kbErrorText(error, '更新文档状态失败，请稍后重试')),
   })
+
+  const handleDownloadErrorReport = async (doc: KbDocument) => {
+    if (downloadingErrorDocId) return
+    setDocActionError(null)
+    setDownloadingErrorDocId(doc.id)
+    try {
+      const report = await kbApi.documentErrorReport(doc.id)
+      const blob = new Blob([report.text], { type: 'text/markdown;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = report.filename ?? `document-error-${doc.id}.md`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setDocActionError(kbErrorText(error, '下载错误说明失败，请稍后重试'))
+    } finally {
+      setDownloadingErrorDocId(null)
+    }
+  }
 
   const handleConfirmReindex = async () => {
     if (!kb || !targetEmbedding) return
@@ -636,17 +659,29 @@ export function KnowledgeDetailPage() {
                                   查看分段
                                 </button>
                                 {doc.status === 'failed' && (
-                                  <button
-                                    type="button"
-                                    className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                                    onClick={() => retryDocMutation.mutate(doc.id)}
-                                    disabled={retryDocMutation.isPending || isReindexing}
-                                  >
-                                    {retryDocMutation.isPending &&
-                                    retryDocMutation.variables === doc.id
-                                      ? '重试中…'
-                                      : '重试'}
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                                      onClick={() => void handleDownloadErrorReport(doc)}
+                                      disabled={downloadingErrorDocId !== null}
+                                    >
+                                      {downloadingErrorDocId === doc.id
+                                        ? '下载中…'
+                                        : '下载错误说明'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                                      onClick={() => retryDocMutation.mutate(doc.id)}
+                                      disabled={retryDocMutation.isPending || isReindexing}
+                                    >
+                                      {retryDocMutation.isPending &&
+                                      retryDocMutation.variables === doc.id
+                                        ? '重试中…'
+                                        : '重试'}
+                                    </button>
+                                  </>
                                 )}
                                 <button
                                   type="button"

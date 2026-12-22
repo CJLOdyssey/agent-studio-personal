@@ -1,4 +1,4 @@
-import { apiRequest } from '../auth_store'
+import { apiRequest, apiRequestText } from '../auth_store'
 import type { components, OperationKey, operations } from './api_types'
 
 export type Provider = components['schemas']['Provider']
@@ -248,6 +248,8 @@ export const kbApi = {
       'POST /documents/{id}/retry',
       `/v1/documents/${encodeURIComponent(id)}/retry`,
     ),
+  documentErrorReport: (id: string) =>
+    apiRequestText(`/v1/documents/${encodeURIComponent(id)}/error-report`),
   updateDocument: (id: string, body: KbDocumentPatchBody) =>
     call<'PATCH /documents/{id}'>(
       'PATCH /documents/{id}',
