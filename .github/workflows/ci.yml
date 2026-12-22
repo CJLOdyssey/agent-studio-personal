@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Convention checks
+        run: pnpm run check:conventions
+
       - name: API types and design tokens drift check
         run: pnpm run api:types:check && pnpm run tokens:check
 

@@ -34,7 +34,7 @@
 
 ## 4. CI 门禁（全部通过才可合并/发布）
 
-1. 代码格式（Prettier）/lint（oxlint）/类型检查（TypeScript 7.1 `tsc --noEmit`）；OpenAPI 校验；令牌 JSON 校验（无未引用/缺失令牌由脚本检查）。
+1. 代码格式（Prettier）/lint（oxlint）/类型检查（TypeScript 7.1 `tsc --noEmit`）；OpenAPI 校验；令牌 JSON 校验（无未引用/缺失令牌由脚本检查）；工程规范检查（`pnpm run check:conventions`：运行时源码/脚本过程引用扫描 + HEAD 提交信息规范校验，规则见 `git_conventions.md` 与 `code_comment_conventions.md`）。
 2. 单元 + 组件测试；领域核心模块（预算、重复日期、上下文组装、RRF、权限/归属过滤、导出导入校验）行覆盖率 ≥80%，其他模块不设盲目阈值但新增逻辑必须有用例。
 3. 集成测试（PostgreSQL 19 + pgvector 1.0.0 / Redis 8.12 容器）通过，包含 RLS 越权、向量维度过过滤与并发预算/幂等用例。
 4. 契约测试通过。

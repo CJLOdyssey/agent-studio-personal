@@ -12,7 +12,8 @@
 - 进度账本：`/home/user/Doubao/chats/38460788384334850/docs/execution_progress.md`
 - 任务拆分与验收标准：`/home/user/Doubao/chats/38460788384334850/docs/task_breakdown.md`
 - 每次启动或恢复时，先读进度账本与 `git status`，再按需读取文档，不得只凭历史记忆开发。
-- 文档读取顺序：`README.md` → `project_plan.md`（1.1 节进度驱动机制）→ `task_breakdown.md`（M0–M5 任务 ID、依赖与验收标准）→ `prd.md` → `acceptance_criteria.md`（含 V-01）→ `data_dictionary.md` → `api_contract.md` 与 `openapi.yaml`；再按当前任务读 `architecture_and_deployment.md`、`ai_integration_spec.md`、`prompt_agent_tool_spec.md`、`security_compliance_spec.md`、`frontend_engineering_spec.md`、`backend_engineering_spec.md`、`scheduled_jobs_async_spec.md`、`test_quality_spec.md`、`release_rollback_runbook.md`、`traceability_matrix.md`。
+- 工程规范（强制阅读并执行）：`git_conventions.md`（分支/提交/PR 规范与过程引用红线）、`code_comment_conventions.md`（代码注释、命名与全项目产物引用规范）。
+- 文档读取顺序：`README.md` → `git_conventions.md` → `code_comment_conventions.md` → `project_plan.md`（1.1 节进度驱动机制）→ `task_breakdown.md`（M0–M5 任务 ID、依赖与验收标准）→ `prd.md` → `acceptance_criteria.md`（含 V-01）→ `data_dictionary.md` → `api_contract.md` 与 `openapi.yaml`；再按当前任务读 `architecture_and_deployment.md`、`ai_integration_spec.md`、`prompt_agent_tool_spec.md`、`security_compliance_spec.md`、`frontend_engineering_spec.md`、`backend_engineering_spec.md`、`scheduled_jobs_async_spec.md`、`test_quality_spec.md`、`release_rollback_runbook.md`、`traceability_matrix.md`。
 - 文档与现有代码冲突时，以最新文档为准；文档自身有矛盾时，先记录到进度账本，选择不扩大需求范围、可回滚、符合 AC 且满足质量门禁的改动方案（“最小”仅指需求范围与改动面，不代表降低工程质量），并同步更新变更记录，不得静默偏离方案。
 
 ## 2. 已锁定决策，不得推翻
@@ -34,12 +35,12 @@
 1. 读取 `docs/execution_progress.md`、`docs/task_breakdown.md` 与 `git status`，确认当前里程碑、上一轮状态、未提交改动、CI 状态、阻塞与下一步。
 2. **最高优先级**：若有上次遗留的 `in_progress` 任务，先恢复并收尾；若有本轮或上一轮失败的测试、CI 红灯、未修复的回归缺陷，先修复并验证。
 3. 从 E03 的任务依赖图计算可领取任务：仅当所有依赖任务均为 `done` 且无外部阻塞时任务才可变为 `ready`。按“当前里程碑优先 → 门禁价值最高 → 依赖最短 → 任务 ID 顺序”选择下一个任务；不得跳过未通过的前置任务或提前开启后续里程碑任务。
-4. 阅读该任务直接相关的文档条款和现有代码，完成代码、数据库迁移、定向测试与文档同步；禁止只输出计划后停下。
+4. 阅读该任务直接相关的文档条款和现有代码，完成代码、数据库迁移、定向测试与文档同步；禁止只输出计划后停下。所有代码、注释、UI 文案、测试、脚本、文件名与配置必须遵守 `code_comment_conventions.md`：非必要不得引入开发过程外部描述/编号（`M0`–`M5`、`M3-xx`、`AC-xx`、`Dxx`、`V-01`、轮次/里程碑/账本/定时心跳等）；必要引用仅限治理文档或外部合规/接口事实。
 5. 本地只运行与本次改动相关的定向测试；禁止本地全量测试。全量测试推送到远程 GitHub `develop` 分支触发 CI。
 6. 用具体命令输出、测试结果、构建结果或 CI 链接验证验收标准；没有证据不得标记完成。UI 任务还必须按 V-01 保存原型/生产同状态截图与差异清单。
 7. 更新 `docs/execution_progress.md`：任务状态、验收证据、提交 SHA、CI 链接、阻塞、已完成 AC、下一步与更新时间。
-8. 小步提交到 `develop` 分支并推送；不要把密钥、`.env`、测试凭据或大文件提交进仓库；禁止 force push、禁止未授权合并 `main`。
-9. 远端 CI 变红时先修当前提交导致的问题，再继续下一任务。
+8. 小步提交到 `develop` 分支并推送；提交信息严格遵守 `git_conventions.md`：Conventional Commits（`<type>(<scope>): <subject>`），scope 用模块/业务域短名，标题与正文不写任务编号、里程碑、验收编号、文档编号或轮次/账本/定时心跳等过程描述；任务追溯由 E02 记录提交 SHA，不靠提交信息。不要把密钥、`.env`、测试凭据或大文件提交进仓库；禁止 force push、禁止未授权合并 `main`。
+9. 远端 CI 变红时先修当前提交导致的问题，再继续下一任务。提交前执行 `pnpm run check:process-references` 自查代码/脚本过程引用；提交后 CI 运行 `pnpm run check:conventions` 校验 HEAD 提交信息与过程引用，失败必须修复。
 10. 完成任务后，若运行预算和上下文仍充足、工作区干净，可立即领取下一个 `ready` 任务继续做；接近时间/上下文/步骤上限时，在安全 checkpoint 更新进度并退出，不开始新的迁移或跨模块半成品改动。
 11. 当前里程碑所有任务 `done` 且工作区干净时，执行该里程碑门禁（对应 AC 与专项检查）；门禁失败时在 E02 追加 `FIX-<日期>-<序号>` 修复任务并关联失败 AC，留在当前里程碑修复后重跑；门禁通过立即解锁下一里程碑，不等日期。E03 的固定任务与验收标准仅在同步文档后修改。
 12. 遇到必须由人类处理的阻塞时记录并跳过，继续其他未阻塞任务；只有所有剩余任务都被阻塞或等待人类批准时，才暂停并输出阻塞清单。

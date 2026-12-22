@@ -86,6 +86,7 @@ src/
 - 集成测试：Testcontainers/CI 服务容器启动真实 PostgreSQL 19 + pgvector 1.0、Redis 8.12，跑迁移、RLS、唯一约束、事务回滚、并发幂等/预算、SSE 断开取消、确认接口 120s/409 幂等、MCP 测试连接/OAuth PKCE state、工具配额并发、沙箱连接与超时、Cron 副作用工具 blocked；HTTP 层用 Fastify `app.inject()`；外部 HTTP/MCP/搜索/OAuth 用本地契约服务模拟正常/401/429/5xx/超时/恶意返回，不得以 mock 替代生产真实执行路径。
 - 契约测试：对 `openapi.yaml` 做请求/响应 schema 校验；适配器用契约 mock 服务模拟 401/429/5xx/超时/流式。
 - 遵循用户偏好：本地只跑改动相关定向测试；全量测试由推送 `origin/develop` 触发远程 GitHub CI，不在本机跑全量。
+- 代码、注释、迁移说明、错误文案与测试须遵守 `code_comment_conventions.md`：只陈述行为、约束与修复动作，非必要不得引入开发过程外部描述/编号；提交信息遵守 `git_conventions.md`。
 
 ## 9. 数据迁移与种子
 

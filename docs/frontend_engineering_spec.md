@@ -106,7 +106,7 @@ src/
 - 单元测试（Vitest 5.1）：格式化/校验/SSE 解析/错误映射/权限守卫工具/复杂 reducer；组件测试（Testing Library）覆盖关键交互与可访问性角色。
 - E2E（Playwright 1.66）：D04 的 P0 场景（登录可用测试桩/测试环境固定验证码，生产禁用测试验证码）；视口矩阵见 D17；axe 扫描。
 - **用户偏好**：本地仅运行改动相关的定向测试（例如 `vitest run src/features/chat` 或单个 Playwright spec），禁止本地无差别跑全量（易 OOM 且耗时长）；全量测试推送到远程 GitHub `origin/develop` 触发 CI 执行。详见 D23。
-- 提交前：lint（`oxlint 1.98`）+ 格式检查（Prettier 3.10）+ 类型检查（`tsc --noEmit`）+ 定向测试；CI 执行完整单元、契约、E2E 与构建体积检查（Vite 8 产物）。前端定向测试至少覆盖：SSE 工具三事件解析、副作用确认卡片（允许/拒绝/超时/断连/409）、`messages.tool_calls` 还原、工具/MCP 弹窗凭据不回显、OAuth 回跳 Toast、失效 URL、四页签渲染。
+- 提交前：lint（`oxlint 1.98`）+ 格式检查（Prettier 3.10）+ 类型检查（`tsc --noEmit`）+ 定向测试 + 过程引用检查（`pnpm run check:process-references`）；提交信息与代码/注释/UI 文案必须遵守 `git_conventions.md` 与 `code_comment_conventions.md`，非必要不得引入开发过程外部描述/编号；CI 执行完整单元、契约、E2E 与构建体积检查（Vite 8 产物）。前端定向测试至少覆盖：SSE 工具三事件解析、副作用确认卡片（允许/拒绝/超时/断连/409）、`messages.tool_calls` 还原、工具/MCP 弹窗凭据不回显、OAuth 回跳 Toast、失效 URL、四页签渲染。
 
 ## 9. 从原型的迁移边界
 
