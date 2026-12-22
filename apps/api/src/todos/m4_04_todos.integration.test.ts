@@ -352,6 +352,10 @@ describe.skipIf(!enabled)('todo lifecycle, recurrence uniqueness and project cou
     expectStatus(otherPatch, 404)
     const otherDelete = await api('DELETE', `/v1/todos/${todo.id}`, tokenB)
     expectStatus(otherDelete, 404)
+    const otherComplete = await api('POST', `/v1/todos/${todo.id}/complete`, tokenB)
+    expectStatus(otherComplete, 404)
+    const otherReopen = await api('POST', `/v1/todos/${todo.id}/reopen`, tokenB)
+    expectStatus(otherReopen, 404)
     expect(await listTodos(tokenB)).toEqual([])
 
     const emptyPatch = await api('PATCH', `/v1/todos/${todo.id}`, tokenA, {})
@@ -713,6 +717,38 @@ describe.skipIf(!enabled)('todo lifecycle, recurrence uniqueness and project cou
     )
     expectStatus(weeklyComplete, 200)
     expect((weeklyComplete.json() as TodoComplete).next_todo?.due_date).toBe('2028-01-04')
+
+    const concurrentRes = await createTodo(tokenA, {
+      title: `并发完成-${stamp}`,
+      due_date: '2027-05-31',
+      repeat: 'monthly',
+    })
+    expectStatus(concurrentRes, 201)
+    const concurrentTodo = concurrentRes.json() as TodoView
+    const concurrentCompletes = await Promise.all(
+      [1, 2, 3, 4].map((attempt) =>
+        api('POST', `/v1/todos/${concurrentTodo.id}/complete`, tokenA, undefined, {
+          'idempotency-key': `complete-concurrent-${stamp}-${attempt}`,
+        }),
+      ),
+    )
+    for (const res of concurrentCompletes) expectStatus(res, 200)
+    const concurrentBodies = concurrentCompletes.map((res) => res.json() as TodoComplete)
+    expect(new Set(concurrentBodies.map((body) => body.next_todo?.id)).size).toBe(1)
+    expect(concurrentBodies.filter((body) => body.next_todo_created)).toHaveLength(1)
+    expect(concurrentBodies[0]?.next_todo).toMatchObject({
+      due_date: '2027-06-30',
+      repeat_of: concurrentTodo.id,
+      status: 'todo',
+    })
+    const concurrentGenerated = await adminPool.query<{ total: number; next_id: string | null }>(
+      `SELECT count(*)::int AS total, min(id::text) AS next_id FROM todos WHERE repeat_of = $1`,
+      [concurrentTodo.id],
+    )
+    expect(concurrentGenerated.rows[0]).toEqual({
+      total: 1,
+      next_id: concurrentBodies[0]?.next_todo?.id ?? null,
+    })
 
     const repeatWithoutDue = await createTodo(tokenA, {
       title: `未设截止-${stamp}`,

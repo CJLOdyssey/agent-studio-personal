@@ -243,7 +243,7 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_10_lifecycle.integration.test.ts
 
-      - name: Agent, resource library and project integration tests (real PostgreSQL/Vault/MinIO/Redis)
+      - name: Agent, resource library, project, todo and knowledge-base reference integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'
         run: >-
@@ -252,6 +252,7 @@ jobs:
           apps/api/src/resources/resources.integration.test.ts
           apps/api/src/projects/m4_03_projects.integration.test.ts
           apps/api/src/todos/m4_04_todos.integration.test.ts
+          apps/api/src/kb/knowledge_base_reference_snapshot.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke
