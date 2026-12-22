@@ -20,6 +20,8 @@ import {
 import type { ProviderModelsService } from './models/provider_models.service.js'
 import { CHAT_SERVICE, ChatController } from './chat/chat.controller.js'
 import type { ChatService } from './chat/chat.service.js'
+import { FILES_SERVICE, FilesController } from './files/files_controller.js'
+import type { FilesService } from './files/files_service.js'
 import { SETTINGS_SERVICE, SettingsController } from './settings/settings.controller.js'
 import type { SettingsService } from './settings/settings.service.js'
 import {
@@ -60,6 +62,7 @@ export class AppModule {
     chat: ChatService,
     settings: SettingsService,
     notifications: NotificationsService,
+    files: FilesService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -73,6 +76,7 @@ export class AppModule {
         ProvidersController,
         ModelsController,
         ChatController,
+        FilesController,
         SettingsController,
         NotificationsController,
       ],
@@ -87,6 +91,7 @@ export class AppModule {
         { provide: CHAT_SERVICE, useValue: chat },
         { provide: SETTINGS_SERVICE, useValue: settings },
         { provide: NOTIFICATIONS_SERVICE, useValue: notifications },
+        { provide: FILES_SERVICE, useValue: files },
       ],
     }
   }

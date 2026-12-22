@@ -4,6 +4,7 @@ import pg from 'pg'
 import { Redis } from 'ioredis'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import multipart from '@fastify/multipart'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Logger } from 'pino'
 import { createLogger, loadConfig, type AppConfig } from '@agentstudio/platform'
@@ -24,6 +25,7 @@ import { ProviderModelsService } from './models/provider_models.service.js'
 import { ChatService } from './chat/chat.service.js'
 import { ChatStreamRegistry } from './chat/chat_stream_registry.js'
 import { SensitiveContentFilter } from './chat/sensitive_filter.js'
+import { FilesService } from './files/files_service.js'
 import { SettingsService } from './settings/settings.service.js'
 import { NotificationsService } from './notifications/notifications.service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
@@ -123,6 +125,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
         : {}),
     logger,
   })
+  const files = new FilesService({ pool, storage })
   const chat = new ChatService({
     pool,
     redis,
@@ -135,6 +138,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     retryDelayMs: options.chat?.retryDelayMs,
     heartbeatMs: options.chat?.heartbeatMs,
     sensitiveFilter,
+    files,
   })
   const settings = new SettingsService({ pool, audit, logger })
   const notifications = new NotificationsService(pool)
@@ -151,9 +155,14 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       chat,
       settings,
       notifications,
+      files,
     ),
     adapter,
   )
+  await app.register(multipart, {
+    limits: { fileSize: 512 * 1024, files: 1, fields: 5, parts: 10 },
+    throwFileSizeLimit: true,
+  })
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance
   instance.addHook('onRequest', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
     reply.header('X-Request-Id', req.id)

@@ -13,6 +13,11 @@ export type RemoteModelsResponse = operations['GET /providers/{id}/remote-models
 export type ProviderVerifyResponse = operations['POST /providers/{id}/verify']['response']
 export type ModelTestResponse = operations['POST /models/{id}/test']['response']
 export type ProviderDeleteResponse = operations['DELETE /providers/{id}']['response']
+export type Conversation = components['schemas']['Conversation']
+export type Message = components['schemas']['Message']
+export type FileRecord = components['schemas']['File']
+export type ConversationList = operations['GET /conversations']['response']
+export type MessageList = operations['GET /conversations/{id}/messages']['response']
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()
@@ -97,6 +102,46 @@ export const modelsApi = {
       'POST /models/{id}/test',
       `/v1/models/${encodeURIComponent(id)}/test`,
     ),
+}
+
+export const chatApi = {
+  listConversations: (query: operations['GET /conversations']['query'] = {}) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const text = params.toString()
+    return apiRequest<ConversationList>(`/v1/conversations${text ? `?${text}` : ''}`)
+  },
+  getConversation: (id: string) =>
+    apiRequest<Conversation>(`/v1/conversations/${encodeURIComponent(id)}`),
+  renameConversation: (id: string, title: string) =>
+    apiRequest<Conversation>(`/v1/conversations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    }),
+  deleteConversation: (id: string) =>
+    apiRequest<void>(`/v1/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listMessages: (id: string, query: { cursor?: string; limit?: number } = {}) => {
+    const params = new URLSearchParams()
+    if (query.cursor) params.set('cursor', query.cursor)
+    if (query.limit !== undefined) params.set('limit', String(query.limit))
+    const text = params.toString()
+    return apiRequest<MessageList>(
+      `/v1/conversations/${encodeURIComponent(id)}/messages${text ? `?${text}` : ''}`,
+    )
+  },
+  uploadAttachment: (file: File) => {
+    const form = new FormData()
+    form.append('purpose', 'chat_attachment')
+    form.append('file', file, file.name)
+    return apiRequest<FileRecord>('/v1/files', { method: 'POST', body: form })
+  },
+  stopMessage: (conversationId: string, messageId: string) =>
+    apiRequest<void>(`/v1/conversations/${encodeURIComponent(conversationId)}/stop`, {
+      method: 'POST',
+      body: JSON.stringify({ message_id: messageId }),
+    }),
 }
 
 export const settingsApi = {

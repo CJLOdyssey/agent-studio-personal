@@ -447,6 +447,22 @@
   outline: none;
 }
 
+.mainChat {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--as-topbar-height));
+  overflow: hidden;
+}
+
+.mainChat .content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+}
+
 .content {
   width: 100%;
   max-width: var(--as-content-max-width);

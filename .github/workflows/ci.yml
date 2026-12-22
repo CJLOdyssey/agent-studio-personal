@@ -182,6 +182,7 @@ jobs:
           apps/api/src/models/m2_04_security.integration.test.ts
           apps/api/src/chat/m2_05_chat.integration.test.ts
           apps/api/src/chat/m2_06_chat_protections.integration.test.ts
+          apps/api/src/chat/m2_08_attachments.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

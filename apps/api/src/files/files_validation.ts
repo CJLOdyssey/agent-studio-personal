@@ -1,0 +1,139 @@
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+
+export const CHAT_ATTACHMENT_MAX_BYTES = 512 * 1024
+export const CHAT_ATTACHMENT_MAX_COUNT = 5
+export const CHAT_ATTACHMENT_EXCERPT_CHARS = 6000
+
+export const CHAT_ATTACHMENT_EXTENSIONS = new Set([
+  'txt',
+  'md',
+  'markdown',
+  'json',
+  'csv',
+  'tsv',
+  'log',
+  'js',
+  'jsx',
+  'ts',
+  'tsx',
+  'py',
+  'java',
+  'go',
+  'html',
+  'htm',
+  'css',
+  'xml',
+  'yaml',
+  'yml',
+])
+
+const CODE_MIME_TYPES = new Set([
+  'application/json',
+  'application/javascript',
+  'application/typescript',
+  'application/x-javascript',
+  'application/x-typescript',
+  'application/xml',
+  'application/x-yaml',
+  'application/yaml',
+  'application/x-sh',
+  'application/sql',
+  'application/toml',
+  'application/octet-stream',
+  '',
+])
+
+export interface AttachmentValidationError {
+  code: 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'VALIDATION_ERROR'
+  message: string
+}
+
+export function sanitizeFileName(raw: string): string {
+  const normalized = raw.normalize('NFC')
+  const base = normalized.replace(/\\/g, '/').split('/').pop() ?? ''
+  const withoutControls = Array.from(base)
+    .filter((char) => {
+      const code = char.codePointAt(0) ?? 0
+      return code >= 0x20 && code !== 0x7f
+    })
+    .join('')
+  const cleaned = withoutControls.replace(/["<>|:*?]/g, '_').trim()
+  if (!cleaned) return 'file.txt'
+  if (Buffer.byteLength(cleaned, 'utf8') <= 255) return cleaned
+  const ext = path.extname(cleaned).slice(0, 16)
+  const stem = cleaned.slice(0, cleaned.length - ext.length)
+  let bytes = 0
+  let kept = ''
+  for (const char of stem) {
+    const size = Buffer.byteLength(char, 'utf8')
+    if (bytes + size > 255 - Buffer.byteLength(ext, 'utf8')) break
+    bytes += size
+    kept += char
+  }
+  return `${kept || 'file'}${ext}`
+}
+
+export function fileExtension(name: string): string {
+  const ext = path.extname(name).slice(1).toLowerCase()
+  return ext.length <= 15 ? ext : ext.slice(0, 15)
+}
+
+export function isAllowedAttachmentMime(mime: string): boolean {
+  const lowered = mime.split(';')[0]?.trim().toLowerCase() ?? ''
+  return lowered.startsWith('text/') || CODE_MIME_TYPES.has(lowered)
+}
+
+export function validateChatAttachment(input: {
+  name: string
+  mime: string
+  bytes: Uint8Array
+}): AttachmentValidationError | null {
+  const name = sanitizeFileName(input.name)
+  const ext = fileExtension(name)
+  if (!CHAT_ATTACHMENT_EXTENSIONS.has(ext)) {
+    return {
+      code: 'UNSUPPORTED_FILE_TYPE',
+      message:
+        '仅支持文本/代码附件（txt、md、json、csv、ts、tsx、py 等），不支持 PDF/Office 等二进制文件。',
+    }
+  }
+  if (input.bytes.byteLength > CHAT_ATTACHMENT_MAX_BYTES) {
+    return {
+      code: 'FILE_TOO_LARGE',
+      message: '单个附件不能超过 512 KB。',
+    }
+  }
+  if (input.bytes.byteLength === 0) {
+    return {
+      code: 'VALIDATION_ERROR',
+      message: '附件内容为空，无法上传。',
+    }
+  }
+  if (!isAllowedAttachmentMime(input.mime)) {
+    return {
+      code: 'UNSUPPORTED_FILE_TYPE',
+      message: '附件 MIME 类型不在文本/代码白名单内。',
+    }
+  }
+  if (input.bytes.subarray(0, 8192).includes(0)) {
+    return {
+      code: 'UNSUPPORTED_FILE_TYPE',
+      message: '附件看起来不是可读文本（包含二进制内容）。',
+    }
+  }
+  return null
+}
+
+export function decodeAttachmentText(bytes: Uint8Array): {
+  text: string
+  excerpt: string
+  chars: number
+} {
+  const text = Buffer.from(bytes).toString('utf8')
+  return { text, excerpt: text.slice(0, CHAT_ATTACHMENT_EXCERPT_CHARS), chars: text.length }
+}
+
+export function sha256Hex(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
+}

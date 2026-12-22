@@ -97,7 +97,7 @@ async function performRefresh(): Promise<boolean> {
 
 // Single-flight: React StrictMode and concurrent 401 retries must not present the same
 // rotating refresh token twice, otherwise the server treats it as reuse and revokes the session.
-function refreshAccessToken(): Promise<boolean> {
+export function refreshAccessToken(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = performRefresh().finally(() => {
       refreshInFlight = null
@@ -146,7 +146,9 @@ export async function apiRequest<T>(
   const useAuth = options.auth !== false
   const retry = options.retryOnUnauthorized !== false
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   if (!headers.has('X-Request-Id')) headers.set('X-Request-Id', requestId())
   if (options.idempotencyKey && !headers.has('Idempotency-Key')) {
     headers.set('Idempotency-Key', options.idempotencyKey)

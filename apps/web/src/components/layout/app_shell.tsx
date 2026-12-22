@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
-import { settingsApi } from '../../api/endpoints'
+import { chatApi, settingsApi } from '../../api/endpoints'
+import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
 import { cn } from '../../lib/cn'
 import { Icon, type IconName } from '../ui/icon'
@@ -121,7 +122,20 @@ export function AppShell() {
   })
   const unread = unreadQuery.data?.count ?? 0
 
-  const meta = useMemo(() => routeTitle(location.pathname), [location.pathname])
+  const chatId = location.pathname.startsWith('/chat/')
+    ? decodeURIComponent(location.pathname.slice('/chat/'.length))
+    : null
+  const conversationTitleQuery = useQuery({
+    queryKey: ['chat-conversation', chatId],
+    queryFn: () => chatApi.getConversation(chatId!),
+    enabled: Boolean(user && chatId),
+    retry: false,
+    staleTime: 10_000,
+  })
+  const meta = useMemo<RouteTitle>(() => {
+    if (chatId) return { title: conversationTitleQuery.data?.title || '对话' }
+    return routeTitle(location.pathname)
+  }, [chatId, conversationTitleQuery.data?.title, location.pathname])
 
   useEffect(() => {
     document.title = `${meta.title} · AgentStudio`
@@ -256,6 +270,10 @@ export function AppShell() {
               })}
             </ul>
           </nav>
+          <SidebarConversations
+            collapsed={collapsed}
+            onRequestCloseMobile={() => setMobileOpen(false)}
+          />
         </div>
 
         <div className={styles.sideBottom}>
@@ -356,7 +374,16 @@ export function AppShell() {
           </div>
           <div className={styles.headerRight} />
         </header>
-        <main id="main-content" tabIndex={-1} ref={mainRef} className={styles.main}>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          ref={mainRef}
+          className={cn(
+            styles.main,
+            (location.pathname === '/chat' || location.pathname.startsWith('/chat/')) &&
+              styles.mainChat,
+          )}
+        >
           <div className={styles.content}>
             <Outlet />
           </div>

@@ -1,0 +1,299 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../../auth_context'
+import { chatApi, modelsApi, settingsApi, type Model } from '../../api/endpoints'
+import { errorMessage } from '../../lib/errors'
+import { Icon } from '../../components/ui/icon'
+import { cn } from '../../lib/cn'
+import { ChatComposer } from './chat_composer'
+import { useAttachments } from './attachments'
+import { LiveExchangeItem, ServerMessageItem } from './message_item'
+import { useChatStream } from './use_chat_stream'
+import styles from './chat_page.module.css'
+
+function greeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了，想做点什么？'
+  if (hour < 12) return '上午好，想做点什么？'
+  if (hour < 18) return '下午好，想做点什么？'
+  return '晚上好，想做点什么？'
+}
+
+export function ChatPage() {
+  const params = useParams<{ conversationId?: string }>()
+  const conversationId = params.conversationId
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [draft, setDraft] = useState('')
+  const [tempModelId, setTempModelId] = useState('')
+  const attachments = useAttachments()
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const providersQuery = useQuery({
+    queryKey: ['providers', user?.id],
+    queryFn: modelsApi.listProviders,
+    enabled: Boolean(user),
+    staleTime: 20_000,
+  })
+  const modelsQuery = useQuery({
+    queryKey: ['models', user?.id],
+    queryFn: () => modelsApi.listModels(),
+    enabled: Boolean(user),
+    staleTime: 20_000,
+  })
+  const settingsQuery = useQuery({
+    queryKey: ['settings', user?.id],
+    queryFn: settingsApi.get,
+    enabled: Boolean(user),
+    staleTime: 20_000,
+  })
+  const conversationQuery = useQuery({
+    queryKey: ['chat-conversation', conversationId],
+    queryFn: () => chatApi.getConversation(conversationId!),
+    enabled: Boolean(user && conversationId),
+    retry: false,
+  })
+  const messagesQuery = useQuery({
+    queryKey: ['chat-messages', conversationId],
+    queryFn: () => chatApi.listMessages(conversationId!, { limit: 100 }),
+    enabled: Boolean(user && conversationId),
+    staleTime: 0,
+  })
+
+  const availableModels = useMemo<Model[]>(() => {
+    const providers = providersQuery.data?.items ?? []
+    const activeProviders = new Set(
+      providers
+        .filter((provider) => provider.key_status === 'active')
+        .map((provider) => provider.id),
+    )
+    return (modelsQuery.data?.items ?? []).filter(
+      (model) =>
+        model.type === 'chat' &&
+        model.status === 'enabled' &&
+        activeProviders.has(model.provider_id),
+    )
+  }, [modelsQuery.data, providersQuery.data])
+
+  const defaultModelId = settingsQuery.data?.default_model_id ?? ''
+  const conversationModelId = conversationQuery.data?.model_id ?? ''
+  const effectiveModelId = useMemo(() => {
+    const exists = (id: string) => availableModels.some((model) => model.id === id)
+    if (tempModelId && exists(tempModelId)) return tempModelId
+    if (conversationModelId && exists(conversationModelId)) return conversationModelId
+    if (defaultModelId && exists(defaultModelId)) return defaultModelId
+    return availableModels[0]?.id ?? ''
+  }, [availableModels, conversationModelId, defaultModelId, tempModelId])
+
+  const stream = useChatStream({
+    conversationId,
+    onConversationCreated: (cid) => {
+      navigate(`/chat/${encodeURIComponent(cid)}`)
+    },
+    onUserMessageCommitted: () => {
+      setDraft('')
+      setTempModelId('')
+      attachments.clear()
+    },
+  })
+  const { live, submitError, isStreaming } = stream
+
+  const inThread = Boolean(conversationId || live)
+  const serverMessages = messagesQuery.data?.items ?? []
+  const visibleMessages = useMemo(() => {
+    if (live?.kind === 'retry' && live.assistantMessageId) {
+      return serverMessages.filter((message) => message.id !== live.assistantMessageId)
+    }
+    return serverMessages
+  }, [live, serverMessages])
+
+  const scrollKey = `${visibleMessages.length}:${live?.assistantContent.length ?? 0}:${live?.status ?? ''}`
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container || !inThread) return
+    const frame = window.requestAnimationFrame(() => {
+      container.scrollTop = container.scrollHeight
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [scrollKey, inThread])
+
+  const handleSend = () => {
+    if (isStreaming) return
+    const content = draft.trim()
+    if (!content || attachments.uploading || attachments.hasErrors) return
+    if (!effectiveModelId || availableModels.length === 0) return
+    const readyItems = attachments.items.filter((item) => item.status === 'ready' && item.id)
+    void stream.sendMessage({
+      conversationId,
+      modelId: effectiveModelId,
+      content,
+      attachmentFileIds: attachments.readyIds,
+      attachments: readyItems.map((item) => ({
+        name: item.name,
+        size_bytes: item.size,
+      })),
+    })
+  }
+
+  const handleRetry = (messageId: string, modelName: string | null) => {
+    if (!conversationId || isStreaming) return
+    void stream.retryMessage(conversationId, messageId, modelName)
+  }
+
+  const handleStop = () => {
+    void stream.stop()
+  }
+
+  const loadingModels = providersQuery.isLoading || modelsQuery.isLoading || settingsQuery.isLoading
+  const noModels = !loadingModels && availableModels.length === 0
+  const conversationMissing = Boolean(conversationId && conversationQuery.isError && !live)
+
+  return (
+    <div className={styles.chatPage}>
+      {!inThread && (
+        <section className={styles.home} aria-labelledby="chat-home-title">
+          <div className={styles.homeInner}>
+            <div className={styles.homeText}>
+              <span className={styles.homeLogo} aria-hidden="true">
+                <Icon name="spark" size={32} />
+              </span>
+              <h1 id="chat-home-title" className={styles.greeting}>
+                {greeting()}
+              </h1>
+              <p className={styles.homeSubtitle}>
+                向 AgentStudio 提问，或添加文本/代码附件一起分析。回复由你配置的模型供应商实时生成。
+              </p>
+            </div>
+            {noModels && (
+              <div className={styles.modelBanner} role="status">
+                <div className={styles.modelBannerText}>
+                  <Icon name="info" size={16} />
+                  <span>还没有可用的对话模型。请先在「模型服务」添加供应商并启用对话模型。</span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.bannerBtn}
+                  onClick={() => navigate('/models')}
+                >
+                  去配置模型服务
+                </button>
+              </div>
+            )}
+            <ChatComposer
+              variant="home"
+              draft={draft}
+              onDraftChange={setDraft}
+              attachments={attachments}
+              models={availableModels}
+              modelId={effectiveModelId}
+              onModelChange={setTempModelId}
+              canSend={!noModels && !loadingModels}
+              isStreaming={isStreaming}
+              submitError={submitError}
+              onDismissError={stream.dismissSubmitError}
+              onSend={handleSend}
+              onStop={handleStop}
+              onConfigureModels={() => navigate('/models')}
+            />
+          </div>
+        </section>
+      )}
+
+      {inThread && (
+        <section className={styles.thread} aria-labelledby="chat-thread-title">
+          <h1 id="chat-thread-title" className={styles.srOnly}>
+            对话
+          </h1>
+          {conversationMissing ? (
+            <div className={styles.stateBox} role="alert">
+              <Icon name="alert" size={22} />
+              <h2>无法打开该对话</h2>
+              <p>{errorMessage(conversationQuery.error, '对话不存在或已被删除')}</p>
+              <button type="button" className={styles.bannerBtn} onClick={() => navigate('/chat')}>
+                新建对话
+              </button>
+            </div>
+          ) : (
+            <>
+              <div ref={scrollRef} className={styles.threadScroll}>
+                <div
+                  className={styles.threadInner}
+                  role="log"
+                  aria-label="对话消息"
+                  aria-live="polite"
+                >
+                  {conversationId && messagesQuery.isLoading && (
+                    <p className={styles.loadingHint} role="status">
+                      正在加载消息…
+                    </p>
+                  )}
+                  {conversationId && messagesQuery.isError && !live && (
+                    <div className={styles.stateBox} role="alert">
+                      <h2>消息加载失败</h2>
+                      <p>{errorMessage(messagesQuery.error)}</p>
+                      <button
+                        type="button"
+                        className={styles.bannerBtn}
+                        onClick={() => void messagesQuery.refetch()}
+                      >
+                        重试
+                      </button>
+                    </div>
+                  )}
+                  {conversationId &&
+                    !messagesQuery.isLoading &&
+                    !messagesQuery.isError &&
+                    visibleMessages.length === 0 &&
+                    !live && <p className={styles.loadingHint}>这个对话还没有消息。</p>}
+                  {visibleMessages.map((message) => (
+                    <ServerMessageItem
+                      key={message.id}
+                      message={message}
+                      onRetry={(target) =>
+                        handleRetry(target.id, target.model_name_snapshot ?? null)
+                      }
+                      retryDisabled={isStreaming}
+                    />
+                  ))}
+                  {live && <LiveExchangeItem live={live} />}
+                </div>
+              </div>
+              {noModels && (
+                <div className={cn(styles.modelBanner, styles.modelBannerThread)} role="status">
+                  <div className={styles.modelBannerText}>
+                    <Icon name="info" size={16} />
+                    <span>当前没有可用的对话模型，请先启用模型或更换其他模型。</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.bannerBtn}
+                    onClick={() => navigate('/models')}
+                  >
+                    去配置模型服务
+                  </button>
+                </div>
+              )}
+              <ChatComposer
+                variant="thread"
+                draft={draft}
+                onDraftChange={setDraft}
+                attachments={attachments}
+                models={availableModels}
+                modelId={effectiveModelId}
+                onModelChange={setTempModelId}
+                canSend={!noModels && !loadingModels}
+                isStreaming={isStreaming}
+                submitError={submitError}
+                onDismissError={stream.dismissSubmitError}
+                onSend={handleSend}
+                onStop={handleStop}
+                onConfigureModels={() => navigate('/models')}
+              />
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}

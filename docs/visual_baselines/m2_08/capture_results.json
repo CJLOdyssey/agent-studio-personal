@@ -1,0 +1,1157 @@
+{
+  "generated_at": "2026-12-22T00:09:02.534Z",
+  "screenshots": [
+    {
+      "label": "prototype_chat_home_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_home_1440_light.png",
+      "name": "prototype_chat_home_1440_light"
+    },
+    {
+      "label": "prototype_chat_thread_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_thread_1440_light.png",
+      "name": "prototype_chat_thread_1440_light"
+    },
+    {
+      "label": "prototype_chat_rename_modal_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_rename_modal_1440_light.png",
+      "name": "prototype_chat_rename_modal_1440_light"
+    },
+    {
+      "label": "prototype_chat_home_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_home_1440_dark.png",
+      "name": "prototype_chat_home_1440_dark"
+    },
+    {
+      "label": "prototype_chat_thread_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_thread_1440_dark.png",
+      "name": "prototype_chat_thread_1440_dark"
+    },
+    {
+      "label": "prototype_chat_rename_modal_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_rename_modal_1440_dark.png",
+      "name": "prototype_chat_rename_modal_1440_dark"
+    },
+    {
+      "label": "prototype_chat_home_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_home_390_light.png",
+      "name": "prototype_chat_home_390_light"
+    },
+    {
+      "label": "prototype_chat_thread_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_thread_390_light.png",
+      "name": "prototype_chat_thread_390_light"
+    },
+    {
+      "label": "prototype_chat_rename_modal_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_rename_modal_390_light.png",
+      "name": "prototype_chat_rename_modal_390_light"
+    },
+    {
+      "label": "prototype_chat_home_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_home_390_dark.png",
+      "name": "prototype_chat_home_390_dark"
+    },
+    {
+      "label": "prototype_chat_thread_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_thread_390_dark.png",
+      "name": "prototype_chat_thread_390_dark"
+    },
+    {
+      "label": "prototype_chat_rename_modal_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/prototype_chat_rename_modal_390_dark.png",
+      "name": "prototype_chat_rename_modal_390_dark"
+    },
+    {
+      "label": "production_chat_home_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_home_1440_light.png",
+      "name": "production_chat_home_1440_light"
+    },
+    {
+      "label": "production_chat_attachment_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_attachment_1440_light.png",
+      "name": "production_chat_attachment_1440_light"
+    },
+    {
+      "label": "production_chat_thread_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_thread_1440_light.png",
+      "name": "production_chat_thread_1440_light"
+    },
+    {
+      "label": "production_chat_rename_modal_1440_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_rename_modal_1440_light.png",
+      "name": "production_chat_rename_modal_1440_light"
+    },
+    {
+      "label": "production_chat_home_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_home_1440_dark.png",
+      "name": "production_chat_home_1440_dark"
+    },
+    {
+      "label": "production_chat_attachment_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_attachment_1440_dark.png",
+      "name": "production_chat_attachment_1440_dark"
+    },
+    {
+      "label": "production_chat_thread_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_thread_1440_dark.png",
+      "name": "production_chat_thread_1440_dark"
+    },
+    {
+      "label": "production_chat_rename_modal_1440_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_rename_modal_1440_dark.png",
+      "name": "production_chat_rename_modal_1440_dark"
+    },
+    {
+      "label": "production_chat_home_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_home_390_light.png",
+      "name": "production_chat_home_390_light"
+    },
+    {
+      "label": "production_chat_attachment_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_attachment_390_light.png",
+      "name": "production_chat_attachment_390_light"
+    },
+    {
+      "label": "production_chat_thread_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_thread_390_light.png",
+      "name": "production_chat_thread_390_light"
+    },
+    {
+      "label": "production_chat_rename_modal_390_light",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_rename_modal_390_light.png",
+      "name": "production_chat_rename_modal_390_light"
+    },
+    {
+      "label": "production_chat_home_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_home_390_dark.png",
+      "name": "production_chat_home_390_dark"
+    },
+    {
+      "label": "production_chat_attachment_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_attachment_390_dark.png",
+      "name": "production_chat_attachment_390_dark"
+    },
+    {
+      "label": "production_chat_thread_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_thread_390_dark.png",
+      "name": "production_chat_thread_390_dark"
+    },
+    {
+      "label": "production_chat_rename_modal_390_dark",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/production_chat_rename_modal_390_dark.png",
+      "name": "production_chat_rename_modal_390_dark"
+    },
+    {
+      "label": "audit_rename_modal_320",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/audit_rename_modal_320.png",
+      "name": "audit_rename_modal_320"
+    },
+    {
+      "label": "audit_rename_modal_360",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/audit_rename_modal_360.png",
+      "name": "audit_rename_modal_360"
+    },
+    {
+      "label": "audit_rename_modal_390",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/audit_rename_modal_390.png",
+      "name": "audit_rename_modal_390"
+    },
+    {
+      "label": "audit_rename_modal_768",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/audit_rename_modal_768.png",
+      "name": "audit_rename_modal_768"
+    },
+    {
+      "label": "audit_rename_modal_1440",
+      "path": "/home/user/Doubao/chats/38460788384334850/docs/visual_baselines/m2_08/audit_rename_modal_1440.png",
+      "name": "audit_rename_modal_1440"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "network_failures": [],
+  "secret_hits": [],
+  "metrics": {
+    "prototype_chat_home_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_thread_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_rename_modal_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_home_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_thread_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_rename_modal_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_home_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_thread_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_rename_modal_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_home_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_thread_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "prototype_chat_rename_modal_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": null,
+      "topbar": {
+        "height": 56,
+        "width": 390
+      },
+      "main_padding_left": null,
+      "main_padding_right": null,
+      "title": "AgentStudio · 个人版",
+      "theme": null
+    },
+    "production_chat_home_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_attachment_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_thread_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_rename_modal_1440_light": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_home_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_attachment_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_thread_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_rename_modal_1440_dark": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_home_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_attachment_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_thread_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_rename_modal_390_light": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "production_chat_home_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_attachment_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_thread_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "production_chat_rename_modal_390_dark": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "dark"
+    },
+    "audit_home_320": {
+      "inner_width": 320,
+      "inner_height": 568,
+      "document_scroll_width": 320,
+      "body_scroll_width": 320,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -275,
+        "width": 275,
+        "height": 568
+      },
+      "topbar": {
+        "height": 52,
+        "width": 320
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_thread_320": {
+      "inner_width": 320,
+      "inner_height": 568,
+      "document_scroll_width": 320,
+      "body_scroll_width": 320,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -275,
+        "width": 275,
+        "height": 568
+      },
+      "topbar": {
+        "height": 52,
+        "width": 320
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_modal_320": {
+      "inner_width": 320,
+      "inner_height": 568,
+      "document_scroll_width": 320,
+      "body_scroll_width": 320,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -275,
+        "width": 275,
+        "height": 568
+      },
+      "topbar": {
+        "height": 52,
+        "width": 320
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_rename_modal_320": {
+      "inner_width": 320,
+      "inner_height": 568,
+      "document_scroll_width": 320,
+      "body_scroll_width": 320,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -275,
+        "width": 275,
+        "height": 568
+      },
+      "topbar": {
+        "height": 52,
+        "width": 320
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_home_360": {
+      "inner_width": 360,
+      "inner_height": 640,
+      "document_scroll_width": 360,
+      "body_scroll_width": 360,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 640
+      },
+      "topbar": {
+        "height": 52,
+        "width": 360
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_thread_360": {
+      "inner_width": 360,
+      "inner_height": 640,
+      "document_scroll_width": 360,
+      "body_scroll_width": 360,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 640
+      },
+      "topbar": {
+        "height": 52,
+        "width": 360
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_modal_360": {
+      "inner_width": 360,
+      "inner_height": 640,
+      "document_scroll_width": 360,
+      "body_scroll_width": 360,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 640
+      },
+      "topbar": {
+        "height": 52,
+        "width": 360
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_rename_modal_360": {
+      "inner_width": 360,
+      "inner_height": 640,
+      "document_scroll_width": 360,
+      "body_scroll_width": 360,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 640
+      },
+      "topbar": {
+        "height": 52,
+        "width": 360
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_home_390": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_thread_390": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_modal_390": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_rename_modal_390": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "document_scroll_width": 390,
+      "body_scroll_width": 390,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      },
+      "topbar": {
+        "height": 52,
+        "width": 390
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_home_768": {
+      "inner_width": 768,
+      "inner_height": 1024,
+      "document_scroll_width": 768,
+      "body_scroll_width": 768,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 1024
+      },
+      "topbar": {
+        "height": 56,
+        "width": 768
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_thread_768": {
+      "inner_width": 768,
+      "inner_height": 1024,
+      "document_scroll_width": 768,
+      "body_scroll_width": 768,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 1024
+      },
+      "topbar": {
+        "height": 56,
+        "width": 768
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_modal_768": {
+      "inner_width": 768,
+      "inner_height": 1024,
+      "document_scroll_width": 768,
+      "body_scroll_width": 768,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 1024
+      },
+      "topbar": {
+        "height": 56,
+        "width": 768
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_rename_modal_768": {
+      "inner_width": 768,
+      "inner_height": 1024,
+      "document_scroll_width": 768,
+      "body_scroll_width": 768,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 1024
+      },
+      "topbar": {
+        "height": 56,
+        "width": 768
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_home_1440": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_thread_1440": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_modal_1440": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    },
+    "audit_rename_modal_1440": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "document_scroll_width": 1440,
+      "body_scroll_width": 1440,
+      "horizontal_overflow": false,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      },
+      "topbar": {
+        "height": 56,
+        "width": 1160
+      },
+      "main_padding_left": "0px",
+      "main_padding_right": "0px",
+      "title": "附件分析对话 · AgentStudio",
+      "theme": "light"
+    }
+  },
+  "audit": {
+    "320": {
+      "viewport": "320x568",
+      "home_overflow": false,
+      "thread_overflow": false,
+      "modal_overflow": false,
+      "home_scroll_width": 320,
+      "thread_scroll_width": 320,
+      "sidebar": {
+        "x": -275,
+        "width": 275,
+        "height": 568
+      }
+    },
+    "360": {
+      "viewport": "360x640",
+      "home_overflow": false,
+      "thread_overflow": false,
+      "modal_overflow": false,
+      "home_scroll_width": 360,
+      "thread_scroll_width": 360,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 640
+      }
+    },
+    "390": {
+      "viewport": "390x844",
+      "home_overflow": false,
+      "thread_overflow": false,
+      "modal_overflow": false,
+      "home_scroll_width": 390,
+      "thread_scroll_width": 390,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 844
+      }
+    },
+    "768": {
+      "viewport": "768x1024",
+      "home_overflow": false,
+      "thread_overflow": false,
+      "modal_overflow": false,
+      "home_scroll_width": 768,
+      "thread_scroll_width": 768,
+      "sidebar": {
+        "x": -280,
+        "width": 280,
+        "height": 1024
+      }
+    },
+    "1440": {
+      "viewport": "1440x900",
+      "home_overflow": false,
+      "thread_overflow": false,
+      "modal_overflow": false,
+      "home_scroll_width": 1440,
+      "thread_scroll_width": 1440,
+      "sidebar": {
+        "x": 0,
+        "width": 280,
+        "height": 900
+      }
+    }
+  },
+  "network_responses_scanned": 190,
+  "finished_at": "2026-12-22T00:10:00.114Z"
+}

@@ -1,0 +1,287 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { chatApi, type Conversation } from '../../api/endpoints'
+import { errorMessage } from '../../lib/errors'
+import { cn } from '../../lib/cn'
+import { ConfirmDialog } from '../../components/ui/confirm_dialog'
+import { Icon } from '../../components/ui/icon'
+import { Modal } from '../../components/ui/modal'
+import { useToast } from '../../components/ui/toast'
+import uiStyles from '../../components/ui/ui.module.css'
+import styles from './sidebar_conversations.module.css'
+
+function relativeTime(value: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const diff = Date.now() - date.getTime()
+  const minute = 60_000
+  const hour = 60 * minute
+  const day = 24 * hour
+  if (diff < minute) return '刚刚'
+  if (diff < hour) return `${Math.floor(diff / minute)} 分钟前`
+  if (diff < day) return `${Math.floor(diff / hour)} 小时前`
+  if (diff < 7 * day) return `${Math.floor(diff / day)} 天前`
+  return `${date.getMonth() + 1}月${date.getDate()}日`
+}
+
+export function SidebarConversations({
+  collapsed,
+  onRequestCloseMobile,
+}: {
+  collapsed: boolean
+  onRequestCloseMobile?: () => void
+}) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [renameTarget, setRenameTarget] = useState<Conversation | null>(null)
+  const [renameTitle, setRenameTitle] = useState('')
+  const [renaming, setRenaming] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  const conversationsQuery = useQuery({
+    queryKey: ['chat-conversations', debouncedSearch],
+    queryFn: () =>
+      chatApi.listConversations({
+        limit: 30,
+        ...(debouncedSearch ? { q: debouncedSearch } : {}),
+      }),
+    staleTime: 5_000,
+  })
+
+  useEffect(() => {
+    if (!menuId) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuId(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuId(null)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuId])
+
+  if (collapsed) return null
+
+  const items = conversationsQuery.data?.items ?? []
+  const activeId = location.pathname.startsWith('/chat/')
+    ? decodeURIComponent(location.pathname.slice('/chat/'.length))
+    : null
+
+  const openRename = (conversation: Conversation) => {
+    setMenuId(null)
+    onRequestCloseMobile?.()
+    setRenameTarget(conversation)
+    setRenameTitle(conversation.title)
+  }
+
+  const submitRename = async () => {
+    if (!renameTarget) return
+    const title = renameTitle.trim()
+    if (!title) return
+    setRenaming(true)
+    try {
+      const updated = await chatApi.renameConversation(renameTarget.id, title)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['chat-conversations'] }),
+        queryClient.invalidateQueries({ queryKey: ['chat-conversation', updated.id] }),
+      ])
+      toast('对话已重命名', 'success')
+      setRenameTarget(null)
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setRenaming(false)
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    await chatApi.deleteConversation(deleteTarget.id)
+    await queryClient.invalidateQueries({ queryKey: ['chat-conversations'] })
+    if (activeId === deleteTarget.id) navigate('/chat', { replace: true })
+    toast('对话已删除', 'success')
+  }
+
+  return (
+    <section className={styles.section} aria-label="最近对话">
+      <div className={styles.searchWrap}>
+        <span className={styles.searchIcon} aria-hidden="true">
+          <Icon name="search" size={14} />
+        </span>
+        <input
+          type="search"
+          className={styles.searchInput}
+          placeholder="搜索对话"
+          aria-label="搜索对话"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
+      <div className={styles.groupLabel}>最近对话</div>
+      {conversationsQuery.isLoading && <p className={styles.hint}>正在加载对话…</p>}
+      {conversationsQuery.isError && (
+        <p className={styles.error} role="alert">
+          {errorMessage(conversationsQuery.error)}
+          <button
+            type="button"
+            className={styles.textBtn}
+            onClick={() => void conversationsQuery.refetch()}
+          >
+            重试
+          </button>
+        </p>
+      )}
+      {!conversationsQuery.isLoading && !conversationsQuery.isError && items.length === 0 && (
+        <p className={styles.hint}>{debouncedSearch ? '没有匹配的对话' : '还没有对话'}</p>
+      )}
+      <ul className={styles.list}>
+        {items.map((conversation) => {
+          const active = conversation.id === activeId
+          return (
+            <li key={conversation.id} className={styles.itemWrap}>
+              <div className={cn(styles.item, active && styles.itemActive)}>
+                <Link
+                  to={`/chat/${conversation.id}`}
+                  className={styles.itemLink}
+                  aria-current={active ? 'page' : undefined}
+                  title={conversation.title}
+                >
+                  <span className={styles.titleRow}>
+                    <Icon name="chat" size={13} />
+                    <span className={styles.title}>{conversation.title || '未命名对话'}</span>
+                  </span>
+                  <span className={styles.sub}>
+                    {relativeTime(conversation.last_message_at ?? conversation.updated_at ?? null)}
+                    {(conversation.message_count ?? 0) > 0
+                      ? ` · ${conversation.message_count} 条消息`
+                      : ''}
+                  </span>
+                </Link>
+                <div
+                  className={styles.actions}
+                  ref={menuId === conversation.id ? menuRef : undefined}
+                >
+                  <button
+                    type="button"
+                    className={styles.moreBtn}
+                    aria-label={`对话操作：${conversation.title}`}
+                    aria-haspopup="menu"
+                    aria-expanded={menuId === conversation.id}
+                    onClick={() => setMenuId(menuId === conversation.id ? null : conversation.id)}
+                  >
+                    <Icon name="more" size={14} />
+                  </button>
+                  {menuId === conversation.id && (
+                    <div className={styles.menu} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={styles.menuItem}
+                        onClick={() => openRename(conversation)}
+                      >
+                        <Icon name="edit" size={14} />
+                        重命名
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={cn(styles.menuItem, styles.menuItemDanger)}
+                        onClick={() => {
+                          setMenuId(null)
+                          onRequestCloseMobile?.()
+                          setDeleteTarget(conversation)
+                        }}
+                      >
+                        <Icon name="trash" size={14} />
+                        删除
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <Modal
+        open={Boolean(renameTarget)}
+        title="重命名对话"
+        onClose={() => {
+          if (!renaming) setRenameTarget(null)
+        }}
+        size="sm"
+        busy={renaming}
+        footer={
+          <>
+            <button
+              type="button"
+              className={cn(uiStyles.btn, uiStyles.btnGhost)}
+              onClick={() => setRenameTarget(null)}
+              disabled={renaming}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className={cn(uiStyles.btn, uiStyles.btnPrimary)}
+              onClick={() => void submitRename()}
+              disabled={renaming || renameTitle.trim().length === 0}
+            >
+              {renaming ? '保存中…' : '保存'}
+            </button>
+          </>
+        }
+      >
+        <label className={uiStyles.field}>
+          <span className={uiStyles.label}>
+            对话标题
+            <span className={uiStyles.required}>必填</span>
+          </span>
+          <input
+            className={uiStyles.input}
+            value={renameTitle}
+            maxLength={60}
+            data-autofocus
+            onChange={(event) => setRenameTitle(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void submitRename()
+              }
+            }}
+          />
+          <span className={uiStyles.hint}>最多 60 个字符</span>
+        </label>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="删除对话"
+        confirmLabel="删除"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      >
+        确定删除「{deleteTarget?.title}」吗？此操作不可撤销，对话中的消息也会一并删除。
+      </ConfirmDialog>
+    </section>
+  )
+}

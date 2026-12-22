@@ -1,0 +1,540 @@
+{
+  "started_at": "2026-12-22T00:11:29.092Z",
+  "steps": [
+    {
+      "name": "E2E失败模型-mxxy7z2x",
+      "ts": 1797898290028,
+      "status": 201
+    },
+    {
+      "name": "pdf_rejected",
+      "ts": 1797898291166,
+      "chipsAfterPdf": 0,
+      "errorText": "不支持的文件类型：report.pdf。仅支持文本/代码附件（txt、md、json、ts 等），不支持 PDF/Office。"
+    },
+    {
+      "name": "sixth_rejected",
+      "ts": 1797898291442,
+      "chips": 5
+    },
+    {
+      "name": "sent_main",
+      "ts": 1797898292556,
+      "conversationId": "01a29b16-cd2f-7ab5-a0c3-441f5fc9934d"
+    },
+    {
+      "name": "main_complete",
+      "ts": 1797898294889,
+      "len": 134,
+      "link": {
+        "rel": "noopener noreferrer nofollow",
+        "target": "_blank",
+        "href": "https://example.com"
+      }
+    },
+    {
+      "name": "reload_ok",
+      "ts": 1797898295622,
+      "att": true
+    },
+    {
+      "name": "renamed",
+      "ts": 1797898296605,
+      "ok": true
+    },
+    {
+      "name": "stopped",
+      "ts": 1797898299373,
+      "stopConversationId": "01a29b16-dff9-7dab-98ae-4b32d463ff6a",
+      "sawContentBeforeStop": true,
+      "persisted": true,
+      "api": true
+    },
+    {
+      "name": "failure_retry",
+      "ts": 1797898303602,
+      "failConversationId": "01a29b16-eaa9-77e4-810f-106796666600",
+      "http": 200,
+      "reqs": [
+        "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages/01a29b16-eaac-77a1-a05f-157b78ff07eb/retry"
+      ],
+      "after": {
+        "status": 200,
+        "items": [
+          {
+            "role": "user",
+            "status": "complete",
+            "attempt": 1
+          },
+          {
+            "role": "assistant",
+            "status": "failed",
+            "attempt": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "xss",
+      "ts": 1797898307339,
+      "safe": true,
+      "fixture": true,
+      "links": [
+        {
+          "href": null,
+          "rel": null,
+          "target": null
+        },
+        {
+          "href": null,
+          "rel": null,
+          "target": null
+        },
+        {
+          "href": "https://example.com/security",
+          "rel": "noopener noreferrer nofollow",
+          "target": "_blank"
+        }
+      ],
+      "scripts": 0,
+      "iframes": 0,
+      "imgs": 0,
+      "anchors": 0,
+      "externalReqs": []
+    },
+    {
+      "name": "deleted",
+      "ts": 1797898308441,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "home_heading": true,
+    "home_has_rule": true,
+    "pdf_rejected": true,
+    "pdf_no_chip": true,
+    "oversize_rejected": true,
+    "oversize_no_chip": true,
+    "sixth_rejected": true,
+    "five_uploaded": true,
+    "chips_removed": true,
+    "main_conversation_id": "01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+    "saw_streaming_cursor": true,
+    "assistant_main_length": 134,
+    "assistant_main_excerpt": "DeepSeek-V4.1-Flash\n243 tokens\n\n1）附件 notes.md 是 AgentStudio 个人版 M2-08 的附件测试项目说明，核心原则为附件仅作资料参考。\n2）附件 sample.ts 中 answer 常量的值为 42。\n\n示例链接",
+    "user_attachment_names": "notes.md\n105 B · 51 字\nsample.ts\n76 B · 76 字",
+    "link_rel": {
+      "rel": "noopener noreferrer nofollow",
+      "target": "_blank",
+      "href": "https://example.com"
+    },
+    "main_meta_model": "DeepSeek-V4.1-Flash\n243 tokens\n\n1）附件 notes.md 是 AgentStudio 个人版 M2-08 的附件测试项目说明，核心原则为附件仅作资料参考。\n2）附件 sample.ts 中 answer 常量的值为 42。\n\n示例链接",
+    "reload_persisted_assistant": true,
+    "reload_persisted_attachments": true,
+    "reload_url_ok": true,
+    "rename_ok": true,
+    "saw_content_before_stop": true,
+    "stop_status_shown": true,
+    "stop_api_called": true,
+    "stop_persisted": true,
+    "stop_persisted_excerpt": "DeepSeek-V4.1-Flash\n70 tokens（估算）\n已停止生成，未产生内容",
+    "failure_message_shown": true,
+    "retry_button_visible": true,
+    "retry_http_status": 200,
+    "retry_after": {
+      "status": 200,
+      "items": [
+        {
+          "role": "user",
+          "status": "complete",
+          "attempt": 1
+        },
+        {
+          "role": "assistant",
+          "status": "failed",
+          "attempt": 2
+        }
+      ]
+    },
+    "retry_requests": [
+      "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages/01a29b16-eaac-77a1-a05f-157b78ff07eb/retry"
+    ],
+    "retry_ui_failed_again": true,
+    "xss_fixture_injected": true,
+    "xss": {
+      "xssFlag": null,
+      "scripts": 0,
+      "iframes": 0,
+      "imgs": [],
+      "links": [
+        {
+          "href": null,
+          "rel": null,
+          "target": null
+        },
+        {
+          "href": null,
+          "rel": null,
+          "target": null
+        },
+        {
+          "href": "https://example.com/security",
+          "rel": "noopener noreferrer nofollow",
+          "target": "_blank"
+        }
+      ],
+      "anchors": 0,
+      "text": "DeepSeek-V4.1-Flash34 tokens普通段落前文。\n危险链接\nMarkdown危险\n安全外链\n[图片已省略：远程图]\n普通段落结尾。\n",
+      "html": "<span class=\"_assistantAvatar_1smut_596\" aria-hidden=\"true\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3 C12.6 7 14 9.4 18 10 C14 10.6 12.6 13 12 17 C11.4 13 10 10.6 6 10 C10 9.4 11.4 7 12 3 Z\"></path></svg></span><div class=\"_msgMain_1smut_609\"><div class=\"_msgMeta_1smut_615\"><span>DeepSeek-V4.1-Flash</span><span>34 tokens</span></div><div class=\"_markdown_m5yw6_1\" data-testid=\"assistant-markdown\"><p>普通段落前文。</p>\n<p><a>危险链接</a></p>\n<p><a>Markdown危险</a></p>\n<p><a href=\"https://example.com/security\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">安全外链</a></p>\n<p></p><p>[图片已省略：远程图]</p><p></p>\n<p>普通段落结尾。</p>\n</div></div>"
+    },
+    "xss_safe": true,
+    "xss_external_link": {
+      "href": "https://example.com/security",
+      "rel": "noopener noreferrer nofollow",
+      "target": "_blank"
+    },
+    "xss_external_link_rel_ok": true,
+    "xss_example_network_requests": [],
+    "xss_remote_image_not_requested": true,
+    "delete_ok": true,
+    "cleanup_models": [
+      {
+        "name": "E2E失败模型-mxxy7z2x",
+        "status": 204
+      }
+    ]
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898290609
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898291325
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898291325
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898291325
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898291329
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898291330
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898292343
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "t": 1797898292347
+    },
+    {
+      "method": "POST",
+      "path": "/v1/chat/stream",
+      "t": 1797898292514
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898292563
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+      "t": 1797898292582
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d/messages?limit=100",
+      "t": 1797898292588
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898294251
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d/messages?limit=100",
+      "t": 1797898294251
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+      "t": 1797898294254
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898295093
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+      "t": 1797898295094
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d/messages?limit=100",
+      "t": 1797898295094
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+      "t": 1797898295982
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898296005
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-cd2f-7ab5-a0c3-441f5fc9934d",
+      "t": 1797898296005
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898296787
+    },
+    {
+      "method": "POST",
+      "path": "/v1/chat/stream",
+      "t": 1797898297329
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898297358
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a",
+      "t": 1797898297376
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a/messages?limit=100",
+      "t": 1797898297377
+    },
+    {
+      "method": "POST",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a/stop",
+      "t": 1797898297498
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898297518
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a/messages?limit=100",
+      "t": 1797898297518
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a",
+      "t": 1797898297520
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898298839
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a",
+      "t": 1797898298839
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-dff9-7dab-98ae-4b32d463ff6a/messages?limit=100",
+      "t": 1797898298839
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898299565
+    },
+    {
+      "method": "POST",
+      "path": "/v1/chat/stream",
+      "t": 1797898300061
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898300103
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600",
+      "t": 1797898300110
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages?limit=100",
+      "t": 1797898300110
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898301739
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages?limit=100",
+      "t": 1797898301739
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600",
+      "t": 1797898301739
+    },
+    {
+      "method": "POST",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages/01a29b16-eaac-77a1-a05f-157b78ff07eb/retry",
+      "t": 1797898302048
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898302064
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898302417
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600/messages?limit=100",
+      "t": 1797898302418
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-eaa9-77e4-810f-106796666600",
+      "t": 1797898302419
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898303794
+    },
+    {
+      "method": "POST",
+      "path": "/v1/chat/stream",
+      "t": 1797898304299
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898304321
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0",
+      "t": 1797898304326
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0/messages?limit=100",
+      "t": 1797898304326
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898305247
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0/messages?limit=100",
+      "t": 1797898305247
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0",
+      "t": 1797898305247
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898306036
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0",
+      "t": 1797898306036
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0/messages?limit=100",
+      "t": 1797898306036
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898307537
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0",
+      "t": 1797898307538
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0/messages?limit=100",
+      "t": 1797898307538
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/conversations/01a29b16-fb24-75cf-be53-a69ec057cef0",
+      "t": 1797898308282
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations?limit=30",
+      "t": 1797898308297
+    }
+  ],
+  "failures": [],
+  "screenshots": [
+    "01_home",
+    "02_pdf_rejected",
+    "03_fifth_limit",
+    "04_streaming",
+    "05_main_thread",
+    "06_reload_persisted",
+    "07_renamed",
+    "08_stopped",
+    "09_stopped_reload",
+    "10_failed",
+    "11_retried",
+    "12_xss_thread",
+    "13_deleted_to_home"
+  ],
+  "external_example_requests": [],
+  "finished_at": "2026-12-22T00:11:48.470Z",
+  "ok": true
+}

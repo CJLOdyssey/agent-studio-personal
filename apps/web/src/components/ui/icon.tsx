@@ -26,6 +26,11 @@ export type IconName =
   | 'panel'
   | 'arrow-left'
   | 'spark'
+  | 'paperclip'
+  | 'send'
+  | 'stop'
+  | 'more'
+  | 'file'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   workspace: (
@@ -142,6 +147,29 @@ const PATHS: Record<IconName, React.ReactNode> = {
   'arrow-left': <path d="M19 12H5M11 18l-6-6 6-6" />,
   spark: (
     <path d="M12 3 C12.6 7 14 9.4 18 10 C14 10.6 12.6 13 12 17 C11.4 13 10 10.6 6 10 C10 9.4 11.4 7 12 3 Z" />
+  ),
+  paperclip: (
+    <path d="m21.4 11.1-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.1 9.1a1.9 1.9 0 0 1-2.7-2.7l8.4-8.4" />
+  ),
+  send: (
+    <>
+      <path d="M12 19V5" />
+      <path d="m5 12 7-7 7 7" />
+    </>
+  ),
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6" />
+    </>
   ),
 }
 
