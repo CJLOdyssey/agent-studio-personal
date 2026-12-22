@@ -20,6 +20,7 @@ export interface MaintenanceLogger {
  */
 export const ACCOUNT_DELETION_TABLES = [
   'user_settings',
+  'kb_document_staging',
   'kb_documents',
   'knowledge_bases',
   'kb_folders',

@@ -69,6 +69,7 @@ export interface DocumentView {
   char_count: number
   error_code: string | null
   error_message: string | null
+  progress: number
   generation: number
   created_at: string
   updated_at: string
@@ -107,6 +108,7 @@ interface DocumentRow {
   char_count: number | string
   error_code: string | null
   error_message: string | null
+  progress?: number | string
   generation: number
   created_at: Date
   updated_at: Date
@@ -133,6 +135,19 @@ const DOCUMENT_COLUMNS = `
   id, kb_id, name, file_id, size_bytes, source_type, status, enabled, chunk_mode,
   chunk_size, chunk_overlap, chunk_count, char_count, error_code, error_message,
   generation, created_at, updated_at`
+
+const DOCUMENT_SELECT_COLUMNS = `
+  d.id, d.kb_id, d.name, d.file_id, d.size_bytes, d.source_type, d.status, d.enabled,
+  d.chunk_mode, d.chunk_size, d.chunk_overlap, d.chunk_count, d.char_count,
+  d.error_code, d.error_message, d.generation, d.created_at, d.updated_at,
+  COALESCE((
+    SELECT j.progress
+    FROM async_jobs j
+    WHERE j.user_id = d.user_id AND j.type = 'kb_ingest'
+      AND j.payload->>'document_id' = d.id::text
+    ORDER BY j.created_at DESC, j.id DESC
+    LIMIT 1
+  ), CASE d.status WHEN 'indexed' THEN 100 ELSE 0 END)::int AS progress`
 
 function iso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
@@ -241,6 +256,7 @@ function mapDocument(row: DocumentRow): DocumentView {
     char_count: Number(row.char_count),
     error_code: row.error_code,
     error_message: row.error_message,
+    progress: Number(row.progress ?? (row.status === 'indexed' ? 100 : 0)),
     generation: row.generation,
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
@@ -344,65 +360,60 @@ export class KnowledgeBasesService {
       }
     }
 
-    let created: KnowledgeBaseView
-    try {
-      created = await this.withUserContext(userId, async (client) => {
-        if (input.folder_id) {
-          const folder = await client.query(
-            'SELECT id FROM kb_folders WHERE id = $1 AND user_id = $2',
-            [input.folder_id, userId],
-          )
-          if (!folder.rowCount) {
-            throw new AppError(400, 'VALIDATION_ERROR', '文件夹不存在或无权访问', [
-              { field: 'folder_id', reason: 'invalid' },
-            ])
-          }
-        }
-        await this.validateModel(
-          client,
-          userId,
-          input.embedding_model_id,
-          'embedding_model_id',
-          'embedding',
+    const created = await this.withUserContext(userId, async (client) => {
+      if (input.folder_id) {
+        const folder = await client.query(
+          'SELECT id FROM kb_folders WHERE id = $1 AND user_id = $2',
+          [input.folder_id, userId],
         )
-        if (input.agent_model_id) {
-          await this.validateModel(client, userId, input.agent_model_id, 'agent_model_id', 'chat')
+        if (!folder.rowCount) {
+          throw new AppError(400, 'VALIDATION_ERROR', '文件夹不存在或无权访问', [
+            { field: 'folder_id', reason: 'invalid' },
+          ])
         }
-        if (input.vlm_model_id) {
-          await this.validateModel(client, userId, input.vlm_model_id, 'vlm_model_id', 'chat', true)
-        }
-        try {
-          const inserted = await client.query<KnowledgeBaseRow>(
-            `WITH inserted AS (
+      }
+      await this.validateModel(
+        client,
+        userId,
+        input.embedding_model_id,
+        'embedding_model_id',
+        'embedding',
+      )
+      if (input.agent_model_id) {
+        await this.validateModel(client, userId, input.agent_model_id, 'agent_model_id', 'chat')
+      }
+      if (input.vlm_model_id) {
+        await this.validateModel(client, userId, input.vlm_model_id, 'vlm_model_id', 'chat', true)
+      }
+      try {
+        const inserted = await client.query<KnowledgeBaseRow>(
+          `WITH inserted AS (
                INSERT INTO knowledge_bases
                  (user_id, folder_id, name, description, embedding_model_id, agent_model_id, vlm_model_id)
                VALUES ($1, $2, $3, $4, $5, $6, $7)
                RETURNING *
              )
              SELECT ${KB_COLUMNS} FROM inserted kb`,
-            [
-              userId,
-              input.folder_id ?? null,
-              name,
-              description === null || description === '' ? null : description,
-              input.embedding_model_id,
-              input.agent_model_id ?? null,
-              input.vlm_model_id ?? null,
-            ],
-          )
-          return mapKnowledgeBase(inserted.rows[0]!)
-        } catch (err) {
-          if ((err as { code?: string }).code === '23505') {
-            throw new AppError(409, 'CONFLICT', '知识库名称已存在', [
-              { field: 'name', reason: 'duplicate' },
-            ])
-          }
-          throw err
+          [
+            userId,
+            input.folder_id ?? null,
+            name,
+            description === null || description === '' ? null : description,
+            input.embedding_model_id,
+            input.agent_model_id ?? null,
+            input.vlm_model_id ?? null,
+          ],
+        )
+        return mapKnowledgeBase(inserted.rows[0]!)
+      } catch (err) {
+        if ((err as { code?: string }).code === '23505') {
+          throw new AppError(409, 'CONFLICT', '知识库名称已存在', [
+            { field: 'name', reason: 'duplicate' },
+          ])
         }
-      })
-    } catch (err) {
-      throw err
-    }
+        throw err
+      }
+    })
     await this.audit.log({
       userId,
       category: '知识库与资源',
@@ -716,14 +727,14 @@ export class KnowledgeBasesService {
       let cursorClause = ''
       if (cursor) {
         values.push(cursor.updatedAt, cursor.id)
-        cursorClause = `AND (created_at, id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`
+        cursorClause = `AND (d.created_at, d.id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`
       }
       values.push(limit + 1)
       const res = await client.query<DocumentRow>(
-        `SELECT ${DOCUMENT_COLUMNS}
-         FROM kb_documents
-         WHERE user_id = $1 AND kb_id = $2 ${cursorClause}
-         ORDER BY created_at DESC, id DESC
+        `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.user_id = $1 AND d.kb_id = $2 ${cursorClause}
+         ORDER BY d.created_at DESC, d.id DESC
          LIMIT $${values.length}`,
         values,
       )
@@ -742,15 +753,214 @@ export class KnowledgeBasesService {
     if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
     const row = await this.withUserContext(userId, async (client) => {
       const res = await client.query<DocumentRow>(
-        `SELECT ${DOCUMENT_COLUMNS}
-         FROM kb_documents
-         WHERE id = $1 AND user_id = $2`,
+        `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.id = $1 AND d.user_id = $2`,
         [documentId, userId],
       )
       return res.rows[0]
     })
     if (!row) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
     return mapDocument(row)
+  }
+
+  async retryDocument(
+    userId: string,
+    documentId: string,
+    context: RequestContext,
+  ): Promise<DocumentView> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const row = await this.withUserContext(userId, async (client) => {
+      const docRes = await client.query<DocumentRow>(
+        `SELECT ${DOCUMENT_COLUMNS}
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [documentId, userId],
+      )
+      const doc = docRes.rows[0]
+      if (!doc) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      if (doc.status !== 'failed' && doc.status !== 'indexed') {
+        throw new AppError(409, 'CONFLICT', '文档正在处理中，请稍后再试')
+      }
+      const active = await client.query(
+        `SELECT id FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_ingest'
+           AND status IN ('queued', 'running')
+           AND payload->>'document_id' = $2
+         LIMIT 1`,
+        [userId, documentId],
+      )
+      if (active.rowCount) {
+        throw new AppError(409, 'CONFLICT', '文档已有进行中的处理任务，请稍后再试')
+      }
+      if (doc.source_type !== 'upload' || !doc.file_id) {
+        throw new AppError(409, 'CONFLICT', '当前文档类型暂不支持重试')
+      }
+      const fileRes = await client.query<{ status: string; purpose: string }>(
+        'SELECT status, purpose FROM files WHERE id = $1 AND user_id = $2',
+        [doc.file_id, userId],
+      )
+      const file = fileRes.rows[0]
+      if (!file || file.status !== 'ready' || file.purpose !== 'kb_document') {
+        throw new AppError(409, 'CONFLICT', '原始文件已不存在，请重新上传')
+      }
+      await client.query(
+        'DELETE FROM kb_document_staging WHERE document_id = $1 AND user_id = $2',
+        [documentId, userId],
+      )
+      try {
+        await client.query(
+          `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+           VALUES ($1, 'kb_ingest', 'queued', $2::jsonb, 3)`,
+          [
+            userId,
+            JSON.stringify({
+              document_id: documentId,
+              kb_id: doc.kb_id,
+              idempotency_key: `retry:${documentId}:${doc.generation + 1}`,
+              request_hash: sha256(
+                JSON.stringify({
+                  retry: true,
+                  document_id: documentId,
+                  generation: doc.generation + 1,
+                }),
+              ),
+            }),
+          ],
+        )
+      } catch (err) {
+        if ((err as { code?: string }).code === '23505') {
+          throw new AppError(409, 'CONFLICT', '文档已有进行中的处理任务，请稍后再试')
+        }
+        throw err
+      }
+      await client.query(
+        `UPDATE kb_documents
+         SET status = 'processing', error_code = NULL, error_message = NULL,
+             chunk_count = 0, char_count = 0, generation = generation + 1, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [documentId, userId],
+      )
+      const job = await client.query<{ id: string }>(
+        `SELECT id FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_ingest'
+           AND status = 'queued' AND payload->>'document_id' = $2`,
+        [userId, documentId],
+      )
+      await client.query(
+        `INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
+         VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
+        [
+          documentId,
+          JSON.stringify({
+            job_id: job.rows[0]!.id,
+            document_id: documentId,
+            kb_id: doc.kb_id,
+          }),
+        ],
+      )
+      const updated = await client.query<DocumentRow>(
+        `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.id = $1 AND d.user_id = $2`,
+        [documentId, userId],
+      )
+      return updated.rows[0]!
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.document.retry',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: row.kb_id,
+        document_id: row.id,
+        generation: row.generation,
+      },
+    })
+    return mapDocument(row)
+  }
+
+  async getDocumentErrorReport(
+    userId: string,
+    documentId: string,
+  ): Promise<{ filename: string; content: string }> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        name: string
+        status: string
+        error_code: string | null
+        error_message: string | null
+        size_bytes: string | number
+        generation: number
+        updated_at: Date
+        original_name: string | null
+        job_attempt: number | null
+        job_error_code: string | null
+        job_error_message: string | null
+      }>(
+        `SELECT d.id, d.name, d.status, d.error_code, d.error_message, d.size_bytes,
+                d.generation, d.updated_at, f.original_name,
+                j.attempt AS job_attempt, j.error_code AS job_error_code,
+                j.error_message AS job_error_message
+         FROM kb_documents d
+         LEFT JOIN files f ON f.id = d.file_id AND f.user_id = d.user_id
+         LEFT JOIN LATERAL (
+           SELECT attempt, error_code, error_message
+           FROM async_jobs aj
+           WHERE aj.user_id = d.user_id AND aj.type = 'kb_ingest'
+             AND aj.payload->>'document_id' = d.id::text
+           ORDER BY aj.created_at DESC, aj.id DESC
+           LIMIT 1
+         ) j ON true
+         WHERE d.id = $1 AND d.user_id = $2`,
+        [documentId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    if (row.status !== 'failed') {
+      throw new AppError(409, 'CONFLICT', '文档未处于失败状态，无需下载错误说明')
+    }
+    const code = row.error_code ?? row.job_error_code ?? 'UNKNOWN'
+    const message = row.error_message ?? row.job_error_message ?? '文档处理失败'
+    const guidance: Record<string, string> = {
+      PARSE_EMPTY_TEXT:
+        '文件未提取到可用文本，请确认不是扫描件/纯图片文档，或先执行 OCR 后再上传。',
+      PARSE_CORRUPTED: '文件可能损坏或受密码保护，请用原始软件重新导出后重试。',
+      UNSUPPORTED_FILE_TYPE:
+        '请转换为受支持的格式（txt/md/csv/pdf/docx/xlsx/html/pptx）后重新上传。',
+      PARSE_LIMIT_EXCEEDED: '请拆分工作表或减少单元格数量后重新上传。',
+      INGEST_TIMEOUT: '请拆分或压缩文件后重试；如多次超时请联系支持。',
+      STORAGE_ERROR: '请检查原始文件是否存在，稍后重试或重新上传。',
+    }
+    const content = [
+      '# 文档解析失败说明',
+      '',
+      `- 文档名称：${row.name}`,
+      `- 原始文件：${row.original_name ?? '未知'}`,
+      `- 文件大小：${Number(row.size_bytes)} 字节`,
+      `- 错误码：${code}`,
+      `- 错误说明：${message}`,
+      `- 失败时间：${iso(row.updated_at)}`,
+      `- 文档代次：${row.generation}`,
+      `- 处理尝试次数：${row.job_attempt ?? 0}`,
+      '',
+      '## 处理建议',
+      '',
+      guidance[code] ?? '请检查文件内容后重试，或重新上传文件。',
+      '',
+      '> 原始文件未被修改；可在知识库文档页点击“重试”重新解析。',
+      '',
+    ].join('\n')
+    return { filename: `document-error-${row.id}.md`, content }
   }
 
   async deleteDocument(userId: string, documentId: string, context: RequestContext): Promise<void> {

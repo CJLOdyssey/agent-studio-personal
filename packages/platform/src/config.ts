@@ -38,6 +38,10 @@ export const envSchema = z.object({
   KB_DOCUMENT_MAX_BYTES: z.coerce.number().int().min(1).max(524_288_000).default(524_288_000),
   /** 单用户上传总量上限，默认 50 GB；超限返回 403 FORBIDDEN。 */
   UPLOAD_QUOTA_BYTES: z.coerce.number().int().min(1).default(53_687_091_200),
+  /** 单文档解析超时（毫秒），默认 30 分钟，超时终止解析子进程并标记 INGEST_TIMEOUT。 */
+  KB_PARSE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(7_200_000).default(1_800_000),
+  /** 解析子进程 V8 堆内存上限（MB），默认 2048。 */
+  KB_PARSE_MEMORY_MB: z.coerce.number().int().min(256).max(8192).default(2048),
 })
 
 export type AppConfig = z.infer<typeof envSchema>

@@ -143,6 +143,7 @@ export interface Document {
   size_bytes?: number
   source_type?: "upload" | "blank" | "csv_import" | "backup_import"
   status: "pending" | "processing" | "indexed" | "failed"
+  progress?: number
   enabled?: boolean
   chunk_mode?: "auto" | "custom" | "qa"
   chunk_size?: number | null
@@ -1398,6 +1399,14 @@ export interface operations {
     body: undefined
     response: void
     responses: { '204': void; default: Error }
+  }
+  'GET /documents/{id}/error-report': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: string
+    responses: { '200': string; '409': Error; default: Error }
   }
   'POST /documents/{id}/retry': {
     path: { id: string }

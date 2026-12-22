@@ -1,4 +1,7 @@
+import { createWriteStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import type { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -95,6 +98,17 @@ export class ObjectStorage {
     if (!response.Body) throw new Error('Object body is empty')
     const bytes = await response.Body.transformToByteArray()
     return Buffer.from(bytes)
+  }
+
+  async downloadToFile(key: string, destination: string): Promise<number> {
+    const response = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }))
+    if (!response.Body) throw new Error('Object body is empty')
+    await pipeline(
+      response.Body as unknown as Readable,
+      createWriteStream(destination, { mode: 0o600 }),
+    )
+    const info = await stat(destination)
+    return info.size
   }
 
   async deleteObject(key: string): Promise<void> {

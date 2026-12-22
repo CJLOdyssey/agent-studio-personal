@@ -250,6 +250,7 @@ describe.skipIf(!enabled)('M1-07 account deletion maintenance worker integration
       files: 0,
       async_jobs: 1,
       user_settings: 1,
+      kb_document_staging: 0,
       kb_documents: 0,
       knowledge_bases: 0,
       kb_folders: 0,

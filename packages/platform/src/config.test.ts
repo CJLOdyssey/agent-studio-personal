@@ -35,6 +35,8 @@ describe('loadConfig', () => {
     expect(cfg.S3_FORCE_PATH_STYLE).toBe(true)
     expect(cfg.KB_DOCUMENT_MAX_BYTES).toBe(524_288_000)
     expect(cfg.UPLOAD_QUOTA_BYTES).toBe(53_687_091_200)
+    expect(cfg.KB_PARSE_TIMEOUT_MS).toBe(1_800_000)
+    expect(cfg.KB_PARSE_MEMORY_MB).toBe(2048)
   })
 
   it('fails fast without echoing secret values', () => {

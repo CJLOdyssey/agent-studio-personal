@@ -1750,11 +1750,38 @@ paths:
           description: 已删除
         default:
           $ref: '#/components/responses/Error'
+  /documents/{id}/error-report:
+    get:
+      tags:
+        - KnowledgeBase
+      summary: 下载失败文档的错误说明（Markdown 附件，仅 failed 可下载）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 错误说明 Markdown 文件
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="document-error-{id}.md"
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+          content:
+            text/markdown:
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
   /documents/{id}/retry:
     post:
       tags:
         - KnowledgeBase
-      summary: 重试解析/嵌入（failed）或重建分段（indexed）
+      summary: 重试解析/嵌入（failed）或重建分段（indexed）；重置尝试计数并重新入队
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -4745,6 +4772,11 @@ components:
             - processing
             - indexed
             - failed
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 最近一次 kb_ingest 任务的解析/索引进度百分比
         enabled:
           type: boolean
           default: true

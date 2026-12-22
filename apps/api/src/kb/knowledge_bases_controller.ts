@@ -9,8 +9,9 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common'
-import type { FastifyRequest } from 'fastify'
+import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import type { AuthService } from '../auth/auth.service.js'
 import { getHeader } from '../auth/csrf.js'
@@ -91,6 +92,29 @@ export class KnowledgeBasesController {
   async getDocument(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.kbs.getDocument(userId, id)
+  }
+
+  @Post('documents/:id/retry')
+  @HttpCode(202)
+  async retryDocument(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.retryDocument(userId, id, requestContext(req))
+  }
+
+  @Get('documents/:id/error-report')
+  async downloadErrorReport(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    const report = await this.kbs.getDocumentErrorReport(userId, id)
+    return reply
+      .status(200)
+      .header('Content-Type', 'text/markdown; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${report.filename}"`)
+      .header('Cache-Control', 'no-store')
+      .send(report.content)
   }
 
   @Delete('documents/:id')
