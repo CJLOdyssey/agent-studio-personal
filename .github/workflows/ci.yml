@@ -232,7 +232,7 @@ jobs:
       - name: M3-10 knowledge base lifecycle, reindex timeout and active cancellation integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'
-        run: |
+        run: >-
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_10_lifecycle.integration.test.ts
 
