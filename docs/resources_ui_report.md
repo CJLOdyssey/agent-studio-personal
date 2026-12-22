@@ -88,5 +88,5 @@
 
 ## 5. 提交与远程 CI
 
-- 功能、测试、报告与视觉资产提交：见推送后记录的提交 SHA。
-- 远程 CI：推送 `develop` 后记录 `quality-gate` 与 `integration-tests` 结果；新增资源库集成测试 step 纳入 `integration-tests` job。
+- 功能、测试、报告与视觉资产提交：`d0a33bf`（`feat(resources): add skill and prompt resource library`），已推送 `develop`。
+- 远程 CI：run `51082395422`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51082395422），`quality-gate` 与 `integration-tests` 双 job success；新增资源库集成测试 step 通过。
