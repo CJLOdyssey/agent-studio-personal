@@ -68,3 +68,8 @@
 - **AC 子句边界**：AC-38 的“删除知识库移除智能体引用”子句已在真实接口/集成/浏览器验证；项目引用移除子句尚待 M4-03/M4-05 回归，AC-38 仍保持未关闭。AC-39/AC-40/AC-41 的完整验收在 M4-05/M4-06 全链路与门禁中统一判定，本轮不提前计入总体验收（0/58）。
 - **未完成/后续**：资源库技能/提示词 CRUD（M4-02）、项目与待办（M4-03/M4-04）、试运行与消息中心（M4-08）、工具/MCP（M4-13）；列表批量管理未做。
 - **外部阻塞（不变）**：测试域名与 HTTPS、M4 gVisor/Firecracker 节点池、M5 生产 KMS/托管对象存储/法务/备案/渗透/供应商合同/go-no-go、真实第三方 OAuth（如需）、D14 全量黄金集双人复核与 20% 人工盲评（pending_human）。M4a 当前任务无外部阻塞。
+
+## 5. 提交与远程 CI
+
+- 代码/测试/报告/视觉资产提交：`78c49fe`（`feat(agents): add agent CRUD, parameter validation and history snapshots`）；迁移集成测试期望同步：`8ae29dd`（`test(infra): include agent tables in migration expectations`）。
+- 远程 CI：run `51066999581`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51066999581），`quality-gate` 与 `integration-tests` 双 job success，新增 agent CRUD 集成 step 通过。首次 run `51065889636` 在 `migrate.integration.test.ts` 暴露迁移数量 12→13 与新表 `agents`/`resources` 期望未同步，修正后本地 2/2 回归并重跑通过。
