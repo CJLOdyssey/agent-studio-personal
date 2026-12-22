@@ -99,6 +99,22 @@ export class KnowledgeBasesController {
     return result.kb
   }
 
+  @Get('knowledge-bases/:id/search-config')
+  async getSearchConfig(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.getSearchConfig(userId, id)
+  }
+
+  @Patch('knowledge-bases/:id/search-config')
+  async updateSearchConfig(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateSearchConfig(userId, id, body, requestContext(req))
+  }
+
   @Post('knowledge-bases/:id/search-test')
   @HttpCode(200)
   async searchTest(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -147,6 +163,12 @@ export class KnowledgeBasesController {
       .header('Content-Disposition', `attachment; filename="${report.filename}"`)
       .header('Cache-Control', 'no-store')
       .send(report.content)
+  }
+
+  @Patch('documents/:id')
+  async updateDocument(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateDocument(userId, id, body, requestContext(req))
   }
 
   @Delete('documents/:id')

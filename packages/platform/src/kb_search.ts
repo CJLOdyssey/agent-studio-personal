@@ -142,3 +142,128 @@ export function buildSearchTsqueryText(query: string): string {
   if (groups.length === 0) return ''
   return groups.join(' & ')
 }
+
+export const RRF_K = 60
+
+export interface RankedSearchCandidate<T = unknown> {
+  id: string
+  score?: number | null
+  /** Stable input order (for example chunk seq) used only to break equal-RRF ties. */
+  order?: number
+  item?: T
+}
+
+export interface FusedSearchCandidate<T = unknown> {
+  id: string
+  /** Unnormalised weighted RRF score. */
+  rrf: number
+  /** RRF divided by the maximum RRF in this result set, in 0–1. */
+  score: number
+  vectorRank: number | null
+  fullTextRank: number | null
+  vectorScore: number | null
+  fullTextScore: number | null
+  order?: number
+  item?: T
+}
+
+/**
+ * Weighted reciprocal-rank fusion:
+ *   rrf(i) = w / (k + rank_vec(i)) + (1 - w) / (k + rank_ft(i))
+ * where ranks start at 1, k = 60, and a missing list contributes 0.
+ * Ties are ordered by best single-list rank, then order, then id so results stay deterministic.
+ */
+export function fuseWeightedRrf<T>(
+  vectorCandidates: readonly RankedSearchCandidate<T>[],
+  fullTextCandidates: readonly RankedSearchCandidate<T>[],
+  embeddingWeight: number,
+): FusedSearchCandidate<T>[] {
+  if (!Number.isFinite(embeddingWeight) || embeddingWeight < 0.1 || embeddingWeight > 0.9) {
+    throw new RangeError('embeddingWeight must be between 0.1 and 0.9')
+  }
+  const vector = new Map<string, { rank: number; score: number | null; order?: number; item?: T }>()
+  for (const candidate of vectorCandidates) {
+    if (vector.has(candidate.id)) continue
+    vector.set(candidate.id, {
+      rank: vector.size + 1,
+      score: typeof candidate.score === 'number' ? candidate.score : null,
+      ...(candidate.order !== undefined ? { order: candidate.order } : {}),
+      ...(candidate.item !== undefined ? { item: candidate.item } : {}),
+    })
+  }
+  const fullText = new Map<
+    string,
+    { rank: number; score: number | null; order?: number; item?: T }
+  >()
+  for (const candidate of fullTextCandidates) {
+    if (fullText.has(candidate.id)) continue
+    fullText.set(candidate.id, {
+      rank: fullText.size + 1,
+      score: typeof candidate.score === 'number' ? candidate.score : null,
+      ...(candidate.order !== undefined ? { order: candidate.order } : {}),
+      ...(candidate.item !== undefined ? { item: candidate.item } : {}),
+    })
+  }
+  const ids = new Set<string>([...vector.keys(), ...fullText.keys()])
+  const fused = Array.from(ids).map((id) => {
+    const vectorEntry = vector.get(id)
+    const fullTextEntry = fullText.get(id)
+    const rrf =
+      (vectorEntry ? embeddingWeight / (RRF_K + vectorEntry.rank) : 0) +
+      (fullTextEntry ? (1 - embeddingWeight) / (RRF_K + fullTextEntry.rank) : 0)
+    const order = vectorEntry?.order ?? fullTextEntry?.order
+    const item = vectorEntry?.item ?? fullTextEntry?.item
+    return {
+      id,
+      rrf,
+      score: 0,
+      vectorRank: vectorEntry?.rank ?? null,
+      fullTextRank: fullTextEntry?.rank ?? null,
+      vectorScore: vectorEntry?.score ?? null,
+      fullTextScore: fullTextEntry?.score ?? null,
+      ...(order !== undefined ? { order } : {}),
+      ...(item !== undefined ? { item } : {}),
+    }
+  })
+  const maxRrf = fused.reduce((max, entry) => Math.max(max, entry.rrf), 0)
+  for (const entry of fused) {
+    entry.score = maxRrf > 0 ? entry.rrf / maxRrf : 0
+  }
+  const bestRank = (entry: FusedSearchCandidate<T>): number =>
+    Math.min(
+      entry.vectorRank ?? Number.MAX_SAFE_INTEGER,
+      entry.fullTextRank ?? Number.MAX_SAFE_INTEGER,
+    )
+  fused.sort((a, b) => {
+    const diff = b.rrf - a.rrf
+    if (Math.abs(diff) > 1e-12) return diff
+    const rankDiff = bestRank(a) - bestRank(b)
+    if (rankDiff !== 0) return rankDiff
+    const orderDiff = (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER)
+    if (orderDiff !== 0) return orderDiff
+    return a.id.localeCompare(b.id)
+  })
+  return fused
+}
+
+/**
+ * Applies a token budget to ranked chunks. Once the budget is reached no further chunk is added;
+ * the first chunk is always kept so a hit set is never silently emptied by a small budget.
+ */
+export function selectByTokenBudget<T extends { token_count: number }>(
+  items: readonly T[],
+  limit: number,
+): T[] {
+  if (items.length === 0) return []
+  const budget = Number.isFinite(limit) && limit > 0 ? limit : 0
+  const selected: T[] = []
+  let used = 0
+  for (const item of items) {
+    const tokens = Number.isFinite(item.token_count) ? Math.max(0, item.token_count) : 0
+    if (selected.length > 0 && used + tokens > budget) break
+    selected.push(item)
+    used += tokens
+    if (used >= budget) break
+  }
+  return selected
+}

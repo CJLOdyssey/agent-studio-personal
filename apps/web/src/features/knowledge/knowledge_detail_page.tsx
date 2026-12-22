@@ -10,6 +10,7 @@ import { formatDateTime, formatNumber } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { ChunkPreviewModal } from './chunk_preview_modal'
+import { SearchConfigModal } from './search_config_modal'
 import { SearchTestPanel } from './search_test_panel'
 import { UploadDocumentsModal } from './upload_documents_modal'
 import {
@@ -21,6 +22,7 @@ import {
   kbErrorText,
   kbStatusLabel,
   modelName,
+  searchModeLabel,
 } from './knowledge_utils'
 
 type DetailTab = 'files' | 'search' | 'settings'
@@ -71,6 +73,7 @@ export function KnowledgeDetailPage() {
   const [confirmEmbedding, setConfirmEmbedding] = useState(false)
   const [retryingReindex, setRetryingReindex] = useState(false)
   const [reindexActionError, setReindexActionError] = useState<string | null>(null)
+  const [searchConfigOpen, setSearchConfigOpen] = useState(false)
 
   const kbQuery = useQuery({
     queryKey: ['kb', id],
@@ -79,6 +82,13 @@ export function KnowledgeDetailPage() {
     refetchInterval: (query) => (query.state.data?.status === 'reindexing' ? 1500 : false),
   })
   const kb = kbQuery.data
+
+  const searchConfigQuery = useQuery({
+    queryKey: ['kb', id, 'search-config'],
+    queryFn: () => kbApi.getSearchConfig(id!),
+    enabled: Boolean(id),
+  })
+  const searchConfig = searchConfigQuery.data
 
   const modelsQuery = useQuery({
     queryKey: ['models'],
@@ -165,6 +175,22 @@ export function KnowledgeDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] })
     },
     onError: (error) => setDocActionError(kbErrorText(error, '重试文档失败，请稍后重试')),
+  })
+
+  const toggleDocMutation = useMutation({
+    mutationFn: (doc: KbDocument) =>
+      kbApi.updateDocument(doc.id, { enabled: doc.enabled === false }),
+    onMutate: () => setDocActionError(null),
+    onSuccess: (updated) => {
+      toast(
+        updated.enabled === false ? '文档已停用，不再参与检索' : '文档已启用，可被检索命中',
+        'success',
+      )
+      void queryClient.invalidateQueries({ queryKey: ['kb', id] })
+      void queryClient.invalidateQueries({ queryKey: ['kb', id, 'documents'] })
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] })
+    },
+    onError: (error) => setDocActionError(kbErrorText(error, '更新文档状态失败，请稍后重试')),
   })
 
   const handleConfirmReindex = async () => {
@@ -567,10 +593,14 @@ export function KnowledgeDetailPage() {
                                   <span
                                     className={cn(
                                       styles.badge,
-                                      statusBadgeClass(docStatusTone(doc.status)),
+                                      doc.status === 'indexed' && doc.enabled === false
+                                        ? styles.badgeGray
+                                        : statusBadgeClass(docStatusTone(doc.status)),
                                     )}
                                   >
-                                    {docStatusLabel(doc.status)}
+                                    {doc.status === 'indexed' && doc.enabled === false
+                                      ? '已停用'
+                                      : docStatusLabel(doc.status)}
                                   </span>
                                 </div>
                                 {active && (
@@ -620,6 +650,32 @@ export function KnowledgeDetailPage() {
                                 )}
                                 <button
                                   type="button"
+                                  className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                                  onClick={() => toggleDocMutation.mutate(doc)}
+                                  disabled={
+                                    doc.status !== 'indexed' ||
+                                    isReindexing ||
+                                    toggleDocMutation.isPending
+                                  }
+                                  title={
+                                    doc.status !== 'indexed'
+                                      ? '仅已索引文档可启用或停用'
+                                      : doc.enabled === false
+                                        ? '启用后参与检索'
+                                        : '停用后不参与检索'
+                                  }
+                                >
+                                  {toggleDocMutation.isPending &&
+                                  toggleDocMutation.variables?.id === doc.id
+                                    ? doc.enabled === false
+                                      ? '启用中…'
+                                      : '停用中…'
+                                    : doc.enabled === false
+                                      ? '启用'
+                                      : '停用'}
+                                </button>
+                                <button
+                                  type="button"
                                   className={cn(ui.btn, ui.btnSm, ui.btnDangerLink)}
                                   onClick={() => {
                                     setDocActionError(null)
@@ -660,7 +716,14 @@ export function KnowledgeDetailPage() {
               role="tabpanel"
               aria-labelledby="kb-tab-search"
             >
-              <SearchTestPanel kb={kb} />
+              <SearchTestPanel
+                kb={kb}
+                searchConfig={searchConfig}
+                searchConfigLoading={searchConfigQuery.isLoading}
+                searchConfigError={searchConfigQuery.isError}
+                onOpenConfig={() => setSearchConfigOpen(true)}
+                onRetryConfig={() => void searchConfigQuery.refetch()}
+              />
             </div>
           )}
 
@@ -762,6 +825,76 @@ export function KnowledgeDetailPage() {
                   )}
                 </div>
 
+                <div className={styles.settingBlock}>
+                  <div className={styles.settingsHeaderRow}>
+                    <div className={styles.settingsHeaderText}>
+                      <h2 className={styles.settingTitle}>搜索配置</h2>
+                      <p className={styles.settingNote}>
+                        配置搜索方式、引用上限、结果重排与问题优化；保存后立即生效并在刷新后保持。
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={cn(ui.btn, ui.btnOutline)}
+                      onClick={() => setSearchConfigOpen(true)}
+                      disabled={!searchConfig}
+                    >
+                      打开搜索配置
+                    </button>
+                  </div>
+                  {searchConfigQuery.isLoading ? (
+                    <div className={styles.banner} role="status">
+                      <span className={ui.spinner} aria-hidden="true" />
+                      <span>正在读取搜索配置…</span>
+                    </div>
+                  ) : searchConfigQuery.isError ? (
+                    <div className={styles.bannerError} role="alert">
+                      <Icon name="alert" size={16} />
+                      <div className={styles.bannerBody}>
+                        <span>
+                          搜索配置读取失败：{kbErrorText(searchConfigQuery.error, '请稍后重试')}
+                        </span>
+                        <div className={styles.bannerActions}>
+                          <button
+                            type="button"
+                            className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                            onClick={() => void searchConfigQuery.refetch()}
+                          >
+                            重试
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : searchConfig ? (
+                    <div className={styles.configSummary} data-testid="kb-search-config-summary">
+                      <span className={styles.configSummaryChip}>
+                        搜索方式 <b>{searchModeLabel(searchConfig.search_mode)}</b>
+                      </span>
+                      {searchConfig.search_mode === 'mixed' && (
+                        <span className={styles.configSummaryChip}>
+                          权重{' '}
+                          <b>
+                            向量 {(searchConfig.embedding_weight ?? 0.5).toFixed(2)} / 全文{' '}
+                            {(1 - (searchConfig.embedding_weight ?? 0.5)).toFixed(2)}
+                          </b>
+                        </span>
+                      )}
+                      <span className={styles.configSummaryChip}>
+                        结果重排 <b>{searchConfig.using_rerank ? '已开启' : '未开启'}</b>
+                      </span>
+                      <span className={styles.configSummaryChip}>
+                        引用上限 <b>{formatNumber(searchConfig.limit ?? 5000)} tokens</b>
+                      </span>
+                      <span className={styles.configSummaryChip}>
+                        最低相关度 <b>{Number(searchConfig.similarity ?? 0).toFixed(2)}</b>
+                      </span>
+                      <span className={styles.configSummaryChip}>
+                        问题优化 <b>{searchConfig.query_extension ? '已开启' : '未开启'}</b>
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+
                 <div className={styles.dangerZone}>
                   <div className={styles.dangerRow}>
                     <div>
@@ -821,6 +954,22 @@ export function KnowledgeDetailPage() {
           </div>
         </aside>
       </div>
+
+      {searchConfigOpen && searchConfig && (
+        <SearchConfigModal
+          kbId={kb.id}
+          config={searchConfig}
+          models={models}
+          providers={providers}
+          onClose={() => setSearchConfigOpen(false)}
+          onSaved={(updated) => {
+            queryClient.setQueryData(['kb', id, 'search-config'], updated)
+            void queryClient.invalidateQueries({ queryKey: ['kb', id, 'search-config'] })
+            toast('搜索配置已保存', 'success')
+            setSearchConfigOpen(false)
+          }}
+        />
+      )}
 
       {uploadOpen && (
         <UploadDocumentsModal

@@ -165,3 +165,15 @@ export function modelName(models: Model[], id: string | null | undefined): strin
   if (!id) return '未设置'
   return models.find((model) => model.id === id)?.name ?? '未知模型'
 }
+
+export function searchModeLabel(mode: string | undefined): string {
+  if (mode === 'embedding') return '语义检索'
+  if (mode === 'full_text') return '全文检索'
+  return '混合检索'
+}
+
+export function searchModeShortLabel(mode: string | undefined): string {
+  if (mode === 'embedding') return '语义'
+  if (mode === 'full_text') return '全文'
+  return '混合'
+}

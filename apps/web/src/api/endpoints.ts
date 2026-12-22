@@ -30,6 +30,9 @@ export type KbJob = components['schemas']['Job']
 export type KbReindexBody = operations['POST /knowledge-bases/{id}/reindex']['body']
 export type KbReindexResponse = KnowledgeBase | KbJob
 export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/documents']['body']
+export type SearchConfig = components['schemas']['SearchConfig']
+export type SearchConfigUpdate = components['schemas']['SearchConfigUpdate']
+export type KbDocumentPatchBody = operations['PATCH /documents/{id}']['body']
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()
@@ -195,6 +198,17 @@ export const kbApi = {
       `/v1/knowledge-bases/${encodeURIComponent(id)}/reindex`,
       { body },
     )) as unknown as KbReindexResponse,
+  getSearchConfig: (id: string) =>
+    call<'GET /knowledge-bases/{id}/search-config'>(
+      'GET /knowledge-bases/{id}/search-config',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/search-config`,
+    ),
+  updateSearchConfig: (id: string, body: SearchConfigUpdate) =>
+    call<'PATCH /knowledge-bases/{id}/search-config'>(
+      'PATCH /knowledge-bases/{id}/search-config',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/search-config`,
+      { body },
+    ),
   searchTest: (id: string, query: string) =>
     call<'POST /knowledge-bases/{id}/search-test'>(
       'POST /knowledge-bases/{id}/search-test',
@@ -227,6 +241,14 @@ export const kbApi = {
     call<'POST /documents/{id}/retry'>(
       'POST /documents/{id}/retry',
       `/v1/documents/${encodeURIComponent(id)}/retry`,
+    ),
+  updateDocument: (id: string, body: KbDocumentPatchBody) =>
+    call<'PATCH /documents/{id}'>(
+      'PATCH /documents/{id}',
+      `/v1/documents/${encodeURIComponent(id)}`,
+      {
+        body,
+      },
     ),
   deleteDocument: (id: string) =>
     call<'DELETE /documents/{id}'>(

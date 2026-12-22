@@ -5,7 +5,15 @@ export type { CreateLoggerOptions } from './logger.js'
 export { ObjectStorage } from './object-storage.js'
 export type { ObjectStorageConfig } from './object-storage.js'
 export { estimateTokens, isCjkCodePoint } from './text.js'
-export { buildSearchTsv, buildSearchTsqueryText } from './kb_search.js'
+export {
+  buildSearchTsv,
+  buildSearchTsqueryText,
+  fuseWeightedRrf,
+  RRF_K,
+  selectByTokenBudget,
+  type FusedSearchCandidate,
+  type RankedSearchCandidate,
+} from './kb_search.js'
 export {
   EmbeddingClientError,
   requestEmbeddings,

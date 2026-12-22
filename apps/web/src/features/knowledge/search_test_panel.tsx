@@ -1,17 +1,53 @@
-import { useState, type FormEvent } from 'react'
-import { kbApi, type KnowledgeBase, type KbSearchTestResult } from '../../api/endpoints'
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  kbApi,
+  type KbSearchTestResult,
+  type KnowledgeBase,
+  type SearchConfig,
+} from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { formatNumber } from '../../lib/format'
-import { kbErrorText } from './knowledge_utils'
+import { kbErrorText, searchModeLabel } from './knowledge_utils'
 
 interface SearchTestPanelProps {
   kb: KnowledgeBase
+  searchConfig?: SearchConfig | null
+  searchConfigLoading?: boolean
+  searchConfigError?: boolean
+  onOpenConfig?: () => void
+  onRetryConfig?: () => void
 }
 
-export function SearchTestPanel({ kb }: SearchTestPanelProps) {
+function configMetaText(config: SearchConfig): string {
+  const mode = config.search_mode ?? 'mixed'
+  if (mode === 'mixed') {
+    const weight = config.embedding_weight ?? 0.5
+    const fullTextWeight = Math.round((1 - weight) * 100) / 100
+    const parts = [`语义 ${weight.toFixed(2)} / 全文 ${fullTextWeight.toFixed(2)}，RRF 融合`]
+    if (config.using_rerank) parts.push('结果重排已开启')
+    parts.push(`引用上限 ${config.limit ?? 5000} tokens`)
+    if (config.query_extension) parts.push('问题优化已开启')
+    return `当前使用${searchModeLabel(mode)}（${parts.join('，')}），此处仅展示本次请求的真实检索结果。`
+  }
+  const parts: string[] = []
+  if (mode === 'embedding') parts.push(`最低相关度 ${Number(config.similarity ?? 0).toFixed(2)}`)
+  if (config.using_rerank) parts.push('结果重排已开启')
+  parts.push(`引用上限 ${config.limit ?? 5000} tokens`)
+  if (config.query_extension) parts.push('问题优化已开启')
+  return `当前使用${searchModeLabel(mode)}（${parts.join('，')}），此处仅展示本次请求的真实检索结果。`
+}
+
+export function SearchTestPanel({
+  kb,
+  searchConfig = null,
+  searchConfigLoading = false,
+  searchConfigError = false,
+  onOpenConfig,
+  onRetryConfig,
+}: SearchTestPanelProps) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<KbSearchTestResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -19,6 +55,13 @@ export function SearchTestPanel({ kb }: SearchTestPanelProps) {
   const [testedFor, setTestedFor] = useState<string | null>(null)
 
   const reindexing = kb.status === 'reindexing'
+
+  useEffect(() => {
+    if (!searchConfig?.updated_at) return
+    setResult(null)
+    setTestedFor(null)
+    setError(null)
+  }, [searchConfig?.updated_at])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -75,8 +118,34 @@ export function SearchTestPanel({ kb }: SearchTestPanelProps) {
           />
         </div>
         <div className={styles.searchActions}>
-          <span className={styles.searchMeta}>
-            当前使用混合检索（全文 + 向量，RRF 融合），此处仅展示本次请求的真实检索结果。
+          <span className={styles.searchMeta} data-testid="kb-search-config-summary">
+            {searchConfigLoading
+              ? '正在读取搜索配置…'
+              : searchConfig
+                ? configMetaText(searchConfig)
+                : searchConfigError
+                  ? '搜索配置读取失败，搜索测试仍会按服务端当前配置执行。'
+                  : '正在读取搜索配置…'}
+            {searchConfigError && onRetryConfig && (
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
+                onClick={onRetryConfig}
+                style={{ marginLeft: 'var(--as-space-2)' }}
+              >
+                重新读取
+              </button>
+            )}
+            {onOpenConfig && (
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                onClick={onOpenConfig}
+                style={{ marginLeft: 'var(--as-space-3)' }}
+              >
+                搜索配置
+              </button>
+            )}
           </span>
           <button
             type="submit"

@@ -10,11 +10,21 @@ import {
   buildSearchTsqueryText,
   embeddingIndexSpec,
   estimateTokens,
+  fuseWeightedRrf,
+  selectByTokenBudget,
   type AppConfig,
   type EmbeddingTransport,
 } from '@agentstudio/platform'
 import { KbEmbeddingService } from './kb_embedding.js'
 import { isUuid, nextDocumentName, normalizeDocumentName, validateKbName } from './kb_validation.js'
+import {
+  DEFAULT_SEARCH_CONFIG,
+  mergeSearchConfig,
+  normalizeSearchConfig,
+  resolveCandidateLimit,
+  searchConfigUpdateSchema,
+  type SearchConfigData,
+} from './search_config.js'
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,64}$/
 
@@ -56,6 +66,16 @@ const insertChunkSchema = z
   .strict()
 
 const searchTestSchema = z.object({ query: z.string().min(1).max(512) }).strict()
+
+const updateDocumentSchema = z
+  .object({
+    name: z.string().max(400).optional(),
+    enabled: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => value.name !== undefined || value.enabled !== undefined, {
+    message: '至少提供一个可更新字段',
+  })
 
 export interface RequestContext {
   requestId: string
@@ -177,6 +197,10 @@ export interface SearchTestItem {
 export interface SearchTestResult {
   duration_ms: number
   items: SearchTestItem[]
+}
+
+export interface SearchConfigView extends SearchConfigData {
+  updated_at: string
 }
 
 interface CandidateRow {
@@ -466,44 +490,6 @@ function decodeChunkCursor(raw: string | undefined): { seq: number; id: string }
   }
 }
 
-interface SearchConfigShape {
-  search_mode: 'embedding' | 'full_text' | 'mixed'
-  embedding_weight: number
-  using_rerank: boolean
-  rerank_candidate_num: number
-  similarity: number
-  limit: number
-}
-
-function parseSearchConfig(raw: unknown): SearchConfigShape {
-  const value = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const mode = value['search_mode']
-  const searchMode =
-    mode === 'embedding' || mode === 'full_text' || mode === 'mixed' ? mode : 'mixed'
-  const embeddingWeightRaw = Number(value['embedding_weight'] ?? 0.5)
-  const embeddingWeight = Number.isFinite(embeddingWeightRaw)
-    ? Math.min(0.9, Math.max(0.1, embeddingWeightRaw))
-    : 0.5
-  const rerankCandidateRaw = Number(value['rerank_candidate_num'] ?? 30)
-  const rerankCandidate = Number.isFinite(rerankCandidateRaw)
-    ? Math.min(100, Math.max(10, Math.round(rerankCandidateRaw)))
-    : 30
-  const similarityRaw = Number(value['similarity'] ?? 0)
-  const similarity = Number.isFinite(similarityRaw) ? Math.max(0, Math.min(1, similarityRaw)) : 0
-  const limitRaw = Number(value['limit'] ?? 5000)
-  const limit = Number.isFinite(limitRaw)
-    ? Math.min(20000, Math.max(100, Math.round(limitRaw)))
-    : 5000
-  return {
-    search_mode: searchMode,
-    embedding_weight: embeddingWeight,
-    using_rerank: Boolean(value['using_rerank']),
-    rerank_candidate_num: rerankCandidate,
-    similarity,
-    limit,
-  }
-}
-
 export class KnowledgeBasesService {
   private readonly pool: Pool
   private readonly storage: ObjectStorage
@@ -548,7 +534,7 @@ export class KnowledgeBasesService {
     userId: string,
     modelId: string,
     field: string,
-    requiredType: 'embedding' | 'chat',
+    requiredType: 'embedding' | 'chat' | 'rerank',
     requireVision = false,
   ): Promise<void> {
     const result = await client.query<{
@@ -756,6 +742,92 @@ export class KnowledgeBasesService {
     })
     if (!row) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     return mapKnowledgeBase(row)
+  }
+
+  async getSearchConfig(userId: string, kbId: string): Promise<SearchConfigView> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ search_config: unknown; updated_at: Date }>(
+        `SELECT search_config, updated_at
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
+      return res.rows[0]
+    })
+    if (!row) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    return { ...normalizeSearchConfig(row.search_config), updated_at: iso(row.updated_at) }
+  }
+
+  async updateSearchConfig(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<SearchConfigView> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = searchConfigUpdateSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const updated = await this.withUserContext(userId, async (client) => {
+      const currentRes = await client.query<{ search_config: unknown }>(
+        `SELECT search_config
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [kbId, userId],
+      )
+      const currentRow = currentRes.rows[0]
+      if (!currentRow) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const next = mergeSearchConfig(normalizeSearchConfig(currentRow.search_config), parsed.data)
+
+      if (next.rerank_model_id) {
+        await this.validateModel(client, userId, next.rerank_model_id, 'rerank_model_id', 'rerank')
+      }
+      if (next.using_rerank && !next.rerank_model_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', '开启结果重排前请选择可用的重排模型', [
+          { field: 'rerank_model_id', reason: 'required_for_rerank' },
+        ])
+      }
+      if (next.query_extension_model_id) {
+        await this.validateModel(
+          client,
+          userId,
+          next.query_extension_model_id,
+          'query_extension_model_id',
+          'chat',
+        )
+      }
+      if (next.query_extension && !next.query_extension_model_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', '开启问题优化前请选择可用的对话模型', [
+          { field: 'query_extension_model_id', reason: 'required_for_query_extension' },
+        ])
+      }
+      const res = await client.query<{ search_config: unknown; updated_at: Date }>(
+        `UPDATE knowledge_bases
+         SET search_config = $3::jsonb, updated_at = now()
+         WHERE id = $1 AND user_id = $2
+         RETURNING search_config, updated_at`,
+        [kbId, userId, JSON.stringify(next)],
+      )
+      return res.rows[0]!
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.search_config.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: kbId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: kbId,
+        search_mode: updated.search_config
+          ? normalizeSearchConfig(updated.search_config).search_mode
+          : DEFAULT_SEARCH_CONFIG.search_mode,
+      },
+    })
+    return { ...normalizeSearchConfig(updated.search_config), updated_at: iso(updated.updated_at) }
   }
 
   async createDocument(
@@ -1219,6 +1291,82 @@ export class KnowledgeBasesService {
       '',
     ].join('\n')
     return { filename: `document-error-${row.id}.md`, content }
+  }
+
+  async updateDocument(
+    userId: string,
+    documentId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<DocumentView> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const parsed = updateDocumentSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const input = parsed.data
+    const result = await this.withUserContext(userId, async (client) => {
+      const currentRes = await client.query<{
+        id: string
+        kb_id: string
+        name: string
+        status: string
+        enabled: boolean
+      }>(
+        `SELECT id, kb_id, name, status::text AS status, enabled
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [documentId, userId],
+      )
+      const current = currentRes.rows[0]
+      if (!current) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+      let nextName = current.name
+      if (input.name !== undefined) {
+        const normalized = normalizeDocumentName(input.name, current.name)
+        if (normalized.error || !normalized.name) {
+          throw new AppError(400, 'VALIDATION_ERROR', normalized.error ?? '文档名称不合法', [
+            { field: 'name', reason: 'invalid' },
+          ])
+        }
+        nextName = normalized.name
+      }
+      let nextEnabled = current.enabled
+      if (input.enabled !== undefined) {
+        if (current.status !== 'indexed') {
+          throw new AppError(409, 'CONFLICT', '仅已完成索引的文档可启用或停用')
+        }
+        nextEnabled = input.enabled
+      }
+      await client.query(
+        `UPDATE kb_documents
+         SET name = $3, enabled = $4, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [documentId, userId, nextName, nextEnabled],
+      )
+      const updated = await client.query<DocumentRow>(
+        `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.id = $1 AND d.user_id = $2`,
+        [documentId, userId],
+      )
+      return { row: updated.rows[0]!, kbId: current.kb_id, renamed: nextName !== current.name }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.document.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: result.row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: result.kbId,
+        document_id: documentId,
+        enabled: result.row.enabled,
+        renamed: result.renamed,
+      },
+    })
+    return mapDocument(result.row)
   }
 
   async deleteDocument(userId: string, documentId: string, context: RequestContext): Promise<void> {
@@ -2057,7 +2205,7 @@ export class KnowledgeBasesService {
       throw new AppError(409, 'KB_REINDEXING', '知识库正在重建索引，暂时无法检索，请等待重建完成')
     }
     const started = Date.now()
-    const config = parseSearchConfig(kb.search_config)
+    const config = normalizeSearchConfig(kb.search_config)
     const hasChunks = await this.withUserContext(userId, async (client) => {
       const res = await client.query<{ has: boolean }>(
         `SELECT EXISTS(
@@ -2077,7 +2225,7 @@ export class KnowledgeBasesService {
       await this.recordSearchHistory(userId, kbId, query, { ...config }, [], duration)
       return { duration_ms: duration, items: [] }
     }
-    const candidateLimit = Math.min(100, Math.max(20, config.rerank_candidate_num * 2))
+    const candidateLimit = resolveCandidateLimit(config)
     let embeddingResult: Awaited<ReturnType<KbEmbeddingService['embedTexts']>> | null = null
     if (config.search_mode !== 'full_text') {
       embeddingResult = await this.embedding.embedTexts({
@@ -2088,6 +2236,7 @@ export class KnowledgeBasesService {
         requestId: context.requestId,
       })
     }
+    const vectorSimilarity = config.search_mode === 'embedding' ? config.similarity : null
     const vectorRows =
       config.search_mode === 'full_text' || !embeddingResult
         ? []
@@ -2098,7 +2247,7 @@ export class KnowledgeBasesService {
             vector: embeddingResult.vectors[0]!,
             dim: embeddingResult.connection.embeddingDim,
             candidateLimit,
-            similarity: config.similarity,
+            similarity: vectorSimilarity,
           })
     const tsq = buildSearchTsqueryText(query)
     const fullTextRows =
@@ -2106,100 +2255,64 @@ export class KnowledgeBasesService {
         ? []
         : await this.queryFullTextCandidates(userId, kbId, tsq, candidateLimit)
 
-    let items: SearchTestItem[]
+    type RankedRow = Omit<CandidateRow, 'score'> & {
+      score: number
+      score_detail: Record<string, unknown>
+    }
+    let rankedRows: RankedRow[]
     if (config.search_mode === 'embedding') {
-      items = vectorRows.map((row) => ({
-        chunk_id: row.chunk_id,
-        doc_id: row.doc_id,
-        doc_name: row.doc_name,
-        seq: row.seq,
+      rankedRows = vectorRows.map((row) => ({
+        ...row,
         score: Number(row.score),
         score_detail: { vector: Number(row.score) },
-        content: row.content,
       }))
     } else if (config.search_mode === 'full_text') {
-      items = fullTextRows.map((row) => ({
-        chunk_id: row.chunk_id,
-        doc_id: row.doc_id,
-        doc_name: row.doc_name,
-        seq: row.seq,
+      rankedRows = fullTextRows.map((row) => ({
+        ...row,
         score: Number(row.score),
         score_detail: { full_text: Number(row.score) },
-        content: row.content,
-      }))
-    } else if (fullTextRows.length === 0) {
-      items = vectorRows.map((row) => ({
-        chunk_id: row.chunk_id,
-        doc_id: row.doc_id,
-        doc_name: row.doc_name,
-        seq: row.seq,
-        score: Number(row.score),
-        score_detail: { vector: Number(row.score), rrf: 1 },
-        content: row.content,
       }))
     } else {
-      const merged = new Map<
-        string,
-        {
-          row: CandidateRow
-          vectorRank: number | null
-          fullTextRank: number | null
-          vectorScore: number | null
-          fullTextScore: number | null
-        }
-      >()
-      vectorRows.forEach((row, index) => {
-        merged.set(row.chunk_id, {
-          row,
-          vectorRank: index + 1,
-          fullTextRank: null,
-          vectorScore: Number(row.score),
-          fullTextScore: null,
-        })
-      })
-      fullTextRows.forEach((row, index) => {
-        const existing = merged.get(row.chunk_id)
-        if (existing) {
-          existing.fullTextRank = index + 1
-          existing.fullTextScore = Number(row.score)
-        } else {
-          merged.set(row.chunk_id, {
-            row,
-            vectorRank: null,
-            fullTextRank: index + 1,
-            vectorScore: null,
-            fullTextScore: Number(row.score),
-          })
-        }
-      })
-      const weight = config.embedding_weight
-      const ranked = Array.from(merged.values()).map((entry) => {
-        const rrf =
-          (entry.vectorRank !== null ? weight / (60 + entry.vectorRank) : 0) +
-          (entry.fullTextRank !== null ? (1 - weight) / (60 + entry.fullTextRank) : 0)
-        return { ...entry, rrf }
-      })
-      const maxRrf = Math.max(...ranked.map((entry) => entry.rrf), Number.EPSILON)
-      ranked.sort(
-        (a, b) =>
-          b.rrf - a.rrf || a.row.seq - b.row.seq || a.row.chunk_id.localeCompare(b.row.chunk_id),
+      const fused = fuseWeightedRrf<CandidateRow>(
+        vectorRows.map((row) => ({
+          id: row.chunk_id,
+          score: Number(row.score),
+          order: row.seq,
+          item: row,
+        })),
+        fullTextRows.map((row) => ({
+          id: row.chunk_id,
+          score: Number(row.score),
+          order: row.seq,
+          item: row,
+        })),
+        config.embedding_weight,
       )
-      items = ranked.slice(0, candidateLimit).map((entry) => ({
-        chunk_id: entry.row.chunk_id,
-        doc_id: entry.row.doc_id,
-        doc_name: entry.row.doc_name,
-        seq: entry.row.seq,
-        score: entry.rrf / maxRrf,
-        score_detail: {
-          rrf: entry.rrf,
-          vector_rank: entry.vectorRank,
-          full_text_rank: entry.fullTextRank,
-          vector_score: entry.vectorScore,
-          full_text_score: entry.fullTextScore,
-        },
-        content: entry.row.content,
-      }))
+      rankedRows = fused.map((entry) => {
+        const row = entry.item!
+        return {
+          ...row,
+          score: Number(entry.score),
+          score_detail: {
+            rrf: entry.rrf,
+            vector_rank: entry.vectorRank,
+            full_text_rank: entry.fullTextRank,
+            vector_score: entry.vectorScore,
+            full_text_score: entry.fullTextScore,
+          },
+        }
+      })
     }
+    const budgeted = selectByTokenBudget(rankedRows, config.limit)
+    const items: SearchTestItem[] = budgeted.map((row) => ({
+      chunk_id: row.chunk_id,
+      doc_id: row.doc_id,
+      doc_name: row.doc_name,
+      seq: row.seq,
+      score: row.score,
+      score_detail: row.score_detail,
+      content: row.content,
+    }))
     const duration = Date.now() - started
     await this.recordSearchHistory(
       userId,
@@ -2255,11 +2368,22 @@ export class KnowledgeBasesService {
     vector: number[]
     dim: number
     candidateLimit: number
-    similarity: number
+    similarity: number | null
   }): Promise<CandidateRow[]> {
     const spec = embeddingIndexSpec(input.dim)
     const expr = spec.expression.replace(/\bembedding\b/g, 'c.embedding')
-    const maxDistance = Math.max(0, Math.min(1, 1 - input.similarity))
+    const filterSql = input.similarity === null ? '' : `AND (${expr} <=> ${spec.queryCast}) <= $7`
+    const params: unknown[] = [
+      vectorLiteral(input.vector),
+      input.userId,
+      input.kbId,
+      input.modelId,
+      input.dim,
+      input.candidateLimit,
+    ]
+    if (input.similarity !== null) {
+      params.push(Math.max(0, Math.min(1, 1 - input.similarity)))
+    }
     return this.withUserContext(input.userId, async (client) => {
       const res = await client.query<CandidateRow>(
         `SELECT c.id AS chunk_id, c.document_id AS doc_id, d.name AS doc_name, c.seq,
@@ -2271,18 +2395,10 @@ export class KnowledgeBasesService {
            AND c.embedding_model_id = $4 AND c.embedding_dim = $5
            AND c.enabled AND d.enabled AND d.status = 'indexed'
            AND d.generation = c.generation
-           AND (${expr} <=> ${spec.queryCast}) <= $7
+           ${filterSql}
          ORDER BY ${expr} <=> ${spec.queryCast} ASC, c.seq ASC, c.id ASC
          LIMIT $6`,
-        [
-          vectorLiteral(input.vector),
-          input.userId,
-          input.kbId,
-          input.modelId,
-          input.dim,
-          input.candidateLimit,
-          maxDistance,
-        ],
+        params,
       )
       return res.rows
     })

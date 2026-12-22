@@ -43,6 +43,7 @@ interface DocumentBody {
   name: string
   file_id: string | null
   status: string
+  enabled: boolean
   chunk_count: number
   char_count: number
   error_code: string | null
@@ -98,6 +99,21 @@ interface SearchTestBody {
     score_detail: Record<string, unknown>
     content: string
   }>
+}
+
+interface SearchConfigBody {
+  search_mode: 'embedding' | 'full_text' | 'mixed'
+  embedding_weight: number
+  using_rerank: boolean
+  rerank_model_id: string | null
+  rerank_candidate_num: number
+  rerank_weight: number
+  limit: number
+  similarity: number
+  query_extension: boolean
+  query_extension_model_id: string | null
+  query_extension_prompt: string | null
+  updated_at: string
 }
 
 interface IngestJobRow {
@@ -1250,6 +1266,370 @@ describe.skipIf(!enabled)(
       })
       expectStatus(crossDeleteMain, 404)
     }, 40_000)
+
+    it('persists search config, fuses weighted RRF, respects document enablement and budgets', async () => {
+      control.failRemaining = 0
+      const kb7 = await createKb('M3-07 搜索配置知识库', modelAId)
+      const authJson = authHeaders(tokenA, { 'content-type': 'application/json' })
+      const defaultsRes = await inject('GET', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(defaultsRes, 200)
+      const defaults = defaultsRes.json() as SearchConfigBody
+      expect(defaults).toMatchObject({
+        search_mode: 'mixed',
+        embedding_weight: 0.5,
+        using_rerank: false,
+        rerank_model_id: null,
+        rerank_candidate_num: 30,
+        rerank_weight: 0.5,
+        limit: 5000,
+        similarity: 0,
+        query_extension: false,
+        query_extension_model_id: null,
+        query_extension_prompt: null,
+      })
+      expect(typeof defaults.updated_at).toBe('string')
+
+      const crossGet = await inject('GET', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        headers: authHeaders(tokenB),
+      })
+      expectStatus(crossGet, 404)
+      const crossPatch = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { search_mode: 'full_text' },
+        headers: authHeaders(tokenB, { 'content-type': 'application/json' }),
+      })
+      expectStatus(crossPatch, 404)
+
+      const invalidRange = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { rerank_candidate_num: 35 },
+        headers: authJson,
+      })
+      expectStatus(invalidRange, 400)
+      expect(errorCode(invalidRange)).toBe('VALIDATION_ERROR')
+      const missingRerank = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { using_rerank: true },
+        headers: authJson,
+      })
+      expectStatus(missingRerank, 400)
+      expect(errorCode(missingRerank)).toBe('VALIDATION_ERROR')
+      expect(JSON.stringify((missingRerank.json() as ErrorBody).error.details)).toContain(
+        'rerank_model_id',
+      )
+      const missingExtension = await inject(
+        'PATCH',
+        `/v1/knowledge-bases/${kb7.id}/search-config`,
+        { payload: { query_extension: true }, headers: authJson },
+      )
+      expectStatus(missingExtension, 400)
+      expect(JSON.stringify((missingExtension.json() as ErrorBody).error.details)).toContain(
+        'query_extension_model_id',
+      )
+
+      const createTypedModel = async (
+        name: string,
+        modelKey: string,
+        type: 'rerank' | 'chat',
+      ): Promise<string> => {
+        const res = await inject('POST', '/v1/models', {
+          payload: { name, provider_id: providerId, model_key: modelKey, type },
+          headers: authHeaders(tokenA),
+        })
+        expectStatus(res, 201)
+        return (res.json() as { id: string }).id
+      }
+      const rerankModelId = await createTypedModel('M3-07 重排模型', 'm307-rerank', 'rerank')
+      const chatModelId = await createTypedModel('M3-07 对话模型', 'm307-chat', 'chat')
+
+      const wrongType = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { using_rerank: true, rerank_model_id: modelAId },
+        headers: authJson,
+      })
+      expectStatus(wrongType, 400)
+      expect(JSON.stringify((wrongType.json() as ErrorBody).error.details)).toContain(
+        'rerank_model_id',
+      )
+      const wrongChatType = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { query_extension: true, query_extension_model_id: rerankModelId },
+        headers: authJson,
+      })
+      expectStatus(wrongChatType, 400)
+      expect(JSON.stringify((wrongChatType.json() as ErrorBody).error.details)).toContain(
+        'query_extension_model_id',
+      )
+
+      const configuredRes = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: {
+          search_mode: 'mixed',
+          embedding_weight: 0.7,
+          using_rerank: true,
+          rerank_model_id: rerankModelId,
+          rerank_candidate_num: 40,
+          rerank_weight: 0.6,
+          limit: 5000,
+          similarity: 1,
+          query_extension: true,
+          query_extension_model_id: chatModelId,
+          query_extension_prompt: '  扩展查询  ',
+        },
+        headers: authJson,
+      })
+      expectStatus(configuredRes, 200)
+      const configured = configuredRes.json() as SearchConfigBody
+      expect(configured).toMatchObject({
+        search_mode: 'mixed',
+        embedding_weight: 0.7,
+        using_rerank: true,
+        rerank_model_id: rerankModelId,
+        rerank_candidate_num: 40,
+        rerank_weight: 0.6,
+        limit: 5000,
+        similarity: 1,
+        query_extension: true,
+        query_extension_model_id: chatModelId,
+        query_extension_prompt: '扩展查询',
+      })
+      const reloadedRes = await inject('GET', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        headers: authHeaders(tokenA),
+      })
+      expectStatus(reloadedRes, 200)
+      expect(reloadedRes.json()).toMatchObject(configured)
+      const storedConfig = await adminPool.query<{
+        search_mode: string
+        rerank_model_id: string
+        using_rerank: boolean
+      }>(
+        `SELECT search_config->>'search_mode' AS search_mode,
+                search_config->>'rerank_model_id' AS rerank_model_id,
+                (search_config->>'using_rerank')::boolean AS using_rerank
+         FROM knowledge_bases WHERE id = $1`,
+        [kb7.id],
+      )
+      expect(storedConfig.rows[0]).toEqual({
+        search_mode: 'mixed',
+        rerank_model_id: rerankModelId,
+        using_rerank: true,
+      })
+      const configAudit = await adminPool.query<{ action: string }>(
+        `SELECT action FROM audit_logs
+         WHERE user_id = $1 AND action = 'kb.search_config.update'
+           AND metadata->>'kb_id' = $2`,
+        [userAId, kb7.id],
+      )
+      expect(configAudit.rows).toHaveLength(1)
+
+      const doc1Content = [
+        '# 退款政策',
+        '退款申请需要在签收后七日内提交，退款将原路退回。'.repeat(8),
+        '这是一段用于验证引用上限与预算裁剪行为的补充说明文字。'.repeat(12),
+        '退款到账后请以支付渠道通知为准。',
+      ].join('\n')
+      const doc2Content = '# 物流说明\n快递通常在三到五个工作日送达，物流单号可在订单页查看。'
+      const { doc: doc1 } = await uploadDoc(
+        kb7.id,
+        tokenA,
+        'm307-refund.md',
+        doc1Content,
+        `m307-refund-${stamp}`,
+        { chunk_mode: 'custom', chunk_size: 200, chunk_overlap: 0 },
+      )
+      const { doc: doc2 } = await uploadDoc(
+        kb7.id,
+        tokenA,
+        'm307-logistics.md',
+        doc2Content,
+        `m307-logistics-${stamp}`,
+      )
+      await processDoc(doc1.id)
+      await waitDoc(doc1.id, (d) => d.status === 'indexed')
+      await processDoc(doc2.id)
+      const indexed2 = await waitDoc(doc2.id, (d) => d.status === 'indexed')
+
+      const chunkList1 = await listChunks(doc1.id)
+      expect(chunkList1.items.length).toBeGreaterThanOrEqual(1)
+      const chunkTokens = chunkList1.items[0]!.token_count
+
+      // Mixed mode ignores similarity (even similarity=1), fuses both signals with weighted RRF.
+      const mixedRes = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(mixedRes, 200)
+      const mixed = mixedRes.json() as SearchTestBody
+      expect(mixed.items.length).toBeGreaterThan(0)
+      const mixedRefund = mixed.items.find((item) => item.doc_id === doc1.id)
+      expect(mixedRefund).toBeDefined()
+      expect(typeof mixedRefund?.score_detail.rrf).toBe('number')
+      expect(typeof mixedRefund?.score_detail.vector_rank).toBe('number')
+      expect(mixedRefund?.content).toContain('退款')
+      const historyAfterMixed = await adminPool.query<{ config_snapshot: Record<string, unknown> }>(
+        `SELECT config_snapshot FROM kb_test_history
+         WHERE kb_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+        [kb7.id],
+      )
+      expect(historyAfterMixed.rows[0]?.config_snapshot).toMatchObject({
+        search_mode: 'mixed',
+        using_rerank: true,
+        rerank_model_id: rerankModelId,
+        rerank_candidate_num: 40,
+        embedding_weight: 0.7,
+      })
+
+      // Full-text mode works without query embedding and only returns keyword matches.
+      const beforeFtUsage = (await usageForModel('kb_query_embedding', modelAId)).length
+      const setFullText = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { search_mode: 'full_text' },
+        headers: authJson,
+      })
+      expectStatus(setFullText, 200)
+      const ftRes = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(ftRes, 200)
+      const ft = ftRes.json() as SearchTestBody
+      expect(ft.items.length).toBeGreaterThan(0)
+      expect(ft.items.every((item) => item.doc_id === doc1.id)).toBe(true)
+      expect(typeof ft.items[0]?.score_detail.full_text).toBe('number')
+      expect((await usageForModel('kb_query_embedding', modelAId)).length).toBe(beforeFtUsage)
+
+      // Embedding mode honours similarity threshold; similarity=1 yields no approximate hits.
+      const setEmbeddingStrict = await inject(
+        'PATCH',
+        `/v1/knowledge-bases/${kb7.id}/search-config`,
+        { payload: { search_mode: 'embedding', similarity: 1 }, headers: authJson },
+      )
+      expectStatus(setEmbeddingStrict, 200)
+      const strictRes = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(strictRes, 200)
+      expect((strictRes.json() as SearchTestBody).items).toHaveLength(0)
+
+      const setEmbeddingLoose = await inject(
+        'PATCH',
+        `/v1/knowledge-bases/${kb7.id}/search-config`,
+        { payload: { similarity: 0 }, headers: authJson },
+      )
+      expectStatus(setEmbeddingLoose, 200)
+      const vectorRes = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(vectorRes, 200)
+      const vector = vectorRes.json() as SearchTestBody
+      expect(vector.items.length).toBeGreaterThan(0)
+      expect(typeof vector.items[0]?.score_detail.vector).toBe('number')
+
+      // Document disable/enable takes effect in retrieval and returns the original content on re-enable.
+      const disableRes = await inject('PATCH', `/v1/documents/${doc1.id}`, {
+        payload: { enabled: false },
+        headers: authJson,
+      })
+      expectStatus(disableRes, 200)
+      expect((disableRes.json() as DocumentBody).enabled).toBe(false)
+      const disabledSearch = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(disabledSearch, 200)
+      expect(
+        (disabledSearch.json() as SearchTestBody).items.some((item) => item.doc_id === doc1.id),
+      ).toBe(false)
+      const enableRes = await inject('PATCH', `/v1/documents/${doc1.id}`, {
+        payload: { enabled: true },
+        headers: authJson,
+      })
+      expectStatus(enableRes, 200)
+      expect((enableRes.json() as DocumentBody).enabled).toBe(true)
+      const enabledSearch = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(enabledSearch, 200)
+      const enabledItem = (enabledSearch.json() as SearchTestBody).items.find(
+        (item) => item.doc_id === doc1.id,
+      )
+      expect(enabledItem).toBeDefined()
+      expect(enabledItem?.content).toContain('退款')
+
+      // Non-indexed documents cannot be toggled; cross-user and unknown documents return 404.
+      const { doc: pendingDoc } = await uploadDoc(
+        kb7.id,
+        tokenA,
+        'm307-pending.md',
+        '# 待处理文档\n尚未索引。',
+        `m307-pending-${stamp}`,
+      )
+      const pendingPatch = await inject('PATCH', `/v1/documents/${pendingDoc.id}`, {
+        payload: { enabled: false },
+        headers: authJson,
+      })
+      expectStatus(pendingPatch, 409)
+      expect(errorCode(pendingPatch)).toBe('CONFLICT')
+      const crossDocPatch = await inject('PATCH', `/v1/documents/${doc1.id}`, {
+        payload: { enabled: false },
+        headers: authHeaders(tokenB, { 'content-type': 'application/json' }),
+      })
+      expectStatus(crossDocPatch, 404)
+      const missingDocPatch = await inject('PATCH', `/v1/documents/${randomUUID()}`, {
+        payload: { enabled: false },
+        headers: authJson,
+      })
+      expectStatus(missingDocPatch, 404)
+      const docAudit = await adminPool.query<{ action: string }>(
+        `SELECT action FROM audit_logs
+         WHERE user_id = $1 AND action = 'kb.document.update'
+           AND metadata->>'document_id' = $2`,
+        [userAId, doc1.id],
+      )
+      expect(docAudit.rows.length).toBeGreaterThanOrEqual(2)
+
+      // Token budget trims final results; the first item is retained even when it alone exceeds limit.
+      expect(chunkTokens).toBeGreaterThan(100)
+      const setLimit = await inject('PATCH', `/v1/knowledge-bases/${kb7.id}/search-config`, {
+        payload: { search_mode: 'full_text', limit: 100 },
+        headers: authJson,
+      })
+      expectStatus(setLimit, 200)
+      const limitedRes = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(limitedRes, 200)
+      const limited = limitedRes.json() as SearchTestBody
+      expect(limited.items.length).toBeGreaterThanOrEqual(1)
+      expect(limited.items.length).toBeLessThanOrEqual(1)
+      expect(limited.items[0]?.doc_id).toBe(doc1.id)
+      const latestLimitHistory = await adminPool.query<{
+        config_snapshot: Record<string, unknown>
+      }>(
+        `SELECT config_snapshot FROM kb_test_history
+         WHERE kb_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+        [kb7.id],
+      )
+      expect(latestLimitHistory.rows[0]?.config_snapshot.limit).toBe(100)
+
+      // Renaming via the same document PATCH is visible in search results.
+      const renameRes = await inject('PATCH', `/v1/documents/${doc1.id}`, {
+        payload: { name: '退款政策（新版）' },
+        headers: authJson,
+      })
+      expectStatus(renameRes, 200)
+      expect((renameRes.json() as DocumentBody).name).toBe('退款政策（新版）.md')
+      const renamedSearch = await inject('POST', `/v1/knowledge-bases/${kb7.id}/search-test`, {
+        payload: { query: '退款' },
+        headers: authJson,
+      })
+      expectStatus(renamedSearch, 200)
+      expect(
+        (renamedSearch.json() as SearchTestBody).items.some(
+          (item) => item.doc_name === '退款政策（新版）.md',
+        ),
+      ).toBe(true)
+      expect(indexed2.name).toBe('m307-logistics.md')
+    }, 90_000)
 
     it('switches embedding model immediately when a knowledge base has no documents', async () => {
       const kb3 = await createKb('M3-03 空知识库重建', modelAId)

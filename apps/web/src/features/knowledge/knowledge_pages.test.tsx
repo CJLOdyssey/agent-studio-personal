@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -14,6 +14,7 @@ import {
   modelsApi,
   type KbJob,
   type KbDocument,
+  type SearchConfig,
   type KnowledgeBase,
   type Model,
   type Provider,
@@ -32,11 +33,14 @@ vi.mock('../../api/endpoints', () => ({
     get: vi.fn(),
     remove: vi.fn(),
     reindex: vi.fn(),
+    getSearchConfig: vi.fn(),
+    updateSearchConfig: vi.fn(),
     searchTest: vi.fn(),
     listDocuments: vi.fn(),
     createDocument: vi.fn(),
     getDocument: vi.fn(),
     retryDocument: vi.fn(),
+    updateDocument: vi.fn(),
     deleteDocument: vi.fn(),
     listChunks: vi.fn(),
   },
@@ -50,6 +54,9 @@ const getKb = vi.mocked(kbApi.get)
 const removeKb = vi.mocked(kbApi.remove)
 const reindexKb = vi.mocked(kbApi.reindex)
 const listDocuments = vi.mocked(kbApi.listDocuments)
+const getSearchConfig = vi.mocked(kbApi.getSearchConfig)
+const updateSearchConfig = vi.mocked(kbApi.updateSearchConfig)
+const updateDocument = vi.mocked(kbApi.updateDocument)
 const createDocument = vi.mocked(kbApi.createDocument)
 const listModels = vi.mocked(modelsApi.listModels)
 const listProviders = vi.mocked(modelsApi.listProviders)
@@ -100,6 +107,31 @@ const textOnlyModel: Model = {
   type: 'chat',
   capabilities: { supports_vision: false },
   status: 'enabled',
+}
+
+const rerankModel: Model = {
+  id: 'model-rerank-1',
+  provider_id: provider.id,
+  name: 'bge-reranker-v2',
+  model_key: 'bge-reranker-v2',
+  type: 'rerank',
+  capabilities: {},
+  status: 'enabled',
+}
+
+const defaultSearchConfig: SearchConfig = {
+  search_mode: 'mixed',
+  embedding_weight: 0.5,
+  using_rerank: false,
+  rerank_model_id: null,
+  rerank_candidate_num: 30,
+  rerank_weight: 0.5,
+  limit: 5000,
+  similarity: 0,
+  query_extension: false,
+  query_extension_model_id: null,
+  query_extension_prompt: null,
+  updated_at: '2026-12-21T09:00:00.000Z',
 }
 
 const baseKb: KnowledgeBase = {
@@ -171,10 +203,11 @@ function LocationProbe() {
 beforeEach(() => {
   window.sessionStorage.clear()
   vi.clearAllMocks()
-  listModels.mockResolvedValue({ items: [embeddingModel, visionModel, textOnlyModel] })
+  listModels.mockResolvedValue({ items: [embeddingModel, rerankModel, visionModel, textOnlyModel] })
   listProviders.mockResolvedValue({ items: [provider, qwenProvider] })
   listKb.mockResolvedValue({ items: [baseKb], next_cursor: null })
   listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
+  getSearchConfig.mockResolvedValue(defaultSearchConfig)
 })
 
 afterEach(() => {
@@ -384,6 +417,107 @@ describe('KnowledgeDetailPage', () => {
         embedding_model_id: alternativeEmbeddingModel.id,
         confirm: true,
       }),
+    )
+  })
+
+  it('edits search configuration through the modal and keeps it after reload', async () => {
+    getKb.mockResolvedValue(baseKb)
+    const updatedConfig: SearchConfig = {
+      ...defaultSearchConfig,
+      search_mode: 'mixed',
+      embedding_weight: 0.7,
+      using_rerank: true,
+      rerank_model_id: rerankModel.id,
+      rerank_candidate_num: 50,
+      rerank_weight: 0.8,
+      limit: 1200,
+      query_extension_prompt: null,
+      updated_at: '2026-12-22T03:00:00.000Z',
+    }
+    getSearchConfig.mockResolvedValueOnce(defaultSearchConfig)
+    updateSearchConfig.mockResolvedValueOnce(updatedConfig)
+    const user = userEvent.setup()
+    const view = renderAt(`/knowledge/${baseKb.id}?tab=settings`)
+    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    const openButton = await screen.findByRole('button', { name: '打开搜索配置' })
+    await waitFor(() => expect(openButton).toBeEnabled())
+    await user.click(openButton)
+    const dialog = await screen.findByRole('dialog', { name: '搜索配置' })
+
+    await user.click(within(dialog).getByRole('radio', { name: '全文检索' }))
+    await user.click(within(dialog).getByRole('tab', { name: '搜索过滤' }))
+    expect(within(dialog).getByText(/仅使用结果重排或语义检索时/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('tab', { name: '搜索方式' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: '结果重排' }))
+    expect(within(dialog).getByLabelText('重排模型')).toHaveValue(rerankModel.id)
+    fireEvent.change(within(dialog).getByLabelText('重排候选数'), { target: { value: '50' } })
+    fireEvent.blur(within(dialog).getByLabelText('重排候选数'))
+    await user.click(within(dialog).getByRole('tab', { name: '搜索过滤' }))
+    fireEvent.change(within(dialog).getByLabelText('引用上限（tokens）'), {
+      target: { value: '1200' },
+    })
+    fireEvent.blur(within(dialog).getByLabelText('引用上限（tokens）'))
+    await user.click(within(dialog).getByRole('tab', { name: '搜索方式' }))
+    await user.click(within(dialog).getByRole('radio', { name: '混合检索' }))
+    fireEvent.change(within(dialog).getByLabelText('语义检索权重数值'), {
+      target: { value: '0.7' },
+    })
+    fireEvent.blur(within(dialog).getByLabelText('语义检索权重数值'))
+    await user.click(within(dialog).getByRole('tab', { name: '搜索过滤' }))
+    expect(within(dialog).getByLabelText('最低相关度数值')).toHaveValue(0)
+
+    getSearchConfig.mockResolvedValue(updatedConfig)
+    await user.click(within(dialog).getByRole('button', { name: '保存配置' }))
+    await waitFor(() =>
+      expect(updateSearchConfig).toHaveBeenCalledWith(
+        baseKb.id,
+        expect.objectContaining({
+          search_mode: 'mixed',
+          embedding_weight: 0.7,
+          using_rerank: true,
+          rerank_model_id: rerankModel.id,
+          rerank_candidate_num: 50,
+          limit: 1200,
+        }),
+      ),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '搜索配置' })).not.toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('kb-search-config-summary')).toHaveTextContent('1,200 tokens'),
+    )
+
+    view.unmount()
+    renderAt(`/knowledge/${baseKb.id}?tab=search`)
+    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await waitFor(() =>
+      expect(screen.getByTestId('kb-search-config-summary')).toHaveTextContent(
+        '当前使用混合检索（语义 0.70 / 全文 0.30，RRF 融合，结果重排已开启，引用上限 1200 tokens',
+      ),
+    )
+  })
+
+  it('disables and re-enables indexed documents from the file table', async () => {
+    getKb.mockResolvedValue(baseKb)
+    const disabledDoc = { ...indexedDoc, enabled: false }
+    updateDocument.mockResolvedValueOnce(disabledDoc)
+    listDocuments.mockResolvedValueOnce({ items: [indexedDoc], next_cursor: null })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+    await screen.findByText('退款政策.md')
+    listDocuments.mockResolvedValue({ items: [disabledDoc], next_cursor: null })
+    await user.click(screen.getByRole('button', { name: '停用' }))
+    await waitFor(() =>
+      expect(updateDocument).toHaveBeenCalledWith(indexedDoc.id, { enabled: false }),
+    )
+    expect(await screen.findByText('已停用')).toBeInTheDocument()
+
+    updateDocument.mockResolvedValueOnce({ ...indexedDoc, enabled: true })
+    listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
+    await user.click(screen.getByRole('button', { name: '启用' }))
+    await waitFor(() =>
+      expect(updateDocument).toHaveBeenLastCalledWith(indexedDoc.id, { enabled: true }),
     )
   })
 
