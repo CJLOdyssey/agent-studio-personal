@@ -297,7 +297,9 @@ export class SensitiveContentFilter {
       const stat = statSync(this.rulesPath)
       if (this.snapshot && this.snapshot.mtimeMs === stat.mtimeMs) return this.snapshot
       const parsed: unknown = JSON.parse(readFileSync(this.rulesPath, 'utf8'))
-      if (typeof parsed !== 'object' || parsed === null) throw new Error('invalid rules json')
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        throw new Error('invalid rules json')
+      }
       const object = parsed as { version?: unknown; custom_terms?: unknown }
       const version =
         typeof object.version === 'string' && object.version.trim().length > 0

@@ -63,6 +63,28 @@ describe('SensitiveContentFilter', () => {
     })
   })
 
+  it('keeps only the more specific category for overlapping numeric spans', () => {
+    // 18 numeric digits also match the generic bank-card shape, but ID card wins.
+    expect(filter.detect('身份证 110105194912310021 结束')?.categories).toEqual(['id_card'])
+    // A formatted phone number inside a formatted 18-digit bank card is filtered as bank_card only.
+    const overlappingBank = filter.detect('卡号 6222-138-0013-8000-123 结束')
+    expect(overlappingBank).toEqual({
+      categories: ['bank_card'],
+      matchIndex: 3,
+      ruleVersion: SENSITIVE_FILTER_RULE_VERSION,
+    })
+  })
+
+  it('requires digit and token boundaries to avoid flagging longer ordinary numbers or short keys', () => {
+    expect(filter.detect('编号 013800138000')).toBeNull()
+    expect(filter.detect('622202123456789')).toBeNull()
+    expect(filter.detect('62220212345678901234')).toBeNull()
+    expect(filter.detect('xsk-abcdefghijklmnop1234')).toBeNull()
+    expect(filter.detect('sk-short')).toBeNull()
+    expect(filter.detect('Bearer short')).toBeNull()
+    expect(filter.detect('联系电话 +86 138 0013 8000')?.categories).toEqual(['phone'])
+  })
+
   it('does not flag ordinary prose or short numbers', () => {
     expect(filter.detect('版本 2026 年 12 月 22 日，数量 42 个。')).toBeNull()
     expect(filter.detect('模型名称 deepseek-chat，耗时 128ms。')).toBeNull()
@@ -126,6 +148,39 @@ describe('SensitiveContentFilter', () => {
       ruleVersion: 'custom-v2',
     })
   })
+
+  it('matches custom terms case-insensitively, trims/dedupes entries and falls back on invalid initial files', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'm209-rules-'))
+    cleanupDirs.push(dir)
+    const rulesPath = path.join(dir, 'rules.json')
+    const warnings: string[] = []
+    const logger = { warn: (_obj: Record<string, unknown>, msg: string) => warnings.push(msg) }
+
+    await writeFile(
+      rulesPath,
+      JSON.stringify({
+        version: '  case-v1  ',
+        custom_terms: ['ProjectX', 'projectx', ' x ', '', 123, '新敏感词'],
+      }),
+    )
+    const customFilter = new SensitiveContentFilter({ rulesPath, logger })
+    expect(customFilter.ruleVersion).toBe('case-v1')
+    expect(customFilter.detect('projectx 不是普通词')).toEqual({
+      categories: ['custom'],
+      matchIndex: 0,
+      ruleVersion: 'case-v1',
+    })
+    // The single-character term "x" is ignored; longer terms still match.
+    expect(customFilter.detect('只有 x 不触发')).toBeNull()
+    expect(customFilter.detect('这里提到新敏感词')?.categories).toEqual(['custom'])
+
+    const malformedPath = path.join(dir, 'broken.json')
+    await writeFile(malformedPath, '[]')
+    const fallback = new SensitiveContentFilter({ rulesPath: malformedPath, logger })
+    expect(fallback.ruleVersion).toBe(SENSITIVE_FILTER_RULE_VERSION)
+    expect(fallback.detect('电话 13800138000')?.categories).toEqual(['phone'])
+    expect(warnings.length).toBeGreaterThanOrEqual(1)
+  })
 })
 
 describe('SensitiveStreamBuffer', () => {
@@ -157,6 +212,54 @@ describe('SensitiveStreamBuffer', () => {
     expect(buffer.hit?.categories).toEqual(['phone'])
     expect(buffer.content).toBe(`价格 ${SENSITIVE_OUTPUT_REPLACEMENT}`)
     expect(buffer.content).not.toContain('13800138000')
+  })
+
+  it('replaces split formatted bank cards, country-code phones and Bearer keys without leaking prefixes', () => {
+    const bank = new SensitiveStreamBuffer(filter, 1000)
+    expect(bank.push('卡号 ')).toBe('卡号 ')
+    expect(bank.push('6222 0212')).toBe('')
+    expect(bank.push('3456 7890')).toBe(SENSITIVE_OUTPUT_REPLACEMENT)
+    expect(bank.hit?.categories).toEqual(['bank_card'])
+    expect(bank.content).toBe(`卡号 ${SENSITIVE_OUTPUT_REPLACEMENT}`)
+    expect(bank.content).not.toMatch(/6222|0212|3456/)
+
+    const phone = new SensitiveStreamBuffer(filter, 1000)
+    expect(phone.push('电话 +86 138')).toBe('电话 ')
+    expect(phone.push(' 0013 8000')).toBe(SENSITIVE_OUTPUT_REPLACEMENT)
+    expect(phone.hit?.categories).toEqual(['phone'])
+    expect(phone.content).toBe(`电话 ${SENSITIVE_OUTPUT_REPLACEMENT}`)
+
+    const bearer = new SensitiveStreamBuffer(filter, 1000)
+    expect(bearer.push('头 Bearer ')).toBe('头 ')
+    expect(bearer.push('abcdefghijklmnopqrstuvwxyz')).toBe(SENSITIVE_OUTPUT_REPLACEMENT)
+    expect(bearer.hit?.categories).toEqual(['api_key'])
+    expect(bearer.content).not.toContain('Bearer')
+    expect(bearer.content).not.toContain('abcdefghijklmnopqrstuvwxyz')
+  })
+
+  it('replaces split custom terms case-insensitively after holding the partial suffix', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'm209-custom-stream-'))
+    try {
+      const rulesPath = path.join(dir, 'rules.json')
+      await writeFile(
+        rulesPath,
+        JSON.stringify({ version: 'custom-stream-v1', custom_terms: ['ProjectX', '新敏感词'] }),
+      )
+      const customFilter = new SensitiveContentFilter({ rulesPath })
+      const ascii = new SensitiveStreamBuffer(customFilter, 1000)
+      expect(ascii.push('代号 project')).toBe('代号 ')
+      expect(ascii.push('x 结束')).toBe(SENSITIVE_OUTPUT_REPLACEMENT)
+      expect(ascii.hit?.categories).toEqual(['custom'])
+      expect(ascii.content).not.toMatch(/projectx/i)
+
+      const cjk = new SensitiveStreamBuffer(customFilter, 1000)
+      expect(cjk.push('说明：新敏')).toBe('说明：')
+      expect(cjk.push('感词后文')).toBe(SENSITIVE_OUTPUT_REPLACEMENT)
+      expect(cjk.hit?.categories).toEqual(['custom'])
+      expect(cjk.content).toBe(`说明：${SENSITIVE_OUTPUT_REPLACEMENT}`)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it('flushes ordinary text on finish and enforces the max character budget', () => {

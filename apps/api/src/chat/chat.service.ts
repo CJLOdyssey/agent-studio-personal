@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
@@ -11,7 +11,6 @@ import type {
 import {
   OpenAICompatibleAdapter,
   ProviderAdapterError,
-  adapterErrorMessage,
   type ChatMessage,
   type ChatStreamTimeouts,
 } from '../models/provider_adapter.js'
@@ -24,7 +23,11 @@ import {
   type MessageListQuery,
 } from './chat_validation.js'
 import { ChatStreamRegistry, type ActiveChatStream } from './chat_stream_registry.js'
-import type { SseSink } from './sse.js'
+import { ChatSseWriter, type SseSink } from './sse.js'
+import { isRetryableChatErrorCode, mapChatStreamFailure } from './chat_error_mapping.js'
+import { enforceChatRateLimit } from './chat_rate_limit.js'
+import { resolveChatUsage } from './chat_usage.js'
+import { streamChatReplay, type PreparedReplay } from './chat_stream_replay.js'
 import { estimateTokens } from './token_estimate.js'
 import type { FilesService, MessageAttachmentView } from '../files/files_service.js'
 import { SensitiveContentFilter, type SensitiveDetection } from './sensitive_filter.js'
@@ -139,23 +142,6 @@ export interface PreparedStream {
   sensitiveFilterEnabled: boolean
 }
 
-export interface PreparedReplay {
-  conversationId: string
-  messageId: string
-  modelName: string
-  agentId: string | null
-  content: string
-  outcome: 'completed' | 'failed' | 'stopped'
-  finishReason: string
-  inputTokens: number
-  outputTokens: number
-  usageEstimated: boolean
-  errorCode: string | null
-  errorMessage: string | null
-  retryable: boolean
-  durationMs: number
-}
-
 export type PreparedChatResult =
   { type: 'stream'; stream: PreparedStream } | { type: 'replay'; replay: PreparedReplay }
 
@@ -180,31 +166,6 @@ interface IdemRecord {
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
 const HISTORY_LIMIT = 20
 const MAX_MESSAGE_CHARS = 200_000
-export const CHAT_RATE_LIMIT_MAX = 30
-export const CHAT_RATE_LIMIT_WINDOW_MS = 60_000
-
-const CHAT_RATE_LIMIT_LUA = `
-local key = KEYS[1]
-local now = tonumber(ARGV[1])
-local window = tonumber(ARGV[2])
-local limit = tonumber(ARGV[3])
-local member = ARGV[4]
-redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
-local count = redis.call('ZCARD', key)
-if count >= limit then
-  local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
-  local retry = 1
-  if oldest and oldest[2] then
-    retry = math.ceil(((tonumber(oldest[2]) + window) - now) / 1000)
-    if retry < 1 then retry = 1 end
-  end
-  return {0, retry, count}
-end
-redis.call('ZADD', key, now, member)
-redis.call('PEXPIRE', key, window)
-return {1, 0, count + 1}
-`
-
 const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id,
   c.agent_name_snapshot, c.model_name_snapshot, c.task_id, c.source_todo_id, c.title,
   c.status, c.last_message_at, c.version, c.created_at, c.updated_at`
@@ -277,44 +238,6 @@ function sha256(value: unknown): string {
 
 function escapeLike(raw: string): string {
   return raw.replace(/[\\%_]/g, (char) => `\\${char}`)
-}
-
-function retryableForCode(code: string): boolean {
-  return (
-    code === 'PROVIDER_RATE_LIMITED' ||
-    code === 'PROVIDER_TIMEOUT' ||
-    code === 'PROVIDER_UNAVAILABLE'
-  )
-}
-
-function mapStreamFailure(err: unknown): {
-  code: string
-  message: string
-  retryable: boolean
-  providerAuthFailed: boolean
-} {
-  if (err instanceof ProviderAdapterError) {
-    return {
-      code: err.code,
-      message: adapterErrorMessage(err),
-      retryable: retryableForCode(err.code),
-      providerAuthFailed: err.code === 'PROVIDER_AUTH_FAILED',
-    }
-  }
-  if (err instanceof AppError) {
-    return {
-      code: err.code,
-      message: err.message,
-      retryable: retryableForCode(err.code),
-      providerAuthFailed: false,
-    }
-  }
-  return {
-    code: 'PROVIDER_UNAVAILABLE',
-    message: '供应商服务暂不可用，请稍后重试',
-    retryable: true,
-    providerAuthFailed: false,
-  }
 }
 
 export interface ChatServiceDeps {
@@ -579,27 +502,7 @@ export class ChatService {
   // ---------------------------------------------------------------------------
 
   private async enforceChatRateLimit(userId: string): Promise<void> {
-    const now = Date.now()
-    const raw = await this.redis.eval(
-      CHAT_RATE_LIMIT_LUA,
-      1,
-      `chat:rl:${userId}`,
-      String(now),
-      String(CHAT_RATE_LIMIT_WINDOW_MS),
-      String(CHAT_RATE_LIMIT_MAX),
-      `${now}:${randomUUID()}`,
-    )
-    const result = Array.isArray(raw) ? raw : []
-    const allowed = Number(result[0] ?? 1)
-    if (allowed === 1) return
-    const retryAfter = Math.max(1, Number(result[1] ?? 1))
-    throw new AppError(
-      429,
-      'RATE_LIMITED',
-      '操作太频繁，请稍后再试。',
-      { scope: 'chat_rate_limit', retry_after: retryAfter },
-      retryAfter,
-    )
+    await enforceChatRateLimit(this.redis, userId)
   }
 
   private async loadSensitiveFilterEnabled(userId: string): Promise<boolean> {
@@ -1467,12 +1370,8 @@ export class ChatService {
       stream.abort.abort()
     })
 
-    let sequence = 0
-    const write = (event: string, data: Record<string, unknown>): void => {
-      sequence += 1
-      if (!sink.isOpen()) return
-      sink.write({ event, data: { seq: sequence, ...data } })
-    }
+    const writer = new ChatSseWriter(sink)
+    const write = (event: string, data: Record<string, unknown>): void => writer.write(event, data)
 
     let content = ''
     const streamBuffer = prepared.sensitiveFilterEnabled
@@ -1595,10 +1494,10 @@ export class ChatService {
           const mapped =
             err instanceof ProviderAdapterError
               ? err
-              : err instanceof AppError && retryableForCode(err.code)
+              : err instanceof AppError && isRetryableChatErrorCode(err.code)
                 ? err
                 : new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
-          const retryable = retryableForCode(mapped.code)
+          const retryable = isRetryableChatErrorCode(mapped.code)
           const canRetry = attempt === 0 && !emitted && content.length === 0 && retryable
           if (canRetry) {
             await this.sleep(this.retryDelayMs)
@@ -1613,13 +1512,15 @@ export class ChatService {
       }
 
       outcome = 'completed'
-      const inputTokens =
-        providerUsage?.input_tokens ??
-        estimateTokens(prepared.promptMessages.map((message) => message.content).join('\n'))
-      const outputTokens =
-        providerUsage?.output_tokens ??
-        estimateTokens(streamBuffer ? streamBuffer.rawText : content)
-      const usageEstimated = providerUsage === null
+      const {
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        usage_estimated: usageEstimated,
+      } = resolveChatUsage(
+        providerUsage,
+        prepared.promptMessages.map((message) => message.content).join('\n'),
+        streamBuffer ? streamBuffer.rawText : content,
+      )
       const durationMs = Date.now() - prepared.startedAt
 
       await this.persistCompleted(
@@ -1730,7 +1631,7 @@ export class ChatService {
         })
       } else {
         outcome = 'failed'
-        const failure = mapStreamFailure(err)
+        const failure = mapChatStreamFailure(err)
         outcomeErrorCode = failure.code
         if (failure.providerAuthFailed) {
           await this.providerModels
@@ -1807,47 +1708,6 @@ export class ChatService {
   }
 
   streamReplay(replay: PreparedReplay, sink: SseSink, requestId: string): void {
-    let sequence = 0
-    const write = (event: string, data: Record<string, unknown>): void => {
-      sequence += 1
-      if (!sink.isOpen()) return
-      sink.write({ event, data: { seq: sequence, ...data } })
-    }
-    try {
-      write('meta', {
-        conversation_id: replay.conversationId,
-        message_id: replay.messageId,
-        model: replay.modelName,
-        agent_id: replay.agentId,
-      })
-      if (replay.content.length > 0) {
-        const chars = Array.from(replay.content)
-        for (let offset = 0; offset < chars.length; offset += 200) {
-          write('delta', { text: chars.slice(offset, offset + 200).join('') })
-        }
-      }
-      if (replay.outcome === 'failed') {
-        write('error', {
-          code: replay.errorCode ?? 'PROVIDER_UNAVAILABLE',
-          message: replay.errorMessage ?? '供应商服务暂不可用，请稍后重试',
-          retryable: replay.retryable,
-          request_id: requestId,
-        })
-      } else {
-        write('usage', {
-          input_tokens: replay.inputTokens,
-          output_tokens: replay.outputTokens,
-          usage_estimated: replay.usageEstimated,
-          cost_estimate: 0,
-        })
-        write('done', {
-          message_id: replay.messageId,
-          finish_reason: replay.finishReason,
-          duration_ms: replay.durationMs,
-        })
-      }
-    } finally {
-      sink.end()
-    }
+    streamChatReplay(replay, sink, requestId)
   }
 }

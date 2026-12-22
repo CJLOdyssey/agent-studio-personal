@@ -116,6 +116,7 @@ export async function streamChatRequest(options: StreamOptions): Promise<void> {
     }
     const seenSeq = new Set<number>()
     let lastSeq = 0
+    let sawTerminal = false
     const parser = new SseParser((frame) => {
       if (frame.event === 'ping' || frame.data.trim() === '' || frame.data === '[DONE]') return
       let parsed: unknown
@@ -130,6 +131,7 @@ export async function streamChatRequest(options: StreamOptions): Promise<void> {
       if (seenSeq.has(seq) || seq <= lastSeq) return
       seenSeq.add(seq)
       lastSeq = seq
+      if (frame.event === 'done' || frame.event === 'error') sawTerminal = true
       options.onEvent({ event: frame.event, seq, data })
     })
     const reader = response.body.getReader()
@@ -147,6 +149,9 @@ export async function streamChatRequest(options: StreamOptions): Promise<void> {
       throw new ChatStreamError(new ApiError(0, 'NETWORK_ERROR', '连接中断，请检查网络后重试'))
     } finally {
       reader.releaseLock()
+    }
+    if (!sawTerminal) {
+      throw new ChatStreamError(new ApiError(0, 'NETWORK_ERROR', '连接中断，请检查网络后重试'))
     }
     return
   }

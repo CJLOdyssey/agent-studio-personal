@@ -44,15 +44,11 @@ export class RawSseSink implements SseSink {
     this.heartbeat.unref?.()
     raw.on('close', () => {
       if (this.ended) return
-      this.closed = true
-      this.stopHeartbeat()
-      for (const listener of this.listeners.splice(0)) listener()
+      this.markClosed()
     })
     raw.on('error', () => {
       if (this.ended) return
-      this.closed = true
-      this.stopHeartbeat()
-      for (const listener of this.listeners.splice(0)) listener()
+      this.markClosed()
     })
   }
 
@@ -61,6 +57,13 @@ export class RawSseSink implements SseSink {
       clearInterval(this.heartbeat)
       this.heartbeat = undefined
     }
+  }
+
+  private markClosed(): void {
+    if (this.closed) return
+    this.closed = true
+    this.stopHeartbeat()
+    for (const listener of this.listeners.splice(0)) listener()
   }
 
   isOpen(): boolean {
@@ -72,9 +75,7 @@ export class RawSseSink implements SseSink {
     try {
       this.raw.write(`event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`)
     } catch {
-      this.closed = true
-      this.stopHeartbeat()
-      for (const listener of this.listeners.splice(0)) listener()
+      this.markClosed()
     }
   }
 
@@ -83,8 +84,7 @@ export class RawSseSink implements SseSink {
     try {
       this.raw.write(`: ${comment}\n\n`)
     } catch {
-      this.closed = true
-      this.stopHeartbeat()
+      this.markClosed()
     }
   }
 
@@ -103,5 +103,21 @@ export class RawSseSink implements SseSink {
     if (!this.raw.writableEnded && !this.raw.destroyed) {
       this.raw.end()
     }
+  }
+}
+
+/**
+ * Enforces the chat SSE envelope contract: every event carries a per-stream `seq` starting at 1,
+ * monotonically increasing even after the sink closes (callers may still use it for local bookkeeping).
+ */
+export class ChatSseWriter {
+  private sequence = 0
+
+  constructor(private readonly sink: SseSink) {}
+
+  write(event: string, data: Record<string, unknown>): void {
+    this.sequence += 1
+    if (!this.sink.isOpen()) return
+    this.sink.write({ event, data: { ...data, seq: this.sequence } })
   }
 }
