@@ -2456,7 +2456,7 @@ paths:
     patch:
       tags:
         - Projects
-      summary: 更新项目或取消归档
+      summary: 更新项目基本信息（归档态仍可编辑；归档/恢复走 archive/restore 接口）
       parameters:
         - $ref: '#/components/parameters/Id'
       requestBody:
@@ -3657,8 +3657,11 @@ paths:
                   type: string
                   format: uuid
                 project_id:
-                  type: string
+                  type:
+                    - string
+                    - 'null'
                   format: uuid
+                  description: 项目上下文；传入 null 可清除会话的项目上下文，继续追问归档项目返回 PROJECT_ARCHIVED
                 agent_id:
                   type: string
                   format: uuid
@@ -5228,14 +5231,28 @@ components:
     ProjectFile:
       type: object
       required:
+        - id
         - file_id
         - name
+        - ext
+        - size
+        - excerpt
+        - readable
+        - created_at
       properties:
+        id:
+          type: string
+          format: uuid
+          description: 项目资料关联记录 ID
         file_id:
           type: string
           format: uuid
+          description: 已上传文件 ID（files.id）
         name:
           type: string
+        ext:
+          type: string
+          maxLength: 16
         size:
           type: integer
         excerpt:

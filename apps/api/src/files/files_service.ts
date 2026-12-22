@@ -15,12 +15,13 @@ import {
   sanitizeFileName,
   sha256Hex,
   validateChatAttachment,
+  validateProjectFileUpload,
 } from './files_validation.js'
 
 export interface FileView {
   id: string
   name: string
-  purpose: 'chat_attachment' | 'kb_document'
+  purpose: 'chat_attachment' | 'kb_document' | 'project_file'
   size: number
   mime: string
   created_at: string
@@ -151,6 +152,48 @@ export class FilesService {
           `INSERT INTO files
              (id, user_id, purpose, object_key, original_name, ext, mime, size_bytes, sha256, status)
            VALUES ($1, $2, 'chat_attachment', $3, $4, $5, $6, $7, $8, 'ready')
+           RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
+          [
+            fileId,
+            userId,
+            objectKey,
+            name,
+            ext,
+            mime,
+            input.bytes.byteLength,
+            sha256Hex(input.bytes),
+          ],
+        )
+        return inserted.rows[0]!
+      })
+      return this.mapFile(row)
+    } catch (err) {
+      await this.storage.deleteObject(objectKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  async uploadProjectFile(
+    userId: string,
+    input: { name: string; mime: string; bytes: Uint8Array },
+  ): Promise<FileView> {
+    const name = sanitizeFileName(input.name)
+    const mime = normalizeMime(input.mime)
+    const invalid = validateProjectFileUpload({ name, mime, bytes: input.bytes })
+    if (invalid) throw this.validationErrorToAppError(invalid)
+    await this.precheckQuota(userId, input.bytes.byteLength)
+    const ext = fileExtension(name)
+    const fileId = randomUUID()
+    const objectKey = `${userId}/project_file/${fileId}`
+    const contentType = mime.startsWith('text/') ? `${mime}; charset=utf-8` : mime
+    await this.storage.putBytes(objectKey, input.bytes, contentType)
+    try {
+      const row = await this.withUserContext(userId, async (client) => {
+        await this.checkQuotaInTx(client, userId, input.bytes.byteLength)
+        const inserted = await client.query<FileRow>(
+          `INSERT INTO files
+             (id, user_id, purpose, object_key, original_name, ext, mime, size_bytes, sha256, status)
+           VALUES ($1, $2, 'project_file', $3, $4, $5, $6, $7, $8, 'ready')
            RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
           [
             fileId,

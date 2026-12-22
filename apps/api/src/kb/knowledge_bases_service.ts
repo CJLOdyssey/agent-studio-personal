@@ -2214,6 +2214,10 @@ export class KnowledgeBasesService {
          RETURNING id`,
         [userId, kbId],
       )
+      const unboundProjects = await client.query<{ project_id: string }>(
+        `SELECT project_id FROM project_kbs WHERE kb_id = $1 AND user_id = $2`,
+        [kbId, userId],
+      )
       await client.query('DELETE FROM knowledge_bases WHERE id = $1 AND user_id = $2', [
         kbId,
         userId,
@@ -2224,6 +2228,7 @@ export class KnowledgeBasesService {
         cleanupJobs,
         canceledJobs: canceled.rows,
         unboundAgentIds: unboundAgents.rows.map((row) => row.id),
+        unboundProjectIds: unboundProjects.rows.map((row) => row.project_id),
       }
     })
 
@@ -2270,6 +2275,7 @@ export class KnowledgeBasesService {
         document_count: result.documentCount,
         canceled_job_count: result.canceledJobs.length,
         unbound_agent_count: result.unboundAgentIds.length,
+        unbound_project_count: result.unboundProjectIds.length,
       },
     })
     if (result.canceledJobs.length > 0) {

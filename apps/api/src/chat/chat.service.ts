@@ -37,6 +37,8 @@ import {
 } from '@agentstudio/platform'
 import type { KbRetrievalService, KnowledgeRetrievalResult } from '../kb/kb_retrieval.js'
 import type { FilesService, MessageAttachmentView } from '../files/files_service.js'
+import type { ProjectChatContext, ProjectsService } from '../projects/projects_service.js'
+import { buildProjectContextBlock, mergeKbIds } from './project_context.js'
 import { SensitiveContentFilter, type SensitiveDetection } from './sensitive_filter.js'
 import { SensitiveStreamBuffer } from './sensitive_stream.js'
 import {
@@ -280,6 +282,7 @@ export interface ChatServiceDeps {
   sensitiveFilter?: SensitiveContentFilter
   files?: FilesService
   knowledgeRetrieval?: KbRetrievalService
+  projects?: ProjectsService
 }
 
 export class ChatService {
@@ -295,6 +298,7 @@ export class ChatService {
   private readonly sensitiveFilter: SensitiveContentFilter
   private readonly filesService: FilesService | null
   private readonly retrieval: KbRetrievalService | null
+  private readonly projectsService: ProjectsService | null
   readonly heartbeatMs: number
 
   constructor(deps: ChatServiceDeps) {
@@ -310,6 +314,7 @@ export class ChatService {
     this.heartbeatMs = deps.heartbeatMs ?? 15_000
     this.filesService = deps.files ?? null
     this.retrieval = deps.knowledgeRetrieval ?? null
+    this.projectsService = deps.projects ?? null
     this.sensitiveFilter =
       deps.sensitiveFilter ??
       new SensitiveContentFilter({
@@ -782,12 +787,19 @@ export class ChatService {
     globalInstructions: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }>,
     newUserContent?: string,
-    knowledge?: { referencesBlock: string | null; noEvidence: boolean },
+    knowledge?: {
+      referencesBlock: string | null
+      noEvidence: boolean
+      projectContextBlock?: string | null
+    },
   ): ChatMessage[] {
     const messages: ChatMessage[] = []
     const instructions = globalInstructions.trim()
     if (instructions.length > 0) {
       messages.push({ role: 'system', content: instructions.slice(0, 2000) })
+    }
+    if (knowledge?.projectContextBlock) {
+      messages.push({ role: 'system', content: knowledge.projectContextBlock })
     }
     if (knowledge?.referencesBlock) {
       messages.push({ role: 'system', content: knowledge.referencesBlock })
@@ -1038,6 +1050,17 @@ export class ChatService {
     const selectedKbIds = inputKbIds ?? this.normalizeKbIds(existing?.kb_ids)
     if (inputKbIds) await this.validateOwnedKbIds(userId, inputKbIds)
 
+    const targetProjectId =
+      input.project_id !== undefined ? input.project_id : (existing?.project_id ?? null)
+    let projectContext: ProjectChatContext | null = null
+    if (targetProjectId) {
+      if (!this.projectsService) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', '项目服务暂不可用，请稍后重试')
+      }
+      projectContext = await this.projectsService.loadProjectContextForChat(userId, targetProjectId)
+    }
+    const effectiveKbIds = mergeKbIds(selectedKbIds, projectContext?.kbIds)
+
     let inputAgentSnapshot: string | null = null
     if (input.agent_id) {
       const agent = await this.loadOwnedAgent(userId, input.agent_id)
@@ -1064,7 +1087,8 @@ export class ChatService {
       userId,
       input.model_id ?? existing?.model_id ?? undefined,
     )
-    const retrieval = await this.retrieveKnowledge(userId, selectedKbIds, input.content, context)
+    const retrieval = await this.retrieveKnowledge(userId, effectiveKbIds, input.content, context)
+    const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
 
     const created = await this.withUserContext(userId, async (client) => {
       let conversation: ConversationRow
@@ -1092,9 +1116,10 @@ export class ChatService {
         {
           referencesBlock: retrieval.contextText,
           noEvidence:
-            selectedKbIds.length > 0 &&
+            effectiveKbIds.length > 0 &&
             retrieval.failedKbCount === 0 &&
             retrieval.citations.length === 0,
+          projectContextBlock,
         },
       )
       const budgetReservation = await reserveBudget(
@@ -1107,19 +1132,20 @@ export class ChatService {
         const updated = await client.query<ConversationRow>(
           `UPDATE conversations c
            SET model_id = $1, model_name_snapshot = $2,
-               project_id = COALESCE($3::uuid, project_id),
-               agent_id = COALESCE($4::uuid, agent_id),
-               agent_name_snapshot = CASE WHEN $4::uuid IS NOT NULL THEN $9::text
+               project_id = CASE WHEN $3::boolean THEN $4::uuid ELSE project_id END,
+               agent_id = COALESCE($5::uuid, agent_id),
+               agent_name_snapshot = CASE WHEN $5::uuid IS NOT NULL THEN $10::text
                                           ELSE agent_name_snapshot END,
-               kb_ids = CASE WHEN $5::boolean THEN $6::uuid[] ELSE kb_ids END,
+               kb_ids = CASE WHEN $6::boolean THEN $7::uuid[] ELSE kb_ids END,
                status = 'replying', last_message_at = clock_timestamp(),
                version = version + 1, updated_at = now()
-           WHERE c.id = $7 AND c.user_id = $8
+           WHERE c.id = $8 AND c.user_id = $9
            RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
           [
             model.modelId,
             model.modelName,
-            input.project_id ?? null,
+            input.project_id !== undefined,
+            targetProjectId,
             input.agent_id ?? null,
             inputKbIds !== null,
             selectedKbIds,
@@ -1139,7 +1165,7 @@ export class ChatService {
            RETURNING ${CONVERSATION_COLUMNS.replaceAll('c.', '')}`,
           [
             userId,
-            input.project_id ?? null,
+            targetProjectId,
             input.agent_id ?? null,
             inputAgentSnapshot,
             model.modelId,
@@ -1210,7 +1236,7 @@ export class ChatService {
       idempotencyHash: hash,
       budgetReservation: created.budgetReservation,
       sensitiveFilterEnabled,
-      kbIds: selectedKbIds,
+      kbIds: effectiveKbIds,
       retrieval,
     }
   }
@@ -1296,6 +1322,17 @@ export class ChatService {
       return { conversation, message, history, lastHistory }
     })
 
+    let projectContext: ProjectChatContext | null = null
+    if (loaded.conversation.project_id) {
+      if (!this.projectsService) {
+        throw new AppError(503, 'SERVICE_UNAVAILABLE', '项目服务暂不可用，请稍后重试')
+      }
+      projectContext = await this.projectsService.loadProjectContextForChat(
+        userId,
+        loaded.conversation.project_id,
+      )
+    }
+
     const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
     if (sensitiveFilterEnabled) {
       const detection = this.sensitiveFilter.detect(
@@ -1314,13 +1351,14 @@ export class ChatService {
       userId,
       loaded.conversation.model_id ?? undefined,
     )
-    const kbIds = this.normalizeKbIds(loaded.conversation.kb_ids)
+    const kbIds = mergeKbIds(this.normalizeKbIds(loaded.conversation.kb_ids), projectContext?.kbIds)
     const retrieval = await this.retrieveKnowledge(
       userId,
       kbIds,
       loaded.lastHistory.content,
       context,
     )
+    const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
 
     const updated = await this.withUserContext(userId, async (client) => {
       const convLock = await client.query<ConversationRow>(
@@ -1357,6 +1395,7 @@ export class ChatService {
           referencesBlock: retrieval.contextText,
           noEvidence:
             kbIds.length > 0 && retrieval.failedKbCount === 0 && retrieval.citations.length === 0,
+          projectContextBlock,
         },
       )
       const budgetReservation = await reserveBudget(

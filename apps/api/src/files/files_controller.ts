@@ -141,7 +141,7 @@ export class FilesController {
             const effectiveLimit =
               purpose === 'kb_document'
                 ? this.files.kbDocumentMaxBytes
-                : purpose === 'chat_attachment'
+                : purpose === 'chat_attachment' || purpose === 'project_file'
                   ? CHAT_ATTACHMENT_MAX_BYTES
                   : hardLimit
             tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-upload-'))
@@ -153,6 +153,11 @@ export class FilesController {
               if (err instanceof UploadLimitExceededError) {
                 if (purpose === 'chat_attachment') {
                   throw new AppError(413, 'FILE_TOO_LARGE', '单个附件不能超过 512 KB。', [
+                    { field: 'file', reason: 'too_large' },
+                  ])
+                }
+                if (purpose === 'project_file') {
+                  throw new AppError(413, 'FILE_TOO_LARGE', '单个项目资料不能超过 512 KB。', [
                     { field: 'file', reason: 'too_large' },
                   ])
                 }
@@ -191,11 +196,15 @@ export class FilesController {
           { field: 'file', reason: 'invalid_multipart' },
         ])
       }
-      if (purpose !== 'chat_attachment' && purpose !== 'kb_document') {
+      if (
+        purpose !== 'chat_attachment' &&
+        purpose !== 'kb_document' &&
+        purpose !== 'project_file'
+      ) {
         throw new AppError(
           400,
           'VALIDATION_ERROR',
-          '当前支持 purpose=chat_attachment 或 kb_document',
+          '当前支持 purpose=chat_attachment、kb_document 或 project_file',
           [{ field: 'purpose', reason: purpose ? 'unsupported' : 'required' }],
         )
       }
@@ -204,8 +213,25 @@ export class FilesController {
           { field: 'file', reason: 'required' },
         ])
       }
-      if (purpose === 'chat_attachment') {
+      if (purpose === 'chat_attachment' || purpose === 'project_file') {
+        if (spooled.sizeBytes > CHAT_ATTACHMENT_MAX_BYTES) {
+          throw new AppError(
+            413,
+            'FILE_TOO_LARGE',
+            purpose === 'project_file'
+              ? '单个项目资料不能超过 512 KB。'
+              : '单个附件不能超过 512 KB。',
+            [{ field: 'file', reason: 'too_large' }],
+          )
+        }
         const bytes = await readFile(spooled.tempPath)
+        if (purpose === 'project_file') {
+          return await this.files.uploadProjectFile(userId, {
+            name: spooled.name,
+            mime: spooled.mime,
+            bytes,
+          })
+        }
         return await this.files.uploadChatAttachment(userId, {
           name: spooled.name,
           mime: spooled.mime,

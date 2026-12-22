@@ -38,6 +38,8 @@ import { AGENTS_SERVICE, AgentsController } from './agents/agents_controller.js'
 import type { AgentsService } from './agents/agents_service.js'
 import { RESOURCES_SERVICE, ResourcesController } from './resources/resources_controller.js'
 import type { ResourcesService } from './resources/resources_service.js'
+import { PROJECTS_SERVICE, ProjectsController } from './projects/projects_controller.js'
+import type { ProjectsService } from './projects/projects_service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -75,6 +77,7 @@ export class AppModule {
     knowledgeBases: KnowledgeBasesService,
     agents: AgentsService,
     resources: ResourcesService,
+    projects: ProjectsService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -94,6 +97,7 @@ export class AppModule {
         NotificationsController,
         AgentsController,
         ResourcesController,
+        ProjectsController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -110,6 +114,7 @@ export class AppModule {
         { provide: KNOWLEDGE_BASES_SERVICE, useValue: knowledgeBases },
         { provide: AGENTS_SERVICE, useValue: agents },
         { provide: RESOURCES_SERVICE, useValue: resources },
+        { provide: PROJECTS_SERVICE, useValue: projects },
       ],
     }
   }

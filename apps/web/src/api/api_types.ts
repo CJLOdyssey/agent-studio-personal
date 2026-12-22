@@ -247,12 +247,14 @@ export interface Project {
 }
 
 export interface ProjectFile {
+  id: string
   file_id: string
   name: string
-  size?: number
-  excerpt?: string
-  readable?: boolean
-  created_at?: string
+  ext: string
+  size: number
+  excerpt: string
+  readable: boolean
+  created_at: string
 }
 
 export interface Todo {
@@ -2168,7 +2170,7 @@ export interface operations {
     headers: { 'Idempotency-Key': string }
     body: {
   conversation_id?: string
-  project_id?: string
+  project_id?: string | null
   agent_id?: string
   model_id?: string
   content: string
