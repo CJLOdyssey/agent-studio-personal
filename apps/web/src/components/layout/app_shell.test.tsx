@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { ToastProvider } from '../ui/toast'
 import { AppShell } from './app_shell'
 import { settingsApi } from '../../api/endpoints'
 import { defaultSettings, testUser } from '../../test/test_fixtures'
@@ -23,6 +24,12 @@ vi.mock('../../auth_context', () => ({
 }))
 
 vi.mock('../../api/endpoints', () => ({
+  chatApi: {
+    listConversations: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    getConversation: vi.fn(),
+    renameConversation: vi.fn(),
+    deleteConversation: vi.fn(),
+  },
   settingsApi: {
     get: vi.fn(),
     patch: vi.fn(),
@@ -41,19 +48,21 @@ function renderShell() {
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/models?tab=providers']}>
-        <Routes>
-          <Route path="/login" element={<div>登录页路由</div>} />
-          <Route element={<AppShell />}>
-            <Route path="/chat" element={<div>对话子页</div>} />
-            <Route path="/workspace" element={<div>工作子页</div>} />
-            <Route path="/agents" element={<div>智能体子页</div>} />
-            <Route path="/knowledge" element={<div>知识库子页</div>} />
-            <Route path="/resources" element={<div>资源库子页</div>} />
-            <Route path="/models" element={<h1>模型服务子页</h1>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/models?tab=providers']}>
+          <Routes>
+            <Route path="/login" element={<div>登录页路由</div>} />
+            <Route element={<AppShell />}>
+              <Route path="/chat" element={<div>对话子页</div>} />
+              <Route path="/workspace" element={<div>工作子页</div>} />
+              <Route path="/agents" element={<div>智能体子页</div>} />
+              <Route path="/knowledge" element={<div>知识库子页</div>} />
+              <Route path="/resources" element={<div>资源库子页</div>} />
+              <Route path="/models" element={<h1>模型服务子页</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
