@@ -211,6 +211,7 @@
 
 - 工具确认流程：`side_effect` 工具发出 `tool_call_pending`（`confirmation_required=true`，TTL 120 秒）后服务端暂停该工具调用，等待前端调用 `POST /v1/tool-calls/{call_id}/confirm`；批准后发 `tool_call_started` 并执行；拒绝/超时则不执行并发送 `tool_call_result`（`denied/expired`）作为工具结果让模型继续；断开 SSE/停止生成则不执行并置 `canceled`（连接已断开，不再发送事件）；后台任务副作用工具不执行并置 `blocked`。`run_step` 仅用于检索/生成步骤；工具调用由上述 3 个事件表达，重载消息从 `messages.tool_calls` 与 `run_steps(step=tool_call)` 还原。`seq` 按实际发送顺序递增，示例中序号仅示意。确认接口返回 409 表示过期或已决策，客户端停止等待并刷新消息。
 - 错误发生前若已输出部分内容，后端保留已输出内容并将消息保存为 `status=failed`、`finish_reason=error`，同时发送 `error` 事件（带 `retryable` 与 `code`）后关闭连接，不抹除用户已看到内容；用户可对失败消息重试。
+- 对话内知识库检索失败且没有可用引用时，不调用模型、不追加“未在知识库中找到依据”，而是在 `meta` 与 `run_step` 之后发送 `error` 事件（`code` 为 `KB_RETRIEVAL_FAILED`、`retryable=true`、`message=知识库检索失败，请稍后重试`），消息保存为 `failed` 并可通过失败消息重试重新检索；`run_step` 的 `error_code` 保留底层原因（如 `EMBEDDING_FAILED`）。只有检索成功但确实无命中（`failed_kb_count=0`）时才进入无依据披露。
 - 非流式接口不使用 SSE。
 
 ## 5. 契约一致性检查

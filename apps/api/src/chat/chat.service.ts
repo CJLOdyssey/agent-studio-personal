@@ -887,6 +887,7 @@ export class ChatService {
         rerankDegraded: false,
         skippedKbCount: 0,
         failedKbCount: 0,
+        failureCode: null,
         truncatedCount: 0,
       }
     }
@@ -894,6 +895,13 @@ export class ChatService {
       throw new AppError(503, 'SERVICE_UNAVAILABLE', '知识库服务暂不可用，请稍后重试')
     }
     return this.retrieval.searchForChat({ userId, kbIds, query, context })
+  }
+
+  private retrievalFailureError(retrieval: KnowledgeRetrievalResult): AppError | null {
+    if (!retrieval.attempted || retrieval.failedKbCount === 0 || retrieval.citations.length > 0) {
+      return null
+    }
+    return new AppError(503, 'KB_RETRIEVAL_FAILED', '知识库检索失败，请稍后重试')
   }
 
   private async loadChatAttachments(
@@ -1059,7 +1067,10 @@ export class ChatService {
         this.buildUserContentWithAttachments(input.content, attachments),
         {
           referencesBlock: retrieval.contextText,
-          noEvidence: selectedKbIds.length > 0 && retrieval.citations.length === 0,
+          noEvidence:
+            selectedKbIds.length > 0 &&
+            retrieval.failedKbCount === 0 &&
+            retrieval.citations.length === 0,
         },
       )
       const budgetReservation = await reserveBudget(
@@ -1305,7 +1316,8 @@ export class ChatService {
         this.buildStoredUserContentWithAttachments(lastHistory.content, lastHistory.attachments),
         {
           referencesBlock: retrieval.contextText,
-          noEvidence: kbIds.length > 0 && retrieval.citations.length === 0,
+          noEvidence:
+            kbIds.length > 0 && retrieval.failedKbCount === 0 && retrieval.citations.length === 0,
         },
       )
       const budgetReservation = await reserveBudget(
@@ -1648,6 +1660,9 @@ export class ChatService {
 
       if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
 
+      const retrievalFailure = this.retrievalFailureError(prepared.retrieval)
+      if (retrievalFailure) throw retrievalFailure
+
       let connection
       try {
         connection = await this.providerModels.resolveChatProviderConnection(
@@ -1767,7 +1782,7 @@ export class ChatService {
       if (!sensitiveHit) {
         const disclosure = ensureNoEvidenceDisclosure(
           content,
-          prepared.kbIds.length > 0,
+          prepared.kbIds.length > 0 && prepared.retrieval.failedKbCount === 0,
           prepared.retrieval.citations.length,
         )
         if (disclosure.appended) {

@@ -44,7 +44,7 @@ describe('chat SSE error mapping', () => {
     }
   })
 
-  it('only marks rate-limit, timeout and unavailable provider failures retryable', () => {
+  it('keeps provider retryability explicit and marks retrieval failures retryable', () => {
     expect([...CHAT_RETRYABLE_ERROR_CODES].sort()).toEqual([
       'PROVIDER_RATE_LIMITED',
       'PROVIDER_TIMEOUT',
@@ -55,6 +55,8 @@ describe('chat SSE error mapping', () => {
     expect(isRetryableChatErrorCode('MODEL_UNAVAILABLE')).toBe(false)
     expect(isRetryableChatErrorCode('RATE_LIMITED')).toBe(false)
     expect(isRetryableChatErrorCode('PROVIDER_TIMEOUT')).toBe(true)
+    expect(isRetryableChatErrorCode('KB_RETRIEVAL_FAILED')).toBe(true)
+    expect(CHAT_STREAM_ERROR_CODES).toContain('KB_RETRIEVAL_FAILED')
   })
 
   it('does not leak raw upstream errors or API keys into messages', () => {
@@ -110,6 +112,16 @@ describe('chat SSE error mapping', () => {
       code: 'MODEL_UNAVAILABLE',
       message: '模型不可用',
       retryable: false,
+      providerAuthFailed: false,
+    })
+
+    const retrievalError = mapChatStreamFailure(
+      new AppError(503, 'KB_RETRIEVAL_FAILED', '知识库检索失败，请稍后重试'),
+    )
+    expect(retrievalError).toEqual({
+      code: 'KB_RETRIEVAL_FAILED',
+      message: '知识库检索失败，请稍后重试',
+      retryable: true,
       providerAuthFailed: false,
     })
   })

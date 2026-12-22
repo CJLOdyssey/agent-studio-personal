@@ -93,6 +93,7 @@
    - `PROVIDER_RATE_LIMITED` → `供应商当前限流，请稍后再试。`（有 `retry_after` 时显示 `约 X 秒后可重试`）
    - `PROVIDER_TIMEOUT` → `模型响应超时，请稍后重试或更换模型。`
    - `PROVIDER_UNAVAILABLE` → `供应商服务暂时不可用，请稍后重试。`
+   - `KB_RETRIEVAL_FAILED` → `知识库检索失败，请稍后重试。`
    - `MODEL_UNAVAILABLE` → `当前模型不可用，请启用模型或更换其他模型。`
    - `QUOTA_EXCEEDED` → `本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。`
    - `RATE_LIMITED` → `操作太频繁，请稍后再试。`

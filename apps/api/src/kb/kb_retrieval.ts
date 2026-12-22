@@ -102,6 +102,7 @@ export interface KnowledgeRetrievalResult {
   rerankDegraded: boolean
   skippedKbCount: number
   failedKbCount: number
+  failureCode: string | null
   truncatedCount: number
 }
 
@@ -699,6 +700,7 @@ export class KbRetrievalService {
         rerankDegraded: false,
         skippedKbCount: 0,
         failedKbCount: 0,
+        failureCode: null,
         truncatedCount: 0,
       }
     }
@@ -709,6 +711,7 @@ export class KbRetrievalService {
       rows: RankedKnowledgeCandidate[]
     }> = []
     let failedKbCount = 0
+    let failureCode: string | null = null
     let skippedKbCount = loaded.skippedCount
     for (const kb of loaded.effective) {
       try {
@@ -720,11 +723,13 @@ export class KbRetrievalService {
         recalled.push({ kb, rows: outcome.rows })
       } catch (err) {
         failedKbCount += 1
+        const code = err instanceof AppError ? err.code : 'RETRIEVAL_FAILED'
+        if (failureCode === null) failureCode = code
         this.logger?.warn(
           {
             event: 'kb_chat_retrieve_skipped',
             kb_id: kb.id,
-            error_code: err instanceof AppError ? err.code : 'RETRIEVAL_FAILED',
+            error_code: code,
             request_id: context.requestId,
           },
           'knowledge base retrieval skipped during chat',
@@ -807,7 +812,7 @@ export class KbRetrievalService {
       {
         step: 'retrieve_knowledge',
         status:
-          failedKbCount > 0 && recalled.length === 0
+          failedKbCount > 0 && assembled.citations.length === 0
             ? 'failed'
             : assembled.citations.length > 0
               ? 'done'
@@ -817,6 +822,7 @@ export class KbRetrievalService {
         hit_count: assembled.citations.length,
         skipped_kb_count: skippedKbCount,
         failed_kb_count: failedKbCount,
+        ...(failedKbCount > 0 ? { error_code: failureCode ?? 'RETRIEVAL_FAILED' } : {}),
       },
     ]
     if (rerankStatus) {
@@ -839,6 +845,7 @@ export class KbRetrievalService {
       rerankDegraded,
       skippedKbCount,
       failedKbCount,
+      failureCode,
       truncatedCount: assembled.truncatedCount,
     }
   }

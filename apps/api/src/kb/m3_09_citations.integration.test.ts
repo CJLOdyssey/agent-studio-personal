@@ -289,6 +289,7 @@ describe.skipIf(!enabled)(
     const embedCalls: Array<{ model: string; input: string[] }> = []
     const rerankCalls: Array<{ model: string; query: string; documents: string[] }> = []
     const rerankControl = { failRemaining: 0 }
+    const embedControl = { failRemaining: 0, failStatus: 503 }
 
     process.env['KB_RERANK_TIMEOUT_MS'] = process.env['KB_RERANK_TIMEOUT_MS'] ?? '1000'
 
@@ -616,6 +617,12 @@ describe.skipIf(!enabled)(
             ? parsed.input.map((item) => String(item))
             : [String(parsed.input ?? '')]
           embedCalls.push({ model, input })
+          if (embedControl.failRemaining > 0) {
+            embedControl.failRemaining -= 1
+            res.writeHead(embedControl.failStatus, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ error: { message: 'injected embedding outage' } }))
+            return
+          }
           const dim = 4
           res.writeHead(200, { 'content-type': 'application/json' })
           res.end(
@@ -1331,6 +1338,245 @@ describe.skipIf(!enabled)(
         [userAId],
       )
       expect(audit.rows[0]?.total).toBeGreaterThanOrEqual(1)
+    }, 60_000)
+
+    const retryChat = async (conversationId: string, messageId: string, idempotencyKey: string) => {
+      const response = await fetch(
+        `${baseUrl}/v1/conversations/${conversationId}/messages/${messageId}/retry`,
+        {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${tokenA}`,
+            'idempotency-key': idempotencyKey,
+          },
+        },
+      )
+      return readSse(response)
+    }
+
+    it('returns a retryable SSE error instead of a no-evidence answer when chat embedding fails, then recovers on retry', async () => {
+      const kbId = await createKb('检索失败恢复知识库')
+      await patchConfig(kbId, {
+        search_mode: 'embedding',
+        using_rerank: false,
+        similarity: 0,
+        limit: 5000,
+      })
+      const doc = await indexDoc(
+        kbId,
+        '差旅住宿标准.md',
+        '差旅住宿标准：一线城市每人每晚不超过六百元，凭发票报销。',
+      )
+      const beforeChatCalls = chatCalls.length
+      const beforeEmbedCalls = embedCalls.length
+      nextAnswerParts = ['不应在检索失败分支生成的通用回答。']
+      embedControl.failStatus = 503
+      embedControl.failRemaining = 3
+      let parsed: { events: SseEvent[]; raw: string }
+      try {
+        parsed = await sseChat(
+          tokenA,
+          {
+            model_id: chatModelId,
+            content: '差旅住宿标准是多少',
+            kb_ids: [kbId],
+          },
+          `m311-embed-fail-503-${stamp}`,
+        )
+      } finally {
+        embedControl.failRemaining = 0
+      }
+      expect(embedCalls.length - beforeEmbedCalls).toBe(3)
+      const names = parsed.events.map((item) => item.event)
+      expect(names[0]).toBe('meta')
+      expect(names).toContain('run_step')
+      expect(names.at(-1)).toBe('error')
+      expect(names).not.toContain('delta')
+      expect(names).not.toContain('done')
+      expect(names).not.toContain('citations')
+      expect(names).not.toContain('usage')
+      const steps = eventData(parsed.events, 'run_step')
+      expect(steps).toHaveLength(1)
+      expect(steps[0]).toMatchObject({
+        step: 'retrieve_knowledge',
+        status: 'failed',
+        hit_count: 0,
+        failed_kb_count: 1,
+        error_code: 'EMBEDDING_FAILED',
+      })
+      const error = eventData(parsed.events, 'error')[0]!
+      expect(error).toMatchObject({
+        code: 'KB_RETRIEVAL_FAILED',
+        message: '知识库检索失败，请稍后重试',
+        retryable: true,
+      })
+      expect(typeof error.request_id).toBe('string')
+      expect(chatCalls).toHaveLength(beforeChatCalls)
+
+      const meta = eventData(parsed.events, 'meta')[0]!
+      const conversationId = String(meta.conversation_id)
+      const messageId = String(meta.message_id)
+      const failedMessage = await adminPool.query<{
+        status: string
+        content: string
+        citations: unknown[]
+        run_steps: Array<Record<string, unknown>>
+      }>(
+        'SELECT status::text AS status, content, citations, run_steps FROM messages WHERE id = $1',
+        [messageId],
+      )
+      expect(failedMessage.rows[0]).toMatchObject({
+        status: 'failed',
+        content: '',
+        citations: [],
+      })
+      expect(failedMessage.rows[0]?.run_steps).toEqual([
+        expect.objectContaining({
+          step: 'retrieve_knowledge',
+          status: 'failed',
+          hit_count: 0,
+          failed_kb_count: 1,
+          error_code: 'EMBEDDING_FAILED',
+        }),
+      ])
+      const failedConversation = await adminPool.query<{ status: string }>(
+        'SELECT status::text AS status FROM conversations WHERE id = $1',
+        [conversationId],
+      )
+      expect(failedConversation.rows[0]?.status).toBe('failed')
+      const failedAudit = await adminPool.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM audit_logs
+         WHERE user_id = $1 AND action = 'chat_stream_failed' AND result = 'failed'
+           AND metadata->>'error_code' = 'KB_RETRIEVAL_FAILED'`,
+        [userAId],
+      )
+      expect(failedAudit.rows[0]?.total).toBeGreaterThanOrEqual(1)
+      const failedCitations = await adminPool.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM message_citations WHERE message_id = $1',
+        [messageId],
+      )
+      expect(failedCitations.rows[0]?.total).toBe(0)
+
+      nextAnswerParts = ['差旅住宿标准为一线城市每人每晚不超过六百元[1]。']
+      const retried = await retryChat(conversationId, messageId, `m311-embed-retry-${stamp}`)
+      const retryNames = retried.events.map((item) => item.event)
+      expect(retryNames[0]).toBe('meta')
+      expect(retryNames).toContain('run_step')
+      expect(retryNames).toContain('delta')
+      expect(retryNames).toContain('citations')
+      expect(retryNames).toContain('usage')
+      expect(retryNames.at(-1)).toBe('done')
+      expect(retryNames).not.toContain('error')
+      const retrySteps = eventData(retried.events, 'run_step')
+      expect(retrySteps[0]).toMatchObject({
+        step: 'retrieve_knowledge',
+        status: 'done',
+        skipped_kb_count: 0,
+        failed_kb_count: 0,
+      })
+      expect(Number(retrySteps[0]!.hit_count)).toBeGreaterThanOrEqual(1)
+      const retryContent = eventData(retried.events, 'delta')
+        .map((item) => String(item.text))
+        .join('')
+      expect(retryContent).toBe('差旅住宿标准为一线城市每人每晚不超过六百元[1]。')
+      expect(retryContent).not.toContain('未在知识库中找到依据')
+      const retryCitations = eventData(retried.events, 'citations')[0]!.items as Citation[]
+      expect(retryCitations.length).toBeGreaterThanOrEqual(1)
+      expect(retryCitations[0]).toMatchObject({
+        kb_id: kbId,
+        kb_name: '检索失败恢复知识库',
+        doc_id: doc.id,
+        doc_name: doc.name,
+        seq: 1,
+      })
+      expect(chatCalls).toHaveLength(beforeChatCalls + 1)
+      const retryPrompt = chatCalls
+        .at(-1)!
+        .messages.map((message) => message.content)
+        .join('\n')
+      expect(retryPrompt).toContain('<references>')
+      expect(retryPrompt).not.toContain('知识库检索未命中可用资料')
+      const completedMessage = await adminPool.query<{
+        status: string
+        attempt: number
+        content: string
+        finish_reason: string
+      }>(
+        `SELECT status::text AS status, attempt, content, finish_reason::text AS finish_reason
+         FROM messages WHERE id = $1`,
+        [messageId],
+      )
+      expect(completedMessage.rows[0]).toMatchObject({
+        status: 'complete',
+        attempt: 2,
+        content: retryContent,
+        finish_reason: 'stop',
+      })
+      const usage = await adminPool.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM usage_events
+         WHERE user_id = $1 AND conversation_id = $2 AND source = 'chat' AND status = 'succeeded'`,
+        [userAId, conversationId],
+      )
+      expect(usage.rows[0]?.total).toBe(1)
+    }, 60_000)
+
+    it('keeps the retryable retrieval failure semantics for an upstream 429 on query embedding', async () => {
+      const kbId = await createKb('检索限流失败知识库')
+      await patchConfig(kbId, {
+        search_mode: 'embedding',
+        using_rerank: false,
+        similarity: 0,
+        limit: 5000,
+      })
+      await indexDoc(kbId, '报销时限.md', '报销政策：报销申请须在费用发生后三十日内提交。')
+      const beforeChatCalls = chatCalls.length
+      const beforeEmbedCalls = embedCalls.length
+      nextAnswerParts = ['不应生成的回答。']
+      embedControl.failStatus = 429
+      embedControl.failRemaining = 3
+      let parsed: { events: SseEvent[]; raw: string }
+      try {
+        parsed = await sseChat(
+          tokenA,
+          {
+            model_id: chatModelId,
+            content: '报销申请多久内提交',
+            kb_ids: [kbId],
+          },
+          `m311-embed-fail-429-${stamp}`,
+        )
+      } finally {
+        embedControl.failRemaining = 0
+        embedControl.failStatus = 503
+      }
+      expect(embedCalls.length - beforeEmbedCalls).toBe(3)
+      const names = parsed.events.map((item) => item.event)
+      expect(names[0]).toBe('meta')
+      expect(names.at(-1)).toBe('error')
+      expect(names).not.toContain('delta')
+      expect(names).not.toContain('done')
+      expect(names).not.toContain('citations')
+      const steps = eventData(parsed.events, 'run_step')
+      expect(steps).toHaveLength(1)
+      expect(steps[0]).toMatchObject({
+        step: 'retrieve_knowledge',
+        status: 'failed',
+        hit_count: 0,
+        failed_kb_count: 1,
+        error_code: 'EMBEDDING_FAILED',
+      })
+      expect(eventData(parsed.events, 'error')[0]).toMatchObject({
+        code: 'KB_RETRIEVAL_FAILED',
+        message: '知识库检索失败，请稍后重试',
+        retryable: true,
+      })
+      expect(chatCalls).toHaveLength(beforeChatCalls)
+      const meta = eventData(parsed.events, 'meta')[0]!
+      const row = await adminPool.query<{ status: string; content: string }>(
+        'SELECT status::text AS status, content FROM messages WHERE id = $1',
+        [String(meta.message_id)],
+      )
+      expect(row.rows[0]).toMatchObject({ status: 'failed', content: '' })
     }, 60_000)
 
     it('discloses missing evidence for an empty KB, rejects invalid or foreign kb_ids, and isolates users', async () => {

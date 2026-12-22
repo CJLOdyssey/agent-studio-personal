@@ -65,6 +65,10 @@ function createHarness(input: {
   hasChunks?: boolean
   embeddingDim?: number
   rerankImpl?: () => Promise<never>
+  embedImpl?: () => Promise<{
+    vectors: number[][]
+    connection: { embeddingDim: number; modelId: string; modelName: string }
+  }>
 }) {
   const calls: Array<{ sql: string; params: unknown[] | undefined }> = []
   const client = {
@@ -72,6 +76,22 @@ function createHarness(input: {
       calls.push({ sql, params })
       if (sql.includes('SELECT EXISTS(')) {
         return { rows: [{ has: input.hasChunks ?? true }], rowCount: 1 }
+      }
+      if (sql.includes('FROM knowledge_bases kb')) {
+        const kb = kbWith()
+        return {
+          rows: [
+            {
+              id: kb.id,
+              name: kb.name,
+              status: kb.status,
+              embedding_model_id: kb.embedding_model_id,
+              search_config: kb.search_config,
+              rerank_model_name: kb.rerank_model_name,
+            },
+          ],
+          rowCount: 1,
+        }
       }
       if (sql.includes('ts_rank_cd')) {
         return { rows: input.fullTextRows ?? [], rowCount: (input.fullTextRows ?? []).length }
@@ -88,10 +108,13 @@ function createHarness(input: {
   } as unknown as Pool
   const embeddingDim = input.embeddingDim ?? 4
   const queryVector = Array.from({ length: embeddingDim }, (_, index) => (index === 1 ? 1 : 0))
-  const embedTexts = vi.fn(async () => ({
-    vectors: [queryVector],
-    connection: { embeddingDim, modelId: 'emb-1', modelName: 'embed-model' },
-  }))
+  const embedTexts = vi.fn(
+    input.embedImpl ??
+      (async () => ({
+        vectors: [queryVector],
+        connection: { embeddingDim, modelId: 'emb-1', modelName: 'embed-model' },
+      })),
+  )
   const rerank = vi.fn(
     input.rerankImpl ??
       (async () => {
@@ -274,5 +297,64 @@ describe('RAG retrieval unit boundaries', () => {
     expect(vectorCall).toBeDefined()
     expect(vectorCall!.params![6]).toBeNull()
     expect(vectorCall!.params![7]).toBe(50)
+  })
+
+  it('records a failed retrieval step and error code when chat query embedding fails', async () => {
+    const harness = createHarness({
+      embedImpl: async () => {
+        throw new AppError(502, 'EMBEDDING_FAILED', '文本向量化失败，请稍后重试')
+      },
+    })
+    const result = await harness.service.searchForChat({
+      userId: USER_ID,
+      kbIds: [kbWith().id],
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(result).toMatchObject({
+      attempted: true,
+      requestedKbCount: 1,
+      effectiveKbCount: 1,
+      hitCount: 0,
+      citations: [],
+      contextText: null,
+      skippedKbCount: 0,
+      failedKbCount: 1,
+      failureCode: 'EMBEDDING_FAILED',
+    })
+    expect(result.runSteps).toEqual([
+      expect.objectContaining({
+        step: 'retrieve_knowledge',
+        status: 'failed',
+        hit_count: 0,
+        failed_kb_count: 1,
+        error_code: 'EMBEDDING_FAILED',
+      }),
+    ])
+  })
+
+  it('keeps a skipped no-evidence retrieval distinct from a failed retrieval', async () => {
+    const noChunks = createHarness({ hasChunks: false })
+    const result = await noChunks.service.searchForChat({
+      userId: USER_ID,
+      kbIds: [kbWith().id],
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(result).toMatchObject({
+      attempted: true,
+      effectiveKbCount: 1,
+      hitCount: 0,
+      failedKbCount: 0,
+      failureCode: null,
+      skippedKbCount: 1,
+    })
+    expect(result.runSteps[0]).toMatchObject({
+      step: 'retrieve_knowledge',
+      status: 'skipped',
+      failed_kb_count: 0,
+    })
+    expect(result.runSteps[0]?.error_code).toBeUndefined()
+    expect(noChunks.embedTexts).not.toHaveBeenCalled()
   })
 })

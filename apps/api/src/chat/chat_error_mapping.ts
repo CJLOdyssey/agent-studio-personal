@@ -19,13 +19,14 @@ export const CHAT_STREAM_ERROR_CODES = [
   'VALIDATION_ERROR',
   'MODEL_UNAVAILABLE',
   'CONTENT_POLICY_BLOCKED',
+  'KB_RETRIEVAL_FAILED',
 ] as const
 
 const CHAT_STREAM_ERROR_CODE_SET = new Set<string>(CHAT_STREAM_ERROR_CODES)
 const RETRYABLE_ERROR_CODE_SET = new Set<string>(CHAT_RETRYABLE_ERROR_CODES)
 
 export function isRetryableChatErrorCode(code: string): boolean {
-  return RETRYABLE_ERROR_CODE_SET.has(code)
+  return RETRYABLE_ERROR_CODE_SET.has(code) || code === 'KB_RETRIEVAL_FAILED'
 }
 
 export interface ChatStreamFailure {
