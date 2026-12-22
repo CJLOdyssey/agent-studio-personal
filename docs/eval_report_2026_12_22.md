@@ -129,4 +129,4 @@ node ./node_modules/vitest/vitest.mjs run \
 - 定向单测：`node ./node_modules/vitest/vitest.mjs run apps/api/src/kb/rag_retrieval_unit.test.ts packages/platform/src/kb_search.test.ts packages/platform/src/kb_context.test.ts packages/platform/src/rerank_client.test.ts apps/api/src/kb/search_config.test.ts` → **5 文件 42/42 通过**。
 - 真实黄金小样：`node --env-file=.env.test tests/run_rag_golden_sample.mjs`（真实 PG/Redis/MinIO/Vault/API/Worker + AMD 嵌入/生成 + 天翼评审）→ `docs/m3_11_golden_sample_raw.json`；`summary.overall_pass=false`（拒答 2/3），运行日志记录限流重试与 q03 检索跳过。
 - 静态门禁：`pnpm run format:check`、`pnpm run lint`（5 包 0 警告/0 错误）、`pnpm run typecheck`（5/5）、`pnpm run check:process-references`（165 文件）、`pnpm run check:conventions`、`pnpm run build` 均在提交前通过。
-- 提交与远程 CI：见 `docs/execution_progress.md` 本轮记录（提交 SHA 与 CI run 结果由收尾步骤回填）。
+- 提交与远程 CI：代码/测试/报告提交 `0582e54` 已推送 `develop`；远程 CI run `51034039381`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51034039381）`quality-gate` 与 `integration-tests` 双 job success。
