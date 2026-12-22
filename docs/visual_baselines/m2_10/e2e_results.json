@@ -1,0 +1,657 @@
+{
+  "started_at": "2026-12-22T01:06:58.194Z",
+  "stamp": "mxy07b4i",
+  "checks": {
+    "ac07": {
+      "createStatus": 201,
+      "key_status": "active",
+      "key_hint": "••••df88",
+      "response_has_full_key": false,
+      "providerCardVisible": true,
+      "hasKeyHintOnPage": true,
+      "pageHasFullKey": false,
+      "dbCipherOk": true,
+      "auditAction": "provider_added",
+      "auditHasKey": false
+    },
+    "ac08": {
+      "verifyStatus": 502,
+      "verifyCode": "PROVIDER_AUTH_FAILED",
+      "alertText": "供应商鉴权失败，请检查 API Key",
+      "notPersisted": true,
+      "savedStatus": 201,
+      "savedKeyStatus": "invalid",
+      "invalidCardShowsStatus": true,
+      "invalidCardExcerpt": "D\nDeepSeek\nDeepSeek\n密钥无效\n密钥\n••••0000\n最近校验\n尚未通过校验\n0 个模型\n测试连接\n更新密钥\n删除",
+      "verifyToast": "供应商「M210验证-mxy07b4i」校验通过并已保存\n供应商「DeepSeek」已保存（待验证）\n供应商「DeepSeek」连接测试失败：API Key 未通过供应商校验",
+      "blockedCall": {
+        "status": 502,
+        "code": "PROVIDER_AUTH_FAILED",
+        "test": {
+          "status": 200,
+          "ok": false,
+          "code": "PROVIDER_AUTH_FAILED"
+        }
+      }
+    },
+    "ac09": {
+      "remoteStatus": 200,
+      "remoteCount": 16,
+      "discovered": {
+        "name": "Clef",
+        "key": "Clef",
+        "type": "chat"
+      },
+      "dimError": "向量维度需为 1～16384 之间的整数",
+      "createStatus": 201,
+      "createdId": "01a29b49-ac60-7401-9f3b-aa6380afcd64",
+      "duplicateStatus": 409,
+      "duplicateCode": "CONFLICT",
+      "duplicateAlert": "名称已存在，请更换后重试"
+    },
+    "ac14": {
+      "uiStatus": 400,
+      "uiCode": "VALIDATION_ERROR",
+      "uiAlert": "https_required",
+      "apiSsrf": [
+        {
+          "base": "http://127.0.0.1/v1",
+          "status": 400,
+          "code": "VALIDATION_ERROR"
+        },
+        {
+          "base": "http://169.254.169.254/latest",
+          "status": 400,
+          "code": "VALIDATION_ERROR"
+        }
+      ]
+    },
+    "freshUser": {
+      "id": "01a29b49-c5ff-7d0f-b38c-efba08c7ebb9",
+      "email_masked": "v***@example.test"
+    },
+    "ac16_navigated": true,
+    "ac13": {
+      "deleteProviderStatus": 409,
+      "deleteProviderAlert": "至少保留一个可用对话模型",
+      "deleteModelStatus": 409,
+      "deleteModelAlert": "至少保留一个可用对话模型",
+      "kbReferenceGuardImplemented": true,
+      "kbReferenceNote": "knowledge_bases 表在 M3 创建；供应商清理代码已含 knowledge_bases 引用检查，真实知识库引用场景随 M3 回归"
+    },
+    "ac10": {
+      "conversationId": "01a29b49-d0e0-77da-a071-9eacd721b329",
+      "eventNames": [
+        "meta",
+        "delta",
+        "usage",
+        "done"
+      ],
+      "hasRequiredOrder": true,
+      "metaMs": 44.1,
+      "firstDeltaMs": 796.9,
+      "metaTargetMs": 100,
+      "ttftTargetMs": 3000,
+      "assistantLength": 148,
+      "assistantExcerpt": "DeepSeek-V4.1-Flash\n112 tokens\n\n广州是广东省的省会，也是中国南方重要的中心城市。广州历史悠久，自秦汉以来就是重要的对外贸易港口和文化交流枢纽。如今的广州经济发达、文化多元，以“食在广州”闻名的粤菜文化和珠江夜景吸引着众多游客。\nM210-回归完成-",
+      "reloadContainsMarker": true,
+      "usageCallsBefore": 12,
+      "usageCallsAfter": 13,
+      "latestUsage": {
+        "source": "chat",
+        "input_tokens": "48",
+        "output_tokens": "64",
+        "usage_estimated": false,
+        "calls": 1
+      }
+    },
+    "ac44": {
+      "conversationSourceRows": [
+        {
+          "source": "chat",
+          "rows": 1,
+          "input_tokens": "48",
+          "output_tokens": "64",
+          "estimated_rows": 0
+        }
+      ],
+      "summaryCalls": 13,
+      "summaryTotals": {
+        "calls": 13,
+        "input_tokens": 1304,
+        "output_tokens": 533,
+        "cost_estimate": 0,
+        "estimated_calls": 0
+      },
+      "m2Scope": "chat 来源已由本轮浏览器真实调用验证；agent_trial/scheduled_task/kb_* 来源依赖 M3/M4 模块落地，不在此阶段伪造"
+    },
+    "ac17": {
+      "pdfRejected": true,
+      "bigRejected": true,
+      "sixthRejected": true,
+      "userBubbleHasThreeNames": true,
+      "assistantMentionsAnyCode": true,
+      "assistantExcerpt": "DeepSeek-V4.1-Flash\n256 tokens\n附件1：唯一核验口令为 M210-NOTES-731。\n附件2：常量 label 的值为 \"M210-SAMPLE-952\"（answer 为 42）。\n附件3：内容中的常量为 M210-EXTRA-184。"
+    },
+    "ac12": {
+      "conversationId": "01a29b49-f3b5-7d47-b379-09ab99a9bafd",
+      "sawContentBeforeStop": true,
+      "contentBeforeStop": "广州的冬天，第一件事是“不像冬天”。北方的经验",
+      "status": "stopped",
+      "finishReason": "stopped",
+      "contentLength": 38,
+      "persistedExcerpt": "## 广州的冬天\n\n广州的冬天，第一件事是“不像冬天”。北方的经验在这里失了",
+      "errorCount": 0
+    },
+    "ac11": {
+      "rateLimitStatus": 429,
+      "rateLimitCode": "RATE_LIMITED",
+      "retryAfterHeader": "59",
+      "alertText": "操作太频繁，请稍后再试。（59 秒后可重试）",
+      "draftPreserved": true,
+      "noConversationCreated": true,
+      "integrationEvidence": "m2_05_chat.integration.test.ts 覆盖 PROVIDER_AUTH_FAILED / PROVIDER_RATE_LIMITED / PROVIDER_TIMEOUT 与无成功用量；m2_08 E2E 覆盖失败提示与重试按钮；AC-08 本轮验证 PROVIDER_AUTH_FAILED UI 提示"
+    },
+    "ac45": {
+      "budgetSet": 2463,
+      "usedTokens": 2093,
+      "patchStatus": 200,
+      "cardHasWarning": true,
+      "topBannerText": "已达 80% 提醒：本月 Token 预算已使用超过 80%，请留意用量或调整预算。\n调整预算",
+      "topBannerVisible": true,
+      "callStillAllowed": true
+    },
+    "ac46": {
+      "setStatus": 200,
+      "cardHasHardLimit": true,
+      "topBannerText": "已触发硬限制：本月 Token 预算已用完且已开启硬限制，新的模型调用已暂停。\n调整预算",
+      "topBannerVisible": true,
+      "quotaStatus": 429,
+      "quotaCode": "QUOTA_EXCEEDED",
+      "quotaAlert": "本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。\n提高预算\n关闭硬限制\n换模型",
+      "draftPreserved": true,
+      "noConversationCreated": true,
+      "quotaEntryVisible": {
+        "raise": true,
+        "disable": true,
+        "switchModel": true
+      },
+      "raisePatchStatus": 200,
+      "raisedBudget": 102143,
+      "callableAfterRaise": true,
+      "softIntentCheckboxChecked": false,
+      "softConfirmDialogShown": true,
+      "softConfirmText": "关闭预算硬限制\n\n关闭硬限制后，预算用尽仍可继续调用模型，系统仅保留提醒；本次调整会写入审计记录。确认关闭预算硬限制吗？\n\n取消\n确认关闭",
+      "softPatchStatus": 200,
+      "softAuditBefore": {
+        "hard_limit_disabled": false
+      },
+      "softAuditAfter": {
+        "hard_limit_disabled": true,
+        "budget_hard_limit": false
+      }
+    },
+    "deletedConversations": 5,
+    "ac15": {
+      "browserRequestHosts": [
+        "127.0.0.1:14173"
+      ],
+      "chatRequestHosts": [
+        "127.0.0.1:14173"
+      ],
+      "directProviderRequests": [],
+      "responseLeak": false,
+      "providerListContainsApiKey": false,
+      "codeAuditEvidence": "浏览器仅请求 Web 同源 /v1 代理；模型调用由 API 后端适配器发起；M2-04 契约/响应/日志扫描报告与 M2-05 集成测试覆盖后端出口及无密钥泄露"
+    }
+  },
+  "ac": {
+    "AC-07": {
+      "ok": true,
+      "evidence": "{\"createStatus\":201,\"key_status\":\"active\",\"key_hint\":\"••••df88\",\"response_has_full_key\":false,\"providerCardVisible\":true,\"hasKeyHintOnPage\":true,\"pageHasFullKey\":false,\"dbCipherOk\":true,\"auditAction\":\"provider_added\",\"auditHasKey\":false}"
+    },
+    "AC-08": {
+      "ok": true,
+      "evidence": "{\"verifyStatus\":502,\"verifyCode\":\"PROVIDER_AUTH_FAILED\",\"alertText\":\"供应商鉴权失败，请检查 API Key\",\"notPersisted\":true,\"savedStatus\":201,\"savedKeyStatus\":\"invalid\",\"invalidCardShowsStatus\":true,\"invalidCardExcerpt\":\"D\\nDeepSeek\\nDeepSeek\\n密钥无效\\n密钥\\n••••0000\\n最近校验\\n尚未通过校验\\n0 个模型\\n测试连接\\n更新密钥\\n删除\",\"verifyToast\":\"供应商「M210验证-mxy07b4i」校验通过并已保存\\n供应商「DeepSeek」已保存（待验证）\\n供应商「DeepSeek」连接测试失败：API Key 未通过供应商校验\",\"blockedCall\":{\"status\":502,\"code\":\"PROVIDER_AUTH_FAILED\",\"test\":{\"status\":200,\"ok\":false,\"code\":\"PROVIDER_AUTH_FAILED\"}}}"
+    },
+    "AC-09": {
+      "ok": true,
+      "evidence": "{\"remoteStatus\":200,\"remoteCount\":16,\"discovered\":{\"name\":\"Clef\",\"key\":\"Clef\",\"type\":\"chat\"},\"dimError\":\"向量维度需为 1～16384 之间的整数\",\"createStatus\":201,\"createdId\":\"01a29b49-ac60-7401-9f3b-aa6380afcd64\",\"duplicateStatus\":409,\"duplicateCode\":\"CONFLICT\",\"duplicateAlert\":\"名称已存在，请更换后重试\"}"
+    },
+    "AC-14": {
+      "ok": true,
+      "evidence": "{\"uiStatus\":400,\"uiCode\":\"VALIDATION_ERROR\",\"uiAlert\":\"https_required\",\"apiSsrf\":[{\"base\":\"http://127.0.0.1/v1\",\"status\":400,\"code\":\"VALIDATION_ERROR\"},{\"base\":\"http://169.254.169.254/latest\",\"status\":400,\"code\":\"VALIDATION_ERROR\"}]}"
+    },
+    "AC-16": {
+      "ok": true,
+      "evidence": "{\"sendBtnDisabled\":true,\"stillDisabled\":true,\"goConfigVisible\":true,\"conversations\":0,\"usageCalls\":0}"
+    },
+    "AC-13": {
+      "ok": true,
+      "evidence": "{\"deleteProviderStatus\":409,\"deleteProviderAlert\":\"至少保留一个可用对话模型\",\"deleteModelStatus\":409,\"deleteModelAlert\":\"至少保留一个可用对话模型\",\"kbReferenceGuardImplemented\":true,\"kbReferenceNote\":\"knowledge_bases 表在 M3 创建；供应商清理代码已含 knowledge_bases 引用检查，真实知识库引用场景随 M3 回归\"}"
+    },
+    "AC-10": {
+      "ok": true,
+      "evidence": "{\"conversationId\":\"01a29b49-d0e0-77da-a071-9eacd721b329\",\"eventNames\":[\"meta\",\"delta\",\"usage\",\"done\"],\"hasRequiredOrder\":true,\"metaMs\":44.1,\"firstDeltaMs\":796.9,\"metaTargetMs\":100,\"ttftTargetMs\":3000,\"assistantLength\":148,\"assistantExcerpt\":\"DeepSeek-V4.1-Flash\\n112 tokens\\n\\n广州是广东省的省会，也是中国南方重要的中心城市。广州历史悠久，自秦汉以来就是重要的对外贸易港口和文化交流枢纽。如今的广州经济发达、文化多元，以“食在广州”闻名的粤菜文化和珠江夜景吸引着众多游客。\\nM210-回归完成-\",\"reloadContainsMarker\":true,\"usageCallsBefore\":12,\"usageCallsAfter\":13,\"latestUsage\":{\"source\":\"chat\",\"input_tokens\":\"48\",\"output_tokens\":\"64\",\"usage_estimated\":false,\"calls\":1}}"
+    },
+    "AC-44": {
+      "ok": true,
+      "evidence": "{\"conversationSourceRows\":[{\"source\":\"chat\",\"rows\":1,\"input_tokens\":\"48\",\"output_tokens\":\"64\",\"estimated_rows\":0}],\"summaryCalls\":13,\"summaryTotals\":{\"calls\":13,\"input_tokens\":1304,\"output_tokens\":533,\"cost_estimate\":0,\"estimated_calls\":0},\"m2Scope\":\"chat 来源已由本轮浏览器真实调用验证；agent_trial/scheduled_task/kb_* 来源依赖 M3/M4 模块落地，不在此阶段伪造\"}"
+    },
+    "AC-17": {
+      "ok": true,
+      "evidence": "{\"pdfRejected\":true,\"bigRejected\":true,\"sixthRejected\":true,\"userBubbleHasThreeNames\":true,\"assistantMentionsAnyCode\":true,\"assistantExcerpt\":\"DeepSeek-V4.1-Flash\\n256 tokens\\n附件1：唯一核验口令为 M210-NOTES-731。\\n附件2：常量 label 的值为 \\\"M210-SAMPLE-952\\\"（answer 为 42）。\\n附件3：内容中的常量为 M210-EXTRA-184。\"}"
+    },
+    "AC-12": {
+      "ok": true,
+      "evidence": "{\"conversationId\":\"01a29b49-f3b5-7d47-b379-09ab99a9bafd\",\"sawContentBeforeStop\":true,\"contentBeforeStop\":\"广州的冬天，第一件事是“不像冬天”。北方的经验\",\"status\":\"stopped\",\"finishReason\":\"stopped\",\"contentLength\":38,\"persistedExcerpt\":\"## 广州的冬天\\n\\n广州的冬天，第一件事是“不像冬天”。北方的经验在这里失了\",\"errorCount\":0}"
+    },
+    "AC-11": {
+      "ok": true,
+      "evidence": "{\"rateLimitStatus\":429,\"rateLimitCode\":\"RATE_LIMITED\",\"retryAfterHeader\":\"59\",\"alertText\":\"操作太频繁，请稍后再试。（59 秒后可重试）\",\"draftPreserved\":true,\"noConversationCreated\":true,\"integrationEvidence\":\"m2_05_chat.integration.test.ts 覆盖 PROVIDER_AUTH_FAILED / PROVIDER_RATE_LIMITED / PROVIDER_TIMEOUT 与无成功用量；m2_08 E2E 覆盖失败提示与重试按钮；AC-08 本轮验证 PROVIDER_AUTH_FAILED UI 提示\"}"
+    },
+    "AC-45": {
+      "ok": true,
+      "evidence": "{\"budgetSet\":2463,\"usedTokens\":2093,\"patchStatus\":200,\"cardHasWarning\":true,\"topBannerText\":\"已达 80% 提醒：本月 Token 预算已使用超过 80%，请留意用量或调整预算。\\n调整预算\",\"topBannerVisible\":true,\"callStillAllowed\":true}"
+    },
+    "AC-46": {
+      "ok": true,
+      "evidence": "{\"setStatus\":200,\"cardHasHardLimit\":true,\"topBannerText\":\"已触发硬限制：本月 Token 预算已用完且已开启硬限制，新的模型调用已暂停。\\n调整预算\",\"topBannerVisible\":true,\"quotaStatus\":429,\"quotaCode\":\"QUOTA_EXCEEDED\",\"quotaAlert\":\"本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。\\n提高预算\\n关闭硬限制\\n换模型\",\"draftPreserved\":true,\"noConversationCreated\":true,\"quotaEntryVisible\":{\"raise\":true,\"disable\":true,\"switchModel\":true},\"raisePatchStatus\":200,\"raisedBudget\":102143,\"callableAfterRaise\":true,\"softIntentCheckboxChecked\":false,\"softConfirmDialogShown\":true,\"softConfirmText\":\"关闭预算硬限制\\n\\n关闭硬限制后，预算用尽仍可继续调用模型，系统仅保留提醒；本次调整会写入审计记录。确认关闭预算硬限制吗？\\n\\n取消\\n确认关闭\",\"softPatchStatus\":200,\"softAuditBefore\":{\"hard_limit_disabled\":false},\"softAuditAfter\":{\"hard_limit_disabled\":true,\"budget_hard_limit\":false}}"
+    },
+    "AC-15": {
+      "ok": true,
+      "evidence": "{\"browserRequestHosts\":[\"127.0.0.1:14173\"],\"chatRequestHosts\":[\"127.0.0.1:14173\"],\"directProviderRequests\":[],\"responseLeak\":false,\"providerListContainsApiKey\":false,\"codeAuditEvidence\":\"浏览器仅请求 Web 同源 /v1 代理；模型调用由 API 后端适配器发起；M2-04 契约/响应/日志扫描报告与 M2-05 集成测试覆盖后端出口及无密钥泄露\"}"
+    }
+  },
+  "steps": [
+    {
+      "name": "ac07",
+      "ts": 1797901621575,
+      "createStatus": 201,
+      "key_status": "active",
+      "key_hint": "••••df88",
+      "response_has_full_key": false,
+      "providerCardVisible": true,
+      "hasKeyHintOnPage": true,
+      "pageHasFullKey": false,
+      "dbCipherOk": true,
+      "auditAction": "provider_added",
+      "auditHasKey": false
+    },
+    {
+      "name": "ac08",
+      "ts": 1797901624727,
+      "verifyStatus": 502,
+      "verifyCode": "PROVIDER_AUTH_FAILED",
+      "alertText": "供应商鉴权失败，请检查 API Key",
+      "notPersisted": true,
+      "savedStatus": 201,
+      "savedKeyStatus": "invalid",
+      "invalidCardShowsStatus": true,
+      "invalidCardExcerpt": "D\nDeepSeek\nDeepSeek\n密钥无效\n密钥\n••••0000\n最近校验\n尚未通过校验\n0 个模型\n测试连接\n更新密钥\n删除",
+      "verifyToast": "供应商「M210验证-mxy07b4i」校验通过并已保存\n供应商「DeepSeek」已保存（待验证）\n供应商「DeepSeek」连接测试失败：API Key 未通过供应商校验",
+      "blockedCall": {
+        "status": 502,
+        "code": "PROVIDER_AUTH_FAILED",
+        "test": {
+          "status": 200,
+          "ok": false,
+          "code": "PROVIDER_AUTH_FAILED"
+        }
+      }
+    },
+    {
+      "name": "ac09",
+      "ts": 1797901627532,
+      "remoteStatus": 200,
+      "remoteCount": 16,
+      "discovered": {
+        "name": "Clef",
+        "key": "Clef",
+        "type": "chat"
+      },
+      "dimError": "向量维度需为 1～16384 之间的整数",
+      "createStatus": 201,
+      "createdId": "01a29b49-ac60-7401-9f3b-aa6380afcd64",
+      "duplicateStatus": 409,
+      "duplicateCode": "CONFLICT",
+      "duplicateAlert": "名称已存在，请更换后重试"
+    },
+    {
+      "name": "ac14",
+      "ts": 1797901628563,
+      "uiStatus": 400,
+      "uiCode": "VALIDATION_ERROR",
+      "uiAlert": "https_required",
+      "apiSsrf": [
+        {
+          "base": "http://127.0.0.1/v1",
+          "status": 400,
+          "code": "VALIDATION_ERROR"
+        },
+        {
+          "base": "http://169.254.169.254/latest",
+          "status": 400,
+          "code": "VALIDATION_ERROR"
+        }
+      ]
+    },
+    {
+      "name": "ac13",
+      "ts": 1797901635380,
+      "deleteProviderStatus": 409,
+      "deleteProviderAlert": "至少保留一个可用对话模型",
+      "deleteModelStatus": 409,
+      "deleteModelAlert": "至少保留一个可用对话模型",
+      "kbReferenceGuardImplemented": true,
+      "kbReferenceNote": "knowledge_bases 表在 M3 创建；供应商清理代码已含 knowledge_bases 引用检查，真实知识库引用场景随 M3 回归"
+    },
+    {
+      "name": "ac10",
+      "ts": 1797901640806,
+      "conversationId": "01a29b49-d0e0-77da-a071-9eacd721b329",
+      "eventNames": [
+        "meta",
+        "delta",
+        "usage",
+        "done"
+      ],
+      "hasRequiredOrder": true,
+      "metaMs": 44.1,
+      "firstDeltaMs": 796.9,
+      "metaTargetMs": 100,
+      "ttftTargetMs": 3000,
+      "assistantLength": 148,
+      "assistantExcerpt": "DeepSeek-V4.1-Flash\n112 tokens\n\n广州是广东省的省会，也是中国南方重要的中心城市。广州历史悠久，自秦汉以来就是重要的对外贸易港口和文化交流枢纽。如今的广州经济发达、文化多元，以“食在广州”闻名的粤菜文化和珠江夜景吸引着众多游客。\nM210-回归完成-",
+      "reloadContainsMarker": true,
+      "usageCallsBefore": 12,
+      "usageCallsAfter": 13,
+      "latestUsage": {
+        "source": "chat",
+        "input_tokens": "48",
+        "output_tokens": "64",
+        "usage_estimated": false,
+        "calls": 1
+      }
+    },
+    {
+      "name": "ac17",
+      "ts": 1797901644314,
+      "pdfRejected": true,
+      "bigRejected": true,
+      "sixthRejected": true,
+      "userBubbleHasThreeNames": true,
+      "assistantMentionsAnyCode": true,
+      "assistantExcerpt": "DeepSeek-V4.1-Flash\n256 tokens\n附件1：唯一核验口令为 M210-NOTES-731。\n附件2：常量 label 的值为 \"M210-SAMPLE-952\"（answer 为 42）。\n附件3：内容中的常量为 M210-EXTRA-184。"
+    },
+    {
+      "name": "ac12",
+      "ts": 1797901646505,
+      "conversationId": "01a29b49-f3b5-7d47-b379-09ab99a9bafd",
+      "sawContentBeforeStop": true,
+      "contentBeforeStop": "广州的冬天，第一件事是“不像冬天”。北方的经验",
+      "status": "stopped",
+      "finishReason": "stopped",
+      "contentLength": 38,
+      "persistedExcerpt": "## 广州的冬天\n\n广州的冬天，第一件事是“不像冬天”。北方的经验在这里失了",
+      "errorCount": 0
+    },
+    {
+      "name": "ac11",
+      "ts": 1797901647049,
+      "rateLimitStatus": 429,
+      "rateLimitCode": "RATE_LIMITED",
+      "retryAfterHeader": "59",
+      "alertText": "操作太频繁，请稍后再试。（59 秒后可重试）",
+      "draftPreserved": true,
+      "noConversationCreated": true,
+      "integrationEvidence": "m2_05_chat.integration.test.ts 覆盖 PROVIDER_AUTH_FAILED / PROVIDER_RATE_LIMITED / PROVIDER_TIMEOUT 与无成功用量；m2_08 E2E 覆盖失败提示与重试按钮；AC-08 本轮验证 PROVIDER_AUTH_FAILED UI 提示"
+    },
+    {
+      "name": "ac45",
+      "ts": 1797901662567,
+      "budgetSet": 2463,
+      "usedTokens": 2093,
+      "patchStatus": 200,
+      "cardHasWarning": true,
+      "topBannerText": "已达 80% 提醒：本月 Token 预算已使用超过 80%，请留意用量或调整预算。\n调整预算",
+      "topBannerVisible": true,
+      "callStillAllowed": true
+    },
+    {
+      "name": "ac46",
+      "ts": 1797901671448,
+      "setStatus": 200,
+      "cardHasHardLimit": true,
+      "topBannerText": "已触发硬限制：本月 Token 预算已用完且已开启硬限制，新的模型调用已暂停。\n调整预算",
+      "topBannerVisible": true,
+      "quotaStatus": 429,
+      "quotaCode": "QUOTA_EXCEEDED",
+      "quotaAlert": "本月 Token 预算已用完，新的模型调用已暂停。可提高预算、关闭预算硬限制或更换模型。\n提高预算\n关闭硬限制\n换模型",
+      "draftPreserved": true,
+      "noConversationCreated": true,
+      "quotaEntryVisible": {
+        "raise": true,
+        "disable": true,
+        "switchModel": true
+      },
+      "raisePatchStatus": 200,
+      "raisedBudget": 102143,
+      "callableAfterRaise": true,
+      "softIntentCheckboxChecked": false,
+      "softConfirmDialogShown": true,
+      "softConfirmText": "关闭预算硬限制\n\n关闭硬限制后，预算用尽仍可继续调用模型，系统仅保留提醒；本次调整会写入审计记录。确认关闭预算硬限制吗？\n\n取消\n确认关闭",
+      "softPatchStatus": 200,
+      "softAuditBefore": {
+        "hard_limit_disabled": false
+      },
+      "softAuditAfter": {
+        "hard_limit_disabled": true,
+        "budget_hard_limit": false
+      }
+    },
+    {
+      "name": "ac15",
+      "ts": 1797901671490,
+      "browserRequestHosts": [
+        "127.0.0.1:14173"
+      ],
+      "chatRequestHosts": [
+        "127.0.0.1:14173"
+      ],
+      "directProviderRequests": [],
+      "responseLeak": false,
+      "providerListContainsApiKey": false,
+      "codeAuditEvidence": "浏览器仅请求 Web 同源 /v1 代理；模型调用由 API 后端适配器发起；M2-04 契约/响应/日志扫描报告与 M2-05 集成测试覆盖后端出口及无密钥泄露"
+    }
+  ],
+  "failures": [
+    {
+      "label": "A",
+      "status": 502,
+      "path": "/v1/providers",
+      "body": "{\"error\":{\"code\":\"PROVIDER_AUTH_FAILED\",\"message\":\"供应商鉴权失败，请检查 API Key\",\"details\":{\"provider_status\":401},\"request_id\":\"2aede7d3-d7a4-4686-9222-b859ab9e523b\"}}"
+    },
+    {
+      "label": "A",
+      "status": 409,
+      "path": "/v1/models",
+      "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"模型名称已存在\",\"details\":[{\"field\":\"name\",\"reason\":\"duplicate\"}],\"request_id\":\"0908149d-acc2-4cd7-8c21-512592c9099d\"}}"
+    },
+    {
+      "label": "A",
+      "status": 400,
+      "path": "/v1/providers",
+      "body": "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Base URL 仅支持 HTTPS\",\"details\":[{\"field\":\"base_url\",\"reason\":\"https_required\"}],\"request_id\":\"aa29171b-7773-4aa6-9ad1-183b0a468ebc\"}}"
+    },
+    {
+      "label": "B",
+      "status": 409,
+      "path": "/v1/providers/d8c75760-bd08-4186-86b0-720da679d513",
+      "body": "{\"error\":{\"code\":\"LAST_CHAT_MODEL_REQUIRED\",\"message\":\"至少保留一个可用对话模型\",\"request_id\":\"6234cf3c-396d-466c-98fb-acf13ef0af30\"}}"
+    },
+    {
+      "label": "B",
+      "status": 409,
+      "path": "/v1/models/01a29b49-c9ca-7ab5-9871-ff228195e704",
+      "body": "{\"error\":{\"code\":\"LAST_CHAT_MODEL_REQUIRED\",\"message\":\"至少保留一个可用对话模型\",\"request_id\":\"ce485ba2-d88b-4e10-ae7e-bc275e7aea98\"}}"
+    }
+  ],
+  "console_errors": [
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+    },
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    },
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    },
+    {
+      "label": "B",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    },
+    {
+      "label": "B",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    },
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "label": "A",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    }
+  ],
+  "page_errors": [],
+  "requests": {
+    "hosts": [
+      "127.0.0.1:14173"
+    ],
+    "chat": [
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      },
+      {
+        "label": "A",
+        "method": "POST",
+        "host": "127.0.0.1:14173",
+        "path": "/v1/chat/stream"
+      }
+    ],
+    "provider_host_direct": []
+  },
+  "screenshots": [
+    "ac07_provider_verified",
+    "ac08_invalid_key_rejected",
+    "ac08_saved_invalid_provider",
+    "ac09_model_discovery",
+    "ac09_duplicate_409",
+    "ac14_ssrf_rejected",
+    "ac16_no_model_banner",
+    "ac13_last_provider_blocked",
+    "ac13_last_model_blocked",
+    "ac10_streaming_complete",
+    "ac10_reload_persisted",
+    "ac17_three_attachments",
+    "ac12_stopped",
+    "ac11_rate_limited",
+    "ac45_budget_warning",
+    "ac46_hard_limit_card",
+    "ac46_quota_blocked",
+    "ac46_after_raise_callable",
+    "ac46_disable_hard_confirm"
+  ],
+  "cleanup": {
+    "restoreSettings": {
+      "status": 200
+    },
+    "provider_1dee953a-ad08-416b-aef7-9b1a225a2acb": 200,
+    "provider_8948512b-a06d-4872-af6c-70143c3f79a9": 404,
+    "freshUserDeleted": true
+  },
+  "initial": {
+    "providers": [
+      {
+        "id": "f5f72d32-38ab-4861-a48e-e285f5700bf8",
+        "name": "AMD连接池",
+        "vendor": "custom_openai_compatible",
+        "status": "active"
+      },
+      {
+        "id": "acecd29f-05b3-4389-a672-116c1e2b81cc",
+        "name": "天翼AI",
+        "vendor": "custom_openai_compatible",
+        "status": "active"
+      }
+    ],
+    "models": [
+      {
+        "id": "01a29ae5-c912-7c1a-9565-64a599690091",
+        "name": "DeepSeek-V4.1-Flash",
+        "type": "chat",
+        "status": "enabled"
+      },
+      {
+        "id": "01a29ae5-ca9a-7424-b4af-59857ba3f144",
+        "name": "Xing4.1-Preview",
+        "type": "chat",
+        "status": "enabled"
+      },
+      {
+        "id": "01a29ae5-cab0-71a5-b161-397396968b25",
+        "name": "Qwen3-Embedding-8B",
+        "type": "embedding",
+        "status": "enabled"
+      }
+    ],
+    "budget": {
+      "monthly_token_budget": 2000000,
+      "used_tokens": 1725,
+      "hard_limit": false,
+      "ratio": 0.000863,
+      "status": "normal",
+      "remaining_tokens": 1998275
+    },
+    "calls": 12
+  },
+  "finished_at": "2026-12-22T01:07:51.560Z",
+  "ok": true
+}

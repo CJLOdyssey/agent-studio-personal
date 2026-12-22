@@ -179,7 +179,7 @@ function wirePage(page, label) {
         for (const secret of secrets.filter(Boolean)) {
           if (secret.length > 12 && text.includes(secret)) results.response_leak = true
         }
-        if (/sk-invalid-m210|sk-m210-/.test(text)) results.response_leak = true
+        if (/invalid-m210|placeholder-m210-/.test(text)) results.response_leak = true
       } catch {}
     }
   })
@@ -346,7 +346,7 @@ try {
   await dialog.waitFor()
   await dialog.getByRole('radio', { name: /DeepSeek/ }).check()
   await dialog.getByRole('button', { name: '下一步' }).click()
-  const invalidKey = `sk-invalid-m210-${stamp}-000000`
+  const invalidKey = `invalid-m210-${stamp}-000000`
   await dialog.getByLabel(/^API Key/).fill(invalidKey)
   await dialog.getByRole('button', { name: '下一步' }).click()
   const [invalidRes] = await Promise.all([
@@ -506,7 +506,7 @@ try {
   await dialog.getByRole('button', { name: '下一步' }).click()
   await dialog.getByLabel(/供应商别名/).fill(`M210SSRF-${stamp}`)
   await dialog.getByLabel(/^Base URL/).fill('http://127.0.0.1:18082/v1')
-  await dialog.getByLabel(/^API Key/).fill(`sk-m210-ssrf-${stamp}-123456`)
+  await dialog.getByLabel(/^API Key/).fill(`placeholder-m210-ssrf-${stamp}-123456`)
   await dialog.getByRole('button', { name: '下一步' }).click()
   const [ssrfRes] = await Promise.all([
     pageA.waitForResponse((r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST', { timeout: 20000 }),
@@ -525,7 +525,7 @@ try {
         vendor_option: 'custom_openai_compatible',
         alias: `M210SSRF API ${stamp}`,
         base_url: base,
-        api_key: `sk-m210-ssrf-${stamp}-123456`,
+        api_key: `placeholder-m210-ssrf-${stamp}-123456`,
         verify: false,
       }),
     })
@@ -584,7 +584,7 @@ try {
         vendor_option: 'custom_openai_compatible',
         alias: `M210唯一通道-${stamp}`,
         base_url: 'https://api.deepseek.com/v1',
-        api_key: `sk-m210-fresh-${stamp}-123456`,
+        api_key: `placeholder-m210-fresh-${stamp}-123456`,
         verify: false,
       }),
     },
