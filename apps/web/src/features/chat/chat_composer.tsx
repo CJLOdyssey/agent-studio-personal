@@ -35,6 +35,8 @@ interface ChatComposerProps {
   onSend: () => void
   onStop: () => void
   onConfigureModels?: () => void
+  onAdjustBudget?: () => void
+  onDisableHardLimit?: () => void
 }
 
 export function ChatComposer({
@@ -52,6 +54,8 @@ export function ChatComposer({
   onSend,
   onStop,
   onConfigureModels,
+  onAdjustBudget,
+  onDisableHardLimit,
 }: ChatComposerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -83,6 +87,27 @@ export function ChatComposer({
               <button type="button" className={styles.inlineLink} onClick={onConfigureModels}>
                 去配置模型服务
               </button>
+            )}
+            {submitError.code === 'QUOTA_EXCEEDED' && (
+              <div className={styles.quotaActions}>
+                {onAdjustBudget && (
+                  <button type="button" className={styles.inlineLink} onClick={onAdjustBudget}>
+                    提高预算
+                  </button>
+                )}
+                {onDisableHardLimit && (
+                  <button type="button" className={styles.inlineLink} onClick={onDisableHardLimit}>
+                    关闭硬限制
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.inlineLink}
+                  onClick={() => document.getElementById('chat-model-select')?.focus()}
+                >
+                  换模型
+                </button>
+              </div>
             )}
           </div>
           <button
@@ -200,6 +225,7 @@ export function ChatComposer({
             <label className={styles.modelSelectWrap}>
               <span className={styles.srOnly}>选择模型</span>
               <select
+                id="chat-model-select"
                 className={styles.modelSelect}
                 aria-label="选择模型"
                 value={modelId}

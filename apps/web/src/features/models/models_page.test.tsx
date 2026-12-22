@@ -294,3 +294,64 @@ describe('ModelsPage empty states and navigation', () => {
     expect(await screen.findByText('默认对话模型已更新')).toBeInTheDocument()
   })
 })
+
+describe('ModelsPage budget states', () => {
+  it('shows the 80% warning banner and opens the budget modal from the banner', async () => {
+    const user = userEvent.setup()
+    mockBaseData({
+      usage: makeUsage({
+        used_tokens: 850000,
+        ratio: 0.85,
+        status: 'warning',
+        remaining_tokens: 150000,
+      }),
+    })
+    renderModels()
+    const warning = (await screen.findAllByText(/本月 Token 预算已使用超过 80%/))[0]!
+    expect(warning).toBeInTheDocument()
+    expect(screen.getAllByText('已达 80% 提醒').length).toBeGreaterThanOrEqual(2)
+    const banner = warning.closest('[role="status"]') as HTMLElement
+    await user.click(within(banner).getByRole('button', { name: '调整预算' }))
+    expect(await screen.findByRole('dialog', { name: '设置月度预算' })).toBeInTheDocument()
+  })
+
+  it('requires a second confirmation before disabling the budget hard limit', async () => {
+    const user = userEvent.setup()
+    patchSettings.mockResolvedValue({
+      ...defaultSettings,
+      budget_hard_limit: false,
+      version: 5,
+    })
+    renderModels()
+    await screen.findByText('DeepSeek Chat')
+    await user.click(await screen.findByRole('button', { name: '调整预算' }))
+    const dialog = await screen.findByRole('dialog', { name: '设置月度预算' })
+    const hardLimit = within(dialog).getByRole('checkbox', { name: /启用硬限制/ })
+    expect(hardLimit).toBeChecked()
+    await user.click(hardLimit)
+    await user.click(within(dialog).getByRole('button', { name: '保存预算' }))
+    const confirm = await screen.findByRole('dialog', { name: '关闭预算硬限制' })
+    expect(patchSettings).not.toHaveBeenCalled()
+    await user.click(within(confirm).getByRole('button', { name: '确认关闭' }))
+    await waitFor(() =>
+      expect(patchSettings).toHaveBeenCalledWith(
+        { monthly_token_budget: 1000000, budget_hard_limit: false, confirm: true },
+        4,
+      ),
+    )
+  })
+
+  it('shows the exceeded-hard-limit banner with an alert role', async () => {
+    mockBaseData({
+      usage: makeUsage({
+        used_tokens: 1200000,
+        ratio: 1.2,
+        status: 'exceeded_hard',
+        remaining_tokens: 0,
+      }),
+    })
+    renderModels()
+    expect((await screen.findAllByText('已触发硬限制')).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0)
+  })
+})

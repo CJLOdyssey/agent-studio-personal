@@ -195,6 +195,8 @@ export function ChatPage() {
               onSend={handleSend}
               onStop={handleStop}
               onConfigureModels={() => navigate('/models')}
+              onAdjustBudget={() => navigate('/models?budget=adjust')}
+              onDisableHardLimit={() => navigate('/models?budget=soft')}
             />
           </div>
         </section>
@@ -289,6 +291,8 @@ export function ChatPage() {
                 onSend={handleSend}
                 onStop={handleStop}
                 onConfigureModels={() => navigate('/models')}
+                onAdjustBudget={() => navigate('/models?budget=adjust')}
+                onDisableHardLimit={() => navigate('/models?budget=soft')}
               />
             </>
           )}

@@ -860,3 +860,9 @@
     animation: none;
   }
 }
+.quotaActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--as-space-3);
+  margin-top: var(--as-space-2);
+}

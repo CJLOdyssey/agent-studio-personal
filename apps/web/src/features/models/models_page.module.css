@@ -1562,3 +1562,31 @@
     flex: 1 1 auto;
   }
 }
+
+.topBudgetBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid color-mix(in srgb, var(--as-color-warning) 35%, transparent);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-warning-soft);
+  color: var(--as-color-warning-text);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.topBudgetBanner > svg {
+  flex: none;
+}
+
+.topBudgetBanner > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.topBudgetBannerDanger {
+  border-color: color-mix(in srgb, var(--as-color-danger) 30%, transparent);
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}

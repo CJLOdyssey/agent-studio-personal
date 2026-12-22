@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
@@ -20,7 +20,7 @@ import { formatDateTime } from '../../lib/format'
 import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
-import { BudgetCard } from './budget_card'
+import { BudgetCard, BudgetTopBanner } from './budget_card'
 import { ProviderWizard } from './provider_wizard'
 import { ProviderKeyModal } from './provider_key_modal'
 import { ModelFormModal } from './model_form_modal'
@@ -83,6 +83,19 @@ export function ModelsPage() {
   const [deleteProvider, setDeleteProvider] = useState<Provider | null>(null)
   const [deleteModel, setDeleteModel] = useState<Model | null>(null)
   const [defaultModelError, setDefaultModelError] = useState<string | null>(null)
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [budgetSoftIntent, setBudgetSoftIntent] = useState(false)
+  const budgetParam = searchParams.get('budget')
+
+  useEffect(() => {
+    if (budgetParam !== 'adjust' && budgetParam !== 'soft') return
+    const next = new URLSearchParams(searchParams)
+    next.delete('budget')
+    next.delete('tab')
+    setSearchParams(next, { replace: true })
+    setBudgetSoftIntent(budgetParam === 'soft')
+    setBudgetOpen(true)
+  }, [budgetParam, searchParams, setSearchParams])
 
   const providersQuery = useQuery({
     queryKey: ['providers', user?.id],
@@ -349,6 +362,16 @@ export function ModelsPage() {
         </div>
       )}
 
+      {!loading && (
+        <BudgetTopBanner
+          onAdjust={() => {
+            updateParams({ tab: null })
+            setBudgetSoftIntent(false)
+            setBudgetOpen(true)
+          }}
+        />
+      )}
+
       <div
         className={styles.tabs}
         role="tablist"
@@ -406,7 +429,14 @@ export function ModelsPage() {
           aria-labelledby="models-tab-models"
           className={styles.panel}
         >
-          <BudgetCard />
+          <BudgetCard
+            open={budgetOpen}
+            initialHardLimitOff={budgetSoftIntent}
+            onOpenChange={(nextOpen) => {
+              setBudgetOpen(nextOpen)
+              if (!nextOpen) setBudgetSoftIntent(false)
+            }}
+          />
           <DefaultModelCard
             chatModels={chatModels}
             providers={providerById}
