@@ -43,6 +43,17 @@ export type AgentList = operations['GET /agents']['response']
 export type AgentCreateBody = operations['POST /agents']['body']
 export type AgentUpdateBody = operations['PATCH /agents/{id}']['body']
 export type AgentWarning = NonNullable<Agent['warnings']>[number]
+export type ResourceItem = components['schemas']['Resource']
+export type ResourceList = operations['GET /resources']['response']
+export type ResourceCreateBody = components['schemas']['SkillPromptResourceCreate']
+export type ResourceUpdateBody = operations['PATCH /resources/{id}']['body']
+export type ResourceBulkBody = operations['POST /resources/bulk']['body']
+export type ResourceReference = components['schemas']['AgentReference']
+export type ResourceQuery = {
+  type?: 'skill' | 'prompt'
+  q?: string
+  status?: 'enabled' | 'disabled'
+}
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()
@@ -315,6 +326,39 @@ export const agentsApi = {
     }),
   remove: (id: string) =>
     call<'DELETE /agents/{id}'>('DELETE /agents/{id}', `/v1/agents/${encodeURIComponent(id)}`),
+}
+
+export const resourcesApi = {
+  list: (query: ResourceQuery = {}) =>
+    call<'GET /resources'>(
+      'GET /resources',
+      `/v1/resources${buildQuery({ type: query.type, q: query.q, status: query.status })}`,
+    ),
+  get: (id: string) =>
+    call<'GET /resources/{id}'>('GET /resources/{id}', `/v1/resources/${encodeURIComponent(id)}`),
+  create: (body: ResourceCreateBody) =>
+    call<'POST /resources'>('POST /resources', '/v1/resources', { body }),
+  update: (id: string, body: ResourceUpdateBody, version?: number) =>
+    call<'PATCH /resources/{id}'>(
+      'PATCH /resources/{id}',
+      `/v1/resources/${encodeURIComponent(id)}`,
+      {
+        body,
+        headers: version === undefined ? {} : { 'If-Match': String(version) },
+      },
+    ),
+  remove: (id: string) =>
+    call<'DELETE /resources/{id}'>(
+      'DELETE /resources/{id}',
+      `/v1/resources/${encodeURIComponent(id)}`,
+    ),
+  references: (id: string) =>
+    call<'GET /resources/{id}/references'>(
+      'GET /resources/{id}/references',
+      `/v1/resources/${encodeURIComponent(id)}/references`,
+    ),
+  bulk: (body: ResourceBulkBody) =>
+    call<'POST /resources/bulk'>('POST /resources/bulk', '/v1/resources/bulk', { body }),
 }
 
 export const settingsApi = {

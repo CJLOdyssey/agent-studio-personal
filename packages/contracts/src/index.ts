@@ -33,3 +33,4 @@ export type ApiError = z.infer<typeof apiErrorSchema>
 export * from './data_rights.js'
 export * from './models.js'
 export * from './kb.js'
+export * from './resources.js'

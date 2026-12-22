@@ -10,12 +10,12 @@ import { KnowledgeListPage } from './features/knowledge/knowledge_list_page'
 import { KnowledgeDetailPage } from './features/knowledge/knowledge_detail_page'
 import { AgentsListPage } from './features/agents/agents_list_page'
 import { AgentDetailPage } from './features/agents/agent_detail_page'
+import { ResourcesPage } from './features/resources/resources_page'
 import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
 import {
   AuditPlaceholder,
   NotificationsPlaceholder,
-  ResourcesPlaceholder,
   UsagePlaceholder,
   WorkspacePlaceholder,
 } from './pages/placeholder_pages'
@@ -59,7 +59,7 @@ export function App() {
                 <Route path="/agents/:id" element={<AgentDetailPage />} />
                 <Route path="/knowledge" element={<KnowledgeListPage />} />
                 <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
-                <Route path="/resources" element={<ResourcesPlaceholder />} />
+                <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/models" element={<ModelsPage />} />
                 <Route path="/usage" element={<UsagePlaceholder />} />
                 <Route path="/notifications" element={<NotificationsPlaceholder />} />

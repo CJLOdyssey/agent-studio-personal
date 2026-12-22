@@ -209,9 +209,17 @@ export interface Resource {
   status: "enabled" | "disabled"
   tool?: ToolDetail | null
   mcp?: McpDetail | null
+  reference_count: number
   version: number
   created_at: string
   updated_at: string
+}
+
+export interface AgentReference {
+  id: string
+  name: string
+  description?: string | null
+  icon?: string | null
 }
 
 export interface Project {
@@ -711,6 +719,7 @@ export interface components {
     Chunk: Chunk
     Agent: Agent
     Resource: Resource
+    AgentReference: AgentReference
     Project: Project
     ProjectFile: ProjectFile
     Todo: Todo
@@ -1625,7 +1634,7 @@ export interface operations {
   'PATCH /resources/{id}': {
     path: { id: string }
     query: {}
-    headers: {}
+    headers: { 'If-Match'?: string }
     body: ResourceUpdate
     response: Resource
     responses: { '200': Resource; '400': Error; '404': Error; '409': Error; default: Error }
@@ -1644,10 +1653,10 @@ export interface operations {
     headers: {}
     body: undefined
     response: {
-  items: Array<Record<string, unknown>>
+  items: Array<AgentReference>
 }
     responses: { '200': {
-  items: Array<Record<string, unknown>>
+  items: Array<AgentReference>
 }; '404': Error; default: Error }
   }
   'GET /projects': {

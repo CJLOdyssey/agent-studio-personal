@@ -1,0 +1,192 @@
+import {
+  analyzePromptTemplate,
+  PROMPT_CONTENT_MAX_CHARS,
+  RESOURCE_DESCRIPTION_MAX_CHARS,
+  RESOURCE_NAME_MAX_CHARS,
+  SKILL_CONTENT_MAX_CHARS,
+  type PromptVariableStat,
+} from '@agentstudio/contracts'
+import { ApiError } from '../../auth_store'
+import type { ResourceItem } from '../../api/endpoints'
+
+export type ResourceType = 'skill' | 'prompt'
+export type ResourceTabKey = 'skills' | 'prompts'
+export type ResourceStatus = 'enabled' | 'disabled'
+
+export interface ResourceTab {
+  key: ResourceTabKey
+  type: ResourceType
+  label: string
+  singular: string
+  title: string
+  description: string
+  emptyTitle: string
+  emptyDescription: string
+  contentLabel: string
+  contentPlaceholder: string
+}
+
+export const RESOURCE_TABS: ResourceTab[] = [
+  {
+    key: 'skills',
+    type: 'skill',
+    label: '技能',
+    singular: '技能',
+    title: '资源库',
+    description: '管理可复用的技能与提示词，在智能体中按需引用。',
+    emptyTitle: '还没有技能',
+    emptyDescription: '把处理步骤沉淀为可复用的技能，供智能体在对话中引用。',
+    contentLabel: '技能内容',
+    contentPlaceholder: '描述技能的执行步骤、输入输出约定与注意事项…',
+  },
+  {
+    key: 'prompts',
+    type: 'prompt',
+    label: '提示词',
+    singular: '提示词',
+    title: '资源库',
+    description: '管理可复用的技能与提示词，在智能体中按需引用。',
+    emptyTitle: '还没有提示词',
+    emptyDescription: '沉淀可复用的系统提示词，使用 {{变量}} 标记每次使用时需要填写的内容。',
+    contentLabel: '提示词内容',
+    contentPlaceholder: '例如：请围绕 {{topic}} 为 {{audience}} 输出一份结构清晰的提纲。',
+  },
+]
+
+export function resourceTabByType(type: ResourceType): ResourceTab {
+  return RESOURCE_TABS.find((tab) => tab.type === type) ?? RESOURCE_TABS[0]!
+}
+
+export function resourceTabByKey(key: string | null): ResourceTab {
+  return RESOURCE_TABS.find((tab) => tab.key === key) ?? RESOURCE_TABS[0]!
+}
+
+export function resourceLabel(type: ResourceType): string {
+  return type === 'skill' ? '技能' : '提示词'
+}
+
+export interface ResourceFormValues {
+  name: string
+  description: string
+  content: string
+  status: ResourceStatus
+}
+
+export interface ResourceFormErrors {
+  name?: string
+  description?: string
+  content?: string
+}
+
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+
+function charLength(value: string): number {
+  return Array.from(value).length
+}
+
+export function validateResourceForm(
+  type: ResourceType,
+  values: ResourceFormValues,
+): ResourceFormErrors {
+  const errors: ResourceFormErrors = {}
+  const name = values.name.normalize('NFC').trim()
+  if (name.length === 0) {
+    errors.name = '请输入资源名称'
+  } else if (charLength(name) > RESOURCE_NAME_MAX_CHARS) {
+    errors.name = `名称不能超过 ${RESOURCE_NAME_MAX_CHARS} 个字符`
+  } else if (CONTROL_CHAR_RE.test(name)) {
+    errors.name = '名称不能包含控制字符'
+  }
+
+  const description = values.description.trim()
+  if (charLength(description) > RESOURCE_DESCRIPTION_MAX_CHARS) {
+    errors.description = `说明不能超过 ${RESOURCE_DESCRIPTION_MAX_CHARS} 个字符`
+  }
+
+  const label = type === 'skill' ? '技能内容' : '提示词内容'
+  const max = type === 'skill' ? SKILL_CONTENT_MAX_CHARS : PROMPT_CONTENT_MAX_CHARS
+  if (values.content.trim().length === 0) {
+    errors.content = `请输入${label}`
+  } else if (charLength(values.content) > max) {
+    errors.content = `${label}不能超过 ${max} 个字符`
+  } else if (type === 'prompt') {
+    const analysis = analyzePromptTemplate(values.content)
+    if (!analysis.ok) errors.content = analysis.issue.message
+  }
+  return errors
+}
+
+export function hasFormErrors(errors: ResourceFormErrors): boolean {
+  return Boolean(errors.name || errors.description || errors.content)
+}
+
+export function promptVariables(content: string): PromptVariableStat[] {
+  const analysis = analyzePromptTemplate(content)
+  return analysis.ok ? analysis.variables : []
+}
+
+export function resourceMeta(resource: ResourceItem): string {
+  if (resource.type === 'skill') return '技能包 · SKILL.md'
+  const variables = promptVariables(resource.content ?? '')
+  return variables.length > 0 ? `系统提示词 · ${variables.length} 个变量` : '系统提示词'
+}
+
+export function resourceMatchesQuery(resource: ResourceItem, rawQuery: string): boolean {
+  const query = rawQuery.trim().toLowerCase()
+  if (!query) return true
+  const haystack = [resource.name, resource.description ?? '', resource.content ?? '']
+    .join('\n')
+    .toLowerCase()
+  return haystack.includes(query)
+}
+
+export function resourceAvatarText(name: string): string {
+  return Array.from(name.trim())[0] ?? '资'
+}
+
+const RESOURCE_ERROR_FALLBACKS: Record<string, string> = {
+  duplicate: '同类资源中已存在同名项，请更换名称',
+  required: '此项为必填',
+  too_long: '内容超出长度限制',
+  invalid_chars: '包含非法字符',
+  invalid_value: '取值不正确',
+  unsupported_type: '仅支持技能与提示词',
+  unsupported_field: '技能与提示词不支持该配置项',
+  immutable: '资源类型创建后不可修改',
+  mismatch: '版本参数不一致',
+  empty: '至少提供一个可更新字段',
+}
+
+export function resourceFieldError(error: unknown, field: string): string | null {
+  if (!(error instanceof ApiError) || !Array.isArray(error.details)) return null
+  const issue = error.details.find(
+    (item): item is { field: string; reason: string; message?: unknown } =>
+      typeof item === 'object' &&
+      item !== null &&
+      'field' in item &&
+      'reason' in item &&
+      (item as { field?: unknown }).field === field &&
+      typeof (item as { reason?: unknown }).reason === 'string',
+  )
+  if (!issue) return null
+  if (typeof issue.message === 'string' && issue.message.trim().length > 0) return issue.message
+  return RESOURCE_ERROR_FALLBACKS[issue.reason] ?? null
+}
+
+export function isVersionConflict(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    typeof error.details === 'object' &&
+    error.details !== null &&
+    (error.details as { field?: unknown }).field === 'version'
+  )
+}
+
+export function sortResourcesForDisplay(items: ResourceItem[]): ResourceItem[] {
+  return [...items].sort((a, b) => {
+    const timeCompare = new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+    if (timeCompare !== 0 && Number.isFinite(timeCompare)) return timeCompare
+    return b.id.localeCompare(a.id)
+  })
+}

@@ -178,7 +178,7 @@
 ## 5. 智能体与资源
 
 ### 5.1 `resources`
-`id`、`user_id`、`type resource_type`（`skill/prompt/tool/mcp` 四类全部开放）、`name varchar(30)`（同用户同类型唯一）、`description varchar(200) NULL`、`content text NULL`（仅 skill ≤20000 字；prompt ≤8000 字；tool/mcp 必须为 NULL）、`status enum(enabled,disabled) 默认 enabled；mcp 固定 enabled（启用由 connection_status 表达，PATCH status 返回 VALIDATION_ERROR）`、`version integer 默认 1`、`created_at`、`updated_at`。提示词变量名需匹配 `^[A-Za-z_][A-Za-z0-9_]*$` 且每个 `{{` 有对应 `}}`。资源类型创建后不可修改；tool/mcp 的专属字段落 5.2/5.3，不在 `resources` 内保存凭证或大体积配置。
+`id`、`user_id`、`type resource_type`（`skill/prompt/tool/mcp` 四类全部开放）、`name varchar(30)`（同用户同类型唯一）、`description varchar(200) NULL`、`content text NULL`（仅 skill ≤20000 字；prompt ≤8000 字；tool/mcp 必须为 NULL）、`status enum(enabled,disabled) 默认 enabled；mcp 固定 enabled（启用由 connection_status 表达，PATCH status 返回 VALIDATION_ERROR）`、`version integer 默认 1`、`created_at`、`updated_at`。提示词变量须为平铺的 `{{ name }}`（允许变量名两侧空白），变量名匹配 `^[A-Za-z_][A-Za-z0-9_]*$`，每个 `{{` 必须有对应 `}}` 且禁止嵌套/多余 `}}`，同名变量最多出现 20 次。资源响应中的 `reference_count` 为派生态，不落库：skill 统计 `agents.skill_ids` 包含该资源的条数，prompt 统计 `agents.prompt_id` 等于该资源的条数。资源类型创建后不可修改；tool/mcp 的专属字段落 5.2/5.3，不在 `resources` 内保存凭证或大体积配置。
 
 ### 5.2 `tools`（`resource.type=tool` 的 1:1 扩展）
 主键复用 `resource_id`（`uuid PK REFERENCES resources(id) ON DELETE CASCADE`），无独立 id。字段：

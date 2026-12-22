@@ -2294,6 +2294,7 @@ paths:
       summary: 更新资源（类型不可改；凭据留空保持；MCP 可更新工具启用状态与连接配置）
       parameters:
         - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -2348,8 +2349,7 @@ paths:
                   items:
                     type: array
                     items:
-                      type: object
-                      additionalProperties: true
+                      $ref: '#/components/schemas/AgentReference'
         '404':
           $ref: '#/components/responses/NotFound'
         default:
@@ -5068,6 +5068,7 @@ components:
         - type
         - name
         - status
+        - reference_count
         - version
         - created_at
         - updated_at
@@ -5111,6 +5112,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/McpDetail'
             - type: 'null'
+        reference_count:
+          type: integer
+          minimum: 0
+          description: 引用该资源的智能体数量（派生态：skill 按 agents.skill_ids，prompt 按 agents.prompt_id）
         version:
           type: integer
           minimum: 1
@@ -5120,6 +5125,25 @@ components:
         updated_at:
           type: string
           format: date-time
+    AgentReference:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        icon:
+          type:
+            - string
+            - 'null'
     Project:
       type: object
       required:
