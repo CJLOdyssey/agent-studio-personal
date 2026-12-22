@@ -1,0 +1,699 @@
+{
+  "started_at": "2026-12-22T12:27:55.238Z",
+  "stamp": "mxyoj0me",
+  "contract": {
+    "chat_calls": 2,
+    "rerank_calls": 1
+  },
+  "checks": {
+    "folder_created_ui": {
+      "ok": true,
+      "evidence": {
+        "status": 201,
+        "folder_id": "01a29db9-4929-74cc-b22d-cefa25e7b001"
+      }
+    },
+    "create_modal_uses_active_folder": {
+      "ok": true,
+      "evidence": {
+        "active_folder_id": "01a29db9-4929-74cc-b22d-cefa25e7b001",
+        "selected_folder": "01a29db9-4929-74cc-b22d-cefa25e7b001"
+      }
+    },
+    "kb_created_in_folder_ui": {
+      "ok": true,
+      "evidence": {
+        "status": 201,
+        "kb_id": "01a29db9-4f20-791e-9e29-48451b93db4f",
+        "folder_id": "01a29db9-4929-74cc-b22d-cefa25e7b001"
+      }
+    },
+    "folder_filter_shows_kb_and_hides_empty_state": {
+      "ok": true,
+      "evidence": {
+        "folder": "客户资料-mxyoj0me"
+      }
+    },
+    "invalid_file_rejected_before_upload": {
+      "ok": true,
+      "evidence": {
+        "upload_requests_after_reject": 0,
+        "alert": "已拒绝 1 个文件（未上传）\nrejected.exe：不支持的文件类型：仅支持 .txt、.md、.markdown、.docx、.csv、.xlsx、.pdf、.html、.htm、.pptx"
+      }
+    },
+    "valid_file_upload_http": {
+      "ok": true,
+      "evidence": {
+        "status": 201,
+        "file_id": "6a561f24-89d8-4431-9bec-cfc5d789e8ab"
+      }
+    },
+    "document_created_pending_or_processing": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "doc_status": "pending",
+        "progress": 0
+      }
+    },
+    "document_indexed_with_chunks": {
+      "ok": true,
+      "evidence": {
+        "status": "indexed",
+        "progress": 100,
+        "chunk_count": 1,
+        "char_count": 96
+      }
+    },
+    "chunks_contain_source_text_and_model": {
+      "ok": true,
+      "evidence": {
+        "chunk_count": 1,
+        "model_id": "01a29db9-3693-7dbb-89b6-1d0f79036c28"
+      }
+    },
+    "document_row_shows_indexed": {
+      "ok": true,
+      "evidence": {
+        "row": "refund-chain-mxyoj0me.md\n235 B · 自动分段\n\t\n已索引\n\t1\t96\t2026/12/22 20:28\t\n查看分段\n停用\n删除"
+      }
+    },
+    "corrupt_pdf_failed_visible_in_upload": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "dialog_excerpt": "上传文档\n\n上传到「全链路知识库-mxyoj0me」；文件会真实上传、解析并建立索引\n\n点击选择文件，或将文件拖到此处\n支持 .txt、.md、.docx、.csv、.xlsx、.pdf、.html、.pptx；单个文件不超过 500 MB\ncorrupt.pdf\n上传或处理失败\n67 B\n文件已损坏或受密码保护，无法解析\n移除\n分段方式\n自动分段\n自定义分段\n问答对提取\n\n上传后会创建文档记录并进入真实解析队列；关闭弹窗后已提交的文件"
+      }
+    },
+    "corrupt_pdf_failed_with_reason": {
+      "ok": true,
+      "evidence": {
+        "status": "failed",
+        "error_code": "PARSE_CORRUPTED",
+        "error_message": "文件已损坏或受密码保护，无法解析",
+        "generation": 1
+      }
+    },
+    "corrupt_pdf_row_has_report_and_retry": {
+      "ok": true,
+      "evidence": {
+        "row": "corrupt.pdf\n67 B · 自动分段\n\t\n失败\n文件已损坏或受密码保护，无法解析（PARSE_CORRUPTED）\n\t0\t0\t2026/12/22 20:28\t\n查看分段\n下载错误说明\n重试\n停用\n删除"
+      }
+    },
+    "error_report_downloaded_and_readable": {
+      "ok": true,
+      "evidence": {
+        "filename": "document-error-01a29db9-83b7-753a-bd1e-c10cb5ccc36d.md",
+        "bytes": 483,
+        "excerpt": "# 文档解析失败说明\n\n- 文档名称：corrupt.pdf\n- 原始文件：corrupt.pdf\n- 文件大小：67 字节\n- 错误码：PARSE_CORRUPTED\n- 错误说明：文件已损坏或受密码保护，无法解析\n- 失败时间：2026-12-22T12:28:37.247Z\n- 文档代次：1\n- 处理尝试次数：1\n\n## 处理建议\n\n文件可能损坏或受密码保护，请用原始软件重新导出后重试。\n\n> 原始文件未被修改；可在知识库文档页点"
+      }
+    },
+    "corrupt_pdf_retry_enqueued": {
+      "ok": true,
+      "evidence": {
+        "status": 202
+      }
+    },
+    "corrupt_pdf_retry_failed_again_not_stuck": {
+      "ok": true,
+      "evidence": {
+        "status": "failed",
+        "generation": 2,
+        "error_code": "PARSE_CORRUPTED"
+      }
+    },
+    "failed_document_deleted": {
+      "ok": true,
+      "evidence": {
+        "status": 204
+      }
+    },
+    "rerank_disabled_without_model": {
+      "ok": true,
+      "evidence": {
+        "disabled": true
+      }
+    },
+    "config_full_text_limit_persisted": {
+      "ok": true,
+      "evidence": {
+        "summary": "搜索方式\n全文检索\n结果重排\n未开启\n引用上限\n1,200 tokens\n最低相关度\n0.00\n问题优化\n未开启",
+        "api": {
+          "search_mode": "full_text",
+          "limit": 1200,
+          "using_rerank": false
+        }
+      }
+    },
+    "document_disabled_ui": {
+      "ok": true,
+      "evidence": {
+        "status": 200
+      }
+    },
+    "disabled_document_search_zero_hits": {
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "hits": 0,
+        "duration_ms": 75
+      }
+    },
+    "document_enabled_ui": {
+      "ok": true,
+      "evidence": {
+        "status": 200
+      }
+    },
+    "enabled_document_search_hits_with_source_and_score": {
+      "ok": true,
+      "evidence": {
+        "hits": 1,
+        "doc_name": "refund-chain-mxyoj0me.md",
+        "seq": 1,
+        "score": 0.1,
+        "score_detail": {
+          "full_text": 0.1
+        },
+        "content_excerpt": "# 退款说明 CHAIN-REFUND-MXYOJ0ME\n退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。\n如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。"
+      }
+    },
+    "rerank_enabled_with_model": {
+      "ok": true,
+      "evidence": {
+        "disabled": false
+      }
+    },
+    "rerank_config_persisted": {
+      "ok": true,
+      "evidence": {
+        "summary": "搜索方式 全文检索 结果重排 已开启 引用上限 1,200 tokens 最低相关度 0.00 问题优化 未开启",
+        "using_rerank": true,
+        "rerank_model_id": "01a29db9-cf4d-7d0d-ba37-a2b70cc599f9",
+        "rerank_weight": 0.8
+      }
+    },
+    "rerank_search_uses_local_contract_and_shows_score": {
+      "ok": true,
+      "evidence": {
+        "rerank": {
+          "status": "done",
+          "degraded": false,
+          "model_id": "01a29db9-cf4d-7d0d-ba37-a2b70cc599f9",
+          "model_name": "重排模型-mxyoj0me",
+          "duration_ms": 29,
+          "candidate_count": 1,
+          "applied_count": 1
+        },
+        "score_detail": {
+          "full_text": 0.1,
+          "recall_score": 0.1,
+          "recall_norm": 1,
+          "rerank_score": 0.95,
+          "rerank_weight": 0.8,
+          "final_score": 0.96
+        },
+        "status_text": "结果重排完成（重排模型-mxyoj0me，候选 1 条，保留 1 条，耗时 29 ms）。",
+        "contract_calls": 1
+      }
+    },
+    "config_mixed_mode_persisted": {
+      "ok": true,
+      "evidence": {
+        "summary": "搜索方式 混合检索 权重 向量 0.60 / 全文 0.40 结果重排 已开启 引用上限 1,200 tokens 最低相关度 0.00 问题优化 未开启",
+        "embedding_weight": 0.6
+      }
+    },
+    "config_embedding_mode_similarity_persisted": {
+      "ok": true,
+      "evidence": {
+        "summary": "搜索方式 语义检索 结果重排 已开启 引用上限 1,200 tokens 最低相关度 0.20 问题优化 未开启",
+        "similarity": 0.2
+      }
+    },
+    "reindex_precondition_embedding_mode_ready": {
+      "ok": true,
+      "evidence": {
+        "search_mode": "embedding",
+        "similarity": 0,
+        "using_rerank": false
+      }
+    },
+    "reindex_accepted": {
+      "ok": true,
+      "evidence": {
+        "status": 202,
+        "job_id": "01a29db9-f366-71ff-b196-fa2c14728064"
+      }
+    },
+    "search_blocked_during_reindex": {
+      "ok": true,
+      "evidence": {
+        "disabled": true
+      }
+    },
+    "reindex_completed_model_b": {
+      "ok": true,
+      "evidence": {
+        "status": "ready",
+        "embedding_model_id": "01a29db9-36bf-7a77-a1b4-e125ce740942"
+      }
+    },
+    "reindexed_chunks_use_new_embedding_model": {
+      "ok": true,
+      "evidence": {
+        "chunks": 1,
+        "old_model_chunks": 0,
+        "new_model_chunks": 1
+      }
+    },
+    "search_after_reindex_uses_new_vectors": {
+      "ok": true,
+      "evidence": {
+        "hits": 1,
+        "score": 0.8050203464236221,
+        "score_detail": {
+          "vector": 0.8050203464236221
+        }
+      }
+    },
+    "main_kb_config_ready_for_citations": {
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "search_mode": "full_text"
+      }
+    },
+    "chat_stream_has_real_citation_fields": {
+      "ok": true,
+      "evidence": {
+        "conversation_id": "01a29dba-0a5e-7abe-9d7f-afb9dbaf562b",
+        "event_types": [
+          "meta",
+          "run_step",
+          "delta",
+          "citations",
+          "usage",
+          "done"
+        ],
+        "answer_excerpt": "根据知识库资料，退款申请需在签收后七日内提交，审核通过后原路退回 [1]。",
+        "citation": {
+          "index": 1,
+          "kb_name": "全链路知识库-mxyoj0me",
+          "doc_name": "refund-chain-mxyoj0me.md",
+          "seq": 1,
+          "excerpt": "# 退款说明 CHAIN-REFUND-MXYOJ0ME\n退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。\n如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。",
+          "score_kind": "relative"
+        }
+      }
+    },
+    "citation_excerpt_matches_source_chunk": {
+      "ok": true,
+      "evidence": {
+        "citation_seq": 1,
+        "source_seq": 1,
+        "citation_excerpt": "# 退款说明 CHAIN-REFUND-MXYOJ0ME\n退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。\n如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。"
+      }
+    },
+    "citation_detail_api_returns_current_original": {
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "content_source": "current",
+        "content_excerpt": "# 退款说明 CHAIN-REFUND-MXYOJ0ME\n退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。\n如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。"
+      }
+    },
+    "no_evidence_chat_discloses_without_citations": {
+      "ok": true,
+      "evidence": {
+        "answer": "未在知识库中找到依据。",
+        "citations": 0,
+        "event_types": [
+          "meta",
+          "run_step",
+          "delta",
+          "citations",
+          "usage",
+          "done"
+        ]
+      }
+    },
+    "chat_ui_citation_card_has_required_elements": {
+      "ok": true,
+      "evidence": {
+        "text": "知识库引用 · 1 条\n点击查看原文片段\n1\nrefund-chain-mxyoj0me.md · 第 1 段\n全链路知识库-mxyoj0me\n相对得分 1.00\n# 退款说明 CHAIN-REFUND-MXYOJ0ME 退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。 如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。"
+      }
+    },
+    "chat_ui_citation_detail_shows_original": {
+      "ok": true,
+      "evidence": {
+        "excerpt": "引用详情\n\n全链路知识库-mxyoj0me · refund-chain-mxyoj0me.md · 第 1 段\n\n知识库：全链路知识库-mxyoj0me\n文档：refund-chain-mxyoj0me.md\n分段：第 1 段\n相对得分 1.00\n# 退款说明 CHAIN-REFUND-MXYOJ0ME\n退款申请需要在签收后七日内提交，审核通过后金额原路退回支付账户。\n如订单包含赠品，退款时需一并退回赠品；部分退款以实际支付金额为准。\n关闭\n复制内容"
+      }
+    },
+    "chat_ui_no_evidence_has_no_citation_cards": {
+      "ok": true,
+      "evidence": {
+        "citation_regions": 0
+      }
+    },
+    "delete_kb_ui_http": {
+      "ok": true,
+      "evidence": {
+        "status": 204
+      }
+    },
+    "deleted_kb_removed_from_list": {
+      "ok": true,
+      "evidence": {
+        "deleted_link_count": 0,
+        "remaining_kb_count": 1
+      }
+    },
+    "deleted_kb_and_document_return_404": {
+      "ok": true,
+      "evidence": {
+        "kb": 404,
+        "document": 404,
+        "search_test": 404
+      }
+    },
+    "delete_kb_cascades_documents_chunks_test_history": {
+      "ok": true,
+      "evidence": {
+        "documents": 0,
+        "chunks": 0,
+        "test_history": 0,
+        "kbs": 0
+      }
+    },
+    "delete_kb_audit_recorded": {
+      "ok": true,
+      "evidence": {
+        "audit_count": 1
+      }
+    },
+    "no_browser_console_errors": {
+      "ok": true,
+      "evidence": []
+    },
+    "no_browser_page_errors": {
+      "ok": true,
+      "evidence": []
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": []
+    },
+    "no_secret_leak_in_responses": {
+      "ok": true,
+      "evidence": false
+    }
+  },
+  "screenshots": [
+    "production_create_folder_modal_1440_light",
+    "production_create_kb_folder_selected_1440_light",
+    "production_list_folder_filtered_1440_light",
+    "production_list_folder_filtered_390_light",
+    "production_detail_indexed_1440_light",
+    "production_detail_failed_document_1440_light",
+    "production_settings_default_1440_light",
+    "production_search_config_no_rerank_model_1440_light",
+    "production_search_zero_hits_1440_light",
+    "production_search_full_text_hit_1440_light",
+    "production_search_config_rerank_on_1440_light",
+    "production_search_rerank_result_1440_light",
+    "production_reindex_confirm_1440_light",
+    "production_reindexing_1440_light",
+    "production_search_after_reindex_1440_light",
+    "production_chat_citations_1440_light",
+    "production_citation_detail_1440_light",
+    "production_no_evidence_1440_light"
+  ],
+  "failures": [],
+  "console_errors": [],
+  "page_errors": [],
+  "steps": [
+    {
+      "name": "contract_server",
+      "ts": 1797942475244,
+      "port": 38779
+    },
+    {
+      "name": "wrapper_api_ready",
+      "ts": 1797942486737,
+      "port": 44239
+    },
+    {
+      "name": "preview_ready",
+      "ts": 1797942488510,
+      "port": 43877
+    },
+    {
+      "name": "fresh_user_ready",
+      "ts": 1797942490655
+    },
+    {
+      "name": "embedding_models_seeded",
+      "ts": 1797942490820,
+      "model_a": {
+        "id": "01a29db9-3693-7dbb-89b6-1d0f79036c28",
+        "name": "嵌入模型A-mxyoj0me"
+      },
+      "model_b": {
+        "id": "01a29db9-36bf-7a77-a1b4-e125ce740942",
+        "name": "嵌入模型B-mxyoj0me"
+      }
+    },
+    {
+      "name": "kb_created",
+      "ts": 1797942499785,
+      "kb_id": "01a29db9-4f20-791e-9e29-48451b93db4f",
+      "folder_id": "01a29db9-4929-74cc-b22d-cefa25e7b001"
+    },
+    {
+      "name": "chat_and_rerank_seeded",
+      "ts": 1797942529874,
+      "chat": "01a29db9-cf3e-7e89-a077-1151e227aae9",
+      "rerank": "01a29db9-cf4d-7d0d-ba37-a2b70cc599f9"
+    }
+  ],
+  "cleanup": {
+    "user_deleted": true,
+    "preview_exited": true
+  },
+  "seed": {
+    "model_a": {
+      "id": "01a29db9-3693-7dbb-89b6-1d0f79036c28",
+      "name": "嵌入模型A-mxyoj0me"
+    },
+    "model_b": {
+      "id": "01a29db9-36bf-7a77-a1b4-e125ce740942",
+      "name": "嵌入模型B-mxyoj0me"
+    },
+    "chat_model": {
+      "id": "01a29db9-cf3e-7e89-a077-1151e227aae9",
+      "name": "对话模型-mxyoj0me"
+    },
+    "rerank_model": {
+      "id": "01a29db9-cf4d-7d0d-ba37-a2b70cc599f9",
+      "name": "重排模型-mxyoj0me"
+    }
+  },
+  "visual_checks": [
+    {
+      "label": "production_create_folder_modal_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_create_kb_folder_selected_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_list_folder_filtered_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_list_folder_filtered_390_light",
+      "scrollWidth": 390,
+      "clientWidth": 390
+    },
+    {
+      "label": "production_detail_indexed_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_detail_failed_document_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_settings_default_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_config_no_rerank_model_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_zero_hits_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_full_text_hit_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_config_rerank_on_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_rerank_result_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_reindex_confirm_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_reindexing_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_search_after_reindex_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_chat_citations_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_citation_detail_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "label": "production_no_evidence_1440_light",
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    }
+  ],
+  "upload": {
+    "observed_document_gets": [
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797942501312
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797942502228
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797942503143
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797942504058
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "pending",
+        "progress": 0,
+        "chunk_count": 0,
+        "at": 1797942505015
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "processing",
+        "progress": 40,
+        "chunk_count": 0,
+        "at": 1797942505944
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "processing",
+        "progress": 40,
+        "chunk_count": 0,
+        "at": 1797942506861
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "processing",
+        "progress": 90,
+        "chunk_count": 0,
+        "at": 1797942507824
+      },
+      {
+        "id": "01a29db9-5bf3-7f2c-94a8-8be4bb80448c",
+        "status": "indexed",
+        "progress": 100,
+        "chunk_count": 1,
+        "at": 1797942508728
+      }
+    ],
+    "final_status": "indexed",
+    "chunk_count": 1
+  },
+  "reindex": {
+    "job_id": "01a29db9-f366-71ff-b196-fa2c14728064",
+    "observed_statuses": [
+      "queued"
+    ],
+    "final_status": "ready",
+    "model_b": "01a29db9-36bf-7a77-a1b4-e125ce740942",
+    "chunks_model_b": 1
+  },
+  "citations": {
+    "conversation_id": "01a29dba-0a5e-7abe-9d7f-afb9dbaf562b",
+    "message_id": "01a29dba-0ade-7698-9d82-c4eb80031d56",
+    "citation_count": 1,
+    "first_citation": {
+      "kb_name": "全链路知识库-mxyoj0me",
+      "doc_name": "refund-chain-mxyoj0me.md",
+      "seq": 1,
+      "score_kind": "relative"
+    },
+    "detail_content_source": "current",
+    "no_evidence_conversation_id": "01a29dba-0b2d-7c58-b120-95d0235089e8"
+  },
+  "delete": {
+    "kb_status": 404,
+    "document_status": 404,
+    "search_test_status": 404,
+    "cascade_counts": {
+      "documents": 0,
+      "chunks": 0,
+      "test_history": 0,
+      "kbs": 0
+    },
+    "audit_count": 1
+  },
+  "ok": true,
+  "finished_at": "2026-12-22T12:29:10.328Z"
+}

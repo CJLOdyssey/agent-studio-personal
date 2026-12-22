@@ -23,7 +23,9 @@ const { Pool } = pg
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
 const FIXTURE_PATH = path.join(__dirname, 'fixtures/eval/golden_sample.json')
-const RAW_OUTPUT_PATH = path.join(REPO_ROOT, 'docs/m3_11_golden_sample_raw.json')
+const RAW_OUTPUT_PATH = process.env.RAW_OUTPUT_PATH
+  ? path.resolve(REPO_ROOT, process.env.RAW_OUTPUT_PATH)
+  : path.join(REPO_ROOT, 'docs/m3_11_golden_sample_raw.json')
 const API_BASE_URL = (process.env.API_BASE_URL ?? 'http://127.0.0.1:18082').replace(/\/$/, '')
 const NO_EVIDENCE_PHRASE = '未在知识库中找到依据'
 
@@ -240,6 +242,7 @@ const RETRYABLE_CHAT_CODES = new Set([
   'PROVIDER_RATE_LIMITED',
   'PROVIDER_UNAVAILABLE',
   'PROVIDER_TIMEOUT',
+  'KB_RETRIEVAL_FAILED',
 ])
 
 async function searchWithRetry(api, kbId, query, label) {
@@ -332,7 +335,7 @@ async function main() {
       search_config: null,
       note: '合成小样真实调用；非 D14 全量黄金集，不替代人工双人复核与 20% 人工抽检。',
       provider_rate_limit_handling:
-        '对真实供应商 429/PROVIDER_RATE_LIMITED 与 502/EMBEDDING_FAILED 采用退避重试（6s–30s，最多 6 次）；raw 仅保留最终成功结果，重试事件见执行日志。',
+        '对真实供应商 429/PROVIDER_RATE_LIMITED、502/EMBEDDING_FAILED 及检索失败 SSE 错误 KB_RETRIEVAL_FAILED 采用退避重试（6s–30s，最多 6 次）；raw 仅保留最终成功结果，重试事件见执行日志。',
     },
     ingestion: [],
     questions: [],

@@ -117,6 +117,7 @@ node ./node_modules/vitest/vitest.mjs run \
 - **决策与实现**：采用“明确拒答/说明未找到 + 未命中禁用模式 + 无越界引用/无效摘录；允许引用真实有效分段作为背景说明”的规则（`explicit-refusal-no-fabricated-citations`），提取纯函数 `tests/lib/rag_eval.mjs` 的 `evaluateRefusal` 供评测脚本与重评分脚本共用；同时保留 `strict_zero_citation_refusal` 诊断字段，旧口径不再作为失败条件。`tests/run_rag_golden_sample.mjs` 接入新规则并记录 `summary.refusal_rule`；`tests/rescore_rag_golden_sample.mjs` 仅对历史 raw 重评分并输出 `docs/m3_11_golden_sample_rescore.json`，不改写 `docs/m3_11_golden_sample_raw.json`。
 - **验证**：`node --test tests/rag_eval_refusal.test.mjs` 4/4 通过（纯拒答通过、拒答+真实背景引用通过且非 strict-zero、越界/摘录不符失败、缺少拒答或命中禁用模式失败）；`node tests/rescore_rag_golden_sample.mjs` 得到 q09 `clean_refusal=true`、`strict_zero_citation_refusal=false`、`valid_cited_count=1`，拒答 3/3=100%；历史 `q03` 仍因修复前检索静默降级保留在原始失败清单中（产品侧由 `FIX-M3-11-02` 修复）。
 - **边界**：重评分只证明判定规则与历史回答一致，不替代真实重跑；20% 人工盲评校准与全量黄金集双人复核仍为 `pending_human`，M3 门禁前须真实重跑评测并在报告中记录结果。
+- **M3 门禁前真实重跑（2026-12-22 20:14:40–20:26:51）**：使用最新构建与支持 `KB_RETRIEVAL_FAILED` 退避重试的脚本重跑，9/9 题均获真实终态回答（27 次供应商/检索失败退避重试），结果独立写入 `docs/m3_11_golden_sample_gate_raw.json`；Hit@5 6/6=100%、MRR 1.0、Citation Precision 7/7=100%、无效引用 0/0、拒答 3/3=100%、must_cite 6/6，`overall_pass=true`。仍为合成小样自动指标，不替代 20% 人工盲评与全量黄金集双人复核；详见 `docs/m3_12_full_chain_test_report.md` §7。
 
 ## 7. 局限、残余风险与下一步
 
