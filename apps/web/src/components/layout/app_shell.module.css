@@ -639,3 +639,8 @@
     padding-left: var(--as-space-5);
   }
 }
+
+:global(.sidebarCollapsed) .navItem .navCount,
+.sidebarCollapsed .navItem .navCount {
+  display: none;
+}

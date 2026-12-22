@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ToastProvider } from '../ui/toast'
 import { AppShell } from './app_shell'
-import { settingsApi } from '../../api/endpoints'
+import { settingsApi, todosApi } from '../../api/endpoints'
 import { defaultSettings, testUser } from '../../test/test_fixtures'
 
 const authMock = vi.hoisted(() => ({
@@ -30,6 +30,9 @@ vi.mock('../../api/endpoints', () => ({
     renameConversation: vi.fn(),
     deleteConversation: vi.fn(),
   },
+  todosApi: {
+    list: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+  },
   settingsApi: {
     get: vi.fn(),
     patch: vi.fn(),
@@ -41,6 +44,7 @@ vi.mock('../../api/endpoints', () => ({
 
 const getSettings = vi.mocked(settingsApi.get)
 const unreadCount = vi.mocked(settingsApi.unreadCount)
+const listTodos = vi.mocked(todosApi.list)
 
 function renderShell() {
   const queryClient = new QueryClient({
@@ -74,6 +78,7 @@ beforeEach(() => {
   delete document.documentElement.dataset.themePreference
   getSettings.mockResolvedValue({ ...defaultSettings, theme: 'dark' })
   unreadCount.mockResolvedValue({ count: 2 })
+  listTodos.mockResolvedValue({ items: [], next_cursor: null })
 })
 
 afterEach(() => {
@@ -114,6 +119,29 @@ describe('AppShell', () => {
 
     const notifications = screen.getByRole('link', { name: /消息中心/ })
     expect(within(notifications).getByLabelText('2 条未读消息')).toHaveTextContent('2')
+  })
+
+  it('shows the unfinished todo badge on workspace navigation and caps it at 99+', async () => {
+    const openTodo = (index: number) => ({
+      id: `todo-${index}`,
+      title: `待办 ${index}`,
+      priority: 'medium' as const,
+      repeat: 'none' as const,
+      status: 'todo' as const,
+      version: 1,
+    })
+    listTodos.mockResolvedValue({
+      items: Array.from({ length: 105 }, (_, i) => openTodo(i)),
+      next_cursor: null,
+    })
+    renderShell()
+
+    const nav = await screen.findByRole('navigation', { name: '主导航' })
+    const workspace = await within(nav).findByRole('link', {
+      name: '我的工作，未完成待办 105 项',
+    })
+    expect(workspace).toHaveTextContent('我的工作')
+    expect(within(workspace).getByLabelText('未完成待办 105 项')).toHaveTextContent('99+')
   })
 
   it('syncs the theme preference from account settings and allows collapse/drawer toggles', async () => {

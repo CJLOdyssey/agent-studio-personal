@@ -13,11 +13,11 @@ import { AgentDetailPage } from './features/agents/agent_detail_page'
 import { ResourcesPage } from './features/resources/resources_page'
 import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
+import { WorkspacePage } from './features/workspace/workspace_page'
 import {
   AuditPlaceholder,
   NotificationsPlaceholder,
   UsagePlaceholder,
-  WorkspacePlaceholder,
 } from './pages/placeholder_pages'
 
 export function App() {
@@ -54,7 +54,7 @@ export function App() {
                 <Route index element={<Navigate to="/chat" replace />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:conversationId" element={<ChatPage />} />
-                <Route path="/workspace" element={<WorkspacePlaceholder />} />
+                <Route path="/workspace" element={<WorkspacePage />} />
                 <Route path="/agents" element={<AgentsListPage />} />
                 <Route path="/agents/:id" element={<AgentDetailPage />} />
                 <Route path="/knowledge" element={<KnowledgeListPage />} />

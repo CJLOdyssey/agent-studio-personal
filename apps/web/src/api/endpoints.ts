@@ -49,6 +49,16 @@ export type ResourceCreateBody = components['schemas']['SkillPromptResourceCreat
 export type ResourceUpdateBody = operations['PATCH /resources/{id}']['body']
 export type ResourceBulkBody = operations['POST /resources/bulk']['body']
 export type ResourceReference = components['schemas']['AgentReference']
+export type Project = components['schemas']['Project']
+export type ProjectList = operations['GET /projects']['response']
+export type TodoItem = components['schemas']['Todo']
+export type TodoList = operations['GET /todos']['response']
+export type TodoCreateBody = operations['POST /todos']['body']
+export type TodoUpdateBody = operations['PATCH /todos/{id}']['body']
+export type TodoCompleteResult = operations['POST /todos/{id}/complete']['response']
+export type TodoScope = NonNullable<operations['GET /todos']['query']['scope']>
+export type TodoSort = NonNullable<operations['GET /todos']['query']['sort']>
+
 export type ResourceQuery = {
   type?: 'skill' | 'prompt'
   q?: string
@@ -359,6 +369,57 @@ export const resourcesApi = {
     ),
   bulk: (body: ResourceBulkBody) =>
     call<'POST /resources/bulk'>('POST /resources/bulk', '/v1/resources/bulk', { body }),
+}
+
+export const projectsApi = {
+  list: (query: operations['GET /projects']['query'] = {}) =>
+    call<'GET /projects'>(
+      'GET /projects',
+      `/v1/projects${buildQuery({
+        status: query.status,
+        q: query.q,
+        sort: query.sort,
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+}
+
+export const todosApi = {
+  list: (query: operations['GET /todos']['query'] = {}) =>
+    call<'GET /todos'>(
+      'GET /todos',
+      `/v1/todos${buildQuery({
+        scope: query.scope,
+        project_id: query.project_id,
+        q: query.q,
+        sort: query.sort,
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+  create: (body: TodoCreateBody, idempotencyKey: string) =>
+    call<'POST /todos'>('POST /todos', '/v1/todos', { body, idempotencyKey }),
+  get: (id: string) =>
+    call<'GET /todos/{id}'>('GET /todos/{id}', `/v1/todos/${encodeURIComponent(id)}`),
+  update: (id: string, body: TodoUpdateBody, version?: number) =>
+    call<'PATCH /todos/{id}'>('PATCH /todos/{id}', `/v1/todos/${encodeURIComponent(id)}`, {
+      body,
+      headers: version === undefined ? {} : { 'If-Match': String(version) },
+    }),
+  remove: (id: string) =>
+    call<'DELETE /todos/{id}'>('DELETE /todos/{id}', `/v1/todos/${encodeURIComponent(id)}`),
+  complete: (id: string, idempotencyKey: string) =>
+    call<'POST /todos/{id}/complete'>(
+      'POST /todos/{id}/complete',
+      `/v1/todos/${encodeURIComponent(id)}/complete`,
+      { idempotencyKey },
+    ),
+  reopen: (id: string) =>
+    call<'POST /todos/{id}/reopen'>(
+      'POST /todos/{id}/reopen',
+      `/v1/todos/${encodeURIComponent(id)}/reopen`,
+    ),
 }
 
 export const settingsApi = {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
-import { chatApi, settingsApi } from '../../api/endpoints'
+import { chatApi, settingsApi, todosApi } from '../../api/endpoints'
 import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
 import { cn } from '../../lib/cn'
@@ -112,6 +112,16 @@ export function AppShell() {
   useEffect(() => {
     if (settingsQuery.data?.theme) applyTheme(settingsQuery.data.theme)
   }, [settingsQuery.data?.theme])
+
+  const todosQuery = useQuery({
+    queryKey: ['todos', 'list', { scope: 'all' }],
+    queryFn: () => todosApi.list({ scope: 'all' }),
+    enabled: Boolean(user),
+    retry: false,
+  })
+  const openTodoCount = (todosQuery.data?.items ?? []).filter(
+    (todo) => todo.status !== 'done',
+  ).length
 
   const unreadQuery = useQuery({
     queryKey: ['notifications', 'unread', user?.id],
@@ -257,13 +267,29 @@ export function AppShell() {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
-                      title={item.label}
-                      aria-label={item.label}
+                      title={
+                        item.to === '/workspace' && openTodoCount > 0
+                          ? `${item.label} · 未完成待办 ${openTodoCount} 项`
+                          : item.label
+                      }
+                      aria-label={
+                        item.to === '/workspace' && openTodoCount > 0
+                          ? `${item.label}，未完成待办 ${openTodoCount} 项`
+                          : item.label
+                      }
                       aria-current={active ? 'page' : undefined}
                       className={cn(styles.navItem, active && styles.navItemActive)}
                     >
                       <Icon name={item.icon} size={16} />
                       <span className={styles.navLabel}>{item.label}</span>
+                      {item.to === '/workspace' && openTodoCount > 0 && (
+                        <span
+                          className={styles.navCount}
+                          aria-label={`未完成待办 ${openTodoCount} 项`}
+                        >
+                          {openTodoCount > 99 ? '99+' : openTodoCount}
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 )
