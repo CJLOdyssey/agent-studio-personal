@@ -3030,7 +3030,7 @@ paths:
     post:
       tags:
         - ScheduledTasks
-      summary: 创建定时任务（由预设派生计划字段）
+      summary: 创建定时任务（预设或自定义计划，二选一）
       requestBody:
         required: true
         content:
@@ -3040,7 +3040,6 @@ paths:
               additionalProperties: false
               required:
                 - name
-                - schedule_preset
                 - prompt
               properties:
                 name:
@@ -3064,11 +3063,33 @@ paths:
                     - weekly_mon_0900
                     - weekly_fri_1700
                     - monthly_1_0900
+                schedule_kind:
+                  type: string
+                  enum:
+                    - daily
+                    - weekdays
+                    - weekly
+                    - monthly
+                schedule_time:
+                  type: string
+                  pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                schedule_weekday:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 1
+                  maximum: 7
+                schedule_day:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 1
+                  maximum: 28
                 prompt:
                   type: string
                   minLength: 1
                   maxLength: 1200
-              description: 计划字段 schedule_kind/schedule_time/schedule_weekday/schedule_day 由服务端按 preset 派生并只读
+              description: 提供 schedule_preset 时由服务端派生只读计划字段；或提供自定义计划 schedule_kind/schedule_time（weekly 必填 schedule_weekday，monthly 必填 schedule_day，Asia/Shanghai，monthly 1–28）。两者不可同时提供。
       responses:
         '201':
           description: 已创建
@@ -3099,7 +3120,7 @@ paths:
     patch:
       tags:
         - ScheduledTasks
-      summary: 更新定时任务（可改预设并重算 next_run_at）
+      summary: 更新定时任务（可改预设或自定义计划并重算 next_run_at）
       parameters:
         - $ref: '#/components/parameters/Id'
       requestBody:
@@ -3131,10 +3152,33 @@ paths:
                     - weekly_mon_0900
                     - weekly_fri_1700
                     - monthly_1_0900
+                schedule_kind:
+                  type: string
+                  enum:
+                    - daily
+                    - weekdays
+                    - weekly
+                    - monthly
+                schedule_time:
+                  type: string
+                  pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                schedule_weekday:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 1
+                  maximum: 7
+                schedule_day:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 1
+                  maximum: 28
                 prompt:
                   type: string
                   minLength: 1
                   maxLength: 1200
+              description: 传入 schedule_preset 或完整自定义计划字段（互斥）时更新计划并重算 next_run_at；不传则保持原计划。
       responses:
         '200':
           description: 成功
@@ -5471,6 +5515,7 @@ components:
             - weekly_mon_0900
             - weekly_fri_1700
             - monthly_1_0900
+            - custom
             - custom_recovered
         schedule_kind:
           type: string

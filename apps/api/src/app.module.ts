@@ -42,6 +42,11 @@ import { PROJECTS_SERVICE, ProjectsController } from './projects/projects_contro
 import type { ProjectsService } from './projects/projects_service.js'
 import { TODOS_SERVICE, TodosController } from './todos/todos_controller.js'
 import type { TodosService } from './todos/todos_service.js'
+import {
+  SCHEDULED_TASKS_SERVICE,
+  ScheduledTasksController,
+} from './scheduled/scheduled_controller.js'
+import type { ScheduledTasksService } from './scheduled/scheduled_service.js'
 
 export const HEALTH_SERVICE = 'HEALTH_SERVICE'
 
@@ -81,6 +86,7 @@ export class AppModule {
     resources: ResourcesService,
     projects: ProjectsService,
     todos: TodosService,
+    scheduledTasks: ScheduledTasksService,
   ): DynamicModule {
     return {
       module: AppModule,
@@ -102,6 +108,7 @@ export class AppModule {
         ResourcesController,
         ProjectsController,
         TodosController,
+        ScheduledTasksController,
       ],
       providers: [
         { provide: HEALTH_SERVICE, useValue: health },
@@ -120,6 +127,7 @@ export class AppModule {
         { provide: RESOURCES_SERVICE, useValue: resources },
         { provide: PROJECTS_SERVICE, useValue: projects },
         { provide: TODOS_SERVICE, useValue: todos },
+        { provide: SCHEDULED_TASKS_SERVICE, useValue: scheduledTasks },
       ],
     }
   }

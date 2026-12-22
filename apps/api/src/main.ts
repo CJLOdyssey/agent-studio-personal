@@ -39,6 +39,7 @@ import { AgentsService } from './agents/agents_service.js'
 import { ResourcesService } from './resources/resources_service.js'
 import { ProjectsService } from './projects/projects_service.js'
 import { TodosService } from './todos/todos_service.js'
+import { ScheduledTasksService } from './scheduled/scheduled_service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 
 const { Pool } = pg
@@ -168,6 +169,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   })
   const projects = new ProjectsService(pool, storage, audit)
   const todos = new TodosService(pool, audit)
+  const scheduledTasks = new ScheduledTasksService(pool, audit)
   const chat = new ChatService({
     pool,
     redis,
@@ -207,6 +209,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       resources,
       projects,
       todos,
+      scheduledTasks,
     ),
     adapter,
   )

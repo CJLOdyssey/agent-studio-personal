@@ -10,7 +10,9 @@
     "smoke": "node --env-file=../../.env.test dist/smoke.js",
     "maintenance:worker": "node --env-file=../../.env.test dist/maintenance_worker.js",
     "data:worker": "node --env-file=../../.env.test dist/data_worker.js",
-    "kb:worker": "node --env-file=../../.env.test dist/kb_worker.js"
+    "kb:worker": "node --env-file=../../.env.test dist/kb_worker.js",
+    "scheduler": "node --env-file=../../.env.test dist/scheduled_scheduler.js",
+    "scheduled:worker": "node --env-file=../../.env.test dist/scheduled_worker.js"
   },
   "dependencies": {
     "@agentstudio/contracts": "workspace:*",

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
+import { nextRunForTaskFields } from '../scheduled/scheduled_validation.js'
 import type { ObjectStorage } from '../infra/object-storage.js'
 import {
   extractProjectFileText,
@@ -112,6 +113,7 @@ interface ProjectRow {
   kb_ids: string[] | null
   file_count: number | string
   conversation_count: number | string
+  artifact_count?: number | string
   todo_count?: number | string
   todo_todo_count?: number | string
   todo_doing_count?: number | string
@@ -163,6 +165,10 @@ const PROJECT_SELECT = `p.id, p.user_id, p.name, p.description, p.instructions, 
     WHERE c.project_id = p.id AND c.user_id = p.user_id
   ) AS conversation_count,
   (
+    SELECT count(*)::int FROM artifacts a
+    WHERE a.project_id = p.id AND a.user_id = p.user_id
+  ) AS artifact_count,
+  (
     SELECT count(*)::int FROM todos t
     WHERE t.project_id = p.id AND t.user_id = p.user_id
   ) AS todo_count,
@@ -211,7 +217,7 @@ function mapProject(row: ProjectRow): ProjectView {
       doing: Number(row.todo_doing_count ?? 0),
       done: Number(row.todo_done_count ?? 0),
       conversations: Number(row.conversation_count ?? 0),
-      artifacts: 0,
+      artifacts: Number(row.artifact_count ?? 0),
       files: Number(row.file_count ?? 0),
     },
     archived_at: row.archived_at ? iso(row.archived_at) : null,
@@ -560,11 +566,17 @@ export class ProjectsService {
          WHERE id = $1 AND user_id = $2`,
         [projectId, userId],
       )
-      // Scheduled tasks are introduced with their own data model. No task rows exist yet,
-      // so the archive operation truthfully reports zero affected tasks.
+      const pausedTasks = await client.query(
+        `UPDATE scheduled_tasks
+            SET status = 'paused', paused_by_project_archive = true, next_run_at = NULL,
+                version = version + 1, updated_at = now()
+          WHERE project_id = $1 AND user_id = $2 AND status = 'active'
+          RETURNING id`,
+        [projectId, userId],
+      )
       const view = await this.loadProjectView(client, userId, projectId)
       if (!view) throw projectNotFoundError()
-      return { project: view, changed: true, affectedTaskCount: 0 }
+      return { project: view, changed: true, affectedTaskCount: pausedTasks.rowCount ?? 0 }
     })
 
     if (outcome.changed) {
@@ -604,9 +616,34 @@ export class ProjectsService {
          WHERE id = $1 AND user_id = $2`,
         [projectId, userId],
       )
+      const pausedTasks = await client.query<{
+        id: string
+        schedule_preset: string
+        schedule_kind: 'daily' | 'weekdays' | 'weekly' | 'monthly'
+        schedule_time: string
+        schedule_weekday: number | null
+        schedule_day: number | null
+      }>(
+        `SELECT id, schedule_preset, schedule_kind, schedule_time, schedule_weekday, schedule_day
+           FROM scheduled_tasks
+          WHERE project_id = $1 AND user_id = $2 AND paused_by_project_archive = true
+          ORDER BY id ASC FOR UPDATE`,
+        [projectId, userId],
+      )
+      const now = new Date()
+      for (const task of pausedTasks.rows) {
+        const nextRun = nextRunForTaskFields(task, now)
+        await client.query(
+          `UPDATE scheduled_tasks
+              SET status = 'active', paused_by_project_archive = false, next_run_at = $3,
+                  version = version + 1, updated_at = now()
+            WHERE id = $1 AND user_id = $2`,
+          [task.id, userId, nextRun],
+        )
+      }
       const view = await this.loadProjectView(client, userId, projectId)
       if (!view) throw projectNotFoundError()
-      return { project: view, changed: true, affectedTaskCount: 0 }
+      return { project: view, changed: true, affectedTaskCount: pausedTasks.rows.length }
     })
 
     if (outcome.changed) {

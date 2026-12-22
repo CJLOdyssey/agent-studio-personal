@@ -1621,3 +1621,243 @@
     margin-right: 0;
   }
 }
+
+.scheduleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-space-5);
+}
+
+.scheduleCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-4);
+  min-width: 0;
+  padding: var(--as-space-5);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface);
+  box-shadow: var(--as-shadow-card);
+}
+
+.scheduleHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--as-space-4);
+}
+
+.scheduleTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  min-width: 0;
+}
+
+.scheduleTitleWrap h2 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-semibold);
+  line-height: var(--as-line-height-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scheduleTitleWrap p {
+  margin: 2px 0 0;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+}
+
+.scheduleIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.scheduleStatus {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-medium);
+}
+
+.scheduleStatusActive {
+  background: var(--as-color-success-soft);
+  color: var(--as-color-success-text);
+}
+
+.scheduleStatusArchive {
+  background: var(--as-color-warning-soft);
+  color: var(--as-color-warning-text);
+}
+
+.schedulePrompt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.scheduleMeta {
+  display: grid;
+  gap: 6px;
+  padding: var(--as-space-3) var(--as-space-4);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-xs);
+  line-height: var(--as-line-height-snug);
+}
+
+.scheduleMeta b {
+  color: var(--as-color-text-primary);
+  font-weight: var(--as-font-weight-medium);
+}
+
+.schedulePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+}
+
+.scheduleActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+  padding-top: var(--as-space-2);
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+.scheduleDelete {
+  margin-left: auto;
+  color: var(--as-color-danger-text);
+}
+
+.runList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-3);
+}
+
+.runRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+  padding: var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
+}
+
+.runTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+}
+
+.runTop time {
+  color: var(--as-color-text-tertiary);
+  font-size: var(--as-font-size-xs);
+}
+
+.runTags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-xs);
+}
+
+.runStatus {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-secondary);
+  font-weight: var(--as-font-weight-medium);
+}
+
+.runStatusActive {
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.runStatusSuccess {
+  background: var(--as-color-success-soft);
+  color: var(--as-color-success-text);
+}
+
+.runStatusFailed {
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}
+
+.runMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--as-color-text-tertiary);
+  font-size: var(--as-font-size-xs);
+}
+
+.runSummary {
+  margin: 0;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+.runFailure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--as-space-3);
+  padding: var(--as-space-3);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-danger-soft);
+}
+
+.runFailure p {
+  margin: 0;
+  color: var(--as-color-danger-text);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 980px) {
+  .scheduleGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .scheduleDelete {
+    margin-left: 0;
+  }
+}

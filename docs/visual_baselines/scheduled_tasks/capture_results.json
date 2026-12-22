@@ -1,0 +1,425 @@
+{
+  "started_at": "2026-12-22T20:33:56.001Z",
+  "stamp": "mxz5w17l",
+  "screenshots": [
+    "production_scheduled_empty_1440_light",
+    "production_scheduled_create_preset_1440_light",
+    "production_scheduled_create_custom_1440_light",
+    "production_scheduled_paused_1440_light",
+    "production_scheduled_history_success_1440_light",
+    "production_scheduled_history_failed_1440_light",
+    "production_scheduled_list_1440_light",
+    "production_scheduled_list_1440_dark",
+    "production_scheduled_archive_paused_1440_light",
+    "production_scheduled_list_390_light",
+    "production_scheduled_create_custom_390_light",
+    "production_scheduled_list_390_dark",
+    "prototype_scheduled_list_1440_light",
+    "prototype_scheduled_create_1440_light",
+    "prototype_scheduled_history_1440_light",
+    "prototype_scheduled_list_390_light"
+  ],
+  "checks": {
+    "empty_state_honest": {
+      "ok": true,
+      "evidence": "empty state text and create button visible"
+    },
+    "no_overflow_production_scheduled_empty_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "modal_escape_and_focus_return": {
+      "ok": true,
+      "evidence": "focusReturned=true"
+    },
+    "create_validation_inline": {
+      "ok": true,
+      "evidence": "name and prompt errors visible"
+    },
+    "preset_modal_has_five_presets_and_custom": {
+      "ok": true,
+      "evidence": "[\"每天 08:30\",\"工作日 09:00\",\"每周一 09:00\",\"每周五 17:00\",\"每月 1 日 09:00\",\"自定义计划\"]"
+    },
+    "no_overflow_production_scheduled_create_preset_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "create_preset_card": {
+      "ok": true,
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+    },
+    "no_overflow_production_scheduled_create_custom_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "create_custom_card": {
+      "ok": true,
+      "evidence": "每周经营复盘 每周三 09:45 启用中 失败测试：复盘本周项目进展，输出周报 下次运行：2026/12/23 09:45 上次运行：尚未运行 项目：会员运营 默认助手 立即运行 暂停 运行历史 编辑 删除"
+    },
+    "edit_custom_prefill": {
+      "ok": true,
+      "evidence": "weekly 09:45 weekday 3 prefilled"
+    },
+    "edit_custom_card": {
+      "ok": true,
+      "evidence": "每周经营复盘\n\n每周三 10:15\n\n启用中\n\n失败测试：复盘本周项目进展，输出周报\n\n下次运行：2026/12/23 10:15\n上次运行：尚未运行\n项目：会员运营\n默认助手\n立即运行\n暂停\n运行历史\n编辑\n删除"
+    },
+    "pause_ui": {
+      "ok": true,
+      "evidence": "每日运营简报 每天 08:30 已暂停 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：已暂停，不自动调度 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 启用 运行历史 编辑 删除"
+    },
+    "no_overflow_production_scheduled_paused_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "resume_ui": {
+      "ok": true,
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+    },
+    "run_history_queued_visible": {
+      "ok": true,
+      "evidence": "运行历史 · 每日运营简报\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n关闭"
+    },
+    "duplicate_run_rejected_ui": {
+      "ok": true,
+      "evidence": "[{\"status\":409,\"method\":\"POST\",\"path\":\"/v1/scheduled-tasks/01a29f76-0951-7b9b-8ce9-d4fe93f008bb/run\"}]"
+    },
+    "duplicate_run_only_one_record": {
+      "ok": true,
+      "evidence": "runs=1"
+    },
+    "worker_success_result": {
+      "ok": true,
+      "evidence": "{\"processed\":true,\"status\":\"succeeded\",\"runId\":\"01a29f76-1530-76aa-9be6-61aef12eb058\"}"
+    },
+    "run_history_success_ui": {
+      "ok": true,
+      "evidence": "运行历史 · 每日运营简报 展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。 已完成 手动运行 第 1 次尝试 2026/12/23 04:34 排队：2026/12/23 04:34 开始：2026/12/23 04:34 结束：2026/12/23 04:34 耗时：31 ms 定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。 关闭"
+    },
+    "no_overflow_production_scheduled_history_success_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "card_last_run_success": {
+      "ok": true,
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：2026/12/23 04:34 · 成功 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+    },
+    "run_success_db_evidence": {
+      "ok": true,
+      "evidence": "{\"successCounts\":{\"conversations\":1,\"messages\":2,\"artifacts\":1,\"notifications\":1,\"usage_events\":1},\"artifact\":\"每日运营简报（2026-12-23）.md\"}"
+    },
+    "auto_retry_record_created": {
+      "ok": true,
+      "evidence": "{\"first_status\":\"failed\",\"first_code\":\"PROVIDER_UNAVAILABLE\",\"retry_attempt\":2,\"retry_trigger\":\"retry\",\"retry_delay_ms\":30000}"
+    },
+    "auto_retry_ui_visible": {
+      "ok": true,
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：28 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
+    },
+    "retry_terminal_failure_db": {
+      "ok": true,
+      "evidence": "{\"runs\":[{\"trigger\":\"retry\",\"attempt\":2,\"status\":\"failed\",\"error_code\":\"PROVIDER_UNAVAILABLE\"},{\"trigger\":\"manual\",\"attempt\":1,\"status\":\"failed\",\"error_code\":\"PROVIDER_UNAVAILABLE\"}],\"notifications\":1}"
+    },
+    "failed_history_ui_visible": {
+      "ok": true,
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：28 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
+    },
+    "no_overflow_production_scheduled_history_failed_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "manual_retry_creates_manual_and_succeeds": {
+      "ok": true,
+      "evidence": "{\"trigger\":\"manual\",\"attempt\":1,\"conversation_id\":\"01a29f76-9de8-744e-afaa-84107052ce03\",\"artifact_id\":\"01a29f76-9dec-70cd-93ac-44125d3c51b4\"}"
+    },
+    "manual_retry_ui_success": {
+      "ok": true,
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n已完成\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：9 ms\n\n定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。\n\n失败\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：15 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：20"
+    },
+    "manual_retry_db_conversation_artifact": {
+      "ok": true,
+      "evidence": "[{\"title\":\"[定时] 每周经营复盘\"}]"
+    },
+    "no_overflow_production_scheduled_list_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_scheduled_list_1440_dark": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "archive_api_affected_two": {
+      "ok": true,
+      "evidence": "2"
+    },
+    "archive_pause_ui": {
+      "ok": true,
+      "evidence": "归档任务一-mxz5w17l 工作日 09:00 项目归档已暂停 归档联动验证 下次运行：已暂停，不自动调度 上次运行：尚未运行 项目：归档联动项目（已归档） 默认助手 立即运行 启用 运行历史 编辑 删除 | disabled=true"
+    },
+    "no_overflow_production_scheduled_archive_paused_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "archive_restore_ui": {
+      "ok": true,
+      "evidence": "归档任务一-mxz5w17l 工作日 09:00 启用中 归档联动验证 下次运行：2026/12/23 09:00 上次运行：尚未运行 项目：归档联动项目 默认助手 立即运行 暂停 运行历史 编辑 删除"
+    },
+    "no_overflow_production_scheduled_list_390_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_scheduled_create_custom_390_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_scheduled_list_390_dark": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_console_errors": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "no_page_errors": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "screenshots_captured": {
+      "ok": true,
+      "evidence": "[\"production_scheduled_empty_1440_light\",\"production_scheduled_create_preset_1440_light\",\"production_scheduled_create_custom_1440_light\",\"production_scheduled_paused_1440_light\",\"production_scheduled_history_success_1440_light\",\"production_scheduled_history_failed_1440_light\",\"production_scheduled_list_1440_light\",\"production_scheduled_list_1440_dark\",\"production_scheduled_archive_paused_1440_light\",\"production_scheduled_list_390_light\",\"production_scheduled_create_custom_390_light\",\"production_scheduled_list_390_dark\",\"prototype_scheduled_list_1440_light\",\"prototype_scheduled_create_1440_light\",\"prototype_scheduled_history_1440_light\",\"prototype_scheduled_list_390_light\"]"
+    }
+  },
+  "worker_runs": [
+    {
+      "run_id": "01a29f76-1530-76aa-9be6-61aef12eb058",
+      "attempt": 1,
+      "processed": true,
+      "status": "succeeded",
+      "runId": "01a29f76-1530-76aa-9be6-61aef12eb058"
+    },
+    {
+      "run_id": "01a29f76-245e-79f6-97cb-13919920f259",
+      "attempt": 1,
+      "processed": true,
+      "status": "queued_retry",
+      "runId": "01a29f76-245e-79f6-97cb-13919920f259"
+    },
+    {
+      "tag": "first_failure_result",
+      "processed": true,
+      "status": "queued_retry",
+      "runId": "01a29f76-245e-79f6-97cb-13919920f259"
+    },
+    {
+      "run_id": "01a29f76-24fa-7ac2-b8a7-c10902653020",
+      "attempt": 2,
+      "processed": true,
+      "status": "failed",
+      "runId": "01a29f76-24fa-7ac2-b8a7-c10902653020"
+    },
+    {
+      "tag": "terminal_failure_result",
+      "processed": true,
+      "status": "failed",
+      "runId": "01a29f76-24fa-7ac2-b8a7-c10902653020"
+    },
+    {
+      "run_id": "01a29f76-9d54-7bb8-a188-2e62055a2d6e",
+      "attempt": 1,
+      "processed": true,
+      "status": "succeeded",
+      "runId": "01a29f76-9d54-7bb8-a188-2e62055a2d6e"
+    },
+    {
+      "tag": "manual_retry_result",
+      "processed": true,
+      "status": "succeeded",
+      "runId": "01a29f76-9d54-7bb8-a188-2e62055a2d6e"
+    }
+  ],
+  "visual_comparison": [
+    {
+      "item": "页签头部与说明",
+      "prototype": "说明文案“按执行计划自动生成成果，与手动待办不同；演示环境不会后台自动执行。”+ 新建入口",
+      "production": "说明文案“按预设时间自动运行任务，查看下次运行时间与最近运行历史。”+ 右侧“新建定时任务”按钮",
+      "verdict": "信息层级一致；生产移除演示环境提示，文案按真实后端能力改写"
+    },
+    {
+      "item": "任务卡片信息架构",
+      "prototype": "单列卡片：状态点 + 名称 + 启用/暂停 pill + 指令摘要 + 项目/执行计划/下次运行元信息 + 运行历史/暂停/更多/立即运行",
+      "production": "双列网格卡片：图标 + 名称 + 计划 + 状态 pill + 指令（最多 3 行）+ 下次/上次运行 + 项目/智能体 pill + 立即运行/暂停/运行历史/编辑/删除",
+      "verdict": "已登记差异：生产按桌面双列、移动单列布局并展示智能体与上次运行；操作按钮平铺，不提供“更多”折叠菜单"
+    },
+    {
+      "item": "自定义计划",
+      "prototype": "仅 5 个计划预设",
+      "production": "5 个预设 + 自定义计划（每天/工作日/每周/每月 + 北京时间 + 周几/日期）",
+      "verdict": "按任务条款新增，已登记为对原型的增强差异"
+    },
+    {
+      "item": "新建/编辑弹窗",
+      "prototype": "名称、所属项目、使用的智能体、执行计划、执行指令；默认“每周一 09:00”",
+      "production": "任务名称、运行时间（预设/自定义）、关联项目、关联智能体、任务提示词（0/1200 计数）；默认“每天 08:30”",
+      "verdict": "字段等价；生产增加字符计数与自定义计划字段，默认预设不同已登记"
+    },
+    {
+      "item": "运行历史弹窗",
+      "prototype": "标题 + 演示运行历史行 + 重试/查看成果按钮",
+      "production": "标题“运行历史 · 名称”+ 最近 10 条说明 + 状态/触发/尝试/时间/耗时/错误 + 失败记录“手动重试”；不含假“查看成果”按钮",
+      "verdict": "真实实现与原型演示态有结构差异，已登记；生产仅展示真实运行记录与可执行操作"
+    },
+    {
+      "item": "空态/加载/错误态",
+      "prototype": "空态卡片 + 演示提示条",
+      "production": "空态文案 + 新建按钮；加载/错误带重试按钮（错误态由集成/组件路径覆盖）",
+      "verdict": "一致；生产不渲染演示提示条"
+    },
+    {
+      "item": "响应式",
+      "prototype": "390 宽度单列卡片",
+      "production": "390 宽度单列卡片，无横向溢出；1440 双列；暗色主题正常",
+      "verdict": "一致；五视口/axe 全量验收由后续全量视觉验收覆盖"
+    }
+  ],
+  "api_state": {
+    "tasks": [
+      {
+        "id": "01a29f76-abde-7e11-ae1e-283f32b7df25",
+        "name": "归档任务二-mxz5w17l",
+        "schedule_preset": "weekdays_0900",
+        "schedule_kind": "weekdays",
+        "schedule_time": "09:00",
+        "schedule_weekday": null,
+        "schedule_day": null,
+        "status": "active",
+        "paused_by_project_archive": false,
+        "next_run_at": "2026-12-23T01:00:00.000Z",
+        "last_run_status": null
+      },
+      {
+        "id": "01a29f76-abd8-7447-ab83-ea255965ff2a",
+        "name": "归档任务一-mxz5w17l",
+        "schedule_preset": "weekdays_0900",
+        "schedule_kind": "weekdays",
+        "schedule_time": "09:00",
+        "schedule_weekday": null,
+        "schedule_day": null,
+        "status": "active",
+        "paused_by_project_archive": false,
+        "next_run_at": "2026-12-23T01:00:00.000Z",
+        "last_run_status": null
+      },
+      {
+        "id": "01a29f76-0d85-7794-9334-5b7252c25889",
+        "name": "每周经营复盘",
+        "schedule_preset": "custom",
+        "schedule_kind": "weekly",
+        "schedule_time": "10:15",
+        "schedule_weekday": 3,
+        "schedule_day": null,
+        "status": "active",
+        "paused_by_project_archive": false,
+        "next_run_at": "2026-12-23T02:15:00.000Z",
+        "last_run_status": "succeeded"
+      },
+      {
+        "id": "01a29f76-0951-7b9b-8ce9-d4fe93f008bb",
+        "name": "每日运营简报",
+        "schedule_preset": "daily_0830",
+        "schedule_kind": "daily",
+        "schedule_time": "08:30",
+        "schedule_weekday": null,
+        "schedule_day": null,
+        "status": "active",
+        "paused_by_project_archive": false,
+        "next_run_at": "2026-12-23T00:30:00.000Z",
+        "last_run_status": "succeeded"
+      }
+    ],
+    "task_a_runs": [
+      {
+        "trigger": "manual",
+        "attempt": 1,
+        "status": "succeeded",
+        "error_code": null,
+        "conversation_id": "01a29f76-18e2-7a09-a944-9d2f12f9164a",
+        "artifact_id": "01a29f76-1905-7c0b-9672-6c2824d4e9e8"
+      }
+    ],
+    "task_b_runs": [
+      {
+        "trigger": "manual",
+        "attempt": 1,
+        "status": "succeeded",
+        "error_code": null,
+        "conversation_id": "01a29f76-9de8-744e-afaa-84107052ce03",
+        "artifact_id": "01a29f76-9dec-70cd-93ac-44125d3c51b4"
+      },
+      {
+        "trigger": "retry",
+        "attempt": 2,
+        "status": "failed",
+        "error_code": "PROVIDER_UNAVAILABLE",
+        "conversation_id": null,
+        "artifact_id": null
+      },
+      {
+        "trigger": "manual",
+        "attempt": 1,
+        "status": "failed",
+        "error_code": "PROVIDER_UNAVAILABLE",
+        "conversation_id": null,
+        "artifact_id": null
+      }
+    ],
+    "success_counts": {
+      "conversations": 1,
+      "messages": 2,
+      "artifacts": 1,
+      "notifications": 1,
+      "usage_events": 1
+    },
+    "artifact_name": "每日运营简报（2026-12-23）.md",
+    "failure_notifications": 1,
+    "provider_requests": [
+      {
+        "model": "chat-stub",
+        "has_messages": true
+      },
+      {
+        "model": "chat-stub",
+        "has_messages": true
+      },
+      {
+        "model": "chat-stub",
+        "has_messages": true
+      },
+      {
+        "model": "chat-stub",
+        "has_messages": true
+      }
+    ]
+  },
+  "console_errors": [],
+  "expected_console_errors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "page_errors": [],
+  "http_failures": [],
+  "expected_http_failures": [
+    {
+      "status": 409,
+      "method": "POST",
+      "path": "/v1/scheduled-tasks/01a29f76-0951-7b9b-8ce9-d4fe93f008bb/run"
+    }
+  ],
+  "userId": "01a29f75-f4c0-7434-8780-4395acb5498b",
+  "seededModels": {
+    "chat_model_id": "4318884b-0156-4b09-a736-9d3f7a2c40e9",
+    "embed_model_id": "cfc8c2b9-f78b-4cbf-b530-f33bfbaae473"
+  }
+}

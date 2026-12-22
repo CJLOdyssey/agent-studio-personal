@@ -302,7 +302,7 @@ export interface ScheduledTask {
   name: string
   project_id?: string | null
   agent_id?: string | null
-  schedule_preset: "daily_0830" | "weekdays_0900" | "weekly_mon_0900" | "weekly_fri_1700" | "monthly_1_0900" | "custom_recovered"
+  schedule_preset: "daily_0830" | "weekdays_0900" | "weekly_mon_0900" | "weekly_fri_1700" | "monthly_1_0900" | "custom" | "custom_recovered"
   schedule_kind: "daily" | "weekdays" | "weekly" | "monthly"
   schedule_time: string
   schedule_weekday?: number | null
@@ -1935,7 +1935,11 @@ export interface operations {
   name: string
   project_id?: string | null
   agent_id?: string | null
-  schedule_preset: "daily_0830" | "weekdays_0900" | "weekly_mon_0900" | "weekly_fri_1700" | "monthly_1_0900"
+  schedule_preset?: "daily_0830" | "weekdays_0900" | "weekly_mon_0900" | "weekly_fri_1700" | "monthly_1_0900"
+  schedule_kind?: "daily" | "weekdays" | "weekly" | "monthly"
+  schedule_time?: string
+  schedule_weekday?: number | null
+  schedule_day?: number | null
   prompt: string
 }
     response: ScheduledTask
@@ -1958,6 +1962,10 @@ export interface operations {
   project_id?: string | null
   agent_id?: string | null
   schedule_preset?: "daily_0830" | "weekdays_0900" | "weekly_mon_0900" | "weekly_fri_1700" | "monthly_1_0900"
+  schedule_kind?: "daily" | "weekdays" | "weekly" | "monthly"
+  schedule_time?: string
+  schedule_weekday?: number | null
+  schedule_day?: number | null
   prompt?: string
 }
     response: ScheduledTask

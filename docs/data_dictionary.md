@@ -321,11 +321,11 @@
 | `agent_id` | uuid NULL REFERENCES agents ON DELETE SET NULL | 为空=跟随默认 |
 | `name` | varchar(30) | 用户内唯一（不区分大小写） |
 | `prompt` | varchar(1200) | 必填，去空白后非空 |
-| `schedule_kind` | `daily/weekdays/weekly/monthly` | 对应 5 个 UI 预设中的四类 |
+| `schedule_kind` | `daily/weekdays/weekly/monthly` | 5 个预设或自定义计划使用的四类规则 |
 | `schedule_time` | char(5) `HH:mm` | 00:00–23:59；预设值：08:30 / 09:00 / 09:00 / 17:00 / 09:00 |
 | `schedule_weekday` | smallint NULL | `weekly` 必填 1–7（1=周一，7=周日） |
 | `schedule_day` | smallint NULL | `monthly` 必填 1–28 |
-| `schedule_preset` | varchar(30) | 5 预设键之一或 `custom_recovered`；UI 保存的预设键见下 |
+| `schedule_preset` | varchar(30) | 5 预设键之一、自定义计划 `custom` 或历史恢复值 `custom_recovered`；见下 |
 | `timezone` | varchar(40) 默认 `Asia/Shanghai` | 首发固定 `Asia/Shanghai` |
 | `status` | task_status 默认 `active` | — |
 | `paused_by_project_archive` | boolean 默认 false | — |
@@ -334,7 +334,7 @@
 | `last_run_status` | `succeeded/failed/NULL` | — |
 | `created_at` / `updated_at` / `version` | — | — |
 
-`schedule_preset` 映射：`daily_0830`、`weekdays_0900`、`weekly_mon_0900`、`weekly_fri_1700`、`monthly_1_0900`；旧数据若仅存中文 `schedule` 文本，迁移时按前缀解析为上述字段并归一化。
+`schedule_preset` 映射：`daily_0830`、`weekdays_0900`、`weekly_mon_0900`、`weekly_fri_1700`、`monthly_1_0900`、`custom`；`custom` 必须配合合法的 `schedule_kind/schedule_time`（weekly 带 1–7 星期、monthly 带 1–28 日期）；旧数据若仅存中文 `schedule` 文本，迁移时按前缀解析为上述字段并归一化。
 
 ### 7.4 `task_runs`
 `id`、`user_id`、`task_id`（任务删除级联）、`status task_run_status`、`trigger enum(manual,schedule,retry)`、`attempt smallint 默认 1`（自动重试为 2）、`idempotency_key varchar(120)`、`scheduled_for timestamptz NULL`（计划触发的时间）、`queued_at`、`started_at NULL`、`finished_at NULL`、`duration_ms integer NULL`、`error_code varchar(40) NULL`、`error_message varchar(300) NULL`、`summary varchar(300) NULL`、`conversation_id uuid NULL ON DELETE SET NULL`、`artifact_id uuid NULL ON DELETE SET NULL`、`created_at`。唯一索引 `(task_id, idempotency_key)`；列表查询按 `created_at DESC LIMIT 10`；后台保留 90 天。

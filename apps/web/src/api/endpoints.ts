@@ -58,6 +58,12 @@ export type TodoUpdateBody = operations['PATCH /todos/{id}']['body']
 export type TodoCompleteResult = operations['POST /todos/{id}/complete']['response']
 export type TodoScope = NonNullable<operations['GET /todos']['query']['scope']>
 export type TodoSort = NonNullable<operations['GET /todos']['query']['sort']>
+export type ScheduledTaskItem = components['schemas']['ScheduledTask']
+export type ScheduledTaskList = operations['GET /scheduled-tasks']['response']
+export type ScheduledTaskRun = components['schemas']['TaskRun']
+export type ScheduledTaskRunList = operations['GET /scheduled-tasks/{id}/runs']['response']
+export type ScheduledTaskCreateBody = operations['POST /scheduled-tasks']['body']
+export type ScheduledTaskUpdateBody = operations['PATCH /scheduled-tasks/{id}']['body']
 
 export type ResourceQuery = {
   type?: 'skill' | 'prompt'
@@ -419,6 +425,50 @@ export const todosApi = {
     call<'POST /todos/{id}/reopen'>(
       'POST /todos/{id}/reopen',
       `/v1/todos/${encodeURIComponent(id)}/reopen`,
+    ),
+}
+
+export const scheduledTasksApi = {
+  list: () => call<'GET /scheduled-tasks'>('GET /scheduled-tasks', '/v1/scheduled-tasks'),
+  create: (body: ScheduledTaskCreateBody) =>
+    call<'POST /scheduled-tasks'>('POST /scheduled-tasks', '/v1/scheduled-tasks', { body }),
+  update: (id: string, body: ScheduledTaskUpdateBody) =>
+    call<'PATCH /scheduled-tasks/{id}'>(
+      'PATCH /scheduled-tasks/{id}',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}`,
+      { body },
+    ),
+  remove: (id: string) =>
+    call<'DELETE /scheduled-tasks/{id}'>(
+      'DELETE /scheduled-tasks/{id}',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}`,
+    ),
+  pause: (id: string) =>
+    call<'POST /scheduled-tasks/{id}/pause'>(
+      'POST /scheduled-tasks/{id}/pause',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}/pause`,
+    ),
+  resume: (id: string) =>
+    call<'POST /scheduled-tasks/{id}/resume'>(
+      'POST /scheduled-tasks/{id}/resume',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}/resume`,
+    ),
+  runNow: (id: string, idempotencyKey: string) =>
+    call<'POST /scheduled-tasks/{id}/run'>(
+      'POST /scheduled-tasks/{id}/run',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}/run`,
+      { idempotencyKey },
+    ),
+  runs: (id: string, limit = 10) =>
+    call<'GET /scheduled-tasks/{id}/runs'>(
+      'GET /scheduled-tasks/{id}/runs',
+      `/v1/scheduled-tasks/${encodeURIComponent(id)}/runs?limit=${limit}`,
+    ),
+  retryRun: (runId: string, idempotencyKey: string) =>
+    call<'POST /task-runs/{id}/retry'>(
+      'POST /task-runs/{id}/retry',
+      `/v1/task-runs/${encodeURIComponent(runId)}/retry`,
+      { idempotencyKey },
     ),
 }
 

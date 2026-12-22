@@ -27,6 +27,7 @@
   | `weekly_mon_0900` | weekly | 09:00 | 1（周一） |
   | `weekly_fri_1700` | weekly | 17:00 | 5（周五） |
   | `monthly_1_0900` | monthly | 09:00 | 1 |
+- 在 5 个预设之外，创建/更新接口与页面同时支持**自定义计划**：`schedule_kind` 为 `daily/weekdays/weekly/monthly`，`schedule_time` 为 `Asia/Shanghai` 的 `HH:mm`；`weekly` 必填 `schedule_weekday`（1–7，周一至周日），`monthly` 必填 `schedule_day`（1–28），`daily/weekdays` 不得携带星期或日期。自定义计划落库 `schedule_preset='custom'`，其余派生字段与预设一致；预设字段与自定义字段互斥，部分更新计划字段必须提交完整规则。
 - 计算下次运行时间 `next_run_at(now)`（`Asia/Shanghai`，无夏令时）：
   - daily：今天 `time` > now 则今天，否则明天；
   - weekdays：从今天起找到下一个周一至周五且时间 > now；

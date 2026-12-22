@@ -19,6 +19,7 @@ import { isApiError } from '../../lib/errors'
 import ui from '../../components/ui/ui.module.css'
 import { TodoDrawer } from './todo_drawer'
 import { TodoModal, type TodoModalState } from './todo_modal'
+import { ScheduledTab } from './scheduled_tab'
 import styles from './workspace.module.css'
 import {
   TODO_PRIORITY_LABEL,
@@ -44,7 +45,7 @@ type TodoView = 'list' | 'board' | 'calendar'
 const TAB_DESCRIPTIONS: Record<WorkspaceTab, string> = {
   tasks: '集中管理手动待办任务与优先级、截止时间，在列表、看板或日历中推进，并可关联项目。',
   projects: '按项目沉淀上下文；待办任务的未完成数量会随状态变化实时同步。',
-  scheduled: '定时任务功能尚未开放，此入口不会展示任何演示数据。',
+  scheduled: '按预设时间自动运行任务，查看下次运行时间与最近运行历史。',
   artifacts: '成果功能尚未开放，此入口不会展示任何演示数据。',
 }
 
@@ -152,6 +153,7 @@ export function WorkspacePage() {
   const [quickDue, setQuickDue] = useState(today)
   const [quickBusy, setQuickBusy] = useState(false)
   const [drawerId, setDrawerId] = useState<string | null>(null)
+  const [scheduledCreateSignal, setScheduledCreateSignal] = useState(0)
   const [modalState, setModalState] = useState<TodoModalState | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TodoItem | null>(null)
   const [busyTodoId, setBusyTodoId] = useState<string | null>(null)
@@ -445,6 +447,15 @@ export function WorkspacePage() {
         <Icon name="plus" size={16} />
         <span>新建待办任务</span>
       </button>
+    ) : activeTab === 'scheduled' ? (
+      <button
+        type="button"
+        className={cn(ui.btn, ui.btnPrimary)}
+        onClick={() => setScheduledCreateSignal((value) => value + 1)}
+      >
+        <Icon name="plus" size={16} />
+        <span>新建定时任务</span>
+      </button>
     ) : undefined
 
   const todosWithDue = visibleTodos.filter((todo) => todo.due_date)
@@ -497,7 +508,6 @@ export function WorkspacePage() {
             onClick={() => switchTab('scheduled')}
           >
             定时任务
-            <span className={styles.tabPending}>待接入</span>
           </button>
           <button
             type="button"
@@ -1205,14 +1215,14 @@ export function WorkspacePage() {
           </>
         )}
 
-        {(activeTab === 'scheduled' || activeTab === 'artifacts') && (
+        {activeTab === 'scheduled' && (
+          <ScheduledTab projects={projects} createSignal={scheduledCreateSignal} />
+        )}
+
+        {activeTab === 'artifacts' && (
           <div className={styles.emptyState}>
-            <b>{activeTab === 'scheduled' ? '定时任务暂未开放' : '成果暂未开放'}</b>
-            <span>
-              {activeTab === 'scheduled'
-                ? '定时任务的创建、调度与运行历史将在后续迭代接入，此处不会展示演示数据。'
-                : '成果的编辑、版本历史与下载将在后续迭代接入，此处不会展示演示数据。'}
-            </span>
+            <b>成果暂未开放</b>
+            <span>成果的编辑、版本历史与下载将在后续迭代接入，此处不会展示演示数据。</span>
           </div>
         )}
       </ShellPlaceholder>
