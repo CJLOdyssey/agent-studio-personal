@@ -9,8 +9,9 @@ import {
   Patch,
   Post,
   Req,
+  Res,
 } from '@nestjs/common'
-import type { FastifyRequest } from 'fastify'
+import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import type { AuthService } from '../auth/auth.service.js'
 import { getHeader } from '../auth/csrf.js'
@@ -24,11 +25,21 @@ function extractBearer(req: FastifyRequest): string | undefined {
   return auth.slice(7).trim() || undefined
 }
 
+function firstForwarded(value: string | undefined): string | undefined {
+  const first = value?.split(',')[0]?.trim()
+  return first && first.length > 0 ? first : undefined
+}
+
 function requestContext(req: FastifyRequest): ResourceRequestContext {
+  const forwardedProto = firstForwarded(getHeader(req, 'x-forwarded-proto'))
+  const forwardedHost = firstForwarded(getHeader(req, 'x-forwarded-host'))
+  const host = forwardedHost ?? firstForwarded(getHeader(req, 'host'))
+  const proto = forwardedProto ?? req.protocol
   return {
     requestId: req.id,
     ip: req.ip,
     userAgent: getHeader(req, 'user-agent'),
+    ...(host && proto ? { origin: `${proto}://${host}` } : {}),
   }
 }
 
@@ -89,6 +100,37 @@ export class ResourcesController {
   async testTool(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.resources.testTool(userId, id, body, requestContext(req))
+  }
+
+  @Post('resources/:id/test')
+  @HttpCode(200)
+  async testMcp(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.testMcp(userId, id, requestContext(req))
+  }
+
+  @Post('resources/:id/mcp/refresh-tools')
+  @HttpCode(200)
+  async refreshMcpTools(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.refreshMcpTools(userId, id, requestContext(req))
+  }
+
+  @Post('resources/:id/mcp/oauth/start')
+  @HttpCode(200)
+  async startMcpOAuth(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.startMcpOAuth(userId, id, requestContext(req))
+  }
+
+  @Get('oauth/mcp/callback')
+  async mcpOAuthCallback(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    const result = await this.resources.completeMcpOAuth(req.query, requestContext(req))
+    reply
+      .status(302)
+      .header('location', result.redirectUrl)
+      .header('cache-control', 'no-store')
+      .send()
   }
 
   @Get('resources/:id/references')

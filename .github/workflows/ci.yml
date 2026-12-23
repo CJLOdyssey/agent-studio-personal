@@ -260,13 +260,15 @@ jobs:
           apps/api/src/artifacts/m4_09_artifacts.integration.test.ts
           apps/api/src/data_rights/m4_10_data_rights.integration.test.ts
           apps/api/src/resources/resources_tool_mcp.integration.test.ts
+          apps/api/src/mcp/mcp_connection.integration.test.ts
 
-      - name: Tool execution, search, SSRF and debug integration tests (real PostgreSQL/Vault/MinIO/Redis)
+      - name: Tool execution, search, SSRF, MCP connection and OAuth integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'
         run: >-
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/resources/resources_tool_mcp.integration.test.ts
+          apps/api/src/mcp/mcp_connection.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

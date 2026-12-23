@@ -539,6 +539,8 @@ export class AgentsService {
          JOIN mcp_servers m ON m.resource_id = r.id AND m.user_id = r.user_id
          WHERE r.user_id = $1 AND r.type = 'mcp' AND r.status = 'enabled'
            AND m.connection_status = 'connected'
+           AND m.tools_cached_at IS NOT NULL
+           AND m.tools_cached_at > now() - interval '1 hour'
            AND r.id = ANY($2::uuid[])`,
         [userId, ids],
       )

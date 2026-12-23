@@ -1,10 +1,32 @@
 import type { Pool, PoolClient } from 'pg'
-import type { AppConfig, TransitKms } from '@agentstudio/platform'
+import { randomUUID } from 'node:crypto'
+import type { StoredCredential, TransitKms } from '@agentstudio/platform'
 import { VaultTransitKms } from '@agentstudio/platform'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import { IntegrationCredentialCipher, keyHint } from '../models/provider_credential_cipher.js'
 import { OutboundRequestError, OutboundUrlError, safeHttpRequest } from '../models/outbound_url.js'
+import {
+  classifyMcpError,
+  connectMcpServer,
+  isMcpCacheFresh,
+  McpClientError,
+  MCP_OAUTH_REFRESH_SKEW_MS,
+  MCP_OAUTH_STATE_TTL_SECONDS,
+  MCP_SESSION_TTL_SECONDS,
+  type McpConnectResult,
+  type McpRuntimeOptions,
+} from '../mcp/mcp_client.js'
+import {
+  exchangeMcpOAuthCode,
+  McpOAuthError,
+  refreshMcpOAuthTokens,
+  revokeMcpOAuthTokens,
+  startMcpOAuth as beginMcpOAuth,
+  type McpOAuthStatePayload,
+  type McpOAuthTokens,
+  type RevokeMcpOAuthResult,
+} from '../mcp/mcp_oauth.js'
 import {
   ToolDebugService,
   type ResourceTestResult,
@@ -66,6 +88,8 @@ export interface ResourceRequestContext {
   requestId: string
   ip?: string
   userAgent?: string
+  /** Request origin derived from forwarded headers; OAuth requires HTTPS publicOrigin override. */
+  origin?: string
 }
 
 export interface ResourceView {
@@ -140,6 +164,48 @@ interface McpExtensionRow {
   server_protocol_version: string | null
   last_connected_at: Date | string | null
   last_error_code: string | null
+}
+
+interface McpOperationRow extends McpExtensionRow {
+  name: string
+  oauth_authorize_url: string | null
+  oauth_token_url: string | null
+}
+
+interface McpOperationSnapshot {
+  resourceId: string
+  name: string
+  transport: McpTransport
+  endpointUrl: string
+  authType: 'none' | 'api_key' | 'oauth2'
+  authLocation: 'header' | 'query' | null
+  authKeyName: string | null
+  oauthClientId: string | null
+  oauthScopes: string | null
+  oauthAuthorizeUrl: string | null
+  oauthTokenUrl: string | null
+  oauthStatus: 'not_required' | 'pending' | 'authorized' | 'revoked' | 'error'
+  connectionStatus: 'pending' | 'connected' | 'error'
+  toolsCache: McpToolCacheEntry[]
+  serverName: string | null
+  serverProtocolVersion: string | null
+  lastErrorCode: string | null
+}
+
+interface McpCredentialRow extends StoredCredential {
+  expires_at: Date | string | null
+}
+
+interface McpCleanupSnapshot {
+  resourceId: string
+  name: string
+  transport: McpTransport
+  endpointUrl: string
+  authType: 'none' | 'api_key' | 'oauth2'
+  oauthClientId: string | null
+  oauthAuthorizeUrl: string | null
+  oauthTokenUrl: string | null
+  credentials: Partial<Record<CredentialKind, McpCredentialRow>>
 }
 
 interface CredentialSummary {
@@ -275,6 +341,7 @@ function mcpCredentialKind(authType: McpAuthConfig['type']): CredentialKind | nu
 export class ResourcesService {
   private readonly cipher: IntegrationCredentialCipher
   private readonly toolDebug: ToolDebugService
+  private readonly mcpRuntime: McpRuntimeOptions
 
   constructor(
     private readonly pool: Pool,
@@ -282,8 +349,10 @@ export class ResourcesService {
     private readonly config: ToolDebugConfig,
     kms?: TransitKms,
     toolRuntime: ToolRuntimeOptions = {},
+    mcpRuntime: McpRuntimeOptions = {},
   ) {
     this.cipher = new IntegrationCredentialCipher(kms ?? new VaultTransitKms(config))
+    this.mcpRuntime = mcpRuntime
     this.toolDebug = new ToolDebugService({
       pool,
       audit,
@@ -428,6 +497,11 @@ export class ResourcesService {
         if (ext) {
           const kind = mcpCredentialKind(ext.auth_type)
           const cred = kind ? credentials.get(credentialKey(row.id, kind)) : undefined
+          // The cached tool list expires after one hour; a stale cache is never exposed as connected.
+          const effectiveConnectionStatus: 'pending' | 'connected' | 'error' =
+            ext.connection_status === 'connected' && !isMcpCacheFresh(ext.tools_cached_at)
+              ? 'pending'
+              : ext.connection_status
           mcp = {
             transport: ext.transport,
             url: ext.endpoint_url,
@@ -439,8 +513,8 @@ export class ResourcesService {
             oauth_client_id: ext.oauth_client_id,
             oauth_scopes: ext.oauth_scopes,
             oauth_authorized:
-              ext.oauth_status === 'authorized' && ext.connection_status === 'connected',
-            connection_status: ext.connection_status,
+              ext.oauth_status === 'authorized' && effectiveConnectionStatus === 'connected',
+            connection_status: effectiveConnectionStatus,
             oauth_status: ext.oauth_status,
             server_name: ext.server_name,
             server_protocol_version: ext.server_protocol_version,
@@ -490,12 +564,14 @@ export class ResourcesService {
     resourceId: string,
     kind: CredentialKind,
     value: string,
+    expiresAt: Date | null = null,
   ): Promise<void> {
     const encrypted = await this.cipher.encrypt(resourceId, kind, value)
     await client.query(
       `INSERT INTO integration_credentials
-         (user_id, resource_id, kind, ciphertext, iv, tag, dek_wrapped, kms_key_id, key_hint, status)
-       VALUES ($1, $2, $3::integration_credential_kind, $4, $5, $6, $7, $8, $9, 'active')
+         (user_id, resource_id, kind, ciphertext, iv, tag, dek_wrapped, kms_key_id, key_hint,
+          expires_at, status)
+       VALUES ($1, $2, $3::integration_credential_kind, $4, $5, $6, $7, $8, $9, $10, 'active')
        ON CONFLICT (resource_id, kind) DO UPDATE SET
          ciphertext = EXCLUDED.ciphertext,
          iv = EXCLUDED.iv,
@@ -503,8 +579,8 @@ export class ResourcesService {
          dek_wrapped = EXCLUDED.dek_wrapped,
          kms_key_id = EXCLUDED.kms_key_id,
          key_hint = EXCLUDED.key_hint,
+         expires_at = EXCLUDED.expires_at,
          status = 'active',
-         expires_at = NULL,
          updated_at = now()`,
       [
         userId,
@@ -516,6 +592,7 @@ export class ResourcesService {
         encrypted.dekWrapped,
         encrypted.kmsKeyId,
         keyHint(value),
+        expiresAt,
       ],
     )
   }
@@ -791,6 +868,1055 @@ export class ResourcesService {
     context: ResourceRequestContext,
   ): Promise<ResourceTestResult> {
     return this.toolDebug.testTool(userId, resourceId, rawBody, context)
+  }
+
+  async testMcp(
+    userId: string,
+    resourceId: string,
+    context: ResourceRequestContext,
+  ): Promise<ResourceTestResult> {
+    if (!isUuid(resourceId)) throw notFoundError()
+    const snapshot = await this.withUserContext(userId, (client) =>
+      this.loadMcpOperationSnapshot(client, userId, resourceId),
+    )
+    const startedAt = Date.now()
+    try {
+      const { connect, durationMs } = await this.runMcpConnection(userId, resourceId, false)
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.test',
+        result: 'success',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'success',
+          transport: snapshot.transport,
+          auth_type: snapshot.authType,
+          duration_ms: durationMs,
+          tools_count: connect.toolsCount,
+          truncated: connect.truncated,
+          connected: true,
+        },
+      })
+      return {
+        ok: true,
+        duration_ms: durationMs,
+        tools_count: connect.toolsCount,
+        server_name: connect.serverName,
+        summary: connect.summary,
+        truncated: connect.truncated,
+      }
+    } catch (err) {
+      const mapped = err instanceof McpClientError ? err : classifyMcpError(err)
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.test',
+        result: 'failed',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'failed',
+          transport: snapshot.transport,
+          auth_type: snapshot.authType,
+          duration_ms: Date.now() - startedAt,
+          error_code: mapped.code,
+          connected: false,
+        },
+      })
+      throw this.mcpErrorToAppError(mapped)
+    }
+  }
+
+  async refreshMcpTools(
+    userId: string,
+    resourceId: string,
+    context: ResourceRequestContext,
+  ): Promise<ResourceView> {
+    if (!isUuid(resourceId)) throw notFoundError()
+    const snapshot = await this.withUserContext(userId, (client) =>
+      this.loadMcpOperationSnapshot(client, userId, resourceId),
+    )
+    const startedAt = Date.now()
+    try {
+      const { connect, durationMs } = await this.runMcpConnection(userId, resourceId, false)
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.refresh_tools',
+        result: 'success',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'success',
+          transport: snapshot.transport,
+          auth_type: snapshot.authType,
+          duration_ms: durationMs,
+          tools_count: connect.toolsCount,
+          truncated: connect.truncated,
+          connected: true,
+        },
+      })
+    } catch (err) {
+      const mapped = err instanceof McpClientError ? err : classifyMcpError(err)
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.refresh_tools',
+        result: 'failed',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'failed',
+          transport: snapshot.transport,
+          auth_type: snapshot.authType,
+          duration_ms: Date.now() - startedAt,
+          error_code: mapped.code,
+          connected: false,
+        },
+      })
+      throw this.mcpErrorToAppError(mapped)
+    }
+    return this.getResource(userId, resourceId)
+  }
+
+  async startMcpOAuth(
+    userId: string,
+    resourceId: string,
+    context: ResourceRequestContext,
+  ): Promise<{ authorization_url: string; expires_at: string }> {
+    if (!isUuid(resourceId)) throw notFoundError()
+    const snapshot = await this.withUserContext(userId, (client) =>
+      this.loadMcpOperationSnapshot(client, userId, resourceId),
+    )
+    if (snapshot.authType !== 'oauth2') {
+      throw new AppError(400, 'VALIDATION_ERROR', '仅 OAuth 2.0 鉴权的 MCP 服务需要发起授权', {
+        field: 'mcp.auth',
+        reason: 'oauth_not_enabled',
+      })
+    }
+    if (!snapshot.oauthClientId) {
+      throw new AppError(400, 'VALIDATION_ERROR', '请先填写 OAuth Client ID 并保存后再授权', {
+        field: 'mcp.oauth.client_id',
+        reason: 'client_id_required',
+      })
+    }
+    const redis = this.mcpRuntime.redis
+    if (!redis) throw new AppError(502, 'MCP_CONNECT_FAILED', 'OAuth 状态存储不可用，请稍后重试')
+    const origin = this.resolveOAuthOrigin(context)
+    const redirectUri = `${origin}/v1/oauth/mcp/callback`
+    try {
+      const clientSecret = await this.decryptOptionalCredential(
+        userId,
+        resourceId,
+        'mcp_client_secret',
+      )
+      const started = await beginMcpOAuth({
+        serverUrl: snapshot.endpointUrl,
+        redirectUrl: redirectUri,
+        clientId: snapshot.oauthClientId,
+        ...(clientSecret ? { clientSecret } : {}),
+        ...(snapshot.oauthScopes ? { scopes: snapshot.oauthScopes } : {}),
+        runtime: this.mcpRuntime,
+        fallback: this.mcpFallback(snapshot),
+      })
+      const payload: McpOAuthStatePayload = {
+        state: started.state,
+        userId,
+        resourceId,
+        verifier: started.codeVerifier,
+        redirectUri,
+        clientId: snapshot.oauthClientId,
+        scopes: snapshot.oauthScopes,
+        ...(started.resource !== undefined ? { resource: started.resource } : {}),
+        discoveryState: started.discoveryState,
+        origin,
+        createdAt: new Date().toISOString(),
+      }
+      const stateKey = `mcp:oauth:state:${started.state}`
+      const indexKey = `mcp:oauth:states:${userId}:${resourceId}`
+      await redis.set(stateKey, JSON.stringify(payload), 'EX', MCP_OAUTH_STATE_TTL_SECONDS)
+      await redis.sadd(indexKey, started.state)
+      await redis.expire(indexKey, MCP_OAUTH_STATE_TTL_SECONDS)
+      await this.withUserContext(userId, async (client) => {
+        await client.query(
+          `UPDATE mcp_servers
+           SET oauth_authorize_url = $3, oauth_token_url = $4,
+               oauth_status = CASE WHEN oauth_status = 'authorized' THEN oauth_status ELSE 'pending'::oauth_status END,
+               last_error_code = NULL, updated_at = now()
+           WHERE resource_id = $1 AND user_id = $2`,
+          [resourceId, userId, started.authorizeUrl, started.tokenUrl],
+        )
+      })
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.oauth.start',
+        result: 'success',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'success',
+          transport: snapshot.transport,
+          auth_type: 'oauth2',
+          expires_in: MCP_OAUTH_STATE_TTL_SECONDS,
+        },
+      })
+      return {
+        authorization_url: started.authorizationUrl,
+        expires_at: new Date(Date.now() + MCP_OAUTH_STATE_TTL_SECONDS * 1000).toISOString(),
+      }
+    } catch (err) {
+      const mapped = this.toMcpClientError(err)
+      await this.withUserContext(userId, async (client) => {
+        await client.query(
+          `UPDATE mcp_servers
+           SET oauth_status = 'error'::oauth_status, connection_status = 'error',
+               last_error_code = $3, last_tested_at = now(), updated_at = now()
+           WHERE resource_id = $1 AND user_id = $2`,
+          [resourceId, userId, mapped.code],
+        )
+      })
+      await this.clearMcpSession(userId, resourceId)
+      await this.writeMcpAudit({
+        userId,
+        action: 'mcp.oauth.start',
+        result: 'failed',
+        target: snapshot.name,
+        resourceId,
+        context,
+        metadata: {
+          status: 'failed',
+          transport: snapshot.transport,
+          auth_type: 'oauth2',
+          error_code: mapped.code,
+        },
+      })
+      throw this.mcpErrorToAppError(mapped)
+    }
+  }
+
+  async completeMcpOAuth(
+    rawQuery: unknown,
+    context: ResourceRequestContext,
+  ): Promise<{ redirectUrl: string }> {
+    const query = (rawQuery ?? {}) as Record<string, unknown>
+    const state = typeof query.state === 'string' ? query.state.trim() : ''
+    if (!state) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 回调缺少有效 state，请重新发起授权')
+    }
+    const redis = this.mcpRuntime.redis
+    if (!redis) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    const stateKey = `mcp:oauth:state:${state}`
+    let raw: string | null = null
+    try {
+      raw = redis.getdel ? await redis.getdel(stateKey) : await redis.get(stateKey)
+      if (raw && !redis.getdel) await redis.del(stateKey)
+    } catch {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    if (!raw) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    let payload: McpOAuthStatePayload
+    try {
+      const parsed: unknown = JSON.parse(raw)
+      if (!isOAuthStatePayload(parsed) || parsed.state !== state) {
+        throw new Error('invalid payload')
+      }
+      payload = parsed
+    } catch {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    await redis
+      .srem(`mcp:oauth:states:${payload.userId}:${payload.resourceId}`, state)
+      .catch(() => undefined)
+
+    let snapshot: McpOperationSnapshot
+    try {
+      snapshot = await this.withUserContext(payload.userId, (client) =>
+        this.loadMcpOperationSnapshot(client, payload.userId, payload.resourceId),
+      )
+    } catch {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    if (snapshot.authType !== 'oauth2' || snapshot.oauthClientId !== payload.clientId) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 授权状态无效或已过期，请重新发起授权')
+    }
+    const successUrl = this.oauthResultUrl(payload.origin, 'success')
+    const errorUrl = this.oauthResultUrl(payload.origin, 'error')
+    const errorParam = typeof query.error === 'string' ? query.error.trim() : ''
+    const code = typeof query.code === 'string' ? query.code.trim() : ''
+    if (errorParam) {
+      await this.markOAuthCallbackFailure(
+        payload,
+        snapshot,
+        'MCP_AUTH_FAILED',
+        'cancelled',
+        context,
+      )
+      return { redirectUrl: errorUrl }
+    }
+    if (!code) {
+      await this.markOAuthCallbackFailure(
+        payload,
+        snapshot,
+        'MCP_AUTH_FAILED',
+        'missing_code',
+        context,
+      )
+      return { redirectUrl: errorUrl }
+    }
+    let tokens: McpOAuthTokens
+    try {
+      const clientSecret = await this.decryptOptionalCredential(
+        payload.userId,
+        payload.resourceId,
+        'mcp_client_secret',
+      )
+      tokens = await exchangeMcpOAuthCode({
+        discoveryState: payload.discoveryState,
+        ...(payload.resource !== undefined ? { resource: payload.resource } : {}),
+        clientId: payload.clientId,
+        ...(clientSecret ? { clientSecret } : {}),
+        code,
+        codeVerifier: payload.verifier,
+        redirectUri: payload.redirectUri,
+        runtime: this.mcpRuntime,
+      })
+    } catch (err) {
+      const mapped = this.toMcpClientError(err)
+      await this.markOAuthCallbackFailure(
+        payload,
+        snapshot,
+        mapped.code === 'VALIDATION_ERROR' ? 'VALIDATION_ERROR' : 'MCP_AUTH_FAILED',
+        undefined,
+        context,
+      )
+      return { redirectUrl: errorUrl }
+    }
+    const expiresAt = expiresAtFromTokens(tokens)
+    const metadata = payload.discoveryState.authorizationServerMetadata
+    await this.withUserContext(payload.userId, async (client) => {
+      await this.upsertCredential(
+        client,
+        payload.userId,
+        payload.resourceId,
+        'mcp_access_token',
+        tokens.access_token,
+        expiresAt,
+      )
+      if (tokens.refresh_token) {
+        await this.upsertCredential(
+          client,
+          payload.userId,
+          payload.resourceId,
+          'mcp_refresh_token',
+          tokens.refresh_token,
+        )
+      }
+      await client.query(
+        `UPDATE mcp_servers
+         SET oauth_status = 'authorized'::oauth_status,
+             oauth_authorize_url = COALESCE($3, oauth_authorize_url),
+             oauth_token_url = COALESCE($4, oauth_token_url),
+             updated_at = now()
+         WHERE resource_id = $1 AND user_id = $2`,
+        [
+          payload.resourceId,
+          payload.userId,
+          metadata?.authorization_endpoint ?? null,
+          metadata?.token_endpoint ?? null,
+        ],
+      )
+    })
+    try {
+      const { connect } = await this.runMcpConnection(payload.userId, payload.resourceId, true)
+      await this.writeMcpAudit({
+        userId: payload.userId,
+        action: 'mcp.oauth.callback',
+        result: 'success',
+        target: snapshot.name,
+        resourceId: payload.resourceId,
+        context,
+        metadata: {
+          status: 'success',
+          transport: snapshot.transport,
+          auth_type: 'oauth2',
+          tools_count: connect.toolsCount,
+          truncated: connect.truncated,
+          connected: true,
+        },
+      })
+      return { redirectUrl: successUrl }
+    } catch (err) {
+      const mapped = err instanceof McpClientError ? err : classifyMcpError(err)
+      await this.writeMcpAudit({
+        userId: payload.userId,
+        action: 'mcp.oauth.callback',
+        result: 'failed',
+        target: snapshot.name,
+        resourceId: payload.resourceId,
+        context,
+        metadata: {
+          status: 'failed',
+          transport: snapshot.transport,
+          auth_type: 'oauth2',
+          error_code: mapped.code,
+          connected: false,
+        },
+      })
+      return { redirectUrl: errorUrl }
+    }
+  }
+
+  private async markOAuthCallbackFailure(
+    payload: McpOAuthStatePayload,
+    snapshot: McpOperationSnapshot,
+    errorCode: string,
+    reason: string | undefined,
+    context: ResourceRequestContext,
+  ): Promise<void> {
+    await this.withUserContext(payload.userId, async (client) => {
+      await client.query(
+        `UPDATE mcp_servers
+         SET oauth_status = 'error'::oauth_status, connection_status = 'error',
+             last_error_code = $3, last_tested_at = now(), updated_at = now()
+         WHERE resource_id = $1 AND user_id = $2`,
+        [payload.resourceId, payload.userId, errorCode],
+      )
+    })
+    await this.clearMcpSession(payload.userId, payload.resourceId)
+    await this.writeMcpAudit({
+      userId: payload.userId,
+      action: 'mcp.oauth.callback',
+      result: 'failed',
+      target: snapshot.name,
+      resourceId: payload.resourceId,
+      context,
+      metadata: {
+        status: 'failed',
+        transport: snapshot.transport,
+        auth_type: 'oauth2',
+        error_code: errorCode,
+        ...(reason ? { reason } : {}),
+        connected: false,
+      },
+    })
+  }
+
+  private async runMcpConnection(
+    userId: string,
+    resourceId: string,
+    skipProactiveRefresh: boolean,
+  ): Promise<{ connect: McpConnectResult; durationMs: number }> {
+    const startedAt = Date.now()
+    try {
+      const connect = await this.attemptMcpConnection(userId, resourceId, skipProactiveRefresh)
+      return { connect, durationMs: Date.now() - startedAt }
+    } catch (err) {
+      const mapped = err instanceof McpClientError ? err : classifyMcpError(err)
+      await this.recordMcpFailure(userId, resourceId, mapped)
+      throw mapped
+    }
+  }
+
+  private async attemptMcpConnection(
+    userId: string,
+    resourceId: string,
+    skipProactiveRefresh: boolean,
+  ): Promise<McpConnectResult> {
+    const { snapshot, credentials } = await this.withUserContext(userId, async (client) => {
+      const snapshot = await this.loadMcpOperationSnapshot(client, userId, resourceId)
+      const credentials = await this.loadMcpCredentialRows(client, userId, resourceId)
+      return { snapshot, credentials }
+    })
+    const headers: Record<string, string> = {}
+    let queryParam: { name: string; value: string } | undefined
+    if (snapshot.authType === 'api_key') {
+      const row = credentials.mcp_api_key
+      const apiKey = await this.decryptStoredCredential(resourceId, 'mcp_api_key', row)
+      if (snapshot.authLocation === 'query') {
+        queryParam = { name: snapshot.authKeyName || 'key', value: apiKey }
+      } else {
+        headers[snapshot.authKeyName || 'Authorization'] = apiKey
+      }
+    } else if (snapshot.authType === 'oauth2') {
+      const accessRow = credentials.mcp_access_token
+      let accessToken = await this.decryptStoredCredential(
+        resourceId,
+        'mcp_access_token',
+        accessRow,
+      )
+      let accessExpiresAt = credentialExpiresAtMs(accessRow)
+      const refreshRow = credentials.mcp_refresh_token
+      if (
+        !skipProactiveRefresh &&
+        refreshRow &&
+        accessExpiresAt !== null &&
+        accessExpiresAt - Date.now() <= MCP_OAUTH_REFRESH_SKEW_MS
+      ) {
+        const refreshStarted = Date.now()
+        try {
+          if (!snapshot.oauthClientId) {
+            throw new McpClientError(
+              'MCP_AUTH_FAILED',
+              'OAuth 客户端信息不完整，请重新授权',
+              'oauth_client_missing',
+            )
+          }
+          const refreshToken = await this.decryptStoredCredential(
+            resourceId,
+            'mcp_refresh_token',
+            refreshRow,
+          )
+          const clientSecret = await this.decryptOptionalCredential(
+            userId,
+            resourceId,
+            'mcp_client_secret',
+          )
+          const refreshed = await refreshMcpOAuthTokens({
+            serverUrl: snapshot.endpointUrl,
+            refreshToken,
+            clientId: snapshot.oauthClientId,
+            ...(clientSecret ? { clientSecret } : {}),
+            storedEndpoints: this.storedOAuthEndpoints(snapshot),
+            runtime: this.mcpRuntime,
+            fallback: this.mcpFallback(snapshot),
+          })
+          const nextExpiresAt = expiresAtFromTokens(refreshed.tokens)
+          await this.withUserContext(userId, async (client) => {
+            await this.upsertCredential(
+              client,
+              userId,
+              resourceId,
+              'mcp_access_token',
+              refreshed.tokens.access_token,
+              nextExpiresAt,
+            )
+            if (refreshed.tokens.refresh_token) {
+              await this.upsertCredential(
+                client,
+                userId,
+                resourceId,
+                'mcp_refresh_token',
+                refreshed.tokens.refresh_token,
+              )
+            }
+            await client.query(
+              `UPDATE mcp_servers
+               SET oauth_status = 'authorized'::oauth_status,
+                   oauth_authorize_url = $3, oauth_token_url = $4,
+                   last_error_code = NULL, updated_at = now()
+               WHERE resource_id = $1 AND user_id = $2`,
+              [resourceId, userId, refreshed.discovery.authorizeUrl, refreshed.discovery.tokenUrl],
+            )
+          })
+          accessToken = refreshed.tokens.access_token
+          accessExpiresAt = nextExpiresAt ? nextExpiresAt.getTime() : null
+          await this.writeMcpAudit({
+            userId,
+            action: 'mcp.oauth.refresh',
+            result: 'success',
+            target: snapshot.name,
+            resourceId,
+            metadata: {
+              status: 'success',
+              transport: snapshot.transport,
+              auth_type: 'oauth2',
+              duration_ms: Date.now() - refreshStarted,
+            },
+          })
+        } catch (err) {
+          void accessExpiresAt
+          await this.withUserContext(userId, async (client) => {
+            await client.query(
+              `UPDATE mcp_servers
+               SET oauth_status = 'error'::oauth_status, connection_status = 'error',
+                   last_error_code = 'MCP_AUTH_FAILED', last_tested_at = now(), updated_at = now()
+               WHERE resource_id = $1 AND user_id = $2`,
+              [resourceId, userId],
+            )
+          })
+          await this.clearMcpSession(userId, resourceId)
+          await this.writeMcpAudit({
+            userId,
+            action: 'mcp.oauth.refresh',
+            result: 'failed',
+            target: snapshot.name,
+            resourceId,
+            metadata: {
+              status: 'failed',
+              transport: snapshot.transport,
+              auth_type: 'oauth2',
+              error_code: 'MCP_AUTH_FAILED',
+              duration_ms: Date.now() - refreshStarted,
+            },
+          })
+          void err
+          throw new McpClientError(
+            'MCP_AUTH_FAILED',
+            'OAuth 授权已失效，请重新授权',
+            'oauth_refresh_failed',
+          )
+        }
+      }
+      headers.authorization = `Bearer ${accessToken}`
+    }
+    const connect = await connectMcpServer({
+      endpointUrl: snapshot.endpointUrl,
+      transport: snapshot.transport,
+      headers,
+      ...(queryParam ? { queryParam } : {}),
+      existingTools: snapshot.toolsCache,
+      runtime: this.mcpRuntime,
+    })
+    await this.withUserContext(userId, async (client) => {
+      await client.query(
+        `UPDATE mcp_servers
+         SET connection_status = 'connected',
+             oauth_status = CASE WHEN auth_type = 'oauth2' THEN 'authorized'::oauth_status ELSE oauth_status END,
+             tools_cache = $3::jsonb, tools_cached_at = now(),
+             server_name = $4, server_protocol_version = $5,
+             last_connected_at = now(), last_tested_at = now(), last_error_code = NULL,
+             updated_at = now()
+         WHERE resource_id = $1 AND user_id = $2`,
+        [
+          resourceId,
+          userId,
+          JSON.stringify(connect.tools),
+          connect.serverName,
+          connect.protocolVersion,
+        ],
+      )
+    })
+    await this.cacheMcpSession(userId, resourceId, connect.sessionId, connect.protocolVersion)
+    return connect
+  }
+
+  private async recordMcpFailure(
+    userId: string,
+    resourceId: string,
+    error: McpClientError,
+  ): Promise<void> {
+    await this.withUserContext(userId, async (client) => {
+      await client.query(
+        `UPDATE mcp_servers
+         SET connection_status = 'error',
+             oauth_status = CASE
+               WHEN auth_type = 'oauth2' AND oauth_status IN ('authorized', 'error') AND $4::boolean
+                 THEN 'error'::oauth_status
+               ELSE oauth_status
+             END,
+             last_tested_at = now(), last_error_code = $3::text,
+             tools_cache = CASE WHEN $3::text = 'MCP_TOOLS_EMPTY' THEN '[]'::jsonb ELSE tools_cache END,
+             tools_cached_at = CASE WHEN $3::text = 'MCP_TOOLS_EMPTY' THEN now() ELSE tools_cached_at END,
+             updated_at = now()
+         WHERE resource_id = $1 AND user_id = $2`,
+        [resourceId, userId, error.code, error.code === 'MCP_AUTH_FAILED'],
+      )
+    })
+    await this.clearMcpSession(userId, resourceId)
+  }
+
+  private mcpErrorToAppError(error: McpClientError): AppError {
+    if (error.code === 'MCP_TOOLS_EMPTY') {
+      return new AppError(400, 'MCP_TOOLS_EMPTY', error.message)
+    }
+    if (error.code === 'VALIDATION_ERROR') {
+      return new AppError(
+        400,
+        'VALIDATION_ERROR',
+        error.message,
+        error.reason ? { field: 'mcp.url', reason: error.reason } : undefined,
+      )
+    }
+    return new AppError(502, error.code, error.message)
+  }
+
+  private toMcpClientError(err: unknown): McpClientError {
+    if (err instanceof McpClientError) return err
+    if (err instanceof McpOAuthError) return new McpClientError(err.code, err.message, err.reason)
+    return classifyMcpError(err)
+  }
+
+  private resolveOAuthOrigin(context: ResourceRequestContext): string {
+    const candidate = this.mcpRuntime.publicOrigin?.trim() || context.origin?.trim() || ''
+    if (!candidate) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'OAuth 回调需要 HTTPS 站点域名，请配置站点域名后重试',
+        {
+          field: 'origin',
+          reason: 'https_origin_required',
+        },
+      )
+    }
+    let url: URL
+    try {
+      url = new URL(candidate)
+    } catch {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 回调站点域名格式不正确', {
+        field: 'origin',
+        reason: 'invalid_origin',
+      })
+    }
+    if (
+      url.protocol !== 'https:' ||
+      url.username !== '' ||
+      url.password !== '' ||
+      url.pathname !== '/' ||
+      url.search !== '' ||
+      url.hash !== ''
+    ) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'OAuth 回调需要 HTTPS 站点域名', {
+        field: 'origin',
+        reason: 'https_origin_required',
+      })
+    }
+    return url.origin
+  }
+
+  private oauthResultUrl(origin: string, result: 'success' | 'error'): string {
+    return `${origin}/resources?tab=mcp&oauth=${result}`
+  }
+
+  private mcpFallback(snapshot?: {
+    oauthAuthorizeUrl: string | null
+    oauthTokenUrl: string | null
+  }): { authorizeUrl: string; tokenUrl: string } | undefined {
+    const authorizeUrl =
+      this.mcpRuntime.oauthFallbackEndpoints?.authorizeUrl ??
+      this.config.MCP_OAUTH_AUTHORIZE_URL ??
+      snapshot?.oauthAuthorizeUrl ??
+      undefined
+    const tokenUrl =
+      this.mcpRuntime.oauthFallbackEndpoints?.tokenUrl ??
+      this.config.MCP_OAUTH_TOKEN_URL ??
+      snapshot?.oauthTokenUrl ??
+      undefined
+    if (!authorizeUrl || !tokenUrl) return undefined
+    return { authorizeUrl, tokenUrl }
+  }
+
+  private storedOAuthEndpoints(snapshot: {
+    oauthAuthorizeUrl: string | null
+    oauthTokenUrl: string | null
+  }): { authorizeUrl?: string; tokenUrl?: string } | undefined {
+    if (!snapshot.oauthAuthorizeUrl || !snapshot.oauthTokenUrl) return undefined
+    return { authorizeUrl: snapshot.oauthAuthorizeUrl, tokenUrl: snapshot.oauthTokenUrl }
+  }
+
+  private async loadMcpOperationSnapshot(
+    client: PoolClient,
+    userId: string,
+    resourceId: string,
+  ): Promise<McpOperationSnapshot> {
+    const result = await client.query<McpOperationRow>(
+      `SELECT r.name, m.resource_id, m.transport, m.endpoint_url, m.auth_type,
+              m.auth_location, m.auth_key_name, m.oauth_client_id, m.oauth_scopes,
+              m.oauth_authorize_url, m.oauth_token_url, m.oauth_status, m.connection_status,
+              m.tools_cache, m.tools_cached_at, m.server_name, m.server_protocol_version,
+              m.last_error_code
+       FROM resources r
+       JOIN mcp_servers m ON m.resource_id = r.id
+       WHERE r.id = $1 AND r.user_id = $2 AND r.type = 'mcp'`,
+      [resourceId, userId],
+    )
+    const row = result.rows[0]
+    if (!row) throw notFoundError()
+    return {
+      resourceId: row.resource_id,
+      name: row.name,
+      transport: row.transport,
+      endpointUrl: row.endpoint_url,
+      authType: row.auth_type,
+      authLocation: row.auth_location,
+      authKeyName: row.auth_key_name,
+      oauthClientId: row.oauth_client_id,
+      oauthScopes: row.oauth_scopes,
+      oauthAuthorizeUrl: row.oauth_authorize_url,
+      oauthTokenUrl: row.oauth_token_url,
+      oauthStatus: row.oauth_status,
+      connectionStatus: row.connection_status,
+      toolsCache: parseMcpTools(row.tools_cache),
+      serverName: row.server_name,
+      serverProtocolVersion: row.server_protocol_version,
+      lastErrorCode: row.last_error_code,
+    }
+  }
+
+  private async loadMcpCredentialRows(
+    client: PoolClient,
+    userId: string,
+    resourceId: string,
+  ): Promise<Partial<Record<CredentialKind, McpCredentialRow>>> {
+    const result = await client.query<McpCredentialRow & { kind: CredentialKind }>(
+      `SELECT kind::text AS kind, ciphertext, iv, tag,
+              dek_wrapped AS "dekWrapped", kms_key_id AS "kmsKeyId", expires_at
+       FROM integration_credentials
+       WHERE resource_id = $1 AND user_id = $2`,
+      [resourceId, userId],
+    )
+    const map: Partial<Record<CredentialKind, McpCredentialRow>> = {}
+    for (const row of result.rows) {
+      if (
+        row.kind === 'mcp_api_key' ||
+        row.kind === 'mcp_client_secret' ||
+        row.kind === 'mcp_access_token' ||
+        row.kind === 'mcp_refresh_token'
+      ) {
+        map[row.kind] = {
+          ciphertext: row.ciphertext,
+          iv: row.iv,
+          tag: row.tag,
+          dekWrapped: row.dekWrapped,
+          kmsKeyId: row.kmsKeyId,
+          expires_at: row.expires_at,
+        }
+      }
+    }
+    return map
+  }
+
+  private async decryptStoredCredential(
+    resourceId: string,
+    kind: CredentialKind,
+    row: StoredCredential | undefined,
+  ): Promise<string> {
+    if (!row) {
+      throw new McpClientError(
+        'MCP_AUTH_FAILED',
+        'MCP 凭据未配置或已失效，请重新配置',
+        'credential_missing',
+      )
+    }
+    try {
+      return await this.cipher.decrypt(resourceId, kind, row)
+    } catch {
+      throw new McpClientError(
+        'MCP_AUTH_FAILED',
+        'MCP 凭据无法解密，请重新保存凭据',
+        'credential_unavailable',
+      )
+    }
+  }
+
+  private async decryptOptionalCredential(
+    userId: string,
+    resourceId: string,
+    kind: CredentialKind,
+  ): Promise<string | undefined> {
+    const row = await this.withUserContext(userId, async (client) => {
+      const result = await client.query<McpCredentialRow>(
+        `SELECT ciphertext, iv, tag,
+                dek_wrapped AS "dekWrapped", kms_key_id AS "kmsKeyId", expires_at
+         FROM integration_credentials
+         WHERE resource_id = $1 AND user_id = $2 AND kind = $3::integration_credential_kind`,
+        [resourceId, userId, kind],
+      )
+      return result.rows[0]
+    })
+    if (!row) return undefined
+    return this.cipher.decrypt(resourceId, kind, row)
+  }
+
+  private async cacheMcpSession(
+    userId: string,
+    resourceId: string,
+    sessionId: string | null,
+    protocolVersion: string | null,
+  ): Promise<void> {
+    const redis = this.mcpRuntime.redis
+    if (!redis) return
+    const key = `mcp:session:${userId}:${resourceId}`
+    try {
+      if (!sessionId) {
+        await redis.del(key)
+        return
+      }
+      await redis.set(
+        key,
+        JSON.stringify({ sessionId, protocolVersion }),
+        'EX',
+        MCP_SESSION_TTL_SECONDS,
+      )
+    } catch {
+      // Session cache is an optimization only; the real connection result is already persisted.
+    }
+  }
+
+  private async clearMcpSession(userId: string, resourceId: string): Promise<void> {
+    const redis = this.mcpRuntime.redis
+    if (!redis) return
+    try {
+      await redis.del(`mcp:session:${userId}:${resourceId}`)
+    } catch {
+      // best effort
+    }
+  }
+
+  private async clearMcpRedisState(userId: string, resourceId: string): Promise<void> {
+    const redis = this.mcpRuntime.redis
+    if (!redis) return
+    try {
+      await redis.del(`mcp:session:${userId}:${resourceId}`)
+      const indexKey = `mcp:oauth:states:${userId}:${resourceId}`
+      const states = await redis.smembers(indexKey)
+      if (states.length > 0) {
+        await redis.del(...states.map((state) => `mcp:oauth:state:${state}`))
+      }
+      await redis.del(indexKey)
+    } catch {
+      // Redis cleanup is best effort; deletion of the resource and credentials is authoritative.
+    }
+  }
+
+  private async writeMcpAudit(input: {
+    userId: string
+    action: string
+    result: 'success' | 'failed'
+    target: string
+    resourceId: string
+    context?: ResourceRequestContext
+    metadata: Record<string, unknown>
+  }): Promise<void> {
+    try {
+      await this.audit.log({
+        userId: input.userId,
+        category: '工具与外部服务',
+        action: input.action,
+        result: input.result,
+        requestId: input.context?.requestId ?? randomUUID(),
+        target: input.target,
+        ip: input.context?.ip,
+        userAgent: input.context?.userAgent,
+        metadata: { resource_id: input.resourceId, ...input.metadata },
+      })
+    } catch {
+      // Auditing failures must not mask the primary MCP operation outcome.
+    }
+  }
+
+  private async loadMcpCleanupSnapshot(
+    client: PoolClient,
+    userId: string,
+    resourceId: string,
+  ): Promise<McpCleanupSnapshot | null> {
+    const result = await client.query<{
+      name: string
+      resource_id: string
+      transport: McpTransport
+      endpoint_url: string
+      auth_type: 'none' | 'api_key' | 'oauth2'
+      oauth_client_id: string | null
+      oauth_authorize_url: string | null
+      oauth_token_url: string | null
+    }>(
+      `SELECT r.name, m.resource_id, m.transport, m.endpoint_url, m.auth_type,
+              m.oauth_client_id, m.oauth_authorize_url, m.oauth_token_url
+       FROM resources r
+       JOIN mcp_servers m ON m.resource_id = r.id
+       WHERE r.id = $1 AND r.user_id = $2 AND r.type = 'mcp'`,
+      [resourceId, userId],
+    )
+    const row = result.rows[0]
+    if (!row) return null
+    const credentials = await this.loadMcpCredentialRows(client, userId, resourceId)
+    return {
+      resourceId: row.resource_id,
+      name: row.name,
+      transport: row.transport,
+      endpointUrl: row.endpoint_url,
+      authType: row.auth_type,
+      oauthClientId: row.oauth_client_id,
+      oauthAuthorizeUrl: row.oauth_authorize_url,
+      oauthTokenUrl: row.oauth_token_url,
+      credentials,
+    }
+  }
+
+  private async cleanupDeletedMcp(
+    userId: string,
+    snapshot: McpCleanupSnapshot,
+    context: ResourceRequestContext,
+  ): Promise<void> {
+    await this.clearMcpRedisState(userId, snapshot.resourceId)
+    if (snapshot.authType !== 'oauth2') return
+    let result: RevokeMcpOAuthResult
+    let tokenCount = 0
+    try {
+      const tokens: Array<{ token: string; hint: 'access_token' | 'refresh_token' }> = []
+      for (const [kind, hint] of [
+        ['mcp_access_token', 'access_token'],
+        ['mcp_refresh_token', 'refresh_token'],
+      ] as const) {
+        const row = snapshot.credentials[kind]
+        if (!row) continue
+        try {
+          tokens.push({ token: await this.cipher.decrypt(snapshot.resourceId, kind, row), hint })
+        } catch {
+          // Credential unavailable: skip revocation for this token.
+        }
+      }
+      tokenCount = tokens.length
+      if (!snapshot.oauthClientId) {
+        result = {
+          attempted: false,
+          ok: false,
+          skippedReason: 'client_id_missing',
+          errorCode: 'REVOCATION_FAILED',
+        }
+      } else if (tokens.length === 0) {
+        result = { attempted: false, ok: true, skippedReason: 'no_token' }
+      } else {
+        let clientSecret: string | undefined
+        const secretRow = snapshot.credentials.mcp_client_secret
+        if (secretRow) {
+          try {
+            clientSecret = await this.cipher.decrypt(
+              snapshot.resourceId,
+              'mcp_client_secret',
+              secretRow,
+            )
+          } catch {
+            clientSecret = undefined
+          }
+        }
+        result = await revokeMcpOAuthTokens({
+          serverUrl: snapshot.endpointUrl,
+          tokens,
+          clientId: snapshot.oauthClientId,
+          ...(clientSecret ? { clientSecret } : {}),
+          storedEndpoints: this.storedOAuthEndpoints(snapshot),
+          runtime: this.mcpRuntime,
+          fallback: this.mcpFallback(snapshot),
+        })
+      }
+    } catch {
+      result = { attempted: true, ok: false, errorCode: 'REVOCATION_FAILED' }
+    }
+    await this.writeMcpAudit({
+      userId,
+      action: 'mcp.oauth.revoke',
+      result: result.ok ? 'success' : 'failed',
+      target: snapshot.name,
+      resourceId: snapshot.resourceId,
+      context,
+      metadata: {
+        status: result.ok ? 'success' : 'failed',
+        transport: snapshot.transport,
+        auth_type: 'oauth2',
+        attempted: result.attempted,
+        token_count: tokenCount,
+        ...(result.skippedReason ? { skipped_reason: result.skippedReason } : {}),
+        ...(result.errorCode ? { error_code: result.errorCode } : {}),
+      },
+    })
   }
 
   async getResource(userId: string, resourceId: string): Promise<ResourceView> {
@@ -1361,6 +2487,17 @@ export class ResourcesService {
         await this.deleteCredentials(client, userId, resourceId, obsolete)
       } else if (parsedAuth.type === 'none') {
         await this.deleteCredentials(client, userId, resourceId)
+      } else if (
+        parsedAuth.type === 'oauth2' &&
+        (parsedAuth.client_id !== ext.oauth_client_id ||
+          parsedAuth.scopes !== ext.oauth_scopes ||
+          parsedAuth.value !== null)
+      ) {
+        // Changing OAuth client configuration invalidates previously issued tokens.
+        await this.deleteCredentials(client, userId, resourceId, [
+          'mcp_access_token',
+          'mcp_refresh_token',
+        ])
       }
       const kind = mcpCredentialKind(parsedAuth.type)
       if (parsedAuth.value !== null && kind) {
@@ -1548,6 +2685,9 @@ export class ResourcesService {
         changedFields,
       )
     })
+    if (result.type === 'mcp' && input.mcp !== undefined) {
+      await this.clearMcpRedisState(userId, resourceId)
+    }
     await this.audit.log({
       userId,
       category: '知识库与资源',
@@ -1572,6 +2712,7 @@ export class ResourcesService {
     context: ResourceRequestContext,
   ): Promise<void> {
     if (!isUuid(resourceId)) throw notFoundError()
+    let cleanup: McpCleanupSnapshot | null = null
     const result = await this.withUserContext(userId, async (client) => {
       const currentRes = await client.query<BaseResourceRow>(
         `SELECT ${BASE_COLUMNS}
@@ -1581,6 +2722,9 @@ export class ResourcesService {
       const current = currentRes.rows[0]
       if (!current) throw notFoundError()
       const type = ensureSupportedResourceType(current.type)
+      if (type === 'mcp') {
+        cleanup = await this.loadMcpCleanupSnapshot(client, userId, resourceId)
+      }
       let unbound = 0
       if (type === 'skill') {
         const refs = await client.query<{ id: string }>(
@@ -1648,6 +2792,9 @@ export class ResourcesService {
       ])
       return { current, unbound }
     })
+    if (cleanup) {
+      await this.cleanupDeletedMcp(userId, cleanup, context)
+    }
     await this.audit.log({
       userId,
       category: '知识库与资源',
@@ -1732,6 +2879,7 @@ export class ResourcesService {
     if (!parsed.success) throw zodError(parsed.error)
     const ids = Array.from(new Set(parsed.data.ids))
     const action = parsed.data.action
+    let cleanupList: McpCleanupSnapshot[] = []
     const result = await this.withUserContext(userId, async (client) => {
       const locked = await client.query<BaseResourceRow>(
         `SELECT ${BASE_COLUMNS}
@@ -1816,6 +2964,12 @@ export class ResourcesService {
             unbound += 1
           }
         }
+        if (action === 'delete' && mcpIds.length > 0) {
+          for (const id of mcpIds) {
+            const snapshot = await this.loadMcpCleanupSnapshot(client, userId, id)
+            if (snapshot) cleanupList.push(snapshot)
+          }
+        }
         await client.query(`DELETE FROM resources WHERE user_id = $1 AND id = ANY($2::uuid[])`, [
           userId,
           ids,
@@ -1827,6 +2981,9 @@ export class ResourcesService {
         types: Array.from(new Set(locked.rows.map((row) => row.type))),
       }
     })
+    for (const snapshot of cleanupList) {
+      await this.cleanupDeletedMcp(userId, snapshot, context)
+    }
     await this.audit.log({
       userId,
       category: '知识库与资源',
@@ -1845,4 +3002,53 @@ export class ResourcesService {
     })
     return { affected: result.affected }
   }
+}
+
+function expiresAtFromTokens(tokens: { expires_in?: number }): Date | null {
+  if (
+    typeof tokens.expires_in === 'number' &&
+    Number.isFinite(tokens.expires_in) &&
+    tokens.expires_in > 0
+  ) {
+    return new Date(Date.now() + tokens.expires_in * 1000)
+  }
+  return null
+}
+
+function credentialExpiresAtMs(
+  row: { expires_at?: Date | string | null } | undefined,
+): number | null {
+  if (!row?.expires_at) return null
+  const time =
+    row.expires_at instanceof Date ? row.expires_at.getTime() : new Date(row.expires_at).getTime()
+  return Number.isFinite(time) ? time : null
+}
+
+function isOAuthStatePayload(value: unknown): value is McpOAuthStatePayload {
+  if (typeof value !== 'object' || value === null) return false
+  const payload = value as Record<string, unknown>
+  const discovery = payload.discoveryState
+  return (
+    typeof payload.state === 'string' &&
+    payload.state.length > 0 &&
+    typeof payload.userId === 'string' &&
+    isUuid(payload.userId) &&
+    typeof payload.resourceId === 'string' &&
+    isUuid(payload.resourceId) &&
+    typeof payload.verifier === 'string' &&
+    payload.verifier.length > 0 &&
+    typeof payload.redirectUri === 'string' &&
+    payload.redirectUri.startsWith('https://') &&
+    typeof payload.clientId === 'string' &&
+    payload.clientId.length > 0 &&
+    typeof payload.origin === 'string' &&
+    payload.origin.startsWith('https://') &&
+    typeof discovery === 'object' &&
+    discovery !== null &&
+    (payload.scopes === null ||
+      payload.scopes === undefined ||
+      typeof payload.scopes === 'string') &&
+    (payload.resource === undefined || typeof payload.resource === 'string') &&
+    typeof payload.createdAt === 'string'
+  )
 }

@@ -769,7 +769,7 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
       200,
     )
     await adminPool.query(
-      `UPDATE mcp_servers SET connection_status = 'connected' WHERE resource_id = $1`,
+      `UPDATE mcp_servers SET connection_status = 'connected', tools_cached_at = now() WHERE resource_id = $1`,
       [mcp.id],
     )
     expectStatus(await api('PATCH', `/v1/agents/${agentId}`, tokenA, { mcp_ids: [mcp.id] }), 200)

@@ -332,6 +332,24 @@ export function normalizeMcpAuth(raw: unknown): McpAuthConfig {
       input.key_name === undefined || input.key_name.trim().length === 0
         ? 'Authorization'
         : validateAuthKeyName(input.key_name, 'auth.key_name')
+    if (
+      input.location === 'header' &&
+      [
+        'host',
+        'content-length',
+        'connection',
+        'transfer-encoding',
+        'cookie',
+        'set-cookie',
+        'proxy-authorization',
+      ].includes(keyName.toLowerCase())
+    ) {
+      throw validationError(
+        'auth.key_name',
+        'reserved_header',
+        'API Key Header 名称不能使用系统保留头',
+      )
+    }
     return {
       type: 'api_key',
       location: input.location,

@@ -7,6 +7,11 @@ const booleanFromEnv = z.preprocess((value) => {
   return value
 }, z.boolean())
 
+const optionalUrlFromEnv = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().url().optional(),
+)
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
@@ -52,6 +57,11 @@ export const envSchema = z.object({
   TOOL_EXECUTION_ENABLED: booleanFromEnv.default(true),
   /** 工具结果送入模型前最大字节数，默认 32 KB。 */
   TOOL_RESULT_MAX_BYTES: z.coerce.number().int().min(1024).max(131_072).default(32_768),
+  /** 对外站点固定 HTTPS 源，用于 MCP OAuth 回调地址与授权完成后的前端跳转。 */
+  APP_ORIGIN: optionalUrlFromEnv,
+  /** OAuth 元数据发现失败时可选回退的 HTTPS 授权/令牌端点（需同时配置）。 */
+  MCP_OAUTH_AUTHORIZE_URL: optionalUrlFromEnv,
+  MCP_OAUTH_TOKEN_URL: optionalUrlFromEnv,
 })
 
 export type AppConfig = z.infer<typeof envSchema>

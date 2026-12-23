@@ -577,7 +577,10 @@ export async function safeHttpRequestStream(
   initialUrl: string,
   options: SafeRequestOptions,
 ): Promise<OutboundStreamResponse> {
-  let target = await validateOutboundUrl(initialUrl, { dnsLookup: options.dnsLookup })
+  let target = await validateOutboundUrl(initialUrl, {
+    dnsLookup: options.dnsLookup,
+    allowQuery: options.allowQuery,
+  })
   let method = options.method
   let body = options.body
   for (let hop = 0; hop <= 2; hop += 1) {

@@ -37,7 +37,14 @@ export interface ResourceTestResult {
 
 export type ToolDebugConfig = Pick<
   AppConfig,
-  'VAULT_ADDR' | 'VAULT_TOKEN' | 'KMS_KEY_ID' | 'TOOL_EXECUTION_ENABLED' | 'TOOL_RESULT_MAX_BYTES'
+  | 'VAULT_ADDR'
+  | 'VAULT_TOKEN'
+  | 'KMS_KEY_ID'
+  | 'TOOL_EXECUTION_ENABLED'
+  | 'TOOL_RESULT_MAX_BYTES'
+  | 'APP_ORIGIN'
+  | 'MCP_OAUTH_AUTHORIZE_URL'
+  | 'MCP_OAUTH_TOKEN_URL'
 >
 
 export interface ToolDebugServiceDeps {
