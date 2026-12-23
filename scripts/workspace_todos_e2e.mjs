@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { randomUUID, createHmac } from 'node:crypto'
 import { createRequire } from 'node:module'
 
@@ -157,32 +157,44 @@ async function loginFresh(email) {
       ai_notice_version: '2026-12-01',
     }),
   })
-  if (verify.status !== 200) throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
+  if (verify.status !== 200)
+    throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
   const json = await verify.json()
   return cookiesFrom({ headers: verify.headers, json }, email)
 }
 
 async function waitForText(page, locator, expected, label) {
-  await page.waitForFunction(
-    ([selector, text, exact]) => {
-      const nodes = Array.from(document.querySelectorAll(selector))
-      return nodes.some((node) => {
-        const value = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
-        return exact ? value === text : value.includes(text)
-      })
-    },
-    [await locator.evaluate((node) => {
-      if (node.id) return `#${CSS.escape(node.id)}`
-      if (node.getAttribute('aria-label')) {
-        return `${node.tagName.toLowerCase()}[aria-label="${node.getAttribute('aria-label')}"]`
-      }
-      return node.tagName.toLowerCase()
-    }), expected, true],
-    15000,
-  ).catch(async () => {
-    const actual = await locator.first().innerText().catch(() => '')
-    throw new Error(`waitForText failed for ${label}: expected ${expected}, actual ${actual.slice(0, 200)}`)
-  })
+  await page
+    .waitForFunction(
+      ([selector, text, exact]) => {
+        const nodes = Array.from(document.querySelectorAll(selector))
+        return nodes.some((node) => {
+          const value = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+          return exact ? value === text : value.includes(text)
+        })
+      },
+      [
+        await locator.evaluate((node) => {
+          if (node.id) return `#${CSS.escape(node.id)}`
+          if (node.getAttribute('aria-label')) {
+            return `${node.tagName.toLowerCase()}[aria-label="${node.getAttribute('aria-label')}"]`
+          }
+          return node.tagName.toLowerCase()
+        }),
+        expected,
+        true,
+      ],
+      15000,
+    )
+    .catch(async () => {
+      const actual = await locator
+        .first()
+        .innerText()
+        .catch(() => '')
+      throw new Error(
+        `waitForText failed for ${label}: expected ${expected}, actual ${actual.slice(0, 200)}`,
+      )
+    })
 }
 
 const check = (name, ok, evidence) => {
@@ -201,9 +213,14 @@ async function main() {
   const createProject = async (name, description) => {
     const res = await apiCall('/v1/projects', {
       method: 'POST',
-      body: JSON.stringify({ name, description, instructions: `围绕${name}保持简洁并给出下一步。` }),
+      body: JSON.stringify({
+        name,
+        description,
+        instructions: `围绕${name}保持简洁并给出下一步。`,
+      }),
     })
-    if (res.status !== 201) throw new Error(`project create ${res.status} ${res.text.slice(0, 240)}`)
+    if (res.status !== 201)
+      throw new Error(`project create ${res.status} ${res.text.slice(0, 240)}`)
     return res.json
   }
   const project = await createProject('会员运营', '维护会员积分与每周运营动作')
@@ -343,7 +360,11 @@ async function main() {
   await page.getByRole('button', { name: '查看待办任务详情 确认积分兑换范围' }).waitFor()
   await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).waitFor()
   const summary = page.getByRole('region', { name: '未完成待办任务摘要' })
-  check('initial_open_summary', (await summary.innerText()).includes('3'), await summary.innerText())
+  check(
+    'initial_open_summary',
+    (await summary.innerText()).includes('3'),
+    await summary.innerText(),
+  )
   const todaySummary = page.getByRole('region', { name: '今天需要关注摘要' })
   check(
     'initial_today_focus',
@@ -410,17 +431,14 @@ async function main() {
   await monthlyCard.getByRole('button', { name: '移动待办任务 每月对账' }).click()
   await page.getByRole('menuitem', { name: '移到已完成' }).click()
   await page.getByText(/已生成下一次待办/).waitFor()
-  await board
-    .locator('section[data-col="done"] article')
-    .filter({ hasText: '每月对账' })
-    .waitFor()
-  await board
-    .locator('section[data-col="todo"] article')
-    .filter({ hasText: '每月对账' })
-    .waitFor()
+  await board.locator('section[data-col="done"] article').filter({ hasText: '每月对账' }).waitFor()
+  await board.locator('section[data-col="todo"] article').filter({ hasText: '每月对账' }).waitFor()
   check(
     'recurring_spawns_next_on_board',
-    (await board.locator('section[data-col="todo"] article').filter({ hasText: '每月对账' }).count()) === 1,
+    (await board
+      .locator('section[data-col="todo"] article')
+      .filter({ hasText: '每月对账' })
+      .count()) === 1,
     'new monthly instance in todo column',
   )
   check(
@@ -506,7 +524,9 @@ async function main() {
   await editDialog.getByLabel('添加子任务').press('Enter')
   await editDialog.getByRole('button', { name: '保存修改' }).click()
   await page.getByText('待办任务已保存').waitFor()
-  const overdueRow = page.locator('[aria-label="待办任务列表"] > div').filter({ hasText: '补交周报' })
+  const overdueRow = page
+    .locator('[aria-label="待办任务列表"] > div')
+    .filter({ hasText: '补交周报' })
   await overdueRow.getByText('高', { exact: true }).waitFor()
   await overdueRow.getByText('子任务 0/1').waitFor()
 
@@ -678,7 +698,23 @@ async function main() {
     project_counts: projectFinal?.counts,
   }
 
-  // Prototype visual references
+  // Prototype visual references (skipped when the local prototype file is unavailable, e.g. CI)
+  const hasPrototype = existsSync(PROTOTYPE)
+  results.prototype_skipped = !hasPrototype
+  if (!hasPrototype) {
+    check(
+      'no_console_errors',
+      results.console_errors.length === 0,
+      JSON.stringify(results.console_errors),
+    )
+    check('no_page_errors', results.page_errors.length === 0, JSON.stringify(results.page_errors))
+    check(
+      'no_http_failures',
+      results.http_failures.length === 0,
+      JSON.stringify(results.http_failures),
+    )
+    return
+  }
   const protoContext = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     colorScheme: 'light',
@@ -724,15 +760,26 @@ async function main() {
   await proto.evaluate(() => closeModal())
   await proto.evaluate(() => {
     var ws = currentWs()
-    var target = ws.todos.find(function (t) { return t.status !== 'done' }) || ws.todos[0]
+    var target =
+      ws.todos.find(function (t) {
+        return t.status !== 'done'
+      }) || ws.todos[0]
     if (target) openTaskDrawer(target.id)
   })
   await protoShot('prototype_workspace_drawer_1440_light')
   await protoContext.close()
 
-  check('no_console_errors', results.console_errors.length === 0, JSON.stringify(results.console_errors))
+  check(
+    'no_console_errors',
+    results.console_errors.length === 0,
+    JSON.stringify(results.console_errors),
+  )
   check('no_page_errors', results.page_errors.length === 0, JSON.stringify(results.page_errors))
-  check('no_http_failures', results.http_failures.length === 0, JSON.stringify(results.http_failures))
+  check(
+    'no_http_failures',
+    results.http_failures.length === 0,
+    JSON.stringify(results.http_failures),
+  )
 }
 
 try {

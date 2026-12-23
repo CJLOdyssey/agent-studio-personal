@@ -388,10 +388,7 @@ async function main() {
     archivedButtons.length === 2 &&
       archivedButtons.some((label) => label.includes('项目详情')) &&
       archivedButtons.some((label) => label.includes('查看项目待办')) &&
-      archivedButtons.every(
-        (label) =>
-          !/编辑|归档|恢复|删除|对话|新建/.test(label),
-      ),
+      archivedButtons.every((label) => !/编辑|归档|恢复|删除|对话|新建/.test(label)),
     JSON.stringify(archivedButtons),
   )
   await shot('production_workspace_projects_archived_1440')
@@ -595,8 +592,9 @@ async function main() {
   await page.getByRole('heading', { name: '消息中心', level: 1 }).waitFor()
   check(
     'notifications_live_page',
-    (await page.getByText('查看预算提醒、定时任务运行结果与系统通知，点击消息可跳转到对应对象。').count()) === 1 &&
-      (await page.getByRole('button', { name: '全部标为已读' }).count()) === 1,
+    (await page
+      .getByText('查看预算提醒、定时任务运行结果与系统通知，点击消息可跳转到对应对象。')
+      .count()) === 1 && (await page.getByRole('button', { name: '全部标为已读' }).count()) === 1,
     'notification center renders live page',
   )
 
@@ -719,35 +717,40 @@ async function main() {
       index: 5,
       requirement: '项目 hero 计数拆分且项目成果位于右栏',
       status: 'pass',
-      evidence: '项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 与 docs/visual_baselines/project_detail/capture_results.json。',
+      evidence:
+        '项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 与 docs/visual_baselines/project_detail/capture_results.json。',
       owner: '无',
     },
     {
       index: 6,
       requirement: '最近对话有“查看全部”弹窗',
       status: 'pass',
-      evidence: '最近对话区显示“查看全部”，点击打开“全部对话”弹窗，含标题搜索并可列出全部对话；真实浏览器验收见 scripts/project_context_e2e.mjs。',
+      evidence:
+        '最近对话区显示“查看全部”，点击打开“全部对话”弹窗，含标题搜索并可列出全部对话；真实浏览器验收见 scripts/project_context_e2e.mjs。',
       owner: '无',
     },
     {
       index: 7,
       requirement: '成果弹窗底部操作顺序：删除 / 编辑 / 更多 / 下载 .md，移动端单行',
       status: 'partial',
-      evidence: '已实现真实成果预览与底部“删除 / 编辑 / 版本历史 / 下载”操作；生产将原型“更多”中的历史版本提升为主按钮以避免隐藏关键验收动作，属于已登记差异，详见 docs/artifacts_ui_report.md。',
+      evidence:
+        '已实现真实成果预览与底部“删除 / 编辑 / 版本历史 / 下载”操作；生产将原型“更多”中的历史版本提升为主按钮以避免隐藏关键验收动作，属于已登记差异，详见 docs/artifacts_ui_report.md。',
       owner: '已登记差异，不计为未实现',
     },
     {
       index: 8,
       requirement: '点击通知/运行历史中的“查看对话”先关闭当前弹窗再打开对话',
       status: 'pass',
-      evidence: '定时任务运行历史成功记录新增“查看对话 →”，点击先关闭运行历史弹窗再进入真实对话；通知中心直接跳转真实对象无中间弹窗。真实浏览器验收见 scripts/project_context_e2e.mjs。',
+      evidence:
+        '定时任务运行历史成功记录新增“查看对话 →”，点击先关闭运行历史弹窗再进入真实对话；通知中心直接跳转真实对象无中间弹窗。真实浏览器验收见 scripts/project_context_e2e.mjs。',
       owner: '无',
     },
     {
       index: 9,
       requirement: '移动端日历显示左右滑动提示；成果“更多”菜单在底部不溢出',
       status: 'partial',
-      evidence: '390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果弹窗采用提升后的版本历史主按钮，无原型“更多”菜单，底部操作在 1440/390 无溢出已由成果 E2E 与报告记录。',
+      evidence:
+        '390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果弹窗采用提升后的版本历史主按钮，无原型“更多”菜单，底部操作在 1440/390 无溢出已由成果 E2E 与报告记录。',
       owner: '已登记差异：不渲染原型“更多”菜单',
     },
   ]

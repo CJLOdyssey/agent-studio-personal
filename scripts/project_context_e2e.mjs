@@ -129,7 +129,8 @@ async function loginFresh(email) {
       ai_notice_version: '2026-12-01',
     }),
   })
-  if (verify.status !== 200) throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
+  if (verify.status !== 200)
+    throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
   const json = await verify.json()
   return cookiesFrom({ headers: verify.headers, json }, email)
 }
@@ -153,7 +154,8 @@ async function main() {
       instructions: '先给结论，再列证据与下一步负责人。',
     }),
   })
-  if (projectRes.status !== 201) throw new Error(`project create ${projectRes.status} ${projectRes.text}`)
+  if (projectRes.status !== 201)
+    throw new Error(`project create ${projectRes.status} ${projectRes.text}`)
   const project = projectRes.json
 
   const todoRes = await apiCall('/v1/todos', {
@@ -174,7 +176,8 @@ async function main() {
     method: 'POST',
     body: JSON.stringify({ content: '周报先给结论，控制在三条以内' }),
   })
-  if (memoryRes.status !== 201) throw new Error(`memory create ${memoryRes.status} ${memoryRes.text}`)
+  if (memoryRes.status !== 201)
+    throw new Error(`memory create ${memoryRes.status} ${memoryRes.text}`)
 
   const form = new FormData()
   form.append('purpose', 'project_file')
@@ -189,7 +192,8 @@ async function main() {
     method: 'POST',
     body: JSON.stringify({ file_id: uploadRes.json.id }),
   })
-  if (addFileRes.status !== 201) throw new Error(`project file link ${addFileRes.status} ${addFileRes.text}`)
+  if (addFileRes.status !== 201)
+    throw new Error(`project file link ${addFileRes.status} ${addFileRes.text}`)
 
   const projectConversation = await adminPool.query(
     `INSERT INTO conversations (user_id, project_id, title, status, created_at, updated_at)
@@ -225,7 +229,13 @@ async function main() {
         queued_at, started_at, finished_at, duration_ms, summary, conversation_id)
      VALUES ($1, $2, 'succeeded', 'manual', 1, $3, now(), now(), now(), now(), 1250, $4, $5)
      RETURNING id`,
-    [auth.user.id, task.id, `project-context-${stamp}`, '已生成客户成功周报与对话。', projectConversationId],
+    [
+      auth.user.id,
+      task.id,
+      `project-context-${stamp}`,
+      '已生成客户成功周报与对话。',
+      projectConversationId,
+    ],
   )
   results.seeded = {
     project_id: project.id,
@@ -351,7 +361,10 @@ async function main() {
     presetTodoProjectId === project.id,
     JSON.stringify({ actual: presetTodoProjectId, expected: project.id }),
   )
-  await page.getByRole('dialog', { name: '新建待办任务' }).getByRole('button', { name: '取消' }).click()
+  await page
+    .getByRole('dialog', { name: '新建待办任务' })
+    .getByRole('button', { name: '取消' })
+    .click()
   await page.getByRole('dialog', { name: '新建待办任务' }).waitFor({ state: 'detached' })
 
   await spaNavigate(`/workspace/projects/${project.id}`)
@@ -395,7 +408,10 @@ async function main() {
   await allDialog.waitFor({ state: 'detached' })
 
   // Scheduled run history: view conversation closes modal and opens chat.
-  await page.getByRole('link', { name: /我的工作/ }).first().click()
+  await page
+    .getByRole('link', { name: /我的工作/ })
+    .first()
+    .click()
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor()
   await page.getByRole('tab', { name: '定时任务' }).click()
   const taskCard = page.locator('article').filter({ hasText: taskName })
@@ -492,9 +508,17 @@ async function main() {
   )
   await shot('production_workspace_projects_after_delete_1440_light')
 
-  check('no_console_errors', results.console_errors.length === 0, results.console_errors.join(' | '))
+  check(
+    'no_console_errors',
+    results.console_errors.length === 0,
+    results.console_errors.join(' | '),
+  )
   check('no_page_errors', results.page_errors.length === 0, results.page_errors.join(' | '))
-  check('no_http_failures', results.http_failures.length === 0, JSON.stringify(results.http_failures))
+  check(
+    'no_http_failures',
+    results.http_failures.length === 0,
+    JSON.stringify(results.http_failures),
+  )
 
   results.finished_at = new Date().toISOString()
   writeFileSync(`${OUT}/capture_results.json`, JSON.stringify(results, null, 2))
