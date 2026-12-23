@@ -48,6 +48,10 @@ export const envSchema = z.object({
   KB_EMBED_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(60_000),
   /** 单次重排请求超时（毫秒），默认 10 秒；超时后降级为未重排结果。 */
   KB_RERANK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(10_000),
+  /** 工具执行总开关（运维故障断路器）；生产默认开启，关闭时新工具调用返回 TOOL_EXECUTION_DISABLED。 */
+  TOOL_EXECUTION_ENABLED: booleanFromEnv.default(true),
+  /** 工具结果送入模型前最大字节数，默认 32 KB。 */
+  TOOL_RESULT_MAX_BYTES: z.coerce.number().int().min(1024).max(131_072).default(32_768),
 })
 
 export type AppConfig = z.infer<typeof envSchema>

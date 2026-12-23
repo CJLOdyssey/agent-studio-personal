@@ -77,6 +77,7 @@ export interface CreateAppOptions {
   logger?: Logger
   chat?: ChatRuntimeOptions
   kb?: KbRuntimeOptions
+  tools?: import('./tools/tool_executor.js').ToolRuntimeOptions
 }
 
 export async function createApp(options: CreateAppOptions = {}): Promise<ApiRuntime> {
@@ -191,7 +192,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const settings = new SettingsService({ pool, audit, logger })
   const notifications = new NotificationsService(pool)
   const agents = new AgentsService(pool, audit)
-  const resources = new ResourcesService(pool, audit, config)
+  const resources = new ResourcesService(pool, audit, config, undefined, options.tools ?? {})
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(

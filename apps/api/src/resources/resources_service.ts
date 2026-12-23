@@ -6,6 +6,13 @@ import { AppError } from '../errors.js'
 import { IntegrationCredentialCipher, keyHint } from '../models/provider_credential_cipher.js'
 import { OutboundRequestError, OutboundUrlError, safeHttpRequest } from '../models/outbound_url.js'
 import {
+  ToolDebugService,
+  type ResourceTestResult,
+  type ToolDebugConfig,
+} from '../tools/tool_debug_service.js'
+import type { ToolRuntimeOptions } from '../tools/tool_executor.js'
+import { assertToolDefinitionLimits } from '../tools/tool_definition_limits.js'
+import {
   fixedToolDefinitions,
   mcpCreateSchema,
   mcpPatchSchema,
@@ -267,14 +274,24 @@ function mcpCredentialKind(authType: McpAuthConfig['type']): CredentialKind | nu
 
 export class ResourcesService {
   private readonly cipher: IntegrationCredentialCipher
+  private readonly toolDebug: ToolDebugService
 
   constructor(
     private readonly pool: Pool,
     private readonly audit: AuditService,
-    config: Pick<AppConfig, 'VAULT_ADDR' | 'VAULT_TOKEN' | 'KMS_KEY_ID'>,
+    private readonly config: ToolDebugConfig,
     kms?: TransitKms,
+    toolRuntime: ToolRuntimeOptions = {},
   ) {
     this.cipher = new IntegrationCredentialCipher(kms ?? new VaultTransitKms(config))
+    this.toolDebug = new ToolDebugService({
+      pool,
+      audit,
+      config,
+      cipher: this.cipher,
+      ...(kms ? { kms } : {}),
+      runtime: toolRuntime,
+    })
   }
 
   private async withUserContext<T>(
@@ -767,6 +784,15 @@ export class ResourcesService {
     return { items }
   }
 
+  async testTool(
+    userId: string,
+    resourceId: string,
+    rawBody: unknown,
+    context: ResourceRequestContext,
+  ): Promise<ResourceTestResult> {
+    return this.toolDebug.testTool(userId, resourceId, rawBody, context)
+  }
+
   async getResource(userId: string, resourceId: string): Promise<ResourceView> {
     if (!isUuid(resourceId)) throw notFoundError()
     return this.withUserContext(userId, (client) =>
@@ -818,6 +844,7 @@ export class ResourcesService {
       parsed.data.description,
     )
     const config = await this.prepareToolCreate(parsed.data)
+    assertToolDefinitionLimits(config.definitions)
     const credentialConfigured = config.auth.value !== null
     const requestedStatus = parsed.data.status ?? 'enabled'
     const effectiveStatus = validateToolStatusForCredential(
@@ -1179,6 +1206,7 @@ export class ResourcesService {
     }
     if (kind === 'builtin') nextBuiltinAdapter = 'web_search'
     if (kind === 'sandbox') nextBuiltinAdapter = 'code_runner'
+    assertToolDefinitionLimits(nextDefinitions)
     const credKind = toolCredentialKind(nextAuth.type)
     const credentialConfigured = await this.hasActiveCredential(
       client,

@@ -1,7 +1,11 @@
+import http from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import pg from 'pg'
 import { Redis } from 'ioredis'
 import { createLogger } from '@agentstudio/platform'
+import { AuditService } from '../audit/audit.service.js'
+import { ResourcesService } from './resources_service.js'
+import type { ToolHttpTransport } from '../tools/tool_executor.js'
 import { createApp, type ApiRuntime } from '../main.js'
 import { hashEmail } from '../auth/email.js'
 import { CaptureMailProvider } from '../auth/mail-provider.js'
@@ -146,7 +150,23 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
   let redis: Redis
   let tokenA = ''
   let tokenB = ''
+  let userIdA = ''
   let modelId = ''
+  let toolServer: http.Server
+  let toolServerPort = 0
+  let toolRequests: Array<{
+    method: string
+    url: string
+    headers: http.IncomingHttpHeaders
+    body: string
+  }> = []
+  let toolHandler: (req: http.IncomingMessage, res: http.ServerResponse, body: string) => void = (
+    _req,
+    res,
+  ) => {
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ ok: true }))
+  }
 
   const nextEmail = (tag: string): string => {
     seq += 1
@@ -224,13 +244,67 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
   }
 
   beforeAll(async () => {
+    toolServer = http.createServer((req, res) => {
+      const chunks: Buffer[] = []
+      req.on('data', (chunk: Buffer) => chunks.push(chunk))
+      req.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8')
+        toolRequests.push({
+          method: req.method ?? '',
+          url: req.url ?? '',
+          headers: req.headers,
+          body,
+        })
+        toolHandler(req, res, body)
+      })
+    })
+    await new Promise<void>((resolve) => toolServer.listen(0, '127.0.0.1', resolve))
+    const address = toolServer.address()
+    if (!address || typeof address === 'string') throw new Error('tool test server failed')
+    toolServerPort = address.port
+
     const logger = createLogger({
       service: 'agentstudio-api',
       env: 'test',
       level: 'info',
       destination: { write() {} },
     })
-    runtime = await createApp({ mailProvider: capture, logger })
+    const toolTransport: ToolHttpTransport = (url, options) =>
+      new Promise((resolve, reject) => {
+        const target = new URL(url)
+        const req = http.request(
+          {
+            host: '127.0.0.1',
+            port: toolServerPort,
+            method: options.method,
+            path: `${target.pathname}${target.search}`,
+            headers: options.headers,
+          },
+          (res) => {
+            const chunks: Buffer[] = []
+            res.on('data', (chunk: Buffer) => chunks.push(chunk))
+            res.on('end', () =>
+              resolve({
+                status: res.statusCode ?? 0,
+                headers: res.headers,
+                body: Buffer.concat(chunks),
+              }),
+            )
+          },
+        )
+        req.on('error', reject)
+        if (options.body !== undefined) req.write(options.body)
+        req.end()
+      })
+    const toolDnsLookup = async (hostname: string) =>
+      hostname === 'private.example.com'
+        ? [{ address: '127.0.0.1', family: 4 as const }]
+        : [{ address: '93.184.216.34', family: 4 as const }]
+    runtime = await createApp({
+      mailProvider: capture,
+      logger,
+      tools: { transport: toolTransport, dnsLookup: toolDnsLookup, timeoutMs: 5_000 },
+    })
     instance = runtime.app.getHttpAdapter().getInstance() as unknown as TestInstance
     await instance.ready()
     await runtime.app.listen(0, '127.0.0.1')
@@ -241,6 +315,7 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
     const b = await login(nextEmail('b'), nextIp())
     tokenA = a.accessToken
     tokenB = b.accessToken
+    userIdA = a.userId
 
     const providerRes = await api('POST', '/v1/providers', tokenA, {
       vendor_option: 'deepseek',
@@ -297,6 +372,9 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
     }
     await runtime?.close().catch(() => undefined)
     await adminPool?.end().catch(() => undefined)
+    if (toolServer) {
+      await new Promise<void>((resolve) => toolServer.close(() => resolve()))
+    }
   })
 
   it('creates all four tool kinds, imports OpenAPI and encrypts credentials at rest', async () => {
@@ -732,5 +810,460 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
     expect(extensions.rows[0]).toEqual({ tools: 0, mcps: 0 })
     expectStatus(await api('GET', `/v1/resources/${tool.id}`, tokenA), 404)
     expectStatus(await api('GET', `/v1/resources/${mcp.id}`, tokenA), 404)
+  })
+
+  it('executes real HTTP/OpenAPI/custom tools and Tavily search with sanitized audit', async () => {
+    toolRequests = []
+    const headerSecret = `header-secret-${stamp}-4321`
+    toolHandler = (req, res, body) => {
+      res.setHeader('content-type', 'application/json')
+      if (req.url?.startsWith('/things/')) {
+        res.end(JSON.stringify({ item: 'real-custom-result', seenPath: req.url, body }))
+        return
+      }
+      if (req.url?.startsWith('/echo-query')) {
+        const parsed = new URL(req.url, 'http://localhost')
+        res.end(
+          JSON.stringify({
+            echoedKey: parsed.searchParams.get('api_key'),
+            result: 'query-real-result',
+          }),
+        )
+        return
+      }
+      if (req.url?.startsWith('/unauthorized')) {
+        res.statusCode = 401
+        res.end(JSON.stringify({ error: `invalid key ${headerSecret}` }))
+        return
+      }
+      if (req.url?.startsWith('/search')) {
+        res.end(
+          JSON.stringify({
+            results: [
+              { title: '真实结果一', url: 'https://example.com/1', content: '内容一' },
+              { title: '真实结果二', url: 'https://example.com/2', content: '内容二' },
+              { title: '超出数量', url: 'https://example.com/3', content: '内容三' },
+            ],
+          }),
+        )
+        return
+      }
+      res.statusCode = 404
+      res.end(JSON.stringify({ error: 'not found' }))
+    }
+
+    const custom = await createResource(tokenA, {
+      type: 'tool',
+      name: `真实调试-${stamp}`,
+      tool_kind: 'custom',
+      base_url: 'https://api.example.com',
+      auth: {
+        type: 'api_key',
+        location: 'header',
+        key_name: 'X-API-Key',
+        value: headerSecret,
+      },
+      tools: [
+        {
+          name: 'readThing',
+          description: '读取对象',
+          method: 'GET',
+          path: '/things/{id}',
+          parameters_schema: {
+            type: 'object',
+            properties: { id: { type: 'string', minLength: 1 }, q: { type: 'string' } },
+            required: ['id'],
+            additionalProperties: false,
+          },
+        },
+        {
+          name: 'writeThing',
+          description: '写入对象',
+          method: 'POST',
+          path: '/echo-query',
+          parameters_schema: {
+            type: 'object',
+            properties: { name: { type: 'string' } },
+            additionalProperties: false,
+          },
+        },
+        {
+          name: 'unauthorizedCall',
+          description: '鉴权失败',
+          method: 'GET',
+          path: '/unauthorized',
+          parameters_schema: { type: 'object', properties: {}, additionalProperties: false },
+        },
+      ],
+    })
+    const debug = await api('POST', `/v1/resources/${custom.id}/tools/test`, tokenA, {
+      tool_name: 'readThing',
+      arguments: { id: 'abc/1', q: 'hello' },
+    })
+    expectStatus(debug, 200)
+    const debugBodyJson = debug.json() as Record<string, unknown>
+    expect(debugBodyJson).toMatchObject({
+      ok: true,
+      tools_count: 3,
+      truncated: false,
+    })
+    expect(String(debugBodyJson.summary)).toContain('real-custom-result')
+    expect(debug.body).not.toContain(headerSecret)
+    const firstRequest = toolRequests[0]
+    expect(firstRequest?.method).toBe('GET')
+    expect(firstRequest?.url).toBe('/things/abc%2F1?q=hello')
+    expect(firstRequest?.headers['x-api-key']).toBe(headerSecret)
+
+    const customStatus = await adminPool.query<{
+      last_test_status: string
+      last_tested_at: Date | null
+      last_error_code: string | null
+    }>(
+      `SELECT last_test_status::text AS last_test_status, last_tested_at, last_error_code
+       FROM tools WHERE resource_id = $1`,
+      [custom.id],
+    )
+    expect(customStatus.rows[0]).toMatchObject({
+      last_test_status: 'succeeded',
+      last_error_code: null,
+    })
+    expect(customStatus.rows[0]?.last_tested_at).not.toBeNull()
+    const audit = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown> | null
+      target: string | null
+    }>(
+      `SELECT result, metadata, target FROM audit_logs
+       WHERE user_id = $1 AND action = 'tool.debug'
+       ORDER BY ts DESC, id DESC LIMIT 1`,
+      [userIdA],
+    )
+    expect(audit.rows[0]?.result).toBe('success')
+    expect(audit.rows[0]?.target).toBe(`真实调试-${stamp}:readThing`)
+    expect(audit.rows[0]?.metadata).toMatchObject({
+      source: 'debug',
+      risk_level: 'read_only',
+      status: 'success',
+      error_code: null,
+    })
+    expect(Object.keys(audit.rows[0]?.metadata ?? {}).sort()).toEqual(
+      [
+        'arguments_hash',
+        'call_id',
+        'duration_ms',
+        'error_code',
+        'result_bytes',
+        'risk_level',
+        'source',
+        'status',
+      ].sort(),
+    )
+    const auditText = JSON.stringify(audit.rows[0])
+    expect(auditText).not.toContain(headerSecret)
+    expect(auditText).not.toContain('real-custom-result')
+    expect(auditText).not.toContain('abc/1')
+
+    const unauthorized = await api('POST', `/v1/resources/${custom.id}/tools/test`, tokenA, {
+      tool_name: 'unauthorizedCall',
+      arguments: {},
+    })
+    expectStatus(unauthorized, 200)
+    expect(unauthorized.json()).toMatchObject({
+      ok: false,
+      error_code: 'TOOL_AUTH_FAILED',
+      summary: '外部服务鉴权失败，请检查工具凭据',
+    })
+    expect(unauthorized.body).not.toContain(headerSecret)
+    const failedStatus = await adminPool.query<{
+      last_test_status: string
+      last_error_code: string | null
+    }>(
+      `SELECT last_test_status::text AS last_test_status, last_error_code
+       FROM tools WHERE resource_id = $1`,
+      [custom.id],
+    )
+    expect(failedStatus.rows[0]).toEqual({
+      last_test_status: 'failed',
+      last_error_code: 'TOOL_AUTH_FAILED',
+    })
+
+    const querySecret = `query-secret-${stamp}-8765`
+    const queryTool = await createResource(tokenA, {
+      type: 'tool',
+      name: `查询鉴权-${stamp}`,
+      tool_kind: 'custom',
+      base_url: 'https://api.example.com',
+      auth: { type: 'api_key', location: 'query', key_name: 'api_key', value: querySecret },
+      tools: [
+        {
+          name: 'writeThing',
+          description: '写入对象',
+          method: 'POST',
+          path: '/echo-query',
+          parameters_schema: {
+            type: 'object',
+            properties: { name: { type: 'string' } },
+            additionalProperties: false,
+          },
+        },
+      ],
+    })
+    toolRequests = []
+    const queryDebug = await api('POST', `/v1/resources/${queryTool.id}/tools/test`, tokenA, {
+      tool_name: 'writeThing',
+      arguments: { name: 'demo' },
+    })
+    expectStatus(queryDebug, 200)
+    expect(queryDebug.json()).toMatchObject({ ok: true, truncated: false })
+    expect(queryDebug.body).not.toContain(querySecret)
+    expect(String((queryDebug.json() as { summary: string }).summary)).toContain('***')
+    expect(toolRequests[0]?.method).toBe('POST')
+    expect(toolRequests[0]?.url).toContain(`api_key=${querySecret}`)
+    expect(toolRequests[0]?.body).toBe('{"name":"demo"}')
+
+    await adminPool.query(
+      `UPDATE integration_credentials
+       SET ciphertext = $2, iv = $3, tag = $4
+       WHERE user_id = $1 AND resource_id = $5 AND kind = 'tool_api_key'`,
+      [
+        userIdA,
+        Buffer.from('corrupted-ciphertext'),
+        Buffer.alloc(12, 1),
+        Buffer.alloc(16, 2),
+        queryTool.id,
+      ],
+    )
+    const brokenCredential = await api('POST', `/v1/resources/${queryTool.id}/tools/test`, tokenA, {
+      tool_name: 'writeThing',
+      arguments: { name: 'demo' },
+    })
+    expectStatus(brokenCredential, 400)
+    expect(errorBody(brokenCredential)).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [expect.objectContaining({ reason: 'credential_unavailable' })],
+    })
+    expect(brokenCredential.body).not.toContain(querySecret)
+    const brokenStatus = await adminPool.query<{
+      last_test_status: string
+      last_error_code: string | null
+    }>(
+      `SELECT last_test_status::text AS last_test_status, last_error_code
+       FROM tools WHERE resource_id = $1`,
+      [queryTool.id],
+    )
+    expect(brokenStatus.rows[0]).toEqual({
+      last_test_status: 'failed',
+      last_error_code: 'credential_unavailable',
+    })
+    const brokenAudit = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown>
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND action = 'tool.debug' ORDER BY ts DESC, id DESC LIMIT 1`,
+      [userIdA],
+    )
+    expect(brokenAudit.rows[0]?.result).toBe('failed')
+    expect(brokenAudit.rows[0]?.metadata).toMatchObject({
+      error_code: 'credential_unavailable',
+      source: 'debug',
+    })
+    expect(JSON.stringify(brokenAudit.rows[0])).not.toContain(querySecret)
+
+    const unknownArg = await api('POST', `/v1/resources/${custom.id}/tools/test`, tokenA, {
+      tool_name: 'readThing',
+      arguments: { id: '1', unexpected: 'x' },
+    })
+    expectStatus(unknownArg, 400)
+    expect(errorBody(unknownArg).code).toBe('VALIDATION_ERROR')
+
+    const tavilySecret = `tvly-secret-${stamp}-9999`
+    const builtin = await createResource(tokenA, {
+      type: 'tool',
+      name: `搜索调试-${stamp}`,
+      tool_kind: 'builtin',
+      auth: { type: 'api_key', location: 'header', key_name: 'X-API-Key', value: tavilySecret },
+    })
+    toolRequests = []
+    const searchDebug = await api('POST', `/v1/resources/${builtin.id}/tools/test`, tokenA, {
+      tool_name: 'web_search',
+      arguments: { query: 'agent studio', max_results: 2 },
+    })
+    expectStatus(searchDebug, 200)
+    expect(searchDebug.json()).toMatchObject({ ok: true, tools_count: 1, truncated: false })
+    expect(String((searchDebug.json() as { summary: string }).summary)).toContain(
+      '网页搜索返回 2 条结果',
+    )
+    expect(String((searchDebug.json() as { summary: string }).summary)).toContain('真实结果一')
+    expect(searchDebug.body).not.toContain('超出数量')
+    expect(searchDebug.body).not.toContain(tavilySecret)
+    expect(toolRequests[0]?.url).toBe('/search')
+    expect(toolRequests[0]?.headers.authorization).toBe(`Bearer ${tavilySecret}`)
+    expect(JSON.parse(toolRequests[0]?.body ?? '{}')).toEqual({
+      query: 'agent studio',
+      max_results: 2,
+      search_depth: 'basic',
+    })
+    const beforeConfigCheck = toolRequests.length
+    const configCheck = await api('POST', `/v1/resources/${builtin.id}/tools/test`, tokenA, {})
+    expectStatus(configCheck, 200)
+    expect(configCheck.json()).toMatchObject({
+      ok: true,
+      tools_count: 1,
+      summary: expect.stringContaining('配置校验通过'),
+    })
+    expect(toolRequests.length).toBe(beforeConfigCheck)
+    const searchAudit = await adminPool.query<{ metadata: Record<string, unknown> }>(
+      `SELECT metadata FROM audit_logs
+       WHERE user_id = $1 AND action = 'tool.debug' ORDER BY ts DESC, id DESC LIMIT 1`,
+      [userIdA],
+    )
+    expect(JSON.stringify(searchAudit.rows[0])).not.toContain(tavilySecret)
+    expect(JSON.stringify(searchAudit.rows[0])).not.toContain('agent studio')
+    expect(JSON.stringify(searchAudit.rows[0])).not.toContain('真实结果一')
+  })
+
+  it('rejects SSRF targets across HTTP/OpenAPI/MCP and enforces exposure and breaker limits', async () => {
+    const localTool = await createResource(tokenA, {
+      type: 'tool',
+      name: `私网调试-${stamp}`,
+      tool_kind: 'custom',
+      base_url: 'https://private.example.com',
+      tools: [
+        {
+          name: 'ping',
+          description: 'Ping',
+          method: 'GET',
+          path: '/ping',
+          parameters_schema: { type: 'object', properties: {}, additionalProperties: false },
+        },
+      ],
+    })
+    toolRequests = []
+    const privateDebug = await api('POST', `/v1/resources/${localTool.id}/tools/test`, tokenA, {
+      tool_name: 'ping',
+      arguments: {},
+    })
+    expectStatus(privateDebug, 400)
+    expect(errorBody(privateDebug)).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [expect.objectContaining({ field: 'url', reason: 'private_address' })],
+    })
+    expect(toolRequests).toHaveLength(0)
+    const privateStatus = await adminPool.query<{
+      last_test_status: string
+      last_error_code: string | null
+    }>(
+      `SELECT last_test_status::text AS last_test_status, last_error_code
+       FROM tools WHERE resource_id = $1`,
+      [localTool.id],
+    )
+    expect(privateStatus.rows[0]).toEqual({
+      last_test_status: 'failed',
+      last_error_code: 'private_address',
+    })
+    const blockedAudit = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown>
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND action = 'tool.debug' ORDER BY ts DESC, id DESC LIMIT 1`,
+      [userIdA],
+    )
+    expect(blockedAudit.rows[0]?.result).toBe('blocked')
+    expect(blockedAudit.rows[0]?.metadata).toMatchObject({ error_code: 'private_address' })
+
+    for (const url of [
+      'https://169.254.169.254',
+      'https://metadata.internal',
+      'https://localhost',
+    ]) {
+      const rejected = await api('POST', '/v1/resources', tokenA, {
+        type: 'tool',
+        name: `非法地址-${stamp}-${url.slice(8, 20)}`,
+        tool_kind: 'custom',
+        base_url: url,
+        tools: [
+          {
+            name: 'ping',
+            description: 'Ping',
+            method: 'GET',
+            path: '/ping',
+            parameters_schema: { type: 'object', properties: {} },
+          },
+        ],
+      })
+      expectStatus(rejected, 400)
+      expect(errorBody(rejected).code).toBe('VALIDATION_ERROR')
+    }
+    const rejectedMcp = await api('POST', '/v1/resources', tokenA, {
+      type: 'mcp',
+      name: `非法MCP-${stamp}`,
+      url: 'https://metadata.internal/mcp',
+      auth: { type: 'none' },
+    })
+    expectStatus(rejectedMcp, 400)
+    expect(errorBody(rejectedMcp).code).toBe('VALIDATION_ERROR')
+
+    const manyDefinitions = Array.from({ length: 20 }, (_, index) => ({
+      name: `cjk_tool_${index}`,
+      description: '汉'.repeat(450),
+      method: 'GET',
+      path: `/cjk/${index}`,
+      parameters_schema: { type: 'object', properties: {} },
+    }))
+    const overLimit = await api('POST', '/v1/resources', tokenA, {
+      type: 'tool',
+      name: `超限工具-${stamp}`,
+      tool_kind: 'custom',
+      base_url: 'https://api.example.com',
+      tools: manyDefinitions,
+    })
+    expectStatus(overLimit, 400)
+    expect(errorBody(overLimit).code).toBe('TOOL_DEFINITION_LIMIT_EXCEEDED')
+
+    const breakerPortRuntime = await adminPool.query<{ last_test_status: string }>(
+      `SELECT last_test_status::text AS last_test_status FROM tools WHERE resource_id = $1`,
+      [localTool.id],
+    )
+    expect(breakerPortRuntime.rows[0]?.last_test_status).toBe('failed')
+    const audit = new AuditService({
+      config: { ...runtime.config, TOOL_EXECUTION_ENABLED: false },
+      pool: adminPool,
+      logger: createLogger({
+        service: 'agentstudio-api',
+        env: 'test',
+        level: 'silent',
+        destination: { write() {} },
+      }),
+    })
+    const disabledService = new ResourcesService(
+      adminPool,
+      audit,
+      { ...runtime.config, TOOL_EXECUTION_ENABLED: false },
+      undefined,
+      { transport: async () => ({ status: 200, headers: {}, body: Buffer.from('{}') }) },
+    )
+    await expect(
+      disabledService.testTool(
+        userIdA,
+        localTool.id,
+        { tool_name: 'ping', arguments: {} },
+        { requestId: 'breaker-test' },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: 'TOOL_EXECUTION_DISABLED' })
+    const breakerAudit = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown>
+    }>(
+      `SELECT result, metadata FROM audit_logs
+       WHERE user_id = $1 AND request_id = 'breaker-test'`,
+      [userIdA],
+    )
+    expect(breakerAudit.rows[0]?.result).toBe('blocked')
+    expect(breakerAudit.rows[0]?.metadata).toMatchObject({
+      status: 'blocked',
+      error_code: 'TOOL_EXECUTION_DISABLED',
+    })
   })
 })

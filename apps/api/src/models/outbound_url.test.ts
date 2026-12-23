@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  OutboundRequestError,
   OutboundUrlError,
   isBlockedIp,
+  validateOutboundRedirect,
   validateOutboundUrl,
   type DnsLookupResult,
 } from './outbound_url.js'
@@ -102,5 +104,55 @@ describe('outbound URL validation (AC-14)', () => {
     expect(isBlockedIp('93.184.216.34')).toBe(false)
     expect(isBlockedIp('2606:2800:220:1:248:1893:25c8:1946')).toBe(false)
     expect(new OutboundUrlError('VALIDATION_ERROR', 'x', 'y').code).toBe('VALIDATION_ERROR')
+  })
+})
+
+describe('outbound request query and redirect guard', () => {
+  it('allows query strings only for request URLs, never for configured base URLs', async () => {
+    const resolver = async () => [{ address: '93.184.216.34', family: 4 as const }]
+    await expect(
+      validateOutboundUrl('https://api.example.com/search?q=hello', { dnsLookup: resolver }),
+    ).rejects.toMatchObject({ reason: 'invalid_url' })
+    const result = await validateOutboundUrl('https://api.example.com/search?q=hello', {
+      dnsLookup: resolver,
+      allowQuery: true,
+    })
+    expect(result.url.search).toBe('?q=hello')
+    await expect(
+      validateOutboundUrl('https://api.example.com/search?q=hello#frag', {
+        dnsLookup: resolver,
+        allowQuery: true,
+      }),
+    ).rejects.toMatchObject({ reason: 'invalid_url' })
+  })
+
+  it('re-validates same-origin redirects and rejects private/IP/cross-origin targets', async () => {
+    const current = new URL('https://api.example.com/search?q=hello')
+    await expect(
+      validateOutboundRedirect(current, '/next?page=2', {
+        allowQuery: true,
+        dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }],
+      }),
+    ).resolves.toMatchObject({ normalizedUrl: 'https://api.example.com/next' })
+    await expect(
+      validateOutboundRedirect(current, 'https://api.example.com/private', {
+        dnsLookup: async () => [{ address: '10.0.0.8', family: 4 }],
+      }),
+    ).rejects.toMatchObject({ reason: 'private_address' })
+    await expect(
+      validateOutboundRedirect(current, 'https://api.example.com/meta', {
+        dnsLookup: async () => [{ address: '169.254.169.254', family: 4 }],
+      }),
+    ).rejects.toMatchObject({ reason: 'private_address' })
+    await expect(
+      validateOutboundRedirect(current, 'https://169.254.169.254/latest/meta-data', {
+        dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }],
+      }),
+    ).rejects.toBeInstanceOf(OutboundRequestError)
+    await expect(
+      validateOutboundRedirect(current, 'https://api.example.com/loop', {
+        dnsLookup: async () => [{ address: '127.0.0.1', family: 4 }],
+      }),
+    ).rejects.toMatchObject({ reason: 'private_address' })
   })
 })

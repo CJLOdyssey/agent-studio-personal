@@ -84,6 +84,13 @@ export class ResourcesController {
     await this.resources.deleteResource(userId, id, requestContext(req))
   }
 
+  @Post('resources/:id/tools/test')
+  @HttpCode(200)
+  async testTool(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.testTool(userId, id, body, requestContext(req))
+  }
+
   @Get('resources/:id/references')
   async listReferences(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

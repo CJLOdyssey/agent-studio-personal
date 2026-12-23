@@ -45,14 +45,21 @@ export interface ValidatedOutboundTarget {
 
 export interface ValidateOutboundOptions {
   dnsLookup?: DnsLookupFn
+  /** Allow a query string on request URLs (tool endpoints); base URLs remain query-free. */
+  allowQuery?: boolean
 }
 
+export type OutboundHttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
 export interface SafeRequestOptions {
-  method: 'GET' | 'POST'
+  method: OutboundHttpMethod
   headers?: Record<string, string>
   body?: string
   timeoutMs?: number
+  /** Deadline for establishing the TCP/TLS connection; falls back to timeoutMs. */
+  connectTimeoutMs?: number
   maxBytes?: number
+  allowQuery?: boolean
   dnsLookup?: DnsLookupFn
   signal?: AbortSignal
 }
@@ -161,7 +168,7 @@ export async function validateOutboundUrl(
       'credentials_not_allowed',
     )
   }
-  if (url.search || url.hash) {
+  if (url.hash || (!options.allowQuery && url.search)) {
     throw new OutboundUrlError('VALIDATION_ERROR', 'Base URL 不允许包含查询或片段', 'invalid_url')
   }
   const hostname = url.hostname.toLowerCase()
@@ -209,6 +216,27 @@ export async function validateOutboundUrl(
   return { url, normalizedUrl, addresses: records }
 }
 
+/**
+ * Resolves and validates a redirect hop. Cross-origin hops are rejected to prevent credential
+ * leakage; same-origin hops are re-validated with the full SSRF guard on every hop.
+ */
+export async function validateOutboundRedirect(
+  currentUrl: URL,
+  location: string,
+  options: ValidateOutboundOptions = {},
+): Promise<ValidatedOutboundTarget> {
+  let nextUrl: URL
+  try {
+    nextUrl = new URL(location, currentUrl)
+  } catch {
+    throw new OutboundRequestError('REDIRECT', 'invalid redirect location')
+  }
+  if (nextUrl.origin !== currentUrl.origin) {
+    throw new OutboundRequestError('REDIRECT', 'cross-origin redirect blocked')
+  }
+  return validateOutboundUrl(nextUrl.toString(), options)
+}
+
 function rawRequest(
   target: ValidatedOutboundTarget,
   options: SafeRequestOptions,
@@ -247,6 +275,11 @@ function rawRequest(
     let settled = false
     let timedOut = false
     let aborted = false
+    let connectTimer: NodeJS.Timeout | undefined
+    const clearConnectTimer = () => {
+      if (connectTimer) clearTimeout(connectTimer)
+      connectTimer = undefined
+    }
     const onAbort = () => {
       aborted = true
       req.destroy()
@@ -256,6 +289,7 @@ function rawRequest(
       if (settled) return
       settled = true
       clearTimeout(timer)
+      clearConnectTimer()
       options.signal?.removeEventListener('abort', onAbort)
       reject(error)
     }
@@ -276,6 +310,7 @@ function rawRequest(
         lookup,
       },
       (res) => {
+        clearConnectTimer()
         const chunks: Buffer[] = []
         let total = 0
         res.on('data', (chunk: Buffer | string) => {
@@ -292,6 +327,7 @@ function rawRequest(
           if (settled) return
           settled = true
           clearTimeout(timer)
+          clearConnectTimer()
           options.signal?.removeEventListener('abort', onAbort)
           resolve({
             status: res.statusCode ?? 0,
@@ -308,6 +344,20 @@ function rawRequest(
       req.destroy()
       fail(new OutboundRequestError('TIMEOUT', 'upstream request timeout'))
     }, timeoutMs)
+
+    req.once('socket', (socket) => {
+      if (!socket.connecting) {
+        clearConnectTimer()
+        return
+      }
+      socket.once('secureConnect', clearConnectTimer)
+      socket.once('close', clearConnectTimer)
+    })
+    connectTimer = setTimeout(() => {
+      timedOut = true
+      req.destroy()
+      fail(new OutboundRequestError('TIMEOUT', 'upstream connection timeout'))
+    }, options.connectTimeoutMs ?? timeoutMs)
 
     req.on('error', (err: Error) => fail(mapRequestError(err, timedOut, aborted)))
     if (bodyBuffer) req.write(bodyBuffer)
@@ -530,7 +580,6 @@ export async function safeHttpRequestStream(
   let target = await validateOutboundUrl(initialUrl, { dnsLookup: options.dnsLookup })
   let method = options.method
   let body = options.body
-  const origin = target.url.origin
   for (let hop = 0; hop <= 2; hop += 1) {
     const response = await rawStreamRequest(target, { ...options, method, body })
     const location = response.headers.location
@@ -543,11 +592,10 @@ export async function safeHttpRequestStream(
       if (hop === 2) {
         throw new OutboundRequestError('REDIRECT', 'too many redirects')
       }
-      const nextUrl = new URL(location, target.url)
-      if (nextUrl.origin !== origin) {
-        throw new OutboundRequestError('REDIRECT', 'cross-origin redirect blocked')
-      }
-      target = await validateOutboundUrl(nextUrl.toString(), { dnsLookup: options.dnsLookup })
+      target = await validateOutboundRedirect(target.url, location, {
+        dnsLookup: options.dnsLookup,
+        allowQuery: options.allowQuery,
+      })
       if (
         response.status === 303 ||
         ((response.status === 301 || response.status === 302) && method === 'POST')
@@ -570,10 +618,12 @@ export async function safeHttpRequest(
   initialUrl: string,
   options: SafeRequestOptions,
 ): Promise<SafeHttpResponse> {
-  let target = await validateOutboundUrl(initialUrl, { dnsLookup: options.dnsLookup })
+  let target = await validateOutboundUrl(initialUrl, {
+    dnsLookup: options.dnsLookup,
+    allowQuery: options.allowQuery,
+  })
   let method = options.method
   let body = options.body
-  const origin = target.url.origin
   for (let hop = 0; hop <= 2; hop += 1) {
     const response = await rawRequest(target, { ...options, method, body })
     const location = response.headers.location
@@ -585,11 +635,10 @@ export async function safeHttpRequest(
       if (hop === 2) {
         throw new OutboundRequestError('REDIRECT', 'too many redirects')
       }
-      const nextUrl = new URL(location, target.url)
-      if (nextUrl.origin !== origin) {
-        throw new OutboundRequestError('REDIRECT', 'cross-origin redirect blocked')
-      }
-      target = await validateOutboundUrl(nextUrl.toString(), { dnsLookup: options.dnsLookup })
+      target = await validateOutboundRedirect(target.url, location, {
+        dnsLookup: options.dnsLookup,
+        allowQuery: options.allowQuery,
+      })
       if (
         response.status === 303 ||
         ((response.status === 301 || response.status === 302) && method === 'POST')

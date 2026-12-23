@@ -387,8 +387,15 @@ export function validateIntegrationUrl(
   if (host.length === 0 || net.isIP(host) !== 0) {
     throw validationError(field, 'invalid_host', '地址不允许使用 IP 字面量')
   }
-  if (host === 'localhost' || host.endsWith('.localhost')) {
-    throw validationError(field, 'invalid_host', '地址不允许指向本机')
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.home.arpa') ||
+    !host.includes('.')
+  ) {
+    throw validationError(field, 'invalid_host', '地址不允许指向本机或内网域名')
   }
   if (!options.queryAllowed && url.search.length > 0) {
     throw validationError(field, 'query_not_allowed', 'Base URL 不允许包含查询参数')
@@ -490,9 +497,14 @@ export function normalizeCustomDefinitions(raw: unknown): ToolDefinition[] {
     }
     if (
       !item.path.startsWith('/') ||
+      item.path.startsWith('//') ||
       item.path.length > 512 ||
       /\s/.test(item.path) ||
-      hasControlCharacter(item.path)
+      hasControlCharacter(item.path) ||
+      item.path.includes('?') ||
+      item.path.includes('#') ||
+      item.path.includes('\\') ||
+      item.path.split('/').some((segment) => segment === '..' || segment === '.')
     ) {
       throw validationError(
         `tools.${index}.path`,
