@@ -358,7 +358,7 @@ async function main() {
   await page.goto(`${WEB}/workspace`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor()
   await page.getByRole('button', { name: /查看待办任务详情.*确认积分兑换范围/ }).waitFor()
-  await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).waitFor()
+  await page.getByRole('link', { name: /我的工作.*未完成待办 3 项/ }).waitFor()
   const summary = page.getByRole('region', { name: '未完成待办任务摘要' })
   check(
     'initial_open_summary',
@@ -400,7 +400,7 @@ async function main() {
   await page.getByRole('button', { name: '添加待办任务' }).click()
   await page.getByText('待办任务已添加到「待处理」').waitFor()
   await page.getByRole('button', { name: /查看待办任务详情.*整理会议纪要/ }).waitFor()
-  await page.getByRole('link', { name: /我的工作，未完成待办 4 项/ }).waitFor()
+  await page.getByRole('link', { name: /我的工作.*未完成待办 4 项/ }).waitFor()
   check(
     'quick_add_updates_summary',
     (await summary.innerText()).includes('4'),

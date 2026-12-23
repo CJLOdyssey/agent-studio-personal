@@ -331,7 +331,7 @@ async function main() {
   await page.goto(`${WEB}/workspace`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor()
   await page.getByRole('button', { name: /查看待办任务详情.*准备发布说明/ }).waitFor()
-  await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).waitFor()
+  await page.getByRole('link', { name: /我的工作.*未完成待办 3 项/ }).waitFor()
 
   const summary = page.getByRole('region', { name: '未完成待办任务摘要' })
   check(
@@ -343,7 +343,7 @@ async function main() {
   check(
     'initial_sidebar_tab_summary_counts',
     (await page.getByRole('tab', { name: /待办任务/ }).innerText()).includes('3') &&
-      (await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).count()) === 1,
+      (await page.getByRole('link', { name: /我的工作.*未完成待办 3 项/ }).count()) === 1,
     await page.getByRole('tab', { name: /待办任务/ }).innerText(),
   )
   const listMainText = await page.locator('main').innerText()
@@ -511,7 +511,7 @@ async function main() {
     .locator('section[data-col="done"] article')
     .filter({ hasText: '核对发布清单' })
     .waitFor()
-  await page.getByRole('link', { name: /我的工作，未完成待办 2 项/ }).waitFor()
+  await page.getByRole('link', { name: /我的工作.*未完成待办 2 项/ }).waitFor()
   check(
     'complete_menu_decrements_open_counts',
     (await summary.innerText()).includes('2') &&
