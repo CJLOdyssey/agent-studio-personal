@@ -179,12 +179,13 @@ async function seed() {
     body: JSON.stringify({
       vendor_option: 'custom_openai_compatible',
       alias: '验收上游',
-      base_url: env.PROVIDER_1_BASE_URL || 'https://api.example.com/v1',
+      base_url: env.PROVIDER_1_BASE_URL || 'https://api.deepseek.com/v1',
       api_key: env.PROVIDER_1_API_KEY || 'sk-m502-placeholder',
       verify: false,
     }),
   })
-  if (![200, 201].includes(providerRes.status)) throw new Error(`provider ${providerRes.status}`)
+  if (![200, 201].includes(providerRes.status))
+    throw new Error(`provider ${providerRes.status} ${providerRes.text.slice(0, 160)}`)
   const provider = providerRes.json?.provider ?? providerRes.json
   await adminPool.query(
     `UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1`,
@@ -279,7 +280,10 @@ async function seed() {
   if (agentPatch.status !== 200) throw new Error(`agent patch ${agentPatch.status}`)
   await apiCall('/v1/agents', {
     method: 'POST',
-    body: JSON.stringify({ name: '客服质检助手', description: '对照售后政策检查客服回复是否准确合规' }),
+    body: JSON.stringify({
+      name: '客服质检助手',
+      description: '对照售后政策检查客服回复是否准确合规',
+    }),
   })
 
   const createResource = async (payload) => {
@@ -291,13 +295,15 @@ async function seed() {
     type: 'skill',
     name: '需求拆解',
     description: '把用户描述拆成目标、用户故事、验收标准与风险',
-    content: '# 需求拆解\n\n## 步骤\n1. 识别目标与用户；\n2. 输出用户故事与验收标准；\n3. 列出风险与待确认项。',
+    content:
+      '# 需求拆解\n\n## 步骤\n1. 识别目标与用户；\n2. 输出用户故事与验收标准；\n3. 列出风险与待确认项。',
   })
   await createResource({
     type: 'prompt',
     name: '周报生成',
     description: '按渠道汇总数据并生成周报草稿',
-    content: '你是一名销售运营分析师。\n\n输入：{{weekly_data}}\n要求：按渠道给出关键结论与下周建议。',
+    content:
+      '你是一名销售运营分析师。\n\n输入：{{weekly_data}}\n要求：按渠道给出关键结论与下周建议。',
   })
   await createResource({
     type: 'tool',
@@ -408,20 +414,15 @@ async function seed() {
       prompt: '汇总客户成功风险并输出周报',
     }),
   })
-  if (taskRes.status !== 201) throw new Error(`task ${taskRes.status} ${taskRes.text.slice(0, 160)}`)
+  if (taskRes.status !== 201)
+    throw new Error(`task ${taskRes.status} ${taskRes.text.slice(0, 160)}`)
   const task = taskRes.json
   await adminPool.query(
     `INSERT INTO task_runs
        (user_id, task_id, status, trigger, attempt, idempotency_key, scheduled_for,
         queued_at, started_at, finished_at, duration_ms, summary, conversation_id)
      VALUES ($1, $2, 'succeeded', 'manual', 1, $3, now(), now(), now(), now(), 1250, $4, $5)`,
-    [
-      auth.user.id,
-      task.id,
-      `m502-visual-${stamp}`,
-      '已生成客户成功周报与对话。',
-      conversationId,
-    ],
+    [auth.user.id, task.id, `m502-visual-${stamp}`, '已生成客户成功周报与对话。', conversationId],
   )
 
   const artifactRes = await apiCall('/v1/artifacts', {
@@ -456,15 +457,96 @@ async function seed() {
   }
 
   const usageFixtures = [
-    { days: 0, source: 'chat', model: chat, input: 4200, output: 980, estimated: false, cost: 0.0156, status: 'succeeded' },
-    { days: 0, source: 'agent_trial', model: chat, input: 1800, output: 600, estimated: false, cost: 0.0092, status: 'succeeded' },
-    { days: 1, source: 'chat', model: chat, input: 5200, output: 1300, estimated: false, cost: 0.021, status: 'succeeded' },
-    { days: 2, source: 'chat', model: chat, input: 2600, output: 700, estimated: true, cost: 0.0088, status: 'succeeded' },
-    { days: 4, source: 'scheduled_task', model: chat, input: 3200, output: 900, estimated: false, cost: 0.0124, status: 'succeeded' },
-    { days: 6, source: 'model_test', model: chat, input: 500, output: 120, estimated: false, cost: 0.0021, status: 'succeeded' },
-    { days: 3, source: 'kb_ingest_embedding', model: embedding, input: 9000, output: 0, estimated: true, cost: 0.0018, status: 'succeeded' },
-    { days: 8, source: 'kb_query_embedding', model: embedding, input: 4000, output: 0, estimated: true, cost: 0.0008, status: 'succeeded' },
-    { days: 2, source: 'model_test', model: chat, input: 300, output: 0, estimated: false, cost: 0.0005, status: 'failed' },
+    {
+      days: 0,
+      source: 'chat',
+      model: chat,
+      input: 4200,
+      output: 980,
+      estimated: false,
+      cost: 0.0156,
+      status: 'succeeded',
+    },
+    {
+      days: 0,
+      source: 'agent_trial',
+      model: chat,
+      input: 1800,
+      output: 600,
+      estimated: false,
+      cost: 0.0092,
+      status: 'succeeded',
+    },
+    {
+      days: 1,
+      source: 'chat',
+      model: chat,
+      input: 5200,
+      output: 1300,
+      estimated: false,
+      cost: 0.021,
+      status: 'succeeded',
+    },
+    {
+      days: 2,
+      source: 'chat',
+      model: chat,
+      input: 2600,
+      output: 700,
+      estimated: true,
+      cost: 0.0088,
+      status: 'succeeded',
+    },
+    {
+      days: 4,
+      source: 'scheduled_task',
+      model: chat,
+      input: 3200,
+      output: 900,
+      estimated: false,
+      cost: 0.0124,
+      status: 'succeeded',
+    },
+    {
+      days: 6,
+      source: 'model_test',
+      model: chat,
+      input: 500,
+      output: 120,
+      estimated: false,
+      cost: 0.0021,
+      status: 'succeeded',
+    },
+    {
+      days: 3,
+      source: 'kb_ingest_embedding',
+      model: embedding,
+      input: 9000,
+      output: 0,
+      estimated: true,
+      cost: 0.0018,
+      status: 'succeeded',
+    },
+    {
+      days: 8,
+      source: 'kb_query_embedding',
+      model: embedding,
+      input: 4000,
+      output: 0,
+      estimated: true,
+      cost: 0.0008,
+      status: 'succeeded',
+    },
+    {
+      days: 2,
+      source: 'model_test',
+      model: chat,
+      input: 300,
+      output: 0,
+      estimated: false,
+      cost: 0.0005,
+      status: 'failed',
+    },
   ]
   for (const item of usageFixtures) {
     await adminPool.query(
@@ -495,7 +577,8 @@ async function seed() {
     Array.isArray(eventsJson?.items) &&
     eventsJson.items.length === 3 &&
     typeof eventsJson.next_cursor === 'string'
-  if (!eventsOk) fail('usage_events_api', { status: eventsRes.status, body: eventsRes.text.slice(0, 200) })
+  if (!eventsOk)
+    fail('usage_events_api', { status: eventsRes.status, body: eventsRes.text.slice(0, 200) })
   const modelFilterRes = await apiCall(
     `/v1/usage/events?range=month&limit=50&model=${encodeURIComponent('验收对话模型')}`,
   )
@@ -559,7 +642,11 @@ function scenarios() {
       },
     },
     { name: 'workspace_projects', path: '/workspace?tab=projects', waitText: '客户成功复盘' },
-    { name: 'project_detail', path: `/workspace/projects/${s.project_id}`, waitText: '客户成功复盘' },
+    {
+      name: 'project_detail',
+      path: `/workspace/projects/${s.project_id}`,
+      waitText: '客户成功复盘',
+    },
     { name: 'workspace_scheduled', path: '/workspace?tab=scheduled', waitText: '客户成功周报' },
     { name: 'workspace_artifacts', path: '/workspace?tab=artifacts', waitText: '客户续费周报' },
     { name: 'agents_list', path: '/agents', waitText: '需求分析助手' },
@@ -567,13 +654,21 @@ function scenarios() {
     { name: 'knowledge_list', path: '/knowledge', waitText: '产品知识库' },
     { name: 'kb_detail_files', path: `/knowledge/${s.kb_id}`, waitText: '产品知识库' },
     { name: 'kb_detail_search', path: `/knowledge/${s.kb_id}?tab=search`, waitText: '产品知识库' },
-    { name: 'kb_detail_settings', path: `/knowledge/${s.kb_id}?tab=settings`, waitText: '产品知识库' },
+    {
+      name: 'kb_detail_settings',
+      path: `/knowledge/${s.kb_id}?tab=settings`,
+      waitText: '产品知识库',
+    },
     { name: 'resources_skills', path: '/resources', waitText: '需求拆解' },
     { name: 'resources_prompts', path: '/resources?tab=prompts', waitText: '周报生成' },
     { name: 'resources_tools', path: '/resources?tab=tools', waitText: '天气查询' },
     { name: 'resources_mcp', path: '/resources?tab=mcp', waitText: '知识检索服务' },
     { name: 'models_list', path: '/models', waitSelector: 'table tbody tr' },
-    { name: 'models_providers', path: '/models?tab=providers', waitSelector: 'article:has-text("验收上游")' },
+    {
+      name: 'models_providers',
+      path: '/models?tab=providers',
+      waitSelector: 'article:has-text("验收上游")',
+    },
     { name: 'usage', path: '/usage', waitText: '估算费用' },
     { name: 'notifications', path: '/notifications', waitText: '周报已生成' },
     { name: 'settings', path: '/settings', waitText: '系统设置' },
@@ -594,7 +689,10 @@ function scenarios() {
       waitText: '产品知识库',
       modal: true,
       prepare: async (page) => {
-        await page.getByRole('button', { name: /新建知识库/ }).first().click()
+        await page
+          .getByRole('button', { name: /新建知识库/ })
+          .first()
+          .click()
         await page.getByRole('dialog', { name: '新建知识库' }).waitFor()
       },
     },
@@ -690,13 +788,22 @@ async function collectLayout(page, viewport, modal) {
       }
       const visible = (el) => {
         const style = getComputedStyle(el)
-        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)
+        if (
+          style.display === 'none' ||
+          style.visibility === 'hidden' ||
+          Number(style.opacity) === 0
+        )
           return false
         const rect = el.getBoundingClientRect()
         return rect.width > 0 && rect.height > 0
       }
       const labelOf = (el) => {
-        const text = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '')
+        const text = (
+          el.getAttribute('aria-label') ||
+          el.textContent ||
+          el.getAttribute('placeholder') ||
+          ''
+        )
           .replace(/\s+/g, ' ')
           .trim()
         return text.slice(0, 80)
@@ -727,13 +834,19 @@ async function collectLayout(page, viewport, modal) {
         const rect = el.getBoundingClientRect()
         if (rect.width <= 1 && rect.height <= 1) continue
         if (rect.width < 8 || rect.height < 8) {
-          clippedControls.push({ tag: el.tagName.toLowerCase(), label: labelOf(el), w: rect.width, h: rect.height })
+          clippedControls.push({
+            tag: el.tagName.toLowerCase(),
+            label: labelOf(el),
+            w: rect.width,
+            h: rect.height,
+          })
         }
       }
       const dialog = document.querySelector('[role="dialog"]')
       return {
         viewport: width,
-        page_overflow: root.scrollWidth > root.clientWidth + 1 || body.scrollWidth > root.clientWidth + 1,
+        page_overflow:
+          root.scrollWidth > root.clientWidth + 1 || body.scrollWidth > root.clientWidth + 1,
         scroll_width: root.scrollWidth,
         client_width: root.clientWidth,
         modal_overflow: modal && dialog ? dialog.scrollWidth > dialog.clientWidth + 1 : false,
@@ -742,8 +855,12 @@ async function collectLayout(page, viewport, modal) {
         sidebar_width: sidebarRect ? Math.round(sidebarRect.width) : null,
         sidebar_position: sidebarStyle?.position ?? null,
         topbar_height: topbarRect ? Math.round(topbarRect.height) : null,
-        content_padding_left: contentStyle ? Math.round(Number.parseFloat(contentStyle.paddingLeft)) : null,
-        content_padding_right: contentStyle ? Math.round(Number.parseFloat(contentStyle.paddingRight)) : null,
+        content_padding_left: contentStyle
+          ? Math.round(Number.parseFloat(contentStyle.paddingLeft))
+          : null,
+        content_padding_right: contentStyle
+          ? Math.round(Number.parseFloat(contentStyle.paddingRight))
+          : null,
       }
     },
     { width: viewport.width, modal },
@@ -759,7 +876,10 @@ async function runAxe(page) {
   if (!exists) return { error: 'axe_not_available', violations: [] }
   const raw = await page.evaluate(async () => {
     const result = await window.axe.run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
+      },
     })
     return result.violations.map((item) => ({
       id: item.id,
@@ -777,14 +897,21 @@ async function runAxe(page) {
 }
 
 function summarizeAxe(scenarioName, viewportName, axeResult) {
-  const serious = axeResult.violations.filter((item) => ['serious', 'critical'].includes(item.impact))
+  const serious = axeResult.violations.filter((item) =>
+    ['serious', 'critical'].includes(item.impact),
+  )
   const moderate = axeResult.violations.filter((item) => item.impact === 'moderate')
   const minor = axeResult.violations.filter((item) => item.impact === 'minor')
   if (axeResult.error) fail(`axe:${scenarioName}:${viewportName}`, axeResult.error)
   if (serious.length > 0) {
     fail(`axe_serious:${scenarioName}:${viewportName}`, serious)
   }
-  return { serious: serious.length, moderate: moderate.length, minor: minor.length, details: serious.slice(0, 3) }
+  return {
+    serious: serious.length,
+    moderate: moderate.length,
+    minor: minor.length,
+    details: serious.slice(0, 3),
+  }
 }
 
 async function resetScroll(page) {
@@ -911,7 +1038,10 @@ async function capturePrototypeUsage() {
     results.prototype_skipped = true
     return
   }
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  })
   const page = await context.newPage()
   await page.goto('file://' + PROTOTYPE, { waitUntil: 'load' })
   await page.waitForTimeout(500)
@@ -952,7 +1082,9 @@ async function runUsageExport(page) {
   const header = lines[0] ?? ''
   const expectedHeader =
     'ts,model_id,model_name,provider_name,source,agent_id,task_id,conversation_id,input_tokens,output_tokens,calls,usage_estimated,cost_estimate,status'
-  const formulaFree = lines.slice(1).every((line) => !/["',=+\-@]/.test(line.slice(0, 1)) && !line.startsWith('='))
+  const formulaFree = lines
+    .slice(1)
+    .every((line) => !/["',=+\-@]/.test(line.slice(0, 1)) && !line.startsWith('='))
   const ok =
     header === expectedHeader &&
     lines.length - 1 === 9 &&
@@ -981,8 +1113,8 @@ async function runKeyboardTests(context) {
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: '设置月度预算' })
   await dialog.waitFor()
-  const focusInDialog = await page.evaluate(
-    () => Boolean(document.activeElement?.closest('[role="dialog"]')),
+  const focusInDialog = await page.evaluate(() =>
+    Boolean(document.activeElement?.closest('[role="dialog"]')),
   )
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
@@ -1033,8 +1165,7 @@ async function runKeyboardTests(context) {
         focusVisible: el?.matches?.(':focus-visible') ?? false,
         hasRing:
           Boolean(style) &&
-          (style.outlineStyle !== 'none' ||
-            (style.boxShadow !== 'none' && style.boxShadow !== '')),
+          (style.outlineStyle !== 'none' || (style.boxShadow !== 'none' && style.boxShadow !== '')),
       }
     })
     focusChecks.push({ expectedId, ...info })
@@ -1064,7 +1195,10 @@ async function runKeyboardTests(context) {
   await loginPage.waitForURL('**/chat', { timeout: 15000 })
   check(
     'keyboard_login_complete',
-    sendButtonFocused && checkboxFocused && submitFocused && focusChecks.every((item) => item.focusVisible && item.hasRing),
+    sendButtonFocused &&
+      checkboxFocused &&
+      submitFocused &&
+      focusChecks.every((item) => item.focusVisible && item.hasRing),
     { sendButtonFocused, checkboxFocused, submitFocused, focusChecks },
   )
 
@@ -1107,11 +1241,10 @@ async function runKeyboardTests(context) {
     .first()
     .isVisible()
     .catch(() => false)
-  check(
-    'keyboard_send_message',
-    streamRequestSeen && userMessageVisible,
-    { streamRequestSeen, userMessageVisible },
-  )
+  check('keyboard_send_message', streamRequestSeen && userMessageVisible, {
+    streamRequestSeen,
+    userMessageVisible,
+  })
   await sendPage.close()
   await loginPage.close()
   await loginContext.close()
