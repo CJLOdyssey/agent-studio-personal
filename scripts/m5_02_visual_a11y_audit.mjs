@@ -1208,6 +1208,7 @@ async function runKeyboardTests(context) {
   sendPage.setDefaultTimeout(20000)
   await sendPage.setViewportSize({ width: 1440, height: 900 })
   let streamRequestSeen = false
+  let userMessageSeenDuringStream = false
   const assistantId = randomUUID()
   const sseBody = [
     'event: meta',
@@ -1223,6 +1224,24 @@ async function runKeyboardTests(context) {
   ].join('\n')
   await sendPage.route('**/v1/chat/stream', async (route) => {
     streamRequestSeen = true
+    // The deterministic SSE boundary does not persist to the database; assert the
+    // optimistic user bubble while the request is still in flight.
+    userMessageSeenDuringStream = await sendPage
+      .waitForFunction(
+        () => {
+          const main = document.querySelector('#main-content') ?? document.body
+          return Array.from(main.querySelectorAll('*')).some(
+            (el) =>
+              el.children.length === 0 &&
+              (el.textContent ?? '').includes('请用一句话总结续费风险') &&
+              (el.getClientRects().length > 0 || el.getBoundingClientRect().height > 0),
+          )
+        },
+        undefined,
+        { timeout: 5000 },
+      )
+      .then(() => true)
+      .catch(() => false)
     await route.fulfill({
       status: 200,
       headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' },
@@ -1236,25 +1255,9 @@ async function runKeyboardTests(context) {
   await sendPage.keyboard.type('请用一句话总结续费风险')
   await sendPage.keyboard.press('Enter')
   await sendPage.getByText('已完成键盘发送验收。').waitFor({ timeout: 15000 })
-  const userMessageVisible = await sendPage
-    .waitForFunction(
-      () => {
-        const main = document.querySelector('#main-content') ?? document.body
-        return Array.from(main.querySelectorAll('*')).some(
-          (el) =>
-            el.children.length === 0 &&
-            (el.textContent ?? '').includes('请用一句话总结续费风险') &&
-            (el.getClientRects().length > 0 || el.getBoundingClientRect().height > 0),
-        )
-      },
-      undefined,
-      { timeout: 8000 },
-    )
-    .then(() => true)
-    .catch(() => false)
-  check('keyboard_send_message', streamRequestSeen && userMessageVisible, {
+  check('keyboard_send_message', streamRequestSeen && userMessageSeenDuringStream, {
     streamRequestSeen,
-    userMessageVisible,
+    userMessageVisible: userMessageSeenDuringStream,
   })
   await sendPage.close()
   await loginPage.close()
