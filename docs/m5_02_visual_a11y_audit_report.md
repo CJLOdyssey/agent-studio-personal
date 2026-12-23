@@ -6,10 +6,11 @@
 - 原始结果：`docs/visual_baselines/m5_02/audit_results.json`
 - 截图目录：`docs/visual_baselines/m5_02/`（66 张，含 29 场景 1440/390 亮色截图、用量页与预算弹窗暗色截图、原型用量页对照截图）
 - 执行命令：`E2E_CHROMIUM_PATH=/usr/local/bin/chromium node scripts/m5_02_visual_a11y_audit.mjs`
+- 远程 CI 验证：run [51396251278](https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51396251278)（HEAD `bcd88eb`）`quality-gate`、`integration-tests`、`browser-e2e` 三 job success
 
 ## 1. 结论
 
-**M5-02 本地审计通过**：29 个场景 × 5 个视口共 145 次布局检查，横向溢出、控件截断与遮挡均为 0；axe-core 4.14.1 严重/临界问题为 0；键盘登录、发消息、弹窗/菜单/抽屉 Esc 关闭并返回焦点全部通过；控制台错误、页面异常与 `/v1` HTTP 失败均为 0。
+**M5-02 本地与远程 CI 审计均通过**：29 个场景 × 5 个视口共 145 次布局检查，横向溢出、控件截断与遮挡均为 0；axe-core 4.14.1 严重/临界问题为 0；键盘登录、发消息、弹窗/菜单/抽屉 Esc 关闭并返回焦点全部通过；控制台错误、页面异常与 `/v1` HTTP 失败均为 0。远程 CI run `51396251278` 三 job success，其中 browser-e2e 的 M5-02 审计输出 `passed=true`、`failures=0`。
 
 | 指标 | 结果 |
 | --- | --- |
@@ -78,11 +79,30 @@
 | 用量事件后端单测 | `apps/api/src/settings/usage_events.test.ts` 3/3 通过 |
 | Web 静态检查 | `pnpm --filter @agentstudio/web lint` 0 errors（1 条既有 `no-control-regex` warning）、`typecheck` 通过 |
 | 仓库门禁静态 | `format:check`、`tokens:check`、`check:conventions`（process references / commit message / AC traceability）通过 |
-| CI 接入 | `.github/workflows/ci.yml` 的 `browser-e2e` 增加审计步骤，启动真实 API/Worker/Web 后运行审计 |
+| 本地补充 E2E | `workspace_todos_e2e.mjs` 39 checks / 20 张截图；`workspace_prototype_regression_e2e.mjs` 36 checks / 9 项原型回归；`artifacts_e2e.mjs` 33 checks / 17 张截图，全部通过 |
+| 远程 CI | run [51396251278](https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51396251278)（HEAD `bcd88eb`）`quality-gate` + `integration-tests` + `browser-e2e` 三 job success；browser-e2e 中 workspace_todos 39 checks、workspace_prototype_regression 36 checks / 9 prototype_items、artifacts 33 checks、M5-02 审计 `passed=true`（29 场景 / 145 视口检查、overflow 0、axe serious+critical 0、failures 0） |
+| CI 接入 | `.github/workflows/ci.yml` 的 `browser-e2e` 已包含四组真实浏览器 E2E 与 M5-02 审计步骤，启动真实 API/Worker/Web 后运行并作为门禁 |
+
+### 5.1 D04 §9 九条原型回归复核
+
+本轮在 M5-02 收尾阶段复跑 `workspace_todos_e2e.mjs`（39 checks）、`workspace_prototype_regression_e2e.mjs`（36 checks / 9 prototype items）与 `artifacts_e2e.mjs`（33 checks / 17 张截图），D04 §9 九条回归保持 **9/9 通过**，逐条证据与 `docs/m5_01_full_ac_regression_report.md` 第 2 节一致：
+
+| 序号 | 回归要求 | 结果 | M5-02 复核证据 |
+| --- | --- | --- | --- |
+| 1 | 归档项目详情禁用对话/新建待办/新建定时任务/运行并说明原因；编辑基本信息可用 | 通过 | `project_context_e2e` 6 区禁用/原因/恢复；`m4_03_projects.integration.test.ts` 7/7 |
+| 2 | 待办编辑/详情/看板/日历无“提醒”字段 | 通过 | `workspace_prototype_regression_e2e` 36 checks / 9 prototype items |
+| 3 | 侧栏/页签/摘要/项目计数只统计未完成待办 | 通过 | `workspace_todos_e2e` 39 checks 与 `workspace_prototype_regression_e2e` |
+| 4 | 看板底部“新建待办”右对齐 | 通过 | `workspace_prototype_regression_e2e` 页脚 `justify-content:flex-end` 断言 |
+| 5 | 项目 hero 计数拆分且成果在右栏 | 通过 | `project_context_e2e` 与 `docs/visual_baselines/project_detail/` 7 张截图 |
+| 6 | 最近对话“查看全部”弹窗 | 通过 | `project_context_e2e` 查看全部弹窗与搜索；项目详情截图 |
+| 7 | 成果弹窗底部 删除/编辑/更多/下载 .md，移动端单行 | 通过 | `artifacts_e2e` 33 checks：`preview_footer_order_matches_prototype`、390px 四按钮同一行 |
+| 8 | 通知/运行历史“查看对话”先关弹窗再打开对话 | 通过 | `scheduled_tasks_e2e` 与 `m4_12_browser_ac_report.md` 既有断言 |
+| 9 | 移动端日历滑动提示；成果“更多”菜单底部不溢出 | 通过 | `workspace_prototype_regression_e2e` 390 日历提示；`artifacts_e2e` `mobile_more_menu_within_viewport` |
 
 ## 6. 未完成与风险
 
 - 外部阻塞仍保持：生产域名/HTTPS、生产 KMS/托管对象存储、法务/备案/隐私协议/数据出境/供应商合同/渗透测试/go-no-go、D14 双人复核/人工盲评、真实 Tavily Key 与第三方 OAuth 等；
 - ECS `39.108.61.123` 的 root 凭据曾在对话中暴露，需人类尽快轮换密码、禁用密码登录、收紧 SSH/安全组（本报告不复述凭据）；
 - axe moderate 24 项属于非门禁项，后续可继续治理；
-- 本地视觉核对基于同状态截图与结构/尺寸断言，未做自动像素级百分比 diff 门禁；差异均登记于上表，远端 CI 将执行完整单元/集成/浏览器回归。
+- 本地审计保存 66 张截图（含 4 张原型用量页对照）；CI 环境不含原型 HTML，审计自动跳过原型对照截图，其余 29 场景/145 视口、axe、键盘、用量 API 与 CSV 导出全部通过；
+- 远程 CI run `51396251278`（HEAD `bcd88eb`）三 job 已全部 success，M5-02 的 V-01 截图对照、差异登记、五视口、键盘/焦点、axe 与 D04 §9 九条回归证据完整，无未登记 P0/P1 视觉偏差。
