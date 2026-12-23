@@ -187,7 +187,7 @@ function clampSummary(value: string | null | undefined, max = MAX_SUMMARY_CHARS)
   return Array.from(normalized).slice(0, max).join('')
 }
 
-function redactValue(value: unknown, depth: number): unknown {
+function maskSandboxCode(value: unknown, depth: number, maskCode: boolean): unknown {
   if (depth > 4) return '[truncated]'
   if (value === null || value === undefined) return value
   if (typeof value === 'string') {
@@ -195,20 +195,29 @@ function redactValue(value: unknown, depth: number): unknown {
   }
   if (typeof value === 'number' || typeof value === 'boolean') return value
   if (Array.isArray(value)) {
-    return value.slice(0, 10).map((item) => redactValue(item, depth + 1))
+    return value.slice(0, 10).map((item) => maskSandboxCode(item, depth + 1, maskCode))
   }
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {}
     for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 30)) {
-      out[key] = SENSITIVE_KEY_RE.test(key) ? '***' : redactValue(item, depth + 1)
+      if (SENSITIVE_KEY_RE.test(key)) {
+        out[key] = '***'
+      } else if (maskCode && key === 'code' && typeof item === 'string') {
+        out[key] = `[代码已隐藏，共 ${Buffer.byteLength(item, 'utf8')} 字节]`
+      } else {
+        out[key] = maskSandboxCode(item, depth + 1, maskCode)
+      }
     }
     return out
   }
   return '[unserializable]'
 }
 
-export function summarizeToolArguments(args: Record<string, unknown>): string {
-  const redacted = redactValue(args, 0)
+export function summarizeToolArguments(
+  args: Record<string, unknown>,
+  options: { maskCode?: boolean } = {},
+): string {
+  const redacted = maskSandboxCode(args, 0, options.maskCode === true)
   let text: string
   try {
     text = JSON.stringify(redacted)
@@ -221,8 +230,9 @@ export function summarizeToolArguments(args: Record<string, unknown>): string {
 export function redactToolArgumentsForStorage(
   args: Record<string, unknown>,
   summary: string,
+  options: { maskCode?: boolean } = {},
 ): Record<string, unknown> {
-  const redacted = redactValue(args, 0)
+  const redacted = maskSandboxCode(args, 0, options.maskCode === true)
   if (typeof redacted === 'object' && redacted !== null && !Array.isArray(redacted)) {
     try {
       const serialized = JSON.stringify(redacted)
@@ -493,8 +503,9 @@ export class ToolLoopRuntime {
     args: Record<string, unknown>,
   ): Promise<{ callId: string; createdAt: string; expiresAt: string; argumentsSummary: string }> {
     const callId = randomUUID()
-    const summary = summarizeToolArguments(args)
-    const redacted = redactToolArgumentsForStorage(args, summary)
+    const maskCode = tool.source === 'sandbox'
+    const summary = summarizeToolArguments(args, { maskCode })
+    const redacted = redactToolArgumentsForStorage(args, summary, { maskCode })
     const hash = hashToolArguments(args)
     const createdAt = await this.withUserContext(scope.userId, async (client) => {
       const res = await client.query<{ created_at: Date | string }>(
@@ -653,8 +664,9 @@ export class ToolLoopRuntime {
   ): Promise<{ callId: string; summary: ToolCallSummary }> {
     const callId = randomUUID()
     const safeArgs = args ?? {}
-    const summaryText = summarizeToolArguments(safeArgs)
-    const redacted = redactToolArgumentsForStorage(safeArgs, summaryText)
+    const maskCode = entry?.source === 'sandbox'
+    const summaryText = summarizeToolArguments(safeArgs, { maskCode })
+    const redacted = redactToolArgumentsForStorage(safeArgs, summaryText, { maskCode })
     const hash = hashToolArguments(safeArgs)
     const toolName = (entry?.originalName ?? rawToolName ?? 'unknown').slice(0, 100) || 'unknown'
     const source = entry?.source ?? 'custom'
@@ -764,7 +776,7 @@ export class ToolLoopRuntime {
       await this.deps.audit
         .log({
           ...base,
-          result: 'blocked',
+          result: status === 'failed' ? 'failed' : 'blocked',
           metadata: this.auditMetadata(callId, entry, status, durationMs, code, 0, args),
         })
         .catch(() => undefined)
@@ -952,12 +964,16 @@ export class ToolLoopRuntime {
     }
   }
 
-  async markCallStarted(callId: string, userId: string): Promise<void> {
-    await this.withUserContext(userId, async (client) => {
-      await client.query(
-        `UPDATE tool_calls SET status = 'running' WHERE id = $1 AND user_id = $2 AND status IN ('pending','approved')`,
+  async markCallStarted(callId: string, userId: string): Promise<boolean> {
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query(
+        `UPDATE tool_calls SET status = 'running'
+          WHERE id = $1 AND user_id = $2
+            AND ((risk_level = 'read_only' AND status = 'pending')
+              OR (risk_level = 'side_effect' AND status = 'approved'))`,
         [callId, userId],
       )
+      return res.rowCount === 1
     })
   }
 
@@ -979,7 +995,7 @@ export class ToolLoopRuntime {
           `UPDATE tool_calls
               SET status = 'canceled', result_summary = NULL, error_code = 'TOOL_CANCELED',
                   finished_at = now()
-            WHERE id = $1 AND user_id = $2 AND status = 'pending'`,
+            WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'approved')`,
           [callId, scope.userId],
         )
       })
@@ -1016,7 +1032,7 @@ export class ToolLoopRuntime {
       const res = await client.query(
         `UPDATE tool_calls
             SET status = 'canceled', error_code = $3, finished_at = now()
-          WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status = 'pending'`,
+          WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status IN ('pending', 'approved')`,
         [userId, ids, reason.slice(0, 40)],
       )
       let updated = res.rowCount ?? 0
@@ -1067,19 +1083,28 @@ export class ToolLoopRuntime {
         return
       }
       const wantedStatus = decision === 'approve' ? 'approved' : 'denied'
-      if (row.status === 'approved' || row.status === 'denied') {
-        if (row.status === wantedStatus) {
-          response = { call_id: callId, decision, status: wantedStatus }
+      if (row.confirmation_status === wantedStatus) {
+        if (row.status === 'expired') {
+          conflict = new AppError(409, 'TOOL_CONFIRM_EXPIRED', '确认已过期，工具调用不会执行')
           return
         }
+        if (row.status === 'canceled') {
+          conflict = new AppError(409, 'TOOL_CONFIRM_ALREADY_DECIDED', '该工具调用已取消，不会执行')
+          return
+        }
+        response = { call_id: callId, decision, status: wantedStatus }
+        return
+      }
+      if (row.confirmation_status === 'approved' || row.confirmation_status === 'denied') {
         conflict = new AppError(409, 'TOOL_CONFIRM_ALREADY_DECIDED', '该工具调用已有不同的确认决定')
         return
       }
+      if (row.status === 'expired' || row.confirmation_status === 'expired') {
+        conflict = new AppError(409, 'TOOL_CONFIRM_EXPIRED', '确认已过期，工具调用不会执行')
+        return
+      }
       if (row.status !== 'pending') {
-        conflict =
-          row.status === 'expired'
-            ? new AppError(409, 'TOOL_CONFIRM_EXPIRED', '确认已过期，工具调用不会执行')
-            : new AppError(409, 'TOOL_CONFIRM_ALREADY_DECIDED', '该工具调用已无法确认')
+        conflict = new AppError(409, 'TOOL_CONFIRM_ALREADY_DECIDED', '该工具调用已无法确认')
         return
       }
       const ageMs = Date.now() - new Date(row.created_at).getTime()
@@ -1194,7 +1219,7 @@ export class ToolLoopRuntime {
       confirmation_status: row.confirmation_status as ToolConfirmationStatus,
       arguments_summary: argumentsSummary,
       result_summary: row.result_summary,
-      truncated: false,
+      truncated: row.result_summary?.includes('输出已截断') === true,
       error_code: row.error_code,
       duration_ms: row.duration_ms,
       created_at: new Date(row.created_at).toISOString(),

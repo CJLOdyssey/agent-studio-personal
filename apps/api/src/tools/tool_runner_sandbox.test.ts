@@ -123,7 +123,9 @@ describe('executeTool sandbox bridge', () => {
     expect(parsed.stderr.length).toBeGreaterThan(0)
     expect(parsed.stdout.length).toBeLessThan(stdout.length)
     expect(parsed.stderr.length).toBeLessThan(stderr.length)
+    expect((parsed as SandboxRunResult & { truncated?: boolean }).truncated).toBe(true)
     expect(outcome.summary).toContain('退出码 1')
+    expect(outcome.summary).toContain('输出已截断')
   })
 
   it('does not leak runner error details or host paths to the caller', async () => {
@@ -198,6 +200,7 @@ describe('fitSandboxResult', () => {
       65_536,
     )
     expect(capped.truncated).toBe(true)
+    expect(JSON.parse(capped.content)).toMatchObject({ truncated: true, exit_code: 0 })
   })
 
   it('maps unknown errors to ToolExecutionError instead of rethrowing raw errors', async () => {

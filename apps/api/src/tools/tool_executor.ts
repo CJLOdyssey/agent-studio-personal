@@ -384,7 +384,10 @@ export function fitSandboxResult(
   result: SandboxRunResult,
   maxBytes: number,
 ): { content: string; truncated: boolean } {
-  const render = (limit: number | null) => {
+  const runnerTruncated =
+    Buffer.byteLength(result.stdout, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES ||
+    Buffer.byteLength(result.stderr, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES
+  const render = (limit: number | null, capped: boolean) => {
     const stdout =
       limit === null
         ? { text: result.stdout, truncated: false }
@@ -393,32 +396,29 @@ export function fitSandboxResult(
       limit === null
         ? { text: result.stderr, truncated: false }
         : truncateUtf8Bytes(result.stderr, limit)
+    const truncated = stdout.truncated || stderr.truncated || capped
     return {
       content: JSON.stringify({
         exit_code: result.exit_code,
         stdout: stdout.text,
         stderr: stderr.text,
         timed_out: result.timed_out,
+        ...(truncated ? { truncated: true } : {}),
       }),
-      truncated: stdout.truncated || stderr.truncated,
+      truncated,
     }
   }
-  const full = render(null)
-  if (Buffer.byteLength(full.content, 'utf8') <= maxBytes) {
-    const runnerTruncated =
-      Buffer.byteLength(result.stdout, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES ||
-      Buffer.byteLength(result.stderr, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES
-    return { content: full.content, truncated: full.truncated || runnerTruncated }
-  }
+  const full = render(null, runnerTruncated)
+  if (Buffer.byteLength(full.content, 'utf8') <= maxBytes) return full
   let low = 0
   let high = Math.max(
     Buffer.byteLength(result.stdout, 'utf8'),
     Buffer.byteLength(result.stderr, 'utf8'),
   )
-  let best = render(0)
+  let best = render(0, true)
   while (low <= high) {
     const mid = Math.floor((low + high) / 2)
-    const candidate = render(mid)
+    const candidate = render(mid, true)
     if (Buffer.byteLength(candidate.content, 'utf8') <= maxBytes) {
       best = candidate
       low = mid + 1
@@ -460,7 +460,7 @@ async function executeSandboxTool(
   const stdoutBytes = Buffer.byteLength(result.stdout, 'utf8')
   const stderrBytes = Buffer.byteLength(result.stderr, 'utf8')
   const preview = normalizeSummary(
-    `代码执行完成（退出码 ${result.exit_code}；标准输出 ${stdoutBytes} 字节；标准错误 ${stderrBytes} 字节）`,
+    `代码执行完成（退出码 ${result.exit_code}；标准输出 ${stdoutBytes} 字节；标准错误 ${stderrBytes} 字节${fitted.truncated ? '；输出已截断' : ''}）`,
   )
   return {
     ok: true,

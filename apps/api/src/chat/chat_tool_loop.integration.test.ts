@@ -8,6 +8,8 @@ import { hashEmail } from '../auth/email.js'
 import { CaptureMailProvider } from '../auth/mail-provider.js'
 import { OpenAICompatibleAdapter } from '../models/provider_adapter.js'
 import type { ToolHttpTransport } from '../tools/tool_executor.js'
+import { ToolLoopRuntime } from '../tools/tool_loop_runtime.js'
+import type { SandboxRunRequest, SandboxRunResult, ToolRunnerHealth } from '@agentstudio/contracts'
 import {
   OutboundRequestError,
   type OutboundStreamResponse,
@@ -175,9 +177,15 @@ describe.skipIf(!enabled)(
     let denyAgentId = ''
     let injectAgentId = ''
     let injectModelId = ''
+    let sandboxToolId = ''
+    let sandboxModelId = ''
+    let sandboxAgentId = ''
     let chatTurn = 0
     const upstreamRequests: Array<Record<string, unknown>> = []
     const toolRequests: Array<{ method: string; url: string; body: string }> = []
+    const sandboxRequests: SandboxRunRequest[] = []
+    let sandboxBehavior: 'ok' | 'timeout' | 'truncated' = 'ok'
+    const sandboxCode = 'SECRET_CODE_MARKER = "code-do-not-store"\nprint("SANDBOX_OUTPUT_MARKER")'
 
     const inject = async (
       method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
@@ -342,7 +350,10 @@ describe.skipIf(!enabled)(
       return id
     }
 
-    const sseFetch = async (payload: Record<string, unknown>): Promise<Response> => {
+    const sseFetch = async (
+      payload: Record<string, unknown>,
+      opts: { signal?: AbortSignal } = {},
+    ): Promise<Response> => {
       const response = await fetch(`${baseUrl}/v1/chat/stream`, {
         method: 'POST',
         headers: {
@@ -351,6 +362,7 @@ describe.skipIf(!enabled)(
           'idempotency-key': `tool-loop-${stamp}-${chatTurn}-${Date.now()}`,
         },
         body: JSON.stringify(payload),
+        ...(opts.signal ? { signal: opts.signal } : {}),
       })
       chatTurn += 1
       expect(response.status).toBe(200)
@@ -428,6 +440,38 @@ describe.skipIf(!enabled)(
                     id: 'call_inject_read',
                     type: 'function',
                     function: { name: injectName, arguments: '{"id":"inj-1"}' },
+                  },
+                ],
+              }),
+              sseChunk({}, 'tool_calls'),
+            ])
+            return
+          }
+          if (modelKey === 'tool-sandbox-model') {
+            if (last?.role === 'tool') {
+              const content = String(last.content ?? '')
+              const answer =
+                content.includes('SANDBOX_TIMEOUT') || content.includes('"timed_out":true')
+                  ? '代码运行超时，已终止。'
+                  : content.includes('"truncated":true')
+                    ? '代码输出已截断并返回。'
+                    : '代码执行完成。'
+              send([sseChunk({ role: 'assistant', content: answer }), sseChunk({}, 'stop')])
+              return
+            }
+            const sandboxName = toolNames.find((name) => name.includes('run_code')) ?? 'run_code'
+            send([
+              sseChunk({
+                role: 'assistant',
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: 'call_sandbox_run',
+                    type: 'function',
+                    function: {
+                      name: sandboxName,
+                      arguments: JSON.stringify({ language: 'python3.12', code: sandboxCode }),
+                    },
                   },
                 ],
               }),
@@ -556,6 +600,37 @@ describe.skipIf(!enabled)(
           transport: toolTransport,
           dnsLookup: async () => [{ address: '93.184.216.34', family: 4 as const }],
           timeoutMs: 5000,
+          sandboxRunner: {
+            run: async (request: SandboxRunRequest): Promise<SandboxRunResult> => {
+              sandboxRequests.push(request)
+              if (sandboxBehavior === 'timeout') {
+                return {
+                  exit_code: 124,
+                  stdout: 'start\n',
+                  stderr: 'waiting\n',
+                  timed_out: true,
+                }
+              }
+              if (sandboxBehavior === 'truncated') {
+                return {
+                  exit_code: 0,
+                  stdout: 'T'.repeat(32_768),
+                  stderr: 'STDERR_OUTPUT_MARKER',
+                  timed_out: false,
+                }
+              }
+              return {
+                exit_code: 0,
+                stdout: 'SANDBOX_OUTPUT_MARKER\n',
+                stderr: '',
+                timed_out: false,
+              }
+            },
+            health: async (): Promise<ToolRunnerHealth> => ({
+              status: 'ok',
+              checks: { runsc: true, rootfs: true },
+            }),
+          },
         },
       })
       instance = runtime.app.getHttpAdapter().getInstance() as unknown as TestInstance
@@ -644,6 +719,15 @@ describe.skipIf(!enabled)(
         injectToolId,
         writeToolId,
       ])
+      const sandbox = await inject('POST', '/v1/resources', {
+        token,
+        payload: { type: 'tool', name: `代码沙箱-${stamp}`, tool_kind: 'sandbox' },
+      })
+      expectStatus(sandbox, 201)
+      sandboxToolId = (sandbox.json() as { id: string }).id
+      const sandboxModel = await createModel('工具循环沙箱模型', 'tool-sandbox-model')
+      sandboxModelId = sandboxModel.id
+      sandboxAgentId = await createAgent(`沙箱助手-${stamp}`, sandboxModel.id, sandboxToolId)
     })
 
     afterAll(async () => {
@@ -1014,6 +1098,549 @@ describe.skipIf(!enabled)(
         [userId, callId],
       )
       expect(audits.rows.map((item) => item.result)).toContain('blocked')
+    })
+
+    it('claims a sandbox call atomically and cancels approved calls before any instance starts', async () => {
+      const loop = new ToolLoopRuntime({
+        pool: adminPool,
+        audit: { log: async () => undefined } as never,
+        config: runtime.config,
+        options: { callsPerHour: 50, maxConcurrency: 2 },
+      })
+      const scope = {
+        userId,
+        conversationId: null,
+        messageId: null,
+        agentId: null,
+      }
+      const pending = await loop.createPendingCall(
+        scope,
+        {
+          source: 'sandbox',
+          resourceId: sandboxToolId,
+          mcpResourceId: null,
+          toolName: 'run_code',
+          riskLevel: 'side_effect',
+        },
+        { language: 'python3.12', code: 'print("UNSAVED_SANDBOX_CODE")' },
+      )
+      expect(pending.argumentsSummary).not.toContain('UNSAVED_SANDBOX_CODE')
+      expect(await loop.markCallStarted(pending.callId, userId)).toBe(false)
+      const approved = await inject('POST', `/v1/tool-calls/${pending.callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(approved, 200)
+      expect(await loop.cancelPendingCalls(userId, [pending.callId], 'TOOL_CANCELED')).toBe(1)
+      expect(await loop.markCallStarted(pending.callId, userId)).toBe(false)
+      const row = await adminPool.query<{
+        status: string
+        confirmation_status: string
+        error_code: string | null
+        arguments_redacted: Record<string, unknown>
+      }>(
+        `SELECT status::text AS status, confirmation_status::text AS confirmation_status,
+                error_code, arguments_redacted FROM tool_calls WHERE id = $1`,
+        [pending.callId],
+      )
+      expect(row.rows[0]).toMatchObject({
+        status: 'canceled',
+        confirmation_status: 'approved',
+        error_code: 'TOOL_CANCELED',
+      })
+      expect(JSON.stringify(row.rows[0]!.arguments_redacted)).not.toContain('UNSAVED_SANDBOX_CODE')
+      const conflict = await inject('POST', `/v1/tool-calls/${pending.callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(conflict, 409)
+    })
+
+    const readUntilPending = async (): Promise<{
+      stream: ReturnType<typeof openSse>
+      meta: SseEvent | null
+      pending: SseEvent | null
+    }> => {
+      const stream = openSse(
+        await sseFetch({
+          agent_id: sandboxAgentId,
+          model_id: sandboxModelId,
+          content: '运行一段代码',
+        }),
+      )
+      let meta: SseEvent | null = null
+      let pending: SseEvent | null = null
+      for (;;) {
+        const event = await stream.next()
+        if (!event) break
+        if (event.event === 'meta') meta = event
+        if (event.event === 'tool_call_pending') {
+          pending = event
+          break
+        }
+      }
+      return { stream, meta, pending }
+    }
+
+    const waitForCall = async (
+      callId: string,
+      predicate: (row: {
+        status: string
+        confirmation_status: string
+        error_code: string | null
+        result_summary: string | null
+      }) => boolean,
+    ): Promise<{
+      status: string
+      confirmation_status: string
+      error_code: string | null
+      result_summary: string | null
+    }> => {
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        const res = await adminPool.query<{
+          status: string
+          confirmation_status: string
+          error_code: string | null
+          result_summary: string | null
+        }>(
+          `SELECT status::text AS status, confirmation_status::text AS confirmation_status,
+                  error_code, result_summary FROM tool_calls WHERE id = $1`,
+          [callId],
+        )
+        const row = res.rows[0]
+        if (row && predicate(row)) return row
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      throw new Error(`tool call ${callId} did not reach expected state`)
+    }
+
+    it('executes a sandbox tool once after approval, masks code and returns sanitized results to the model', async () => {
+      sandboxBehavior = 'ok'
+      const beforeRuns = sandboxRequests.length
+      const beforeUpstream = upstreamRequests.length
+      const { stream, pending } = await readUntilPending()
+      expect(pending).not.toBeNull()
+      expect(pending!.data).toMatchObject({
+        tool_name: 'run_code',
+        source: 'sandbox',
+        risk_level: 'side_effect',
+        confirmation_required: true,
+      })
+      const pendingSummary = String(pending!.data.arguments_summary ?? '')
+      expect(pendingSummary).toContain('python3.12')
+      expect(pendingSummary).toContain('[代码已隐藏，共 ')
+      expect(pendingSummary).not.toContain('SECRET_CODE_MARKER')
+      expect(pendingSummary).not.toContain('code-do-not-store')
+      const callId = String(pending!.data.call_id)
+      expect(sandboxRequests.length).toBe(beforeRuns)
+
+      const approved = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(approved, 200)
+      const duplicate = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(duplicate, 200)
+      const conflict = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'deny' },
+      })
+      expectStatus(conflict, 409)
+
+      const rest = await stream.rest()
+      expect(rest.find((event) => event.event === 'done')).toBeTruthy()
+      const started = rest.find((event) => event.event === 'tool_call_started')
+      expect(started?.data).toMatchObject({
+        call_id: callId,
+        tool_name: 'run_code',
+        status: 'running',
+      })
+      const result = rest.find((event) => event.event === 'tool_call_result')
+      expect(result?.data).toMatchObject({
+        tool_name: 'run_code',
+        status: 'succeeded',
+        confirmation_status: 'approved',
+        truncated: false,
+        error_code: null,
+      })
+      expect(String(result?.data.result_summary)).toContain('退出码 0')
+      expect(String(result?.data.result_summary)).not.toContain('SANDBOX_OUTPUT_MARKER')
+      expect(sandboxRequests.length).toBe(beforeRuns + 1)
+      expect(sandboxRequests[beforeRuns]).toMatchObject({
+        task_id: callId,
+        language: 'python3.12',
+        code: sandboxCode,
+      })
+
+      const streamed = rest
+        .filter((event) => event.event === 'delta')
+        .map((event) => String(event.data.text ?? ''))
+        .join('')
+      expect(streamed).toContain('代码执行完成')
+      const toolRound = upstreamRequests
+        .slice(beforeUpstream)
+        .find((request) =>
+          Array.isArray(request.messages)
+            ? (request.messages as Array<{ role?: string }>).some((item) => item.role === 'tool')
+            : false,
+        )
+      const toolMessage = (
+        (toolRound?.messages as Array<{ role?: string; content?: string }>) ?? []
+      ).find((item) => item.role === 'tool')
+      const modelContent = String(toolMessage?.content ?? '')
+      expect(modelContent).toMatch(/^<untrusted_[0-9a-f]{8}>/)
+      expect(modelContent).toContain('SANDBOX_OUTPUT_MARKER')
+      expect(modelContent).not.toContain('SECRET_CODE_MARKER')
+
+      const stored = await adminPool.query<{
+        status: string
+        confirmation_status: string
+        arguments_redacted: Record<string, unknown>
+        arguments_hash: string
+        result_summary: string | null
+        error_code: string | null
+        duration_ms: number
+      }>(
+        `SELECT status::text AS status, confirmation_status::text AS confirmation_status,
+                arguments_redacted, arguments_hash, result_summary, error_code, duration_ms
+         FROM tool_calls WHERE id = $1`,
+        [callId],
+      )
+      expect(stored.rows[0]).toMatchObject({
+        status: 'succeeded',
+        confirmation_status: 'approved',
+        error_code: null,
+      })
+      expect(stored.rows[0]!.arguments_hash).toMatch(/^[0-9a-f]{64}$/)
+      const storedArgs = JSON.stringify(stored.rows[0]!.arguments_redacted)
+      expect(storedArgs).toContain('python3.12')
+      expect(storedArgs).toContain('[代码已隐藏，共 ')
+      expect(storedArgs).not.toContain('SECRET_CODE_MARKER')
+      expect(storedArgs).not.toContain('code-do-not-store')
+      expect(String(stored.rows[0]!.result_summary)).toContain('退出码 0')
+      expect(String(stored.rows[0]!.result_summary)).not.toContain('SANDBOX_OUTPUT_MARKER')
+
+      const persisted = await adminPool.query<{
+        tool_calls: Array<Record<string, unknown>>
+        run_steps: Array<Record<string, unknown>>
+      }>(
+        `SELECT tool_calls, run_steps FROM messages
+         WHERE user_id = $1 AND role = 'assistant' AND tool_calls::text LIKE '%run_code%'
+         ORDER BY created_at DESC LIMIT 1`,
+        [userId],
+      )
+      expect(persisted.rows[0]!.tool_calls).toHaveLength(1)
+      expect(persisted.rows[0]!.tool_calls[0]).toMatchObject({
+        tool_name: 'run_code',
+        source: 'sandbox',
+        status: 'succeeded',
+        confirmation_status: 'approved',
+        truncated: false,
+      })
+      const persistedText = JSON.stringify(persisted.rows[0])
+      expect(persistedText).not.toContain('SECRET_CODE_MARKER')
+      expect(persistedText).not.toContain('code-do-not-store')
+      expect(persistedText).not.toContain('SANDBOX_OUTPUT_MARKER')
+
+      const audit = await adminPool.query<{
+        result: string
+        metadata: Record<string, unknown>
+      }>(
+        `SELECT result::text AS result, metadata FROM audit_logs
+         WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = $2
+         ORDER BY ts DESC LIMIT 1`,
+        [userId, callId],
+      )
+      expect(audit.rows[0]).toMatchObject({ result: 'success' })
+      expect(audit.rows[0]!.metadata).toMatchObject({
+        call_id: callId,
+        source: 'sandbox',
+        risk_level: 'side_effect',
+        status: 'succeeded',
+        error_code: null,
+      })
+      const auditText = JSON.stringify(audit.rows[0]!.metadata)
+      expect(auditText).not.toContain('SECRET_CODE_MARKER')
+      expect(auditText).not.toContain('code-do-not-store')
+      expect(auditText).not.toContain('SANDBOX_OUTPUT_MARKER')
+
+      const repeatedApprove = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(repeatedApprove, 200)
+      expect(sandboxRequests.length).toBe(beforeRuns + 1)
+    })
+
+    it('never starts a sandbox instance when the call is denied, expired, stopped or disconnected', async () => {
+      sandboxBehavior = 'ok'
+      const beforeRuns = sandboxRequests.length
+
+      const deniedStream = await readUntilPending()
+      const deniedId = String(deniedStream.pending!.data.call_id)
+      const denied = await inject('POST', `/v1/tool-calls/${deniedId}/confirm`, {
+        token,
+        payload: { decision: 'deny' },
+      })
+      expectStatus(denied, 200)
+      const deniedRest = await deniedStream.stream.rest()
+      expect(deniedRest.find((event) => event.event === 'done')).toBeTruthy()
+      expect(deniedRest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        status: 'denied',
+        confirmation_status: 'denied',
+        error_code: null,
+      })
+      const deniedRow = await waitForCall(deniedId, (row) => row.status === 'denied')
+      expect(deniedRow).toMatchObject({
+        status: 'denied',
+        confirmation_status: 'denied',
+        error_code: null,
+        result_summary: '用户拒绝执行',
+      })
+      expect(sandboxRequests.length).toBe(beforeRuns)
+
+      const expiredStream = await readUntilPending()
+      const expiredId = String(expiredStream.pending!.data.call_id)
+      await adminPool.query(
+        `UPDATE tool_calls SET created_at = now() - interval '121 seconds' WHERE id = $1`,
+        [expiredId],
+      )
+      const expired = await inject('POST', `/v1/tool-calls/${expiredId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(expired, 409)
+      expect((expired.json() as { error: { code: string } }).error.code).toBe(
+        'TOOL_CONFIRM_EXPIRED',
+      )
+      const expiredRest = await expiredStream.stream.rest()
+      expect(expiredRest.find((event) => event.event === 'done')).toBeTruthy()
+      expect(expiredRest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        status: 'expired',
+        confirmation_status: 'expired',
+        error_code: 'TOOL_CONFIRM_TIMEOUT',
+      })
+      const expiredRow = await waitForCall(expiredId, (row) => row.status === 'expired')
+      expect(expiredRow).toMatchObject({
+        status: 'expired',
+        confirmation_status: 'expired',
+        error_code: 'TOOL_CONFIRM_TIMEOUT',
+      })
+      expect(sandboxRequests.length).toBe(beforeRuns)
+
+      const stoppedStream = await readUntilPending()
+      const stoppedId = String(stoppedStream.pending!.data.call_id)
+      expect(stoppedStream.meta).not.toBeNull()
+      const stopRes = await inject(
+        'POST',
+        `/v1/conversations/${String(stoppedStream.meta!.data.conversation_id)}/stop`,
+        {
+          token,
+          payload: { message_id: String(stoppedStream.meta!.data.message_id) },
+        },
+      )
+      expectStatus(stopRes, 204)
+      const stoppedRest = await stoppedStream.stream.rest()
+      expect(stoppedRest.find((event) => event.event === 'done')?.data).toMatchObject({
+        finish_reason: 'stopped',
+      })
+      const stoppedRow = await waitForCall(stoppedId, (row) => row.status === 'canceled')
+      expect(stoppedRow).toMatchObject({
+        status: 'canceled',
+        error_code: 'TOOL_CANCELED',
+      })
+      expect(sandboxRequests.length).toBe(beforeRuns)
+
+      const controller = new AbortController()
+      const disconnectStream = openSse(
+        await sseFetch(
+          { agent_id: sandboxAgentId, model_id: sandboxModelId, content: '断开连接测试' },
+          { signal: controller.signal },
+        ),
+      )
+      let disconnectedId = ''
+      for (;;) {
+        const event = await disconnectStream.next()
+        if (!event) break
+        if (event.event === 'tool_call_pending') {
+          disconnectedId = String(event.data.call_id)
+          break
+        }
+      }
+      expect(disconnectedId).not.toBe('')
+      controller.abort()
+      await disconnectStream.rest().catch(() => undefined)
+      const disconnectedRow = await waitForCall(disconnectedId, (row) => row.status === 'canceled')
+      expect(disconnectedRow).toMatchObject({
+        status: 'canceled',
+        error_code: 'TOOL_CANCELED',
+      })
+      expect(sandboxRequests.length).toBe(beforeRuns)
+
+      const audits = await adminPool.query<{ call_id: string; result: string }>(
+        `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
+         WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
+        [userId, [deniedId, expiredId, stoppedId, disconnectedId]],
+      )
+      expect(audits.rows).toHaveLength(4)
+      expect(audits.rows.every((row) => row.result === 'blocked')).toBe(true)
+    })
+
+    it('maps a sandbox timeout to SANDBOX_TIMEOUT, completes the turn and allows the next run', async () => {
+      sandboxBehavior = 'timeout'
+      const beforeRuns = sandboxRequests.length
+      const beforeUpstream = upstreamRequests.length
+      const { stream, pending } = await readUntilPending()
+      const callId = String(pending!.data.call_id)
+      const approved = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(approved, 200)
+      const rest = await stream.rest()
+      expect(rest.find((event) => event.event === 'done')).toBeTruthy()
+      const result = rest.find((event) => event.event === 'tool_call_result')
+      expect(result?.data).toMatchObject({
+        tool_name: 'run_code',
+        status: 'failed',
+        confirmation_status: 'approved',
+        error_code: 'SANDBOX_TIMEOUT',
+      })
+      const streamed = rest
+        .filter((event) => event.event === 'delta')
+        .map((event) => String(event.data.text ?? ''))
+        .join('')
+      expect(streamed).toContain('代码运行超时，已终止。')
+      expect(sandboxRequests.length).toBe(beforeRuns + 1)
+      expect(sandboxRequests[beforeRuns]).toMatchObject({ task_id: callId, language: 'python3.12' })
+      const toolRound = upstreamRequests
+        .slice(beforeUpstream)
+        .find((request) =>
+          Array.isArray(request.messages)
+            ? (request.messages as Array<{ role?: string }>).some((item) => item.role === 'tool')
+            : false,
+        )
+      const toolMessage = (
+        (toolRound?.messages as Array<{ role?: string; content?: string }>) ?? []
+      ).find((item) => item.role === 'tool')
+      expect(String(toolMessage?.content)).toContain('SANDBOX_TIMEOUT')
+      const row = await waitForCall(callId, (item) => item.status === 'failed')
+      expect(row).toMatchObject({
+        status: 'failed',
+        confirmation_status: 'approved',
+        error_code: 'SANDBOX_TIMEOUT',
+      })
+      const audit = await adminPool.query<{ result: string; metadata: Record<string, unknown> }>(
+        `SELECT result::text AS result, metadata FROM audit_logs
+         WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = $2
+         ORDER BY ts DESC LIMIT 1`,
+        [userId, callId],
+      )
+      expect(audit.rows[0]?.result).toBe('failed')
+      expect(audit.rows[0]?.metadata).toMatchObject({
+        status: 'failed',
+        error_code: 'SANDBOX_TIMEOUT',
+      })
+      const completed = await adminPool.query<{ status: string; finish_reason: string }>(
+        `SELECT status::text AS status, finish_reason::text AS finish_reason FROM messages
+         WHERE user_id = $1 AND role = 'assistant' AND tool_calls::text LIKE $2
+         ORDER BY created_at DESC LIMIT 1`,
+        [userId, `%${callId}%`],
+      )
+      expect(completed.rows[0]).toMatchObject({ status: 'complete', finish_reason: 'stop' })
+
+      sandboxBehavior = 'ok'
+      const nextRun = await readUntilPending()
+      const nextId = String(nextRun.pending!.data.call_id)
+      const nextApproved = await inject('POST', `/v1/tool-calls/${nextId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(nextApproved, 200)
+      const nextRest = await nextRun.stream.rest()
+      expect(nextRest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        status: 'succeeded',
+        error_code: null,
+      })
+      expect(sandboxRequests.length).toBe(beforeRuns + 2)
+    })
+
+    it('truncates oversized sandbox output before returning it to the model and marks it as truncated', async () => {
+      sandboxBehavior = 'truncated'
+      const beforeRuns = sandboxRequests.length
+      const beforeUpstream = upstreamRequests.length
+      const { stream, pending } = await readUntilPending()
+      const callId = String(pending!.data.call_id)
+      const approved = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(approved, 200)
+      const rest = await stream.rest()
+      expect(rest.find((event) => event.event === 'done')).toBeTruthy()
+      const result = rest.find((event) => event.event === 'tool_call_result')
+      expect(result?.data).toMatchObject({
+        tool_name: 'run_code',
+        status: 'succeeded',
+        truncated: true,
+      })
+      expect(String(result?.data.result_summary)).toContain('输出已截断')
+      expect(String(result?.data.result_summary)).not.toContain('TTTT')
+      expect(String(result?.data.result_summary)).not.toContain('STDERR_OUTPUT_MARKER')
+      const streamed = rest
+        .filter((event) => event.event === 'delta')
+        .map((event) => String(event.data.text ?? ''))
+        .join('')
+      expect(streamed).toContain('代码输出已截断并返回。')
+      expect(sandboxRequests.length).toBe(beforeRuns + 1)
+
+      const toolRound = upstreamRequests
+        .slice(beforeUpstream)
+        .find((request) =>
+          Array.isArray(request.messages)
+            ? (request.messages as Array<{ role?: string }>).some((item) => item.role === 'tool')
+            : false,
+        )
+      const toolMessage = (
+        (toolRound?.messages as Array<{ role?: string; content?: string }>) ?? []
+      ).find((item) => item.role === 'tool')
+      const modelContent = String(toolMessage?.content ?? '')
+      const boundary = /^<untrusted_[0-9a-f]{8}>\n([\s\S]*)\n<\/untrusted_[0-9a-f]{8}>$/.exec(
+        modelContent,
+      )
+      expect(boundary).not.toBeNull()
+      const innerJson = boundary![1]!
+      expect(Buffer.byteLength(innerJson, 'utf8')).toBeLessThanOrEqual(32_768)
+      const parsed = JSON.parse(innerJson) as {
+        exit_code: number
+        stdout: string
+        stderr: string
+        timed_out: boolean
+        truncated?: boolean
+      }
+      expect(parsed).toMatchObject({ exit_code: 0, timed_out: false, truncated: true })
+      expect(parsed.stdout.length).toBeGreaterThan(0)
+      expect(parsed.stdout.length).toBeLessThan(32_768)
+      expect(parsed.stderr).toBe('STDERR_OUTPUT_MARKER')
+
+      const stored = await waitForCall(callId, (row) => row.status === 'succeeded')
+      expect(String(stored.result_summary)).toContain('输出已截断')
+      const persisted = await adminPool.query<{ tool_calls: Array<Record<string, unknown>> }>(
+        `SELECT tool_calls FROM messages
+         WHERE user_id = $1 AND role = 'assistant' AND tool_calls::text LIKE $2
+         ORDER BY created_at DESC LIMIT 1`,
+        [userId, `%${callId}%`],
+      )
+      expect(persisted.rows[0]!.tool_calls[0]).toMatchObject({
+        tool_name: 'run_code',
+        status: 'succeeded',
+        truncated: true,
+        result_summary: expect.stringContaining('输出已截断'),
+      })
+      expect(JSON.stringify(persisted.rows[0])).not.toContain('TTTT')
     })
 
     it('returns 429 TOOL_RATE_LIMITED with Retry-After when the hourly tool quota is exhausted', async () => {

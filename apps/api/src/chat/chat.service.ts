@@ -2571,7 +2571,35 @@ export class ChatService {
             pendingToolCalls.delete(pending.callId)
             throw new ClientStoppedError()
           }
-          await this.toolLoop.markCallStarted(pending.callId, prepared.userId)
+          const claimed = await this.toolLoop.markCallStarted(pending.callId, prepared.userId)
+          if (!claimed) {
+            pendingToolCalls.delete(pending.callId)
+            const existing = await this.toolLoop.getCallSummary(pending.callId, prepared.userId)
+            if (existing) {
+              toolSummaries.push(existing)
+              emitToolResult(existing, 0)
+            }
+            const code = 'TOOL_CANCELED'
+            const message = '工具调用已取消或已处理，未重复执行'
+            const step = {
+              step: 'tool_call',
+              status: existing?.status ?? 'canceled',
+              duration_ms: existing?.duration_ms ?? 0,
+              tool_call_id: pending.callId,
+              tool_name: liveEntry.originalName,
+              source: liveEntry.source,
+              risk_level: riskLevel,
+              error_code: existing?.error_code ?? code,
+            }
+            toolRunSteps.push(step)
+            write('run_step', { ...step })
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: JSON.stringify({ ok: false, error: { code, message } }),
+            })
+            continue
+          }
           write('tool_call_started', {
             call_id: pending.callId,
             tool_name: liveEntry.originalName,
