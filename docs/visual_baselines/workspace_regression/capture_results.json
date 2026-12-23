@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-22T18:21:04.484Z",
-  "stamp": "mxz156ck",
+  "started_at": "2026-12-23T03:24:00.967Z",
+  "stamp": "mxzkjeiv",
   "screenshots": [
     "production_workspace_todo_list_1440",
     "production_workspace_projects_archived_1440",
@@ -39,15 +39,15 @@
     },
     "no_reminder_drawer": {
       "ok": true,
-      "evidence": "待办任务详情 · 进行中\n准备发布说明\n状态\n进行中\n优先级\n高\n截止日期\n12月23日 · 今天\n所属项目\n会员运营\n重复规则\n不重复\n创建于\n2026/12/23 02:21\n备注\n\n整理发布范围与已知限制\n\n子任务 · 1 / 1\n列发布项\n关联内容\n\n还没有关联对话。\n\n删除待办任务\n编辑待办任务\n标记完成"
+      "evidence": "待办任务详情 · 进行中\n准备发布说明\n状态\n进行中\n优先级\n高\n截止日期\n12月23日 · 今天\n所属项目\n会员运营\n重复规则\n不重复\n创建于\n2026/12/23 11:24\n备注\n\n整理发布范围与已知限制\n\n子任务 · 1 / 1\n列发布项\n关联内容\n\n还没有关联对话。\n\n删除待办任务\n编辑待办任务\n标记完成"
     },
     "project_cards_open_counts": {
       "ok": true,
-      "evidence": "active=会 会员运营 更新于 2026/12/23 02:21 维护会员积分与每周运营动作 项目指令：围绕会员运营保持简洁并给出下一步。 未完成待办 2 项 待办共 3 项 资料 0 成果 0 查看项目待办 → archived=历 历史项目 更新于 2026/12/23 02:21 已归档 已经结束的项目，仅保留只读回顾 项目指令：围绕历史项目保持简洁并给出下一步。 未完成待办 1 项 待办共 1 项 资料 0 成果 0 查看项目待办 →"
+      "evidence": "active=会 会员运营 更新于 2026/12/23 11:24 维护会员积分与每周运营动作 项目指令：围绕会员运营保持简洁并给出下一步。 未完成待办 2 项 待办共 3 项 资料 0 成果 0 项目详情 → 查看项目待办 → archived=历 历史项目 更新于 2026/12/23 11:24 已归档 已经结束的项目，仅保留只读回顾 项目指令：围绕历史项目保持简洁并给出下一步。 未完成待办 1 项 待办共 1 项 资料 0 成果 0 项目详情 → 查看项目待办 →"
     },
     "archive_card_only_readonly_entry": {
       "ok": true,
-      "evidence": "[\"查看项目待办 →\"]"
+      "evidence": "[\"项目详情 →\",\"查看项目待办 →\"]"
     },
     "no_overflow_production_workspace_projects_archived_1440": {
       "ok": true,
@@ -58,7 +58,7 @@
     },
     "archive_project_filter_readonly": {
       "ok": true,
-      "evidence": "172fe628-f3c8-4adb-b7d6-5a9101b2bba1"
+      "evidence": "1d2a5407-4464-433b-b1fa-99c1de17b53e"
     },
     "create_modal_excludes_archived_project": {
       "ok": true,
@@ -132,29 +132,29 @@
         "dialog": false
       }
     },
-    "artifacts_placeholder_without_fake_actions": {
+    "artifacts_live_empty_state_and_entry": {
       "ok": true,
-      "evidence": "artifacts tab has no fake action buttons"
+      "evidence": "{\"artifactCreateButtonCount\":2,\"oldArtifactPlaceholderCount\":0}"
     },
-    "scheduled_placeholder_without_fake_actions": {
+    "scheduled_live_empty_state_and_entry": {
       "ok": true,
-      "evidence": "scheduled tab has no fake action buttons"
+      "evidence": "scheduled tab renders real empty state and create entry"
     },
-    "notifications_placeholder_without_jump_entries": {
+    "notifications_live_page": {
       "ok": true,
-      "evidence": "notification center is honest placeholder"
+      "evidence": "notification center renders live page"
     },
-    "recent_conversations_has_no_view_all_modal_yet": {
+    "recent_conversations_view_all_modal": {
       "ok": true,
-      "evidence": "no view-all trigger rendered"
+      "evidence": "全部对话\n\n查看并搜索你的全部对话\n\n正在加载对话…\n\n关闭"
     },
     "project_open_counts_after_completion": {
       "ok": true,
-      "evidence": "active=会 会员运营 更新于 2026/12/23 02:21 维护会员积分与每周运营动作 项目指令：围绕会员运营保持简洁并给出下一步。 未完成待办 1 项 待办共 3 项 资料 0 成果 0 查看项目待办 → archived=历 历史项目 更新于 2026/12/23 02:21 已归档 已经结束的项目，仅保留只读回顾 项目指令：围绕历史项目保持简洁并给出下一步。 未完成待办 1 项 待办共 1 项 资料 0 成果 0 查看项目待办 →"
+      "evidence": "active=会 会员运营 更新于 2026/12/23 11:24 维护会员积分与每周运营动作 项目指令：围绕会员运营保持简洁并给出下一步。 未完成待办 1 项 待办共 3 项 资料 0 成果 0 项目详情 → 查看项目待办 → archived=历 历史项目 更新于 2026/12/23 11:24 已归档 已经结束的项目，仅保留只读回顾 项目指令：围绕历史项目保持简洁并给出下一步。 未完成待办 1 项 待办共 1 项 资料 0 成果 0 项目详情 → 查看项目待办 →"
     },
     "api_final_statuses_match_ui": {
       "ok": true,
-      "evidence": "[{\"title\":\"准备发布说明\",\"status\":\"todo\",\"project_id\":\"d906ba1e-348d-4d16-a49a-fb85c893e903\"},{\"title\":\"归档项目遗留任务\",\"status\":\"todo\",\"project_id\":\"172fe628-f3c8-4adb-b7d6-5a9101b2bba1\"},{\"title\":\"核对发布清单\",\"status\":\"done\",\"project_id\":\"d906ba1e-348d-4d16-a49a-fb85c893e903\"},{\"title\":\"已完成的历史任务\",\"status\":\"done\",\"project_id\":\"d906ba1e-348d-4d16-a49a-fb85c893e903\"}]"
+      "evidence": "[{\"title\":\"准备发布说明\",\"status\":\"todo\",\"project_id\":\"15e0aa5d-1db1-475e-a22c-9c8a6a396c7f\"},{\"title\":\"归档项目遗留任务\",\"status\":\"todo\",\"project_id\":\"1d2a5407-4464-433b-b1fa-99c1de17b53e\"},{\"title\":\"核对发布清单\",\"status\":\"done\",\"project_id\":\"15e0aa5d-1db1-475e-a22c-9c8a6a396c7f\"},{\"title\":\"已完成的历史任务\",\"status\":\"done\",\"project_id\":\"15e0aa5d-1db1-475e-a22c-9c8a6a396c7f\"}]"
     },
     "api_project_counts_match_ui": {
       "ok": true,
@@ -177,9 +177,9 @@
     {
       "index": 1,
       "requirement": "归档项目详情页禁用“在此项目中对话”“+新建待办任务”“新建定时任务”与任务运行并说明原因",
-      "status": "partial",
-      "evidence": "归档卡片显示“已归档”且仅有只读“查看项目待办”；新建待办弹窗不含归档项目；归档项目现有待办仅保留当前归属并标注“（已归档）”；API 新建/迁入归档项目均 409 PROJECT_ARCHIVED。项目详情页与新任务/资料/记忆/知识库操作区尚未建立。",
-      "owner": "项目详情页与完整归档 UI 验收由后续项目界面任务接入"
+      "status": "pass",
+      "evidence": "归档卡片显示“已归档”，仅保留“项目详情”“查看项目待办”两个只读导航入口；新建待办弹窗不含归档项目；归档项目现有待办仅保留当前归属并标注“（已归档）”；API 新建/迁入归档项目均 409 PROJECT_ARCHIVED。项目详情页的归档禁用、归档后编辑与恢复由 scripts/project_context_e2e.mjs 真实浏览器验收覆盖。",
+      "owner": "无"
     },
     {
       "index": 2,
@@ -205,67 +205,67 @@
     {
       "index": 5,
       "requirement": "项目 hero 计数拆分且项目成果位于右栏",
-      "status": "pending_page",
-      "evidence": "当前项目页签为只读卡片，无项目详情 hero 与右栏，不渲染虚假入口。",
-      "owner": "项目详情页接入时补齐"
+      "status": "pass",
+      "evidence": "项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 与 docs/visual_baselines/project_detail/capture_results.json。",
+      "owner": "无"
     },
     {
       "index": 6,
       "requirement": "最近对话有“查看全部”弹窗",
-      "status": "pending_page",
-      "evidence": "对话页最近对话区域仅有搜索与列表，无“查看全部”按钮/弹窗。",
-      "owner": "对话侧栏后续迭代补齐"
+      "status": "pass",
+      "evidence": "最近对话区显示“查看全部”，点击打开“全部对话”弹窗，含标题搜索并可列出全部对话；真实浏览器验收见 scripts/project_context_e2e.mjs。",
+      "owner": "无"
     },
     {
       "index": 7,
       "requirement": "成果弹窗底部操作顺序：删除 / 编辑 / 更多 / 下载 .md，移动端单行",
-      "status": "pending_page",
-      "evidence": "成果页签显示“成果暂未开放”，未渲染成果弹窗、更多菜单或假操作按钮。",
-      "owner": "成果页面接入时补齐"
+      "status": "partial",
+      "evidence": "M4-09 已实现真实成果预览与底部“删除 / 编辑 / 版本历史 / 下载”操作；生产将原型“更多”中的历史版本提升为主按钮以避免隐藏关键验收动作，属于已登记差异，详见 docs/artifacts_ui_report.md。",
+      "owner": "已登记差异，不计为未实现"
     },
     {
       "index": 8,
       "requirement": "点击通知/运行历史中的“查看对话”先关闭当前弹窗再打开对话",
-      "status": "pending_page",
-      "evidence": "消息中心为诚实占位，无“查看对话”入口；定时任务页签为诚实占位，无运行历史列表。",
-      "owner": "消息中心与任务运行历史接入时补齐"
+      "status": "pass",
+      "evidence": "定时任务运行历史成功记录新增“查看对话 →”，点击先关闭运行历史弹窗再进入真实对话；通知中心直接跳转真实对象无中间弹窗。真实浏览器验收见 scripts/project_context_e2e.mjs。",
+      "owner": "无"
     },
     {
       "index": 9,
       "requirement": "移动端日历显示左右滑动提示；成果“更多”菜单在底部不溢出",
       "status": "partial",
-      "evidence": "390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果“更多”菜单待成果页面接入后验证。",
-      "owner": "成果更多菜单由成果页面接入时补齐"
+      "evidence": "390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果弹窗采用提升后的版本历史主按钮，无原型“更多”菜单，底部操作在 1440/390 无溢出已由 M4-09 成果 E2E 与报告记录。",
+      "owner": "已登记差异：不渲染原型“更多”菜单"
     }
   ],
   "api_state": {
     "todos": [
       {
-        "id": "01a29efc-56f8-7b27-bc95-dcd17c5c58c8",
+        "id": "01a2a0ed-6d1d-7c38-9c3a-187feb66722a",
         "title": "准备发布说明",
         "status": "todo",
-        "project_id": "d906ba1e-348d-4d16-a49a-fb85c893e903",
+        "project_id": "15e0aa5d-1db1-475e-a22c-9c8a6a396c7f",
         "due_date": "2026-12-23"
       },
       {
-        "id": "01a29efc-5722-7086-b40f-53b700b77ba3",
+        "id": "01a2a0ed-6d8e-7d80-8901-73efa48f9256",
         "title": "归档项目遗留任务",
         "status": "todo",
-        "project_id": "172fe628-f3c8-4adb-b7d6-5a9101b2bba1",
+        "project_id": "1d2a5407-4464-433b-b1fa-99c1de17b53e",
         "due_date": "2026-12-23"
       },
       {
-        "id": "01a29efc-5708-7388-8291-4b27fbf84e26",
+        "id": "01a2a0ed-6d75-7734-93c8-6207a0db12ad",
         "title": "核对发布清单",
         "status": "done",
-        "project_id": "d906ba1e-348d-4d16-a49a-fb85c893e903",
+        "project_id": "15e0aa5d-1db1-475e-a22c-9c8a6a396c7f",
         "due_date": "2026-12-23"
       },
       {
-        "id": "01a29efc-5713-7d71-978e-304a1f182e32",
+        "id": "01a2a0ed-6d82-70c4-a886-017a53a51c34",
         "title": "已完成的历史任务",
         "status": "done",
-        "project_id": "d906ba1e-348d-4d16-a49a-fb85c893e903",
+        "project_id": "15e0aa5d-1db1-475e-a22c-9c8a6a396c7f",
         "due_date": "2026-12-23"
       }
     ],
@@ -293,14 +293,14 @@
   "console_errors": [],
   "page_errors": [],
   "http_failures": [],
-  "userId": "01a29efc-5697-79b2-a6b3-4e9f6aa4fc96",
+  "userId": "01a2a0ed-6c55-737d-9f1b-bce0faaf8a94",
   "seeded": {
-    "active_project_id": "d906ba1e-348d-4d16-a49a-fb85c893e903",
-    "archived_project_id": "172fe628-f3c8-4adb-b7d6-5a9101b2bba1",
-    "doing_id": "01a29efc-56f8-7b27-bc95-dcd17c5c58c8",
-    "todo_id": "01a29efc-5708-7388-8291-4b27fbf84e26",
-    "done_id": "01a29efc-5713-7d71-978e-304a1f182e32",
-    "archived_todo_id": "01a29efc-5722-7086-b40f-53b700b77ba3"
+    "active_project_id": "15e0aa5d-1db1-475e-a22c-9c8a6a396c7f",
+    "archived_project_id": "1d2a5407-4464-433b-b1fa-99c1de17b53e",
+    "doing_id": "01a2a0ed-6d1d-7c38-9c3a-187feb66722a",
+    "todo_id": "01a2a0ed-6d75-7734-93c8-6207a0db12ad",
+    "done_id": "01a2a0ed-6d82-70c4-a886-017a53a51c34",
+    "archived_todo_id": "01a2a0ed-6d8e-7d80-8901-73efa48f9256"
   },
-  "finished_at": "2026-12-22T18:21:18.101Z"
+  "finished_at": "2026-12-23T03:24:18.360Z"
 }

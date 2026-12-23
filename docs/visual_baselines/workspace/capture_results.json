@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-22T16:34:36.469Z",
-  "stamp": "mxyxc9bo",
+  "started_at": "2026-12-23T03:20:54.234Z",
+  "stamp": "mxzkfefu",
   "screenshots": [
     "production_workspace_list_1440_light",
     "production_workspace_list_1440_dark",
@@ -63,7 +63,7 @@
     },
     "drawer_initial_subtask_progress": {
       "ok": true,
-      "evidence": "待办任务详情 · 进行中\n确认积分兑换范围\n状态\n进行中\n优先级\n高\n截止日期\n12月23日 · 今天\n所属项目\n会员运营\n重复规则\n不重复\n创建于\n2026/12/23 00:34\n备注\n\n与运营确认积分兑换门槛和库存上限\n\n子任务 · 1 / 2\n整理规则\n核对库存\n关联内容\n\n还没有关联对话。\n\n删除待办任务\n编辑待办任务\n标记完成"
+      "evidence": "待办任务详情 · 进行中\n确认积分兑换范围\n状态\n进行中\n优先级\n高\n截止日期\n12月23日 · 今天\n所属项目\n会员运营\n重复规则\n不重复\n创建于\n2026/12/23 11:20\n备注\n\n与运营确认积分兑换门槛和库存上限\n\n子任务 · 1 / 2\n整理规则\n核对库存\n关联内容\n\n还没有关联对话。\n\n删除待办任务\n编辑待办任务\n标记完成"
     },
     "no_overflow_production_workspace_drawer_1440_light": true,
     "calendar_contains_today_task": {
@@ -91,16 +91,16 @@
     },
     "project_open_count_sync": {
       "ok": true,
-      "evidence": "会\n会员运营\n\n更新于 2026/12/23 00:34\n\n维护会员积分与每周运营动作\n\n项目指令：围绕会员运营保持简洁并给出下一步。\n未完成待办 3 项\n待办共 4 项\n资料 0\n成果 0\n查看项目待办 →"
+      "evidence": "会\n会员运营\n\n更新于 2026/12/23 11:20\n\n维护会员积分与每周运营动作\n\n项目指令：围绕会员运营保持简洁并给出下一步。\n未完成待办 3 项\n待办共 4 项\n资料 0\n成果 0\n项目详情 →\n查看项目待办 →"
     },
     "archived_project_visible": {
       "ok": true,
-      "evidence": "历\n历史项目\n\n更新于 2026/12/23 00:34\n\n已归档\n\n已结束的历史项目\n\n项目指令：围绕历史项目保持简洁并给出下一步。\n未完成待办 0 项\n待办共 1 项\n资料 0\n成果 0\n查看项目待办 →"
+      "evidence": "历\n历史项目\n\n更新于 2026/12/23 11:20\n\n已归档\n\n已结束的历史项目\n\n项目指令：围绕历史项目保持简洁并给出下一步。\n未完成待办 0 项\n待办共 1 项\n资料 0\n成果 0\n项目详情 →\n查看项目待办 →"
     },
     "no_overflow_production_workspace_projects_1440_light": true,
     "project_card_filters_todos": {
       "ok": true,
-      "evidence": "ec4a5a30-7978-43f8-abe4-5f00a345c67c"
+      "evidence": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000"
     },
     "no_overflow_production_workspace_board_390_light": true,
     "no_overflow_production_workspace_drawer_390_light": true,
@@ -108,15 +108,15 @@
     "no_overflow_production_workspace_list_after_390_light": true,
     "api_subtask_persisted": {
       "ok": true,
-      "evidence": "[{\"id\":\"01a29e9a-f67e-7e15-ba20-40255875f306\",\"title\":\"整理规则\",\"done\":true},{\"id\":\"01a29e9a-f683-7fe5-a1c9-dd70929ca91b\",\"title\":\"核对库存\",\"done\":true}]"
+      "evidence": "[{\"id\":\"01a2a0ea-b7f1-7dbb-bfd1-cf503dfd1540\",\"title\":\"整理规则\",\"done\":true},{\"id\":\"01a2a0ea-b7f4-789e-bc6e-9bbb286e7451\",\"title\":\"核对库存\",\"done\":true}]"
     },
     "api_recurring_persisted": {
       "ok": true,
-      "evidence": "{\"parent\":\"done\",\"spawned\":{\"due_date\":\"2027-01-23\",\"status\":\"todo\",\"project_id\":\"ec4a5a30-7978-43f8-abe4-5f00a345c67c\"},\"nextMonthDue\":\"2027-01-23\"}"
+      "evidence": "{\"parent\":\"done\",\"spawned\":{\"due_date\":\"2027-01-23\",\"status\":\"todo\",\"project_id\":\"7efdaaa1-8c8a-4ed2-a77d-cdab4580a000\"},\"nextMonthDue\":\"2027-01-23\"}"
     },
     "api_edit_persisted": {
       "ok": true,
-      "evidence": "{\"priority\":\"high\",\"status\":\"doing\",\"notes\":\"补充渠道转化数据，并在周会上说明\",\"subtasks\":[{\"id\":\"01a29e9b-0276-77a6-b73b-fb95d61429c6\",\"title\":\"核对转化口径\",\"done\":false}]}"
+      "evidence": "{\"priority\":\"high\",\"status\":\"doing\",\"notes\":\"补充渠道转化数据，并在周会上说明\",\"subtasks\":[{\"id\":\"01a2a0ea-c6e7-7211-a8b5-0d8a2047e27b\",\"title\":\"核对转化口径\",\"done\":false}]}"
     },
     "api_deleted_absent": {
       "ok": true,
@@ -142,7 +142,7 @@
   "api_state": {
     "todos": [
       {
-        "id": "01a29e9a-dab6-7d4a-98e7-adcfc442dda0",
+        "id": "01a2a0ea-8fc5-711d-ba3b-743cb14b3801",
         "title": "补交周报",
         "status": "doing",
         "priority": "high",
@@ -152,76 +152,76 @@
         "project_id": null,
         "subtasks": [
           {
-            "id": "01a29e9b-0276-77a6-b73b-fb95d61429c6",
+            "id": "01a2a0ea-c6e7-7211-a8b5-0d8a2047e27b",
             "title": "核对转化口径",
             "done": false
           }
         ]
       },
       {
-        "id": "01a29e9a-da95-75a4-a17d-9a69bf762066",
+        "id": "01a2a0ea-8fa3-72df-b63e-9e7c68a85476",
         "title": "确认积分兑换范围",
         "status": "doing",
         "priority": "high",
         "due_date": "2026-12-23",
         "repeat": "none",
         "repeat_of": null,
-        "project_id": "ec4a5a30-7978-43f8-abe4-5f00a345c67c",
+        "project_id": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000",
         "subtasks": [
           {
-            "id": "01a29e9a-f67e-7e15-ba20-40255875f306",
+            "id": "01a2a0ea-b7f1-7dbb-bfd1-cf503dfd1540",
             "title": "整理规则",
             "done": true
           },
           {
-            "id": "01a29e9a-f683-7fe5-a1c9-dd70929ca91b",
+            "id": "01a2a0ea-b7f4-789e-bc6e-9bbb286e7451",
             "title": "核对库存",
             "done": true
           }
         ]
       },
       {
-        "id": "01a29e9a-f029-788b-8009-e3c622a9154c",
+        "id": "01a2a0ea-af0e-722d-8db4-ab2a99391744",
         "title": "整理会议纪要",
         "status": "doing",
         "priority": "medium",
         "due_date": "2026-12-23",
         "repeat": "none",
         "repeat_of": null,
-        "project_id": "ec4a5a30-7978-43f8-abe4-5f00a345c67c",
+        "project_id": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000",
         "subtasks": []
       },
       {
-        "id": "01a29e9a-f40a-7ae9-9b59-0671e88c2b69",
+        "id": "01a2a0ea-b4a2-73f8-8b09-1fef5cb8f6cc",
         "title": "每月对账",
         "status": "todo",
         "priority": "medium",
         "due_date": "2027-01-23",
         "repeat": "monthly",
-        "repeat_of": "01a29e9a-dac2-79b0-aab2-fd480a740206",
-        "project_id": "ec4a5a30-7978-43f8-abe4-5f00a345c67c",
+        "repeat_of": "01a2a0ea-8fd2-789f-9005-72c03c7f4561",
+        "project_id": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000",
         "subtasks": []
       },
       {
-        "id": "01a29e9a-dac2-79b0-aab2-fd480a740206",
+        "id": "01a2a0ea-8fd2-789f-9005-72c03c7f4561",
         "title": "每月对账",
         "status": "done",
         "priority": "medium",
         "due_date": "2026-12-23",
         "repeat": "monthly",
         "repeat_of": null,
-        "project_id": "ec4a5a30-7978-43f8-abe4-5f00a345c67c",
+        "project_id": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000",
         "subtasks": []
       },
       {
-        "id": "01a29e9a-dacd-7a97-8879-db18a0dd3002",
+        "id": "01a2a0ea-8fe0-76a1-90a1-7166b98daafa",
         "title": "已完成示例",
         "status": "done",
         "priority": "low",
         "due_date": "2026-12-23",
         "repeat": "none",
         "repeat_of": null,
-        "project_id": "63b67148-66b0-4185-9e55-169500148cdf",
+        "project_id": "40689ea6-1d95-4339-9d0f-09a0aadf25e2",
         "subtasks": []
       }
     ],
@@ -238,14 +238,14 @@
   "console_errors": [],
   "page_errors": [],
   "http_failures": [],
-  "userId": "01a29e9a-d9d0-78e8-9f5a-0e5cad950d18",
+  "userId": "01a2a0ea-8e9a-7d6e-b509-6db6f5c64318",
   "seeded": {
-    "project_id": "ec4a5a30-7978-43f8-abe4-5f00a345c67c",
-    "archived_project_id": "63b67148-66b0-4185-9e55-169500148cdf",
-    "doing_id": "01a29e9a-da95-75a4-a17d-9a69bf762066",
-    "overdue_id": "01a29e9a-dab6-7d4a-98e7-adcfc442dda0",
-    "monthly_id": "01a29e9a-dac2-79b0-aab2-fd480a740206",
-    "done_id": "01a29e9a-dacd-7a97-8879-db18a0dd3002"
+    "project_id": "7efdaaa1-8c8a-4ed2-a77d-cdab4580a000",
+    "archived_project_id": "40689ea6-1d95-4339-9d0f-09a0aadf25e2",
+    "doing_id": "01a2a0ea-8fa3-72df-b63e-9e7c68a85476",
+    "overdue_id": "01a2a0ea-8fc5-711d-ba3b-743cb14b3801",
+    "monthly_id": "01a2a0ea-8fd2-789f-9005-72c03c7f4561",
+    "done_id": "01a2a0ea-8fe0-76a1-90a1-7166b98daafa"
   },
-  "finished_at": "2026-12-22T16:34:57.937Z"
+  "finished_at": "2026-12-23T03:21:22.915Z"
 }

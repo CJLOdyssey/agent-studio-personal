@@ -51,6 +51,11 @@ export type ResourceBulkBody = operations['POST /resources/bulk']['body']
 export type ResourceReference = components['schemas']['AgentReference']
 export type Project = components['schemas']['Project']
 export type ProjectList = operations['GET /projects']['response']
+export type ProjectFile = components['schemas']['ProjectFile']
+export type ProjectMemory = components['schemas']['ProjectMemory']
+export type ProjectFileList = operations['GET /projects/{id}/files']['response']
+export type ProjectMemoryList = operations['GET /projects/{id}/memories']['response']
+export type ProjectConversationList = operations['GET /projects/{id}/conversations']['response']
 export type TodoItem = components['schemas']['Todo']
 export type TodoList = operations['GET /todos']['response']
 export type TodoCreateBody = operations['POST /todos']['body']
@@ -217,6 +222,12 @@ export const filesApi = {
   uploadKbDocument: (file: File) => {
     const form = new FormData()
     form.append('purpose', 'kb_document')
+    form.append('file', file, file.name)
+    return apiRequest<FileRecord>('/v1/files', { method: 'POST', body: form })
+  },
+  uploadProjectFile: (file: File) => {
+    const form = new FormData()
+    form.append('purpose', 'project_file')
     form.append('file', file, file.name)
     return apiRequest<FileRecord>('/v1/files', { method: 'POST', body: form })
   },
@@ -406,6 +417,78 @@ export const projectsApi = {
         cursor: query.cursor,
         limit: query.limit === undefined ? undefined : String(query.limit),
       })}`,
+    ),
+  get: (id: string) =>
+    call<'GET /projects/{id}'>('GET /projects/{id}', `/v1/projects/${encodeURIComponent(id)}`),
+  create: (body: operations['POST /projects']['body']) =>
+    call<'POST /projects'>('POST /projects', '/v1/projects', { body }),
+  update: (id: string, body: operations['PATCH /projects/{id}']['body']) =>
+    call<'PATCH /projects/{id}'>('PATCH /projects/{id}', `/v1/projects/${encodeURIComponent(id)}`, {
+      body,
+    }),
+  remove: (id: string) =>
+    call<'DELETE /projects/{id}'>(
+      'DELETE /projects/{id}',
+      `/v1/projects/${encodeURIComponent(id)}`,
+    ),
+  archive: (id: string) =>
+    call<'POST /projects/{id}/archive'>(
+      'POST /projects/{id}/archive',
+      `/v1/projects/${encodeURIComponent(id)}/archive`,
+    ),
+  restore: (id: string) =>
+    call<'POST /projects/{id}/restore'>(
+      'POST /projects/{id}/restore',
+      `/v1/projects/${encodeURIComponent(id)}/restore`,
+    ),
+  conversations: (
+    id: string,
+    query: operations['GET /projects/{id}/conversations']['query'] = {},
+  ) =>
+    call<'GET /projects/{id}/conversations'>(
+      'GET /projects/{id}/conversations',
+      `/v1/projects/${encodeURIComponent(id)}/conversations${buildQuery({
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+  files: (id: string) =>
+    call<'GET /projects/{id}/files'>(
+      'GET /projects/{id}/files',
+      `/v1/projects/${encodeURIComponent(id)}/files`,
+    ),
+  addFile: (id: string, body: operations['POST /projects/{id}/files']['body']) =>
+    call<'POST /projects/{id}/files'>(
+      'POST /projects/{id}/files',
+      `/v1/projects/${encodeURIComponent(id)}/files`,
+      { body },
+    ),
+  removeFile: (id: string, fileId: string) =>
+    call<'DELETE /projects/{id}/files/{file_id}'>(
+      'DELETE /projects/{id}/files/{file_id}',
+      `/v1/projects/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`,
+    ),
+  memories: (id: string) =>
+    call<'GET /projects/{id}/memories'>(
+      'GET /projects/{id}/memories',
+      `/v1/projects/${encodeURIComponent(id)}/memories`,
+    ),
+  addMemory: (id: string, content: string) =>
+    call<'POST /projects/{id}/memories'>(
+      'POST /projects/{id}/memories',
+      `/v1/projects/${encodeURIComponent(id)}/memories`,
+      { body: { content } },
+    ),
+  removeMemory: (id: string, memoryId: string) =>
+    call<'DELETE /projects/{id}/memories/{memory_id}'>(
+      'DELETE /projects/{id}/memories/{memory_id}',
+      `/v1/projects/${encodeURIComponent(id)}/memories/${encodeURIComponent(memoryId)}`,
+    ),
+  setKbs: (id: string, kbIds: string[]) =>
+    call<'PUT /projects/{id}/knowledge-bases'>(
+      'PUT /projects/{id}/knowledge-bases',
+      `/v1/projects/${encodeURIComponent(id)}/knowledge-bases`,
+      { body: { kb_ids: kbIds } },
     ),
 }
 

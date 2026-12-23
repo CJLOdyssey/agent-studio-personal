@@ -1,0 +1,185 @@
+{
+  "started_at": "2026-12-23T03:43:14.557Z",
+  "stamp": "mxzl84n1",
+  "screenshots": [
+    "privacy_input_blocked_1440_light.png",
+    "privacy_settings_copy_1440_light.png",
+    "privacy_output_redacted_1440_light.png",
+    "markdown_sanitized_1440_light.png"
+  ],
+  "checks": {
+    "provider_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"5ef60699-ae12-44e4-82fc-01d54ba7aab2\",\"name\":\"DeepSeek\",\"vendor_option\":\"deepseek\",\"alias\":null,\"base_url\":null,\"key_hint\":\"••••7890\",\"key_status\":\"inval"
+    },
+    "model_created": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a2a0ff-0598-7593-ac29-09b6e6b0720e\",\"provider_id\":\"5ef60699-ae12-44e4-82fc-01d54ba7aab2\",\"name\":\"安全验收模型\",\"model_key\":\"chat-safety-ok\",\"type\":\"chat\",\"em"
+    },
+    "settings_default_model_and_filter_on": {
+      "ok": true,
+      "evidence": "200 {\"theme\":\"light\",\"default_model_id\":\"01a2a0ff-0598-7593-ac29-09b6e6b0720e\",\"global_instructions\":\"默认使用中文，先给结论再给依据；输出计划时列出负责人和截止时间。\",\"memory_enabled\":true,\"sensitive_filter_enabled\":true,\"auto_cleanup_"
+    },
+    "input_block_response_400": {
+      "ok": true,
+      "evidence": 400
+    },
+    "input_block_alert_visible": {
+      "ok": true,
+      "evidence": "upstream=0"
+    },
+    "input_block_does_not_create_conversation": {
+      "ok": true,
+      "evidence": "0"
+    },
+    "input_block_audit_only_category": {
+      "ok": true,
+      "evidence": "[{\"action\":\"sensitive_input_blocked\",\"metadata\":{\"surface\":\"input\",\"hit_category\":\"phone\",\"rule_version\":\"builtin-2026-12-22.1\",\"hit_categories\":[\"phone\"]}}]"
+    },
+    "attachment_block_response_400": {
+      "ok": true,
+      "evidence": 400
+    },
+    "attachment_block_audit_only_category": {
+      "ok": true,
+      "evidence": "blocked=2 upstream=0"
+    },
+    "settings_copy_covers_input_attachment_output": {
+      "ok": true,
+      "evidence": "隐私与数据\n\n控制发送前保护，以及对话与操作记录的保留和清理\n\n发送前隐私保护\n\n在主页对话发送前检查输入内容，命中规则时拦截发送；模型输出命中规则时截断并替换为安全文案。仅记录命中类别，不保存原文，不宣称 100% 检出。\n\n已开启\n自动清理对话\n\n按保留天数自动清理已结束的旧对话；成果与审计记录不受影响。\n\n已关闭\n对话保留天数\n90 天\n180 天\n365 天\n清理预览\n\n当前符合清理条件的旧对话：0 个\n\n立即清理过期对话\n操作记录留存期\n90 天\n180 天\n365"
+    },
+    "filter_disable_patch_200": {
+      "ok": true,
+      "evidence": 200
+    },
+    "filter_disable_audited": {
+      "ok": true,
+      "evidence": "[\"sensitive_input_blocked\",\"sensitive_input_blocked\",\"sensitive_filter_disabled\"]"
+    },
+    "filter_off_allows_send_and_calls_model": {
+      "ok": true,
+      "evidence": "upstream=1 reply=安全验收模型\n20 tokens\n\n普通回复：已收到，发送成功。"
+    },
+    "filter_enable_patch_200": {
+      "ok": true,
+      "evidence": 200
+    },
+    "filter_enable_audited": {
+      "ok": true,
+      "evidence": "[\"sensitive_input_blocked\",\"sensitive_input_blocked\",\"sensitive_filter_disabled\",\"sensitive_filter_enabled\"]"
+    },
+    "output_redacted_in_browser_and_storage": {
+      "ok": true,
+      "evidence": "audit={\"action\":\"sensitive_output_redacted\",\"metadata\":{\"surface\":\"output\",\"hit_category\":\"phone\",\"rule_version\":\"builtin-2026-12-22.1\",\"hit_categories\":[\"phone\"]}} storedHasPhone=false"
+    },
+    "markdown_xss_and_javascript_sanitized": {
+      "ok": true,
+      "evidence": "{\"scriptCount\":0,\"imgOnerrorCount\":0,\"dangerousHrefs\":[],\"dangerousLinkAnchors\":1,\"externalLinks\":[{\"href\":\"https://example.com/docs\",\"rel\":\"noopener noreferrer nofollow\",\"target\":\"_blank\"}],\"xssExecuted\":false,\"html\":\"<p>安全开头</p>\\n<p><a>危险链接</a></p>\\n<p><a href=\\\"https://example.com/docs\\\" target=\\\"_blank\\\" rel=\\\"noopener noreferrer nofollow\\\">安全外链</a></p>\\n<p><strong>安全结尾</strong></p>\\n\"}"
+    },
+    "markdown_external_link_rel_safe": {
+      "ok": true,
+      "evidence": "[{\"href\":\"https://example.com/docs\",\"rel\":\"noopener noreferrer nofollow\",\"target\":\"_blank\"}]"
+    },
+    "no_unexpected_console_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_unexpected_page_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    }
+  },
+  "api_state": {
+    "conversationId": "01a2a0ff-24ed-7954-a3cd-d48933791101",
+    "upstreamCount": 3,
+    "markdownSafety": {
+      "scriptCount": 0,
+      "imgOnerrorCount": 0,
+      "dangerousHrefs": [],
+      "dangerousLinkAnchors": 1,
+      "externalLinks": [
+        {
+          "href": "https://example.com/docs",
+          "rel": "noopener noreferrer nofollow",
+          "target": "_blank"
+        }
+      ],
+      "xssExecuted": false,
+      "html": "<p>安全开头</p>\n<p><a>危险链接</a></p>\n<p><a href=\"https://example.com/docs\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">安全外链</a></p>\n<p><strong>安全结尾</strong></p>\n"
+    }
+  },
+  "audit_rows": [
+    {
+      "action": "sensitive_input_blocked",
+      "metadata": {
+        "surface": "input",
+        "hit_category": "phone",
+        "rule_version": "builtin-2026-12-22.1",
+        "hit_categories": [
+          "phone"
+        ]
+      }
+    },
+    {
+      "action": "sensitive_input_blocked",
+      "metadata": {
+        "surface": "input",
+        "hit_category": "phone",
+        "rule_version": "builtin-2026-12-22.1",
+        "hit_categories": [
+          "phone"
+        ]
+      }
+    },
+    {
+      "action": "sensitive_filter_disabled",
+      "metadata": {
+        "surface": "input_attachment_output",
+        "sensitive_filter_enabled": false
+      }
+    },
+    {
+      "action": "sensitive_filter_enabled",
+      "metadata": {
+        "surface": "input_attachment_output",
+        "sensitive_filter_enabled": true
+      }
+    },
+    {
+      "action": "sensitive_output_redacted",
+      "metadata": {
+        "surface": "output",
+        "hit_category": "phone",
+        "rule_version": "builtin-2026-12-22.1",
+        "hit_categories": [
+          "phone"
+        ]
+      }
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "dialogs": [],
+  "blocked_requests": [],
+  "upstream_requests": [
+    {
+      "model": "chat-safety-ok",
+      "text": "关闭保护后发送手机号 13800138000"
+    },
+    {
+      "model": "chat-safety-ok",
+      "text": "OUTPUT_REDACT_CASE 请输出测试联系方式"
+    },
+    {
+      "model": "chat-safety-ok",
+      "text": "XSS_CASE 请展示 Markdown 安全样例"
+    }
+  ],
+  "userId": "01a2a0ff-042f-79a4-b51e-f145a8ecb8f2",
+  "completed_at": "2026-12-23T03:43:30.152Z"
+}

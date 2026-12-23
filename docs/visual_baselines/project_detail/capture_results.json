@@ -1,0 +1,124 @@
+{
+  "started_at": "2026-12-23T03:32:54.557Z",
+  "stamp": "mxzkuu8t",
+  "screenshots": [
+    "production_project_detail_1440_light",
+    "production_project_detail_1440_dark",
+    "production_project_detail_390_light",
+    "production_conversations_view_all_1440_light",
+    "production_scheduled_run_view_chat_1440_light",
+    "production_project_detail_archived_1440_light",
+    "production_workspace_projects_after_delete_1440_light"
+  ],
+  "checks": {
+    "project_detail_real_context": {
+      "ok": true,
+      "evidence": "客户成功复盘 汇总续费风险与客户成功动作 返回项目 编辑项目 在此项目中对话 未完成待办任务 1项 进行中 1 项 · 全部 1 项 项目上下文 2项 对话 1 · 成果 0 · 资料 1 新建待办任务 新建定时任务 归档项目 删除项目 项目指令 在项目内开始的新对话会应用这些要求。 先给结论，再列证据与下一步负责人。 项目待办任务 与项目绑定的待办会同步到工作台。 查看全部待办 → 整理续费风险名单 进行中 · 截止 2026-12-26 最近对话 在项目中产生的对话都收在这里。 在此项目中对话 → 客户续费复盘讨论 更新于 2026/12/23 11:32 项目资料 最多 10 份文本或代码资料，可读内容会作为项目上下文。 上传资料 customer-success-notes.md md · 0.1 KB · 已生成摘录 # 客户成功复盘资料 续费风险名单与动作记录。 移除 项目记忆 最多 20 条，每条 3–160 字。 添加记忆 周报先给结论，控制在三条以内 添加于 2026/12/23 11:32 删除 关联知识库 最多 10 个；项目内对话会自动检索这些知识库。 保存关联"
+    },
+    "project_detail_actions_enabled": {
+      "ok": true,
+      "evidence": "active project actions enabled"
+    },
+    "no_overflow_production_project_detail_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_project_detail_1440_dark": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_project_detail_390_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "project_todo_entry_presets_project": {
+      "ok": true,
+      "evidence": "{\"actual\":\"4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4\",\"expected\":\"4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4\"}"
+    },
+    "project_scheduled_entry_presets_project": {
+      "ok": true,
+      "evidence": "{\"actual\":\"4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4\",\"expected\":\"4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4\"}"
+    },
+    "project_chat_entry_banner": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/chat?project=4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4"
+    },
+    "recent_conversations_view_all_modal": {
+      "ok": true,
+      "evidence": "全部对话\n\n查看并搜索你的全部对话\n\n知识库整理进度\n刚刚\n产品发布节奏讨论\n刚刚\n客户续费复盘讨论\n刚刚\n关闭"
+    },
+    "recent_conversations_view_all_search": {
+      "ok": true,
+      "evidence": "filtered by 产品发布"
+    },
+    "no_overflow_production_conversations_view_all_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_overflow_production_scheduled_run_view_chat_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "run_history_view_chat_closes_modal": {
+      "ok": true,
+      "evidence": "http://127.0.0.1:14173/chat/01a2a0f5-8cc6-754e-8bb5-2d40ee420b9e"
+    },
+    "archived_project_actions_disabled": {
+      "ok": true,
+      "evidence": "all project context actions disabled"
+    },
+    "archived_project_edit_allowed": {
+      "ok": true,
+      "evidence": "project updated while archived"
+    },
+    "no_overflow_production_project_detail_archived_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "archived_project_chat_blocked": {
+      "ok": true,
+      "evidence": "archived project banner shown"
+    },
+    "restored_project_actions_enabled": {
+      "ok": true,
+      "evidence": "actions re-enabled after restore"
+    },
+    "project_delete_unbinds_objects_and_keeps_task_paused": {
+      "ok": true,
+      "evidence": "{\"project_status\":404,\"todo_project_id\":null,\"conversation_project_id\":null,\"task\":{\"project_id\":null,\"status\":\"paused\",\"paused_by_project_archive\":false}}"
+    },
+    "no_overflow_production_workspace_projects_after_delete_1440_light": {
+      "ok": true,
+      "evidence": "{\"page\":false,\"dialog\":false}"
+    },
+    "no_console_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_page_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    }
+  },
+  "seeded": {
+    "project_id": "4cd5a2d0-a746-4a2a-8978-028ccb1ac5f4",
+    "todo_id": "01a2a0f5-8bef-797b-adaf-da673dec8bc8",
+    "file_id": "46e1eb1f-8797-4793-9321-8ec7c719ffc8",
+    "conversation_id": "01a2a0f5-8cc6-754e-8bb5-2d40ee420b9e",
+    "extra_conversations": [
+      "01a2a0f5-8cd0-758f-9cd8-1799863f0511",
+      "01a2a0f5-8cd2-777d-94bb-6fa34b001552"
+    ],
+    "task_id": "01a2a0f5-8cde-78e0-a5d2-bb5b4f94c122",
+    "run_id": "01a2a0f5-8cec-7a40-a5c9-8c3e645bba36"
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "userId": "01a2a0f5-8b03-7920-9d48-56b30ea8e47e",
+  "finished_at": "2026-12-23T03:33:14.218Z"
+}

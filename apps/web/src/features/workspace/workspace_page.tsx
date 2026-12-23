@@ -158,6 +158,7 @@ export function WorkspacePage() {
   const [quickBusy, setQuickBusy] = useState(false)
   const [drawerId, setDrawerId] = useState<string | null>(null)
   const [scheduledCreateSignal, setScheduledCreateSignal] = useState(0)
+  const [scheduledCreateProjectId, setScheduledCreateProjectId] = useState<string | null>(null)
   const [artifactCreateSignal, setArtifactCreateSignal] = useState(0)
   const [modalState, setModalState] = useState<TodoModalState | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TodoItem | null>(null)
@@ -258,6 +259,32 @@ export function WorkspacePage() {
       presetProjectId: options.projectId,
     })
   }
+
+  const createHandledRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const projectParam = searchParams.get('project')
+    const createParam = searchParams.get('create')
+    if (projectParam) setProjectFilter(projectParam)
+    if (!createParam || !projectsQuery.isSuccess) return
+    const key = `${activeTab}:${createParam}:${projectParam ?? ''}`
+    if (createHandledRef.current === key) return
+    if (createParam === 'todo' && projectParam) {
+      createHandledRef.current = key
+      openCreateModal({ projectId: projectParam })
+      const next = new URLSearchParams(searchParams)
+      next.delete('create')
+      setSearchParams(next, { replace: true })
+    }
+    if (createParam === 'scheduled' && projectParam) {
+      createHandledRef.current = key
+      setScheduledCreateProjectId(projectParam)
+      setScheduledCreateSignal((value) => value + 1)
+      const next = new URLSearchParams(searchParams)
+      next.delete('create')
+      setSearchParams(next, { replace: true })
+    }
+  }, [activeTab, openCreateModal, projectsQuery.isSuccess, searchParams, setSearchParams])
 
   const openEditModal = (todo: TodoItem) => {
     modalSequence.current += 1
@@ -1237,6 +1264,15 @@ export function WorkspacePage() {
                         <button
                           type="button"
                           className={styles.projectOpenBtn}
+                          onClick={() =>
+                            navigate(`/workspace/projects/${encodeURIComponent(project.id)}`)
+                          }
+                        >
+                          项目详情 →
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.projectOpenBtn}
                           onClick={() => {
                             setProjectFilter(project.id)
                             clearProjectTab()
@@ -1257,6 +1293,7 @@ export function WorkspacePage() {
           <ScheduledTab
             projects={projects}
             createSignal={scheduledCreateSignal}
+            createProjectId={scheduledCreateProjectId}
             focusTaskId={searchParams.get('task')}
           />
         )}
@@ -1266,6 +1303,7 @@ export function WorkspacePage() {
             projects={projects}
             createSignal={artifactCreateSignal}
             focusArtifactId={searchParams.get('artifact')}
+            focusProjectId={searchParams.get('project')}
           />
         )}
       </ShellPlaceholder>

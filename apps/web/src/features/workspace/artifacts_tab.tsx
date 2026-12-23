@@ -23,6 +23,7 @@ interface ArtifactsTabProps {
   projects: Project[]
   createSignal: number
   focusArtifactId?: string | null
+  focusProjectId?: string | null
 }
 
 interface EditorState {
@@ -87,13 +88,22 @@ function versionSourceLabel(source: string): string {
   return VERSION_SOURCE_LABEL[source as ArtifactVersion['source']] ?? source
 }
 
-export function ArtifactsTab({ projects, createSignal, focusArtifactId }: ArtifactsTabProps) {
+export function ArtifactsTab({
+  projects,
+  createSignal,
+  focusArtifactId,
+  focusProjectId,
+}: ArtifactsTabProps) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [projectFilter, setProjectFilter] = useState('all')
+  const [projectFilter, setProjectFilter] = useState(focusProjectId ?? 'all')
+
+  useEffect(() => {
+    if (focusProjectId) setProjectFilter(focusProjectId)
+  }, [focusProjectId])
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [historyArtifact, setHistoryArtifact] = useState<Artifact | null>(null)

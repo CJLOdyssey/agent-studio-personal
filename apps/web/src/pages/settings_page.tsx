@@ -692,7 +692,8 @@ export function SettingsPage() {
                   <div>
                     <h3 className={styles.subTitle}>发送前隐私保护</h3>
                     <p className={styles.fieldHelp}>
-                      在主页对话发送前检查输入内容，命中规则时拦截并写入操作记录；仅检测输入，不检测模型输出。
+                      在主页对话发送前检查输入内容，命中规则时拦截发送；模型输出命中规则时截断并替换为安全文案。仅记录命中类别，不保存原文，不宣称
+                      100% 检出。
                     </p>
                   </div>
                   <Toggle

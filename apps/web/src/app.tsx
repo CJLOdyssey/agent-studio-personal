@@ -15,6 +15,7 @@ import { ChatPage } from './features/chat/chat_page'
 import { SettingsPage } from './pages/settings_page'
 import { AuditPage } from './pages/audit_page'
 import { WorkspacePage } from './features/workspace/workspace_page'
+import { ProjectDetailPage } from './features/workspace/project_detail_page'
 import { NotificationsPage } from './features/notifications/notifications_page'
 import { UsagePlaceholder } from './pages/placeholder_pages'
 
@@ -53,6 +54,7 @@ export function App() {
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:conversationId" element={<ChatPage />} />
                 <Route path="/workspace" element={<WorkspacePage />} />
+                <Route path="/workspace/projects/:projectId" element={<ProjectDetailPage />} />
                 <Route path="/agents" element={<AgentsListPage />} />
                 <Route path="/agents/:id" element={<AgentDetailPage />} />
                 <Route path="/knowledge" element={<KnowledgeListPage />} />

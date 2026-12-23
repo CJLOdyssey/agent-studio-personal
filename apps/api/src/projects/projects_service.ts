@@ -711,6 +711,14 @@ export class ProjectsService {
          RETURNING id`,
         [projectId, userId],
       )
+      const scheduledTasks = await client.query<{ id: string }>(
+        `UPDATE scheduled_tasks
+         SET project_id = NULL, paused_by_project_archive = false,
+             version = version + 1, updated_at = now()
+         WHERE project_id = $1 AND user_id = $2
+         RETURNING id`,
+        [projectId, userId],
+      )
       await client.query('DELETE FROM projects WHERE id = $1 AND user_id = $2', [projectId, userId])
       return {
         project: row,
@@ -720,6 +728,7 @@ export class ProjectsService {
         kbCount: kbCountRes.rows[0]?.total ?? 0,
         conversationCount: conversations.rows.length,
         todoCount: todos.rows.length,
+        unboundTaskCount: scheduledTasks.rows.length,
       }
     })
 
@@ -740,6 +749,7 @@ export class ProjectsService {
         kb_count: result.kbCount,
         unbound_conversation_count: result.conversationCount,
         unbound_todo_count: result.todoCount,
+        unbound_task_count: result.unboundTaskCount,
       },
     })
   }

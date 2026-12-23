@@ -1087,3 +1087,38 @@
   gap: var(--as-space-3);
   margin-top: var(--as-space-2);
 }
+
+.projectContextBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto var(--as-space-4);
+  padding: 10px 12px;
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-snug);
+}
+
+.projectContextBanner svg {
+  flex: none;
+  color: var(--as-color-accent);
+}
+
+.projectContextBanner span {
+  flex: 1;
+  min-width: 0;
+}
+
+.projectContextBannerBlocked {
+  border-color: color-mix(in srgb, var(--as-color-danger-text) 30%, var(--as-color-border));
+  background: var(--as-color-danger-soft);
+}
+
+.projectContextBannerBlocked svg {
+  color: var(--as-color-danger-text);
+}

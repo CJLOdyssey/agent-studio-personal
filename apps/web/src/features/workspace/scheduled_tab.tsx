@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import {
   SCHEDULE_PRESETS,
   SCHEDULE_PRESET_KEYS,
@@ -30,6 +31,7 @@ import { newIdempotencyKey } from './workspace_utils'
 interface ScheduledTabProps {
   projects: Project[]
   createSignal: number
+  createProjectId?: string | null
   focusTaskId?: string | null
 }
 
@@ -37,6 +39,7 @@ interface EditorState {
   key: number
   mode: 'create' | 'edit'
   task: ScheduledTaskItem | null
+  projectId?: string | null
 }
 
 const RUN_STATUS_LABEL: Record<ScheduledTaskRun['status'], string> = {
@@ -93,8 +96,14 @@ function durationLabel(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(1)} 秒`
 }
 
-export function ScheduledTab({ projects, createSignal, focusTaskId }: ScheduledTabProps) {
+export function ScheduledTab({
+  projects,
+  createSignal,
+  createProjectId,
+  focusTaskId,
+}: ScheduledTabProps) {
   const { toast } = useToast()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [historyTaskId, setHistoryTaskId] = useState<string | null>(null)
@@ -165,8 +174,8 @@ export function ScheduledTab({ projects, createSignal, focusTaskId }: ScheduledT
   useEffect(() => {
     if (createSignal === lastSignal.current) return
     lastSignal.current = createSignal
-    setEditor({ key: Date.now(), mode: 'create', task: null })
-  }, [createSignal])
+    setEditor({ key: Date.now(), mode: 'create', task: null, projectId: createProjectId ?? null })
+  }, [createProjectId, createSignal])
 
   useEffect(() => {
     if (historyTaskId && tasksQuery.isSuccess && !tasks.some((item) => item.id === historyTaskId)) {
@@ -480,11 +489,27 @@ export function ScheduledTab({ projects, createSignal, focusTaskId }: ScheduledT
                     <span>耗时：{durationLabel(run.duration_ms)}</span>
                   </div>
                   {run.status === 'succeeded' && (
-                    <p className={styles.runSummary}>
-                      {run.summary || '运行完成，已生成对话与成果。'}
-                      {run.conversation_id && ' 已生成对话'}
-                      {run.artifact_id && ' 与成果文件'}。
-                    </p>
+                    <>
+                      <p className={styles.runSummary}>
+                        {run.summary || '运行完成，已生成对话与成果。'}
+                        {run.conversation_id && ' 已生成对话'}
+                        {run.artifact_id && ' 与成果文件'}。
+                      </p>
+                      {run.conversation_id && (
+                        <div className={styles.runLinkRow}>
+                          <button
+                            type="button"
+                            className={styles.panelLink}
+                            onClick={() => {
+                              setHistoryTaskId(null)
+                              navigate(`/chat/${encodeURIComponent(run.conversation_id!)}`)
+                            }}
+                          >
+                            查看对话 →
+                          </button>
+                        </div>
+                      )}
+                    </>
                   )}
                   {run.status === 'failed' && (
                     <div className={styles.runFailure}>
@@ -573,7 +598,7 @@ function ScheduledTaskModal({
     task?.schedule_day && task.schedule_day >= 1 && task.schedule_day <= 28 ? task.schedule_day : 1,
   )
   const isCustom = preset === CUSTOM_SCHEDULE_VALUE
-  const [projectId, setProjectId] = useState(task?.project_id ?? '')
+  const [projectId, setProjectId] = useState(state.projectId ?? task?.project_id ?? '')
   const [agentId, setAgentId] = useState(task?.agent_id ?? '')
   const [prompt, setPrompt] = useState(task?.prompt ?? '')
   const [formError, setFormError] = useState<string | null>(null)

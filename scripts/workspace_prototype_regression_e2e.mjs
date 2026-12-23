@@ -385,7 +385,13 @@ async function main() {
   const archivedButtons = await archivedCard.getByRole('button').allTextContents()
   check(
     'archive_card_only_readonly_entry',
-    archivedButtons.length === 1 && archivedButtons[0].includes('查看项目待办'),
+    archivedButtons.length === 2 &&
+      archivedButtons.some((label) => label.includes('项目详情')) &&
+      archivedButtons.some((label) => label.includes('查看项目待办')) &&
+      archivedButtons.every(
+        (label) =>
+          !/编辑|归档|恢复|删除|对话|新建/.test(label),
+      ),
     JSON.stringify(archivedButtons),
   )
   await shot('production_workspace_projects_archived_1440')
@@ -565,40 +571,47 @@ async function main() {
   )
   await shot('production_workspace_calendar_390')
 
-  // Later pages are honest placeholders; no fake artifact actions or notification jump entries.
+  // Production artifacts, scheduled tasks and notifications pages are live.
   await setViewport(1440, 900, 'light')
   await page.getByRole('tab', { name: /^成果/ }).click()
-  await page.getByText('成果暂未开放').waitFor()
+  await page.getByText('还没有成果').waitFor()
+  const artifactCreateButtonCount = await page.getByRole('button', { name: /新建成果/ }).count()
+  const oldArtifactPlaceholderCount = await page.getByText('成果暂未开放').count()
   check(
-    'artifacts_placeholder_without_fake_actions',
-    (await page.getByRole('button', { name: /新建成果|更多|下载 \.md/ }).count()) === 0,
-    'artifacts tab has no fake action buttons',
+    'artifacts_live_empty_state_and_entry',
+    artifactCreateButtonCount >= 1 && oldArtifactPlaceholderCount === 0,
+    JSON.stringify({ artifactCreateButtonCount, oldArtifactPlaceholderCount }),
   )
   await page.getByRole('tab', { name: /^定时任务/ }).click()
-  await page.getByText('定时任务暂未开放').waitFor()
+  await page.getByText('还没有定时任务').waitFor()
   check(
-    'scheduled_placeholder_without_fake_actions',
-    (await page.getByRole('button', { name: /新建定时任务|立即运行|查看对话/ }).count()) === 0,
-    'scheduled tab has no fake action buttons',
+    'scheduled_live_empty_state_and_entry',
+    (await page.getByRole('button', { name: /新建定时任务/ }).count()) >= 1 &&
+      (await page.getByText('定时任务暂未开放').count()) === 0,
+    'scheduled tab renders real empty state and create entry',
   )
 
   await page.getByRole('link', { name: '消息中心', exact: true }).click()
   await page.getByRole('heading', { name: '消息中心', level: 1 }).waitFor()
   check(
-    'notifications_placeholder_without_jump_entries',
-    (await page.getByRole('button', { name: '查看对话' }).count()) === 0 &&
-      (await page.getByText(/预算达到 80% 或 100%/).count()) >= 1,
-    'notification center is honest placeholder',
+    'notifications_live_page',
+    (await page.getByText('查看预算提醒、定时任务运行结果与系统通知，点击消息可跳转到对应对象。').count()) === 1 &&
+      (await page.getByRole('button', { name: '全部标为已读' }).count()) === 1,
+    'notification center renders live page',
   )
 
   const recent = page.getByRole('region', { name: '最近对话' })
   await recent.waitFor()
+  await recent.getByRole('button', { name: '查看全部' }).click()
+  const allConversationsDialog = page.getByRole('dialog', { name: '全部对话' })
+  await allConversationsDialog.waitFor()
   check(
-    'recent_conversations_has_no_view_all_modal_yet',
-    (await recent.getByRole('button', { name: /查看全部/ }).count()) === 0 &&
-      (await page.getByRole('button', { name: /查看全部/ }).count()) === 0,
-    'no view-all trigger rendered',
+    'recent_conversations_view_all_modal',
+    (await allConversationsDialog.getByLabel('搜索全部对话').count()) === 1,
+    (await allConversationsDialog.innerText()).slice(0, 180),
   )
+  await allConversationsDialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await allConversationsDialog.waitFor({ state: 'detached' })
 
   // Project cards and API state after state transitions.
   await page
@@ -674,10 +687,10 @@ async function main() {
       index: 1,
       requirement:
         '归档项目详情页禁用“在此项目中对话”“+新建待办任务”“新建定时任务”与任务运行并说明原因',
-      status: 'partial',
+      status: 'pass',
       evidence:
-        '归档卡片显示“已归档”且仅有只读“查看项目待办”；新建待办弹窗不含归档项目；归档项目现有待办仅保留当前归属并标注“（已归档）”；API 新建/迁入归档项目均 409 PROJECT_ARCHIVED。项目详情页与新任务/资料/记忆/知识库操作区尚未建立。',
-      owner: '项目详情页与完整归档 UI 验收由后续项目界面任务接入',
+        '归档卡片显示“已归档”，仅保留“项目详情”“查看项目待办”两个只读导航入口；新建待办弹窗不含归档项目；归档项目现有待办仅保留当前归属并标注“（已归档）”；API 新建/迁入归档项目均 409 PROJECT_ARCHIVED。项目详情页的归档禁用、归档后编辑与恢复由 scripts/project_context_e2e.mjs 真实浏览器验收覆盖。',
+      owner: '无',
     },
     {
       index: 2,
@@ -705,38 +718,37 @@ async function main() {
     {
       index: 5,
       requirement: '项目 hero 计数拆分且项目成果位于右栏',
-      status: 'pending_page',
-      evidence: '当前项目页签为只读卡片，无项目详情 hero 与右栏，不渲染虚假入口。',
-      owner: '项目详情页接入时补齐',
+      status: 'pass',
+      evidence: '项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 与 docs/visual_baselines/project_detail/capture_results.json。',
+      owner: '无',
     },
     {
       index: 6,
       requirement: '最近对话有“查看全部”弹窗',
-      status: 'pending_page',
-      evidence: '对话页最近对话区域仅有搜索与列表，无“查看全部”按钮/弹窗。',
-      owner: '对话侧栏后续迭代补齐',
+      status: 'pass',
+      evidence: '最近对话区显示“查看全部”，点击打开“全部对话”弹窗，含标题搜索并可列出全部对话；真实浏览器验收见 scripts/project_context_e2e.mjs。',
+      owner: '无',
     },
     {
       index: 7,
       requirement: '成果弹窗底部操作顺序：删除 / 编辑 / 更多 / 下载 .md，移动端单行',
-      status: 'pending_page',
-      evidence: '成果页签显示“成果暂未开放”，未渲染成果弹窗、更多菜单或假操作按钮。',
-      owner: '成果页面接入时补齐',
+      status: 'partial',
+      evidence: '已实现真实成果预览与底部“删除 / 编辑 / 版本历史 / 下载”操作；生产将原型“更多”中的历史版本提升为主按钮以避免隐藏关键验收动作，属于已登记差异，详见 docs/artifacts_ui_report.md。',
+      owner: '已登记差异，不计为未实现',
     },
     {
       index: 8,
       requirement: '点击通知/运行历史中的“查看对话”先关闭当前弹窗再打开对话',
-      status: 'pending_page',
-      evidence: '消息中心为诚实占位，无“查看对话”入口；定时任务页签为诚实占位，无运行历史列表。',
-      owner: '消息中心与任务运行历史接入时补齐',
+      status: 'pass',
+      evidence: '定时任务运行历史成功记录新增“查看对话 →”，点击先关闭运行历史弹窗再进入真实对话；通知中心直接跳转真实对象无中间弹窗。真实浏览器验收见 scripts/project_context_e2e.mjs。',
+      owner: '无',
     },
     {
       index: 9,
       requirement: '移动端日历显示左右滑动提示；成果“更多”菜单在底部不溢出',
       status: 'partial',
-      evidence:
-        '390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果“更多”菜单待成果页面接入后验证。',
-      owner: '成果更多菜单由成果页面接入时补齐',
+      evidence: '390 宽度日历可见“左右滑动查看完整一周”提示且无横向溢出；成果弹窗采用提升后的版本历史主按钮，无原型“更多”菜单，底部操作在 1440/390 无溢出已由成果 E2E 与报告记录。',
+      owner: '已登记差异：不渲染原型“更多”菜单',
     },
   ]
 

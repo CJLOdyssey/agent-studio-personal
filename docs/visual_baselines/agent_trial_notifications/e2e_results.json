@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-22T22:54:35.045Z",
-  "stamp": "mxzawwth",
+  "started_at": "2026-12-23T03:25:54.178Z",
+  "stamp": "mxzkltvm",
   "screenshots": [
     "production_trial_done_1440_light.png",
     "production_trial_done_1440_dark.png",
@@ -17,19 +17,19 @@
   "checks": {
     "provider_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"DeepSeek\",\"vendor_option\":\"deepseek\",\"alias\":null,\"base_url\":null,\"key_hint\":\"••••7890\",\"key_status\":\"invalid\",\"verified_at\":null,\"last_error_code\""
+      "evidence": "201 {\"id\":\"ca79534d-8626-4d08-9bcd-90a89a2ef804\",\"name\":\"DeepSeek\",\"vendor_option\":\"deepseek\",\"alias\":null,\"base_url\":null,\"key_hint\":\"••••7890\",\"key_status\":\"invalid\",\"verified_at\":null,\"last_error_code\""
     },
     "chat_model_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"01a29ff6-c39f-7cc9-9987-72102d7dcf8d\",\"provider_id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"试运行验收模型\",\"model_key\":\"chat-trial-ok\",\"type\":\"chat\",\"embedding_dim\":null,\"capabilities\":{\"conte"
+      "evidence": "201 {\"id\":\"01a2a0ef-23d5-7c3c-9143-3b1338ca999c\",\"provider_id\":\"ca79534d-8626-4d08-9bcd-90a89a2ef804\",\"name\":\"试运行验收模型\",\"model_key\":\"chat-trial-ok\",\"type\":\"chat\",\"embedding_dim\":null,\"capabilities\":{\"conte"
     },
     "embedding_model_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"01a29ff6-c3b0-7257-9d3d-60082a6308fe\",\"provider_id\":\"65ec685a-aa7f-4ba0-acb1-db24e211a056\",\"name\":\"试运行嵌入模型\",\"model_key\":\"embed-trial-stub\",\"type\":\"embedding\",\"embedding_dim\":4,\"capabilities\":{}"
+      "evidence": "201 {\"id\":\"01a2a0ef-23e8-76ae-8049-91952e5c604d\",\"provider_id\":\"ca79534d-8626-4d08-9bcd-90a89a2ef804\",\"name\":\"试运行嵌入模型\",\"model_key\":\"embed-trial-stub\",\"type\":\"embedding\",\"embedding_dim\":4,\"capabilities\":{}"
     },
     "kb_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"01a29ff6-c3f9-742a-a3c7-609064b887e3\",\"name\":\"试运行验收知识库 mxzawwth\",\"description\":null,\"folder_id\":null,\"embedding_model_id\":\"01a29ff6-c3b0-7257-9d3d-60082a6308fe\",\"agent_model_id\":null,\"vlm_model"
+      "evidence": "201 {\"id\":\"01a2a0ef-241d-7998-8eb7-8487ce46dee8\",\"name\":\"试运行验收知识库 mxzkltvm\",\"description\":null,\"folder_id\":null,\"embedding_model_id\":\"01a2a0ef-23e8-76ae-8049-91952e5c604d\",\"agent_model_id\":null,\"vlm_model"
     },
     "kb_full_text_search_config": {
       "ok": true,
@@ -37,11 +37,11 @@
     },
     "skill_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"01a29ff6-c464-7fbf-8ec6-c675ae21fe2f\",\"type\":\"skill\",\"name\":\"引用技能 mxzawwth\",\"description\":\"要求标注引用\",\"content\":\"回答时保留知识库引用编号。\",\"status\":\"enabled\",\"tool\":null,\"mcp\":null,\"reference_count\":0,\"versi"
+      "evidence": "201 {\"id\":\"01a2a0ef-2464-744f-b2dc-91d664c33226\",\"type\":\"skill\",\"name\":\"引用技能 mxzkltvm\",\"description\":\"要求标注引用\",\"content\":\"回答时保留知识库引用编号。\",\"status\":\"enabled\",\"tool\":null,\"mcp\":null,\"reference_count\":0,\"versi"
     },
     "agent_configured": {
       "ok": true,
-      "evidence": "200 {\"id\":\"01a29ff6-c4a9-713b-aa65-4e09ebe3561b\",\"name\":\"试运行验收助手 mxzawwth\",\"description\":\"真实试运行浏览器验收\",\"icon\":\"试\",\"system_prompt\":\"你是严谨的验收助手。\",\"model_id\":\"01a29ff6-c39f-7cc9-9987-72102d7dcf8d\",\"model_params\":{\"max_tokens\":256,\"temperature\":0.3},"
+      "evidence": "200 {\"id\":\"01a2a0ef-2491-7f10-ba44-13ef8ac3df98\",\"name\":\"试运行验收助手 mxzkltvm\",\"description\":\"真实试运行浏览器验收\",\"icon\":\"试\",\"system_prompt\":\"你是严谨的验收助手。\",\"model_id\":\"01a2a0ef-23d5-7c3c-9143-3b1338ca999c\",\"model_params\":{\"max_tokens\":256,\"temperature\":0.3},"
     },
     "trial_panel_visible": {
       "ok": true,
@@ -49,19 +49,19 @@
     },
     "trial_answer_rendered": {
       "ok": true,
-      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。"
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 351 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzkltvm\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。"
     },
     "trial_citation_rendered": {
       "ok": true,
-      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 351 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzkltvm\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
     },
     "trial_usage_rendered": {
       "ok": true,
-      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 351 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzkltvm\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
     },
     "trial_duration_rendered": {
       "ok": true,
-      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 318 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzawwth\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
+      "evidence": "alpha milestone\n\n试运行验收模型\n耗时 351 ms\n执行步骤（1）\n\nalpha milestone 验收结论：beta 验收通过 [1]。\n\n知识库引用 · 1 条\n点击查看原文片段\n1\n验收手册.txt · 第 1 段\n试运行验收知识库 mxzkltvm\n相对得分 1.00\nalpha milestone 是 beta 验收的唯一依据。\n\n30 tokens"
     },
     "trial_real_upstream_prompt": {
       "ok": true,
@@ -69,7 +69,7 @@
     },
     "trial_saved_in_session_storage": {
       "ok": true,
-      "evidence": "{\"key\":\"agentstudio:agent-trial:v1:01a29ff6-c4a9-713b-aa65-4e09ebe3561b\",\"count\":1}"
+      "evidence": "{\"key\":\"agentstudio:agent-trial:v1:01a2a0ef-2491-7f10-ba44-13ef8ac3df98\",\"count\":1}"
     },
     "trial_usage_event_recorded": {
       "ok": true,
@@ -93,7 +93,7 @@
     },
     "trial_failure_visible": {
       "ok": true,
-      "evidence": "试运行失败模型\n供应商鉴权失败，请检查 API Key（请求 641610a3）"
+      "evidence": "试运行失败模型\n供应商鉴权失败，请检查 API Key（请求 2dcfffdb）"
     },
     "notifications_list_rendered": {
       "ok": true,
@@ -101,11 +101,11 @@
     },
     "notification_deleted_status": {
       "ok": true,
-      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 06:54\n目标已删除\n—"
+      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 11:25\n目标已删除\n—"
     },
     "notification_deleted_chip": {
       "ok": true,
-      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 06:54\n目标已删除\n—"
+      "evidence": "已删除对话通知\n提醒\n该对话已不存在\n2026/12/23 11:25\n目标已删除\n—"
     },
     "notification_deleted_click_toast": {
       "ok": true,
@@ -113,7 +113,7 @@
     },
     "notification_jump_scheduled_task": {
       "ok": true,
-      "evidence": "http://127.0.0.1:14173/workspace?tab=scheduled&task=01a29ff6-c4e6-785a-a321-9773ae054387"
+      "evidence": "http://127.0.0.1:14173/workspace?tab=scheduled&task=01a2a0ef-24d7-787b-96cb-e8d80fdf3c9a"
     },
     "scheduled_task_focused_from_notification": {
       "ok": true,
@@ -141,7 +141,7 @@
     },
     "notification_target_deleted_after_cleanup": {
       "ok": true,
-      "evidence": "超期对话通知\n信息\n清理后应提示目标已删除\n2026/12/23 06:54\n目标已删除\n—"
+      "evidence": "超期对话通知\n信息\n清理后应提示目标已删除\n2026/12/23 11:25\n目标已删除\n—"
     },
     "cleaned_notification_click_toast": {
       "ok": true,
@@ -162,7 +162,7 @@
       "production": "production_trial_done_1440_light.png",
       "prototype": "docs/visual_baselines/agents/prototype_agent_detail_1440_light.png",
       "status": "difference_logged",
-      "detail": "生产为持久化右栏试运行面板（真实 SSE、引用、耗时、Token、sessionStorage 清空），原型为配置/能力/试运行三 Tab 本地模拟；生产改为右栏便于边配置边试运行，记录与审计口径按 AC-41 真实化。"
+      "detail": "生产为持久化右栏试运行面板（真实 SSE、引用、耗时、Token、sessionStorage 清空），原型为配置/能力/试运行三 Tab 本地模拟；生产改为右栏便于边配置边试运行，记录与审计口径按真实试运行约束落地。"
     },
     {
       "item": "V-TRL-02",
@@ -188,10 +188,10 @@
   ],
   "api_state": {
     "notifications": {
-      "nTask": "01a29ff6-c4fc-7069-8758-6bf105c6bd0c",
-      "nDeleted": "01a29ff6-c507-752b-acf1-d412d5d7dd3a",
-      "nOld": "01a29ff6-c509-7c14-8e47-ef9b4d6b9fa7",
-      "nUsage": "01a29ff6-c50c-73a8-8237-7149dcbab160"
+      "nTask": "01a2a0ef-24e6-79a6-aca2-ab8a4225f260",
+      "nDeleted": "01a2a0ef-24f3-713d-afa2-55994ecfb9be",
+      "nOld": "01a2a0ef-24f4-7941-857a-3897a2624e02",
+      "nUsage": "01a2a0ef-24f6-7e49-b9b5-197d2f8925c5"
     }
   },
   "console_errors": [],
@@ -199,6 +199,6 @@
   "page_errors": [],
   "http_failures": [],
   "expected_http_failures": [],
-  "userId": "01a29ff6-c2b3-75bf-a790-c74e03aa721c",
-  "completed_at": "2026-12-22T22:54:51.795Z"
+  "userId": "01a2a0ef-22d6-7c68-8593-616281dc40ce",
+  "completed_at": "2026-12-23T03:26:19.547Z"
 }

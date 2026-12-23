@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-22T20:33:56.001Z",
-  "stamp": "mxz5w17l",
+  "started_at": "2026-12-23T03:24:26.140Z",
+  "stamp": "mxzkjxy4",
   "screenshots": [
     "production_scheduled_empty_1440_light",
     "production_scheduled_create_preset_1440_light",
@@ -46,7 +46,7 @@
     },
     "create_preset_card": {
       "ok": true,
-      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/24 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
     },
     "no_overflow_production_scheduled_create_custom_1440_light": {
       "ok": true,
@@ -54,7 +54,7 @@
     },
     "create_custom_card": {
       "ok": true,
-      "evidence": "每周经营复盘 每周三 09:45 启用中 失败测试：复盘本周项目进展，输出周报 下次运行：2026/12/23 09:45 上次运行：尚未运行 项目：会员运营 默认助手 立即运行 暂停 运行历史 编辑 删除"
+      "evidence": "每周经营复盘 每周三 09:45 启用中 失败测试：复盘本周项目进展，输出周报 下次运行：2026/12/30 09:45 上次运行：尚未运行 项目：会员运营 默认助手 立即运行 暂停 运行历史 编辑 删除"
     },
     "edit_custom_prefill": {
       "ok": true,
@@ -62,7 +62,7 @@
     },
     "edit_custom_card": {
       "ok": true,
-      "evidence": "每周经营复盘\n\n每周三 10:15\n\n启用中\n\n失败测试：复盘本周项目进展，输出周报\n\n下次运行：2026/12/23 10:15\n上次运行：尚未运行\n项目：会员运营\n默认助手\n立即运行\n暂停\n运行历史\n编辑\n删除"
+      "evidence": "每周经营复盘\n\n每周三 10:15\n\n启用中\n\n失败测试：复盘本周项目进展，输出周报\n\n下次运行：2026/12/30 10:15\n上次运行：尚未运行\n项目：会员运营\n默认助手\n立即运行\n暂停\n运行历史\n编辑\n删除"
     },
     "pause_ui": {
       "ok": true,
@@ -74,15 +74,15 @@
     },
     "resume_ui": {
       "ok": true,
-      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/24 08:30 上次运行：尚未运行 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
     },
     "run_history_queued_visible": {
       "ok": true,
-      "evidence": "运行历史 · 每日运营简报\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n关闭"
+      "evidence": "运行历史 · 每日运营简报\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n手动运行\n第 1 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:24\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n关闭"
     },
     "duplicate_run_rejected_ui": {
       "ok": true,
-      "evidence": "[{\"status\":409,\"method\":\"POST\",\"path\":\"/v1/scheduled-tasks/01a29f76-0951-7b9b-8ce9-d4fe93f008bb/run\"}]"
+      "evidence": "[{\"status\":409,\"method\":\"POST\",\"path\":\"/v1/scheduled-tasks/01a2a0ed-e634-72f0-9eef-939b950de0c8/run\"}]"
     },
     "duplicate_run_only_one_record": {
       "ok": true,
@@ -90,11 +90,11 @@
     },
     "worker_success_result": {
       "ok": true,
-      "evidence": "{\"processed\":true,\"status\":\"succeeded\",\"runId\":\"01a29f76-1530-76aa-9be6-61aef12eb058\"}"
+      "evidence": "{\"processed\":true,\"status\":\"succeeded\",\"runId\":\"01a2a0ed-f2f0-7ce5-a973-1373664baea7\"}"
     },
     "run_history_success_ui": {
       "ok": true,
-      "evidence": "运行历史 · 每日运营简报 展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。 已完成 手动运行 第 1 次尝试 2026/12/23 04:34 排队：2026/12/23 04:34 开始：2026/12/23 04:34 结束：2026/12/23 04:34 耗时：31 ms 定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。 关闭"
+      "evidence": "运行历史 · 每日运营简报 展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。 已完成 手动运行 第 1 次尝试 2026/12/23 11:24 排队：2026/12/23 11:24 开始：2026/12/23 11:24 结束：2026/12/23 11:24 耗时：137 ms 定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。 查看对话 → 关闭"
     },
     "no_overflow_production_scheduled_history_success_1440_light": {
       "ok": true,
@@ -102,7 +102,7 @@
     },
     "card_last_run_success": {
       "ok": true,
-      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/23 08:30 上次运行：2026/12/23 04:34 · 成功 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
+      "evidence": "每日运营简报 每天 08:30 启用中 请汇总 alpha 项目进展与今日待办，输出简报 下次运行：2026/12/24 08:30 上次运行：2026/12/23 11:24 · 成功 项目：会员运营 智能体：运营简报助手 立即运行 暂停 运行历史 编辑 删除"
     },
     "run_success_db_evidence": {
       "ok": true,
@@ -114,7 +114,7 @@
     },
     "auto_retry_ui_visible": {
       "ok": true,
-      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：28 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n自动重试\n第 2 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:25\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n失败\n手动运行\n第 1 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:24\n开始：2026/12/23 11:24\n结束：2026/12/23 11:24\n耗时：25 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
     },
     "retry_terminal_failure_db": {
       "ok": true,
@@ -122,7 +122,7 @@
     },
     "failed_history_ui_visible": {
       "ok": true,
-      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n排队中\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n耗时：—\n\n任务正在由后台 Worker 执行，页面会自动刷新。\n\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：28 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n失败\n自动重试\n第 2 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:25\n开始：2026/12/23 11:25\n结束：2026/12/23 11:25\n耗时：69 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n失败\n手动运行\n第 1 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:24\n开始：2026/12/23 11:24\n结束：2026/12/23 11:24\n耗时：25 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n关闭"
     },
     "no_overflow_production_scheduled_history_failed_1440_light": {
       "ok": true,
@@ -130,11 +130,11 @@
     },
     "manual_retry_creates_manual_and_succeeds": {
       "ok": true,
-      "evidence": "{\"trigger\":\"manual\",\"attempt\":1,\"conversation_id\":\"01a29f76-9de8-744e-afaa-84107052ce03\",\"artifact_id\":\"01a29f76-9dec-70cd-93ac-44125d3c51b4\"}"
+      "evidence": "{\"trigger\":\"manual\",\"attempt\":1,\"conversation_id\":\"01a2a0ee-7cc2-7cf5-96f4-41e59988794a\",\"artifact_id\":\"01a2a0ee-7ce4-77e7-b908-1bcc375977ba\"}"
     },
     "manual_retry_ui_success": {
       "ok": true,
-      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n已完成\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：9 ms\n\n定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。\n\n失败\n自动重试\n第 2 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：2026/12/23 04:34\n耗时：15 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n失败\n手动运行\n第 1 次尝试\n2026/12/23 04:34\n排队：2026/12/23 04:34\n开始：2026/12/23 04:34\n结束：20"
+      "evidence": "运行历史 · 每周经营复盘\n\n展示最近 10 条运行记录；失败记录可手动重试并生成新的运行记录。\n\n已完成\n手动运行\n第 1 次尝试\n2026/12/23 11:25\n排队：2026/12/23 11:25\n开始：2026/12/23 11:25\n结束：2026/12/23 11:25\n耗时：29 ms\n\n定时运行结果 - 已读取项目上下文 - 建议跟进会员续费 已生成对话 与成果文件。\n\n查看对话 →\n失败\n自动重试\n第 2 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:25\n开始：2026/12/23 11:25\n结束：2026/12/23 11:25\n耗时：69 ms\n\nPROVIDER_UNAVAILABLE：供应商服务暂不可用，请稍后重试\n\n手动重试\n失败\n手动运行\n第 1 次尝试\n2026/12/23 11:24\n排队：2026/12/23 11:24\n开始：2026/12/23 11:"
     },
     "manual_retry_db_conversation_artifact": {
       "ok": true,
@@ -154,7 +154,7 @@
     },
     "archive_pause_ui": {
       "ok": true,
-      "evidence": "归档任务一-mxz5w17l 工作日 09:00 项目归档已暂停 归档联动验证 下次运行：已暂停，不自动调度 上次运行：尚未运行 项目：归档联动项目（已归档） 默认助手 立即运行 启用 运行历史 编辑 删除 | disabled=true"
+      "evidence": "归档任务一-mxzkjxy4 工作日 09:00 项目归档已暂停 归档联动验证 下次运行：已暂停，不自动调度 上次运行：尚未运行 项目：归档联动项目（已归档） 默认助手 立即运行 启用 运行历史 编辑 删除 | disabled=true"
     },
     "no_overflow_production_scheduled_archive_paused_1440_light": {
       "ok": true,
@@ -162,7 +162,7 @@
     },
     "archive_restore_ui": {
       "ok": true,
-      "evidence": "归档任务一-mxz5w17l 工作日 09:00 启用中 归档联动验证 下次运行：2026/12/23 09:00 上次运行：尚未运行 项目：归档联动项目 默认助手 立即运行 暂停 运行历史 编辑 删除"
+      "evidence": "归档任务一-mxzkjxy4 工作日 09:00 启用中 归档联动验证 下次运行：2026/12/24 09:00 上次运行：尚未运行 项目：归档联动项目 默认助手 立即运行 暂停 运行历史 编辑 删除"
     },
     "no_overflow_production_scheduled_list_390_light": {
       "ok": true,
@@ -195,50 +195,50 @@
   },
   "worker_runs": [
     {
-      "run_id": "01a29f76-1530-76aa-9be6-61aef12eb058",
+      "run_id": "01a2a0ed-f2f0-7ce5-a973-1373664baea7",
       "attempt": 1,
       "processed": true,
       "status": "succeeded",
-      "runId": "01a29f76-1530-76aa-9be6-61aef12eb058"
+      "runId": "01a2a0ed-f2f0-7ce5-a973-1373664baea7"
     },
     {
-      "run_id": "01a29f76-245e-79f6-97cb-13919920f259",
+      "run_id": "01a2a0ee-0210-7d0c-903b-076df6290c6f",
       "attempt": 1,
       "processed": true,
       "status": "queued_retry",
-      "runId": "01a29f76-245e-79f6-97cb-13919920f259"
+      "runId": "01a2a0ee-0210-7d0c-903b-076df6290c6f"
     },
     {
       "tag": "first_failure_result",
       "processed": true,
       "status": "queued_retry",
-      "runId": "01a29f76-245e-79f6-97cb-13919920f259"
+      "runId": "01a2a0ee-0210-7d0c-903b-076df6290c6f"
     },
     {
-      "run_id": "01a29f76-24fa-7ac2-b8a7-c10902653020",
+      "run_id": "01a2a0ee-02db-752d-a925-97c61ea5a271",
       "attempt": 2,
       "processed": true,
       "status": "failed",
-      "runId": "01a29f76-24fa-7ac2-b8a7-c10902653020"
+      "runId": "01a2a0ee-02db-752d-a925-97c61ea5a271"
     },
     {
       "tag": "terminal_failure_result",
       "processed": true,
       "status": "failed",
-      "runId": "01a29f76-24fa-7ac2-b8a7-c10902653020"
+      "runId": "01a2a0ee-02db-752d-a925-97c61ea5a271"
     },
     {
-      "run_id": "01a29f76-9d54-7bb8-a188-2e62055a2d6e",
+      "run_id": "01a2a0ee-7c88-7831-b2a8-24c77d0bb3c7",
       "attempt": 1,
       "processed": true,
       "status": "succeeded",
-      "runId": "01a29f76-9d54-7bb8-a188-2e62055a2d6e"
+      "runId": "01a2a0ee-7c88-7831-b2a8-24c77d0bb3c7"
     },
     {
       "tag": "manual_retry_result",
       "processed": true,
       "status": "succeeded",
-      "runId": "01a29f76-9d54-7bb8-a188-2e62055a2d6e"
+      "runId": "01a2a0ee-7c88-7831-b2a8-24c77d0bb3c7"
     }
   ],
   "visual_comparison": [
@@ -288,8 +288,8 @@
   "api_state": {
     "tasks": [
       {
-        "id": "01a29f76-abde-7e11-ae1e-283f32b7df25",
-        "name": "归档任务二-mxz5w17l",
+        "id": "01a2a0ee-8ca6-7948-9a68-0dbab89ab9d7",
+        "name": "归档任务二-mxzkjxy4",
         "schedule_preset": "weekdays_0900",
         "schedule_kind": "weekdays",
         "schedule_time": "09:00",
@@ -297,12 +297,12 @@
         "schedule_day": null,
         "status": "active",
         "paused_by_project_archive": false,
-        "next_run_at": "2026-12-23T01:00:00.000Z",
+        "next_run_at": "2026-12-24T01:00:00.000Z",
         "last_run_status": null
       },
       {
-        "id": "01a29f76-abd8-7447-ab83-ea255965ff2a",
-        "name": "归档任务一-mxz5w17l",
+        "id": "01a2a0ee-8c97-7858-91d7-920483765432",
+        "name": "归档任务一-mxzkjxy4",
         "schedule_preset": "weekdays_0900",
         "schedule_kind": "weekdays",
         "schedule_time": "09:00",
@@ -310,11 +310,11 @@
         "schedule_day": null,
         "status": "active",
         "paused_by_project_archive": false,
-        "next_run_at": "2026-12-23T01:00:00.000Z",
+        "next_run_at": "2026-12-24T01:00:00.000Z",
         "last_run_status": null
       },
       {
-        "id": "01a29f76-0d85-7794-9334-5b7252c25889",
+        "id": "01a2a0ed-ea89-7b8e-9bfc-b31cb10cee39",
         "name": "每周经营复盘",
         "schedule_preset": "custom",
         "schedule_kind": "weekly",
@@ -323,11 +323,11 @@
         "schedule_day": null,
         "status": "active",
         "paused_by_project_archive": false,
-        "next_run_at": "2026-12-23T02:15:00.000Z",
+        "next_run_at": "2026-12-30T02:15:00.000Z",
         "last_run_status": "succeeded"
       },
       {
-        "id": "01a29f76-0951-7b9b-8ce9-d4fe93f008bb",
+        "id": "01a2a0ed-e634-72f0-9eef-939b950de0c8",
         "name": "每日运营简报",
         "schedule_preset": "daily_0830",
         "schedule_kind": "daily",
@@ -336,7 +336,7 @@
         "schedule_day": null,
         "status": "active",
         "paused_by_project_archive": false,
-        "next_run_at": "2026-12-23T00:30:00.000Z",
+        "next_run_at": "2026-12-24T00:30:00.000Z",
         "last_run_status": "succeeded"
       }
     ],
@@ -346,8 +346,8 @@
         "attempt": 1,
         "status": "succeeded",
         "error_code": null,
-        "conversation_id": "01a29f76-18e2-7a09-a944-9d2f12f9164a",
-        "artifact_id": "01a29f76-1905-7c0b-9672-6c2824d4e9e8"
+        "conversation_id": "01a2a0ed-f790-7244-be60-39eb01f9226d",
+        "artifact_id": "01a2a0ed-f7bc-7f3e-89bf-2e4c059cc970"
       }
     ],
     "task_b_runs": [
@@ -356,8 +356,8 @@
         "attempt": 1,
         "status": "succeeded",
         "error_code": null,
-        "conversation_id": "01a29f76-9de8-744e-afaa-84107052ce03",
-        "artifact_id": "01a29f76-9dec-70cd-93ac-44125d3c51b4"
+        "conversation_id": "01a2a0ee-7cc2-7cf5-96f4-41e59988794a",
+        "artifact_id": "01a2a0ee-7ce4-77e7-b908-1bcc375977ba"
       },
       {
         "trigger": "retry",
@@ -414,12 +414,12 @@
     {
       "status": 409,
       "method": "POST",
-      "path": "/v1/scheduled-tasks/01a29f76-0951-7b9b-8ce9-d4fe93f008bb/run"
+      "path": "/v1/scheduled-tasks/01a2a0ed-e634-72f0-9eef-939b950de0c8/run"
     }
   ],
-  "userId": "01a29f75-f4c0-7434-8780-4395acb5498b",
+  "userId": "01a2a0ed-c7ab-7836-9978-b13813fff99f",
   "seededModels": {
-    "chat_model_id": "4318884b-0156-4b09-a736-9d3f7a2c40e9",
-    "embed_model_id": "cfc8c2b9-f78b-4cbf-b530-f33bfbaae473"
+    "chat_model_id": "3aaa9db8-ed9b-45eb-b3e3-c3f475bc4164",
+    "embed_model_id": "71e1c836-c07d-48cb-b77c-ea59be35a86a"
   }
 }

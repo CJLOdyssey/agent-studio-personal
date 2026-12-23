@@ -1375,6 +1375,17 @@ describe.skipIf(!enabled)(
       const crossDelete = await api('DELETE', `/v1/projects/${primaryProjectId}`, tokenB)
       expectStatus(crossDelete, 404)
 
+      const archivedTaskName = `归档解绑任务-${Date.now()}`
+      const archivedTask = await adminPool.query<{ id: string }>(
+        `INSERT INTO scheduled_tasks
+           (user_id, project_id, name, schedule_kind, schedule_time, schedule_preset, prompt,
+            status, paused_by_project_archive, next_run_at)
+         VALUES ($1, $2, $3, 'daily', '09:00', 'daily_0830', '整理项目周报', 'paused', true, NULL)
+         RETURNING id`,
+        [userAId, primaryProjectId, archivedTaskName],
+      )
+      const archivedTaskId = archivedTask.rows[0]!.id
+
       const beforeDeleteFiles = await adminPool.query<{ file_id: string }>(
         `SELECT file_id FROM project_files WHERE project_id = $1 AND user_id = $2`,
         [primaryProjectId, userAId],
@@ -1404,6 +1415,19 @@ describe.skipIf(!enabled)(
         expect(row.project_id).toBeNull()
         expect(row.message_count).toBeGreaterThan(0)
       }
+
+      const taskAfterDelete = await adminPool.query<{
+        project_id: string | null
+        status: string
+        paused_by_project_archive: boolean
+      }>(
+        `SELECT project_id, status::text AS status, paused_by_project_archive
+         FROM scheduled_tasks WHERE id = $1 AND user_id = $2`,
+        [archivedTaskId, userAId],
+      )
+      expect(taskAfterDelete.rows).toEqual([
+        { project_id: null, status: 'paused', paused_by_project_archive: false },
+      ])
 
       const projectFilesCount = await adminPool.query<{ total: number }>(
         `SELECT count(*)::int AS total FROM project_files WHERE project_id = $1`,
@@ -1445,6 +1469,7 @@ describe.skipIf(!enabled)(
         file_count: beforeDeleteFiles.rows.length,
         kb_count: 1,
         unbound_conversation_count: 1,
+        unbound_task_count: 1,
       })
       expect((deleteAudits[0]!.metadata?.memory_count as number) ?? 0).toBeGreaterThanOrEqual(20)
 

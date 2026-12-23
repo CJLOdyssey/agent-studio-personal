@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-23T00:40:17.371Z",
-  "stamp": "mxzeoul7",
+  "started_at": "2026-12-23T03:27:26.579Z",
+  "stamp": "mxzknt6b",
   "email_domain": "example.test",
   "screenshots": [
     "production_settings_1440_light.png",
@@ -21,11 +21,11 @@
   "checks": {
     "seed_project_created": {
       "ok": true,
-      "evidence": "{\"id\":\"91d51b98-1303-4980-8173-66ec065de8b9\",\"name\":\"设置验收项目-mxzeoul7\",\"description\":null,\"instructions\":null,\"icon\":\"设\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\""
+      "evidence": "{\"id\":\"12ed0378-8b99-4a7a-83c9-d38fe2c94720\",\"name\":\"设置验收项目-mxzknt6b\",\"description\":null,\"instructions\":null,\"icon\":\"设\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\""
     },
     "seed_memory_created": {
       "ok": true,
-      "evidence": "{\"id\":\"01a2a057-8094-78b9-8e4d-5cc00f6cf062\",\"content\":\"初始记忆-mxzeoul7\",\"created_at\":\"2026-12-23T00:40:18.828Z\"}"
+      "evidence": "{\"id\":\"01a2a0f0-8d21-7784-a493-e539a9fb55a8\",\"content\":\"初始记忆-mxzknt6b\",\"created_at\":\"2026-12-23T03:27:29.036Z\"}"
     },
     "seed_retention_365": {
       "ok": true,
@@ -37,19 +37,19 @@
     },
     "settings_instruction_saved": {
       "ok": true,
-      "evidence": "E2E 全局指令 mxzeoul7"
+      "evidence": "E2E 全局指令 mxzknt6b"
     },
     "settings_memory_added": {
       "ok": true,
-      "evidence": "E2E 长期记忆 mxzeoul7"
+      "evidence": "E2E 长期记忆 mxzknt6b"
     },
     "export_job_ui_and_download": {
       "ok": true,
-      "evidence": "status=200 bytes=2845"
+      "evidence": "status=200 bytes=2851"
     },
     "import_job_ui_and_unique_name": {
       "ok": true,
-      "evidence": "[\"设置验收项目-mxzeoul7（导入）\",\"设置验收项目-mxzeoul7\"]"
+      "evidence": "[\"设置验收项目-mxzknt6b（导入）\",\"设置验收项目-mxzknt6b\"]"
     },
     "settings_reset_ui": {
       "ok": true,
@@ -69,11 +69,11 @@
     },
     "audit_filter_account_category": {
       "ok": true,
-      "evidence": "时间\t动作\t对象\t结果\n2026/12/23 08:40\t\n刷新登录会话\n账号\nsession_refresh\n\t\n—\nsession_id: 01a2a057-7ff7-7be8-9fab-b2e47f0c7929\n\t成功\n2026/12/23 08:40\t\n清空业务数据完成\n账号\ndata_cleared\n\t\n01a2a057-aa38-79cd-bc33-170e9f2a48f3\njob_id: 01a2a057-aa38-79cd-bc33-170e9f2a48f3 "
+      "evidence": "时间\t动作\t对象\t结果\n2026/12/23 11:27\t\n刷新登录会话\n账号\nsession_refresh\n\t\n—\nsession_id: 01a2a0f0-8c5d-7041-bd8d-93e1ea9edfd2\n\t成功\n2026/12/23 11:27\t\n清空业务数据完成\n账号\ndata_cleared\n\t\n01a2a0f0-c582-7475-8a7f-ae301195d61c\njob_id: 01a2a0f0-c582-7475-8a7f-ae301195d61c "
     },
     "audit_csv_export_ui": {
       "ok": true,
-      "evidence": "status=200 rows=11 sample=id,ts,category,action,target,result,request_id,metadata\n01a2a057-c45c-72f1-a1fc-b15a7b03eb31,2026-12-23T00:40:36.184Z,账号"
+      "evidence": "status=200 rows=11 sample=id,ts,category,action,target,result,request_id,metadata\n01a2a0f0-dd36-7c20-a7ec-32d4aa0d04d4,2026-12-23T03:27:49.557Z,账号"
     },
     "no_unexpected_console_errors": {
       "ok": true,
@@ -119,11 +119,8 @@
     }
   ],
   "api_state": {
-    "exportBytes": 2845,
-    "importedProjectNames": [
-      "设置验收项目-mxzeoul7（导入）",
-      "设置验收项目-mxzeoul7"
-    ],
+    "exportBytes": 2851,
+    "importedProjectNames": ["设置验收项目-mxzknt6b（导入）", "设置验收项目-mxzknt6b"],
     "auditCsvRows": 11
   },
   "console_errors": [],
@@ -131,7 +128,7 @@
   "http_failures": [],
   "allowed_http_failures": [],
   "expected_http_failures": [],
-  "userId": "01a2a057-7fea-7a3b-b45f-b7324ad738d3",
-  "finished_at": "2026-12-23T00:40:38.927Z",
+  "userId": "01a2a0f0-8c4e-7d92-8798-2560f20c1051",
+  "finished_at": "2026-12-23T03:27:52.335Z",
   "status": "passed"
 }

@@ -44,6 +44,8 @@ export function SidebarConversations({
   const [renameTitle, setRenameTitle] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null)
+  const [allOpen, setAllOpen] = useState(false)
+  const [allSearch, setAllSearch] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -58,6 +60,17 @@ export function SidebarConversations({
         limit: 30,
         ...(debouncedSearch ? { q: debouncedSearch } : {}),
       }),
+    staleTime: 5_000,
+  })
+
+  const allConversationsQuery = useQuery({
+    queryKey: ['chat-conversations', 'all', allSearch.trim()],
+    queryFn: () =>
+      chatApi.listConversations({
+        limit: 100,
+        ...(allSearch.trim() ? { q: allSearch.trim() } : {}),
+      }),
+    enabled: allOpen,
     staleTime: 5_000,
   })
 
@@ -134,7 +147,20 @@ export function SidebarConversations({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <div className={styles.groupLabel}>最近对话</div>
+      <div className={styles.groupHead}>
+        <span className={styles.groupLabel}>最近对话</span>
+        <button
+          type="button"
+          className={styles.viewAllBtn}
+          onClick={() => {
+            setAllSearch('')
+            setAllOpen(true)
+            onRequestCloseMobile?.()
+          }}
+        >
+          查看全部
+        </button>
+      </div>
       {conversationsQuery.isLoading && <p className={styles.hint}>正在加载对话…</p>}
       {conversationsQuery.isError && (
         <p className={styles.error} role="alert">
@@ -220,6 +246,67 @@ export function SidebarConversations({
           )
         })}
       </ul>
+
+      <Modal
+        open={allOpen}
+        title="全部对话"
+        description="查看并搜索你的全部对话"
+        onClose={() => setAllOpen(false)}
+        size="md"
+        footer={
+          <button
+            type="button"
+            className={cn(uiStyles.btn, uiStyles.btnGhost)}
+            onClick={() => setAllOpen(false)}
+          >
+            关闭
+          </button>
+        }
+      >
+        <div className={styles.allSearchWrap}>
+          <input
+            type="search"
+            className={styles.searchInput}
+            placeholder="搜索对话标题"
+            aria-label="搜索全部对话"
+            data-autofocus
+            value={allSearch}
+            onChange={(event) => setAllSearch(event.target.value)}
+          />
+        </div>
+        {allConversationsQuery.isLoading ? (
+          <p className={styles.hint}>正在加载对话…</p>
+        ) : allConversationsQuery.isError ? (
+          <p className={styles.error} role="alert">
+            {errorMessage(allConversationsQuery.error)}
+          </p>
+        ) : (allConversationsQuery.data?.items.length ?? 0) === 0 ? (
+          <p className={styles.hint}>{allSearch.trim() ? '没有匹配的对话' : '还没有对话'}</p>
+        ) : (
+          <ul className={styles.allList}>
+            {allConversationsQuery.data?.items.map((conversation) => (
+              <li key={conversation.id}>
+                <Link
+                  to={`/chat/${encodeURIComponent(conversation.id)}`}
+                  className={styles.allItem}
+                  onClick={() => setAllOpen(false)}
+                >
+                  <span className={styles.titleRow}>
+                    <Icon name="chat" size={13} />
+                    <span className={styles.title}>{conversation.title || '未命名对话'}</span>
+                  </span>
+                  <span className={styles.sub}>
+                    {relativeTime(conversation.last_message_at ?? conversation.updated_at ?? null)}
+                    {(conversation.message_count ?? 0) > 0
+                      ? ` · ${conversation.message_count} 条消息`
+                      : ''}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
 
       <Modal
         open={Boolean(renameTarget)}

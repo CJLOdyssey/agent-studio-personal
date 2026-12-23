@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
-import { chatApi, modelsApi, settingsApi, type Model } from '../../api/endpoints'
+import { chatApi, modelsApi, projectsApi, settingsApi, type Model } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
@@ -24,6 +24,8 @@ export function ChatPage() {
   const params = useParams<{ conversationId?: string }>()
   const conversationId = params.conversationId
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const projectContextId = searchParams.get('project') ?? ''
   const { user } = useAuth()
   const [draft, setDraft] = useState('')
   const [tempModelId, setTempModelId] = useState('')
@@ -48,6 +50,15 @@ export function ChatPage() {
     enabled: Boolean(user),
     staleTime: 20_000,
   })
+  const projectContextQuery = useQuery({
+    queryKey: ['project', projectContextId],
+    queryFn: () => projectsApi.get(projectContextId),
+    enabled: Boolean(user && projectContextId && !conversationId),
+    retry: false,
+  })
+  const projectContext = projectContextQuery.data
+  const projectArchived = projectContext?.status === 'archived'
+
   const conversationQuery = useQuery({
     queryKey: ['chat-conversation', conversationId],
     queryFn: () => chatApi.getConversation(conversationId!),
@@ -123,9 +134,11 @@ export function ChatPage() {
     const content = draft.trim()
     if (!content || attachments.uploading || attachments.hasErrors) return
     if (!effectiveModelId || availableModels.length === 0) return
+    if (projectContextId && (!projectContext || projectArchived)) return
     const readyItems = attachments.items.filter((item) => item.status === 'ready' && item.id)
     void stream.sendMessage({
       conversationId,
+      ...(projectContextId ? { projectId: projectContextId } : {}),
       modelId: effectiveModelId,
       content,
       attachmentFileIds: attachments.readyIds,
@@ -165,6 +178,36 @@ export function ChatPage() {
                 向 AgentStudio 提问，或添加文本/代码附件一起分析。回复由你配置的模型供应商实时生成。
               </p>
             </div>
+            {projectContextId && (
+              <div
+                className={cn(
+                  styles.projectContextBanner,
+                  projectArchived && styles.projectContextBannerBlocked,
+                )}
+                role={projectArchived || projectContextQuery.isError ? 'alert' : 'status'}
+              >
+                <Icon
+                  name={projectArchived || projectContextQuery.isError ? 'alert' : 'folder'}
+                  size={16}
+                />
+                <span>
+                  {projectContextQuery.isLoading
+                    ? '正在加载项目上下文…'
+                    : projectContextQuery.isError
+                      ? '项目不存在或已删除，无法在此项目中开始对话。'
+                      : projectArchived
+                        ? `项目「${projectContext?.name ?? ''}」已归档，请先恢复项目后再开始对话。`
+                        : `正在项目「${projectContext?.name ?? ''}」中对话，项目指令、资料、记忆与关联知识库会自动带入。`}
+                </span>
+                <button
+                  type="button"
+                  className={styles.bannerBtn}
+                  onClick={() => navigate('/chat')}
+                >
+                  退出项目上下文
+                </button>
+              </div>
+            )}
             {noModels && (
               <div className={styles.modelBanner} role="status">
                 <div className={styles.modelBannerText}>
@@ -188,7 +231,11 @@ export function ChatPage() {
               models={availableModels}
               modelId={effectiveModelId}
               onModelChange={setTempModelId}
-              canSend={!noModels && !loadingModels}
+              canSend={
+                !noModels &&
+                !loadingModels &&
+                (!projectContextId || Boolean(projectContext && !projectArchived))
+              }
               isStreaming={isStreaming}
               submitError={submitError}
               onDismissError={stream.dismissSubmitError}
