@@ -352,7 +352,9 @@ async function main(): Promise<void> {
     checks.push('wrong_attempts_lock_15m')
 
     // Verifies the 21st send from the same IP in an hour is rate limited (20 allowed).
-    const ip2 = newIp(randomInt(1, 250))
+    let ip2Number = randomInt(1, 250)
+    while (`198.51.100.${ip2Number}` === ip1) ip2Number = randomInt(1, 250)
+    const ip2 = newIp(ip2Number)
     const ipEmails: string[] = []
     for (let i = 0; i < 20; i += 1) {
       const email = newEmail(`ip${i}`)
