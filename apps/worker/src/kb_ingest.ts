@@ -1072,6 +1072,8 @@ export async function runKbIngestSweep(input: {
   }
 
   let published = 0
+  let enqueued = 0
+  const enqueuedJobIds = new Set<string>()
   const outboxRows = await input.sweepPool.query<{
     id: string
     job_id: string | null
@@ -1108,6 +1110,8 @@ export async function runKbIngestSweep(input: {
             removeOnFail: 100,
           },
         )
+        enqueuedJobIds.add(event.job_id)
+        enqueued += 1
       }
       await input.sweepPool.query(
         `UPDATE outbox SET status = 'published', published_at = now(), last_error = NULL
@@ -1149,8 +1153,8 @@ export async function runKbIngestSweep(input: {
      ORDER BY run_after ASC, id ASC
      LIMIT 100`,
   )
-  let enqueued = 0
   for (const job of due.rows) {
+    if (enqueuedJobIds.has(job.id)) continue
     await input.queue.add(
       'kb_ingest',
       {
