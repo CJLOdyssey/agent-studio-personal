@@ -317,9 +317,9 @@ export function ArtifactsTab({
                   type="button"
                   className={styles.artifactCard}
                   data-artifact-id={artifact.id}
-                  aria-label={`预览成果 ${artifact.name}`}
                   onClick={() => setPreviewId(artifact.id)}
                 >
+                  <span className="sr-only">预览成果 </span>
                   <span className={styles.artifactCardTop}>
                     <span className={styles.artifactIcon}>
                       <Icon name="file" size={18} />

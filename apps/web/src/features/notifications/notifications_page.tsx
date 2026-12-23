@@ -249,15 +249,15 @@ export function NotificationsPage() {
                     disabled={pendingAction !== null}
                     data-notification-id={item.id}
                     data-target-status={item.target_status}
-                    aria-label={`${unread ? '未读消息：' : ''}${item.title}${deleted ? '（目标已删除）' : ''}`}
                   >
+                    <span className="sr-only">{unread ? '未读消息：' : ''}</span>
                     <span className={cn(styles.typeIcon, meta.className)} aria-hidden="true">
                       <Icon name={meta.icon} size={17} />
                     </span>
                     <span className={styles.itemMain}>
                       <span className={styles.itemHead}>
                         <span className={styles.itemTitle}>{item.title}</span>
-                        {unread && <span className={styles.unreadDot} aria-label="未读" />}
+                        {unread && <span className={styles.unreadDot} aria-hidden="true" />}
                         <span className={styles.typeLabel}>{meta.label}</span>
                       </span>
                       {item.body && <span className={styles.itemBody}>{item.body}</span>}
@@ -267,9 +267,11 @@ export function NotificationsPage() {
                         {unread && pendingAction === item.id && <span>处理中…</span>}
                       </span>
                     </span>
-                    <span className={styles.chevron} aria-hidden="true">
-                      {deleted ? '—' : '›'}
-                    </span>
+                    <span
+                      className={styles.chevron}
+                      aria-hidden="true"
+                      data-deleted={deleted ? 'true' : undefined}
+                    />
                   </button>
                 </li>
               )

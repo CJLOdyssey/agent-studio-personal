@@ -111,10 +111,10 @@ function MoveMenu({
         className={styles.moveTrigger}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`移动待办任务 ${todo.title}`}
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
       >
+        <span className="sr-only">移动待办任务 {todo.title} </span>
         移动到…
       </button>
       {open && (
@@ -799,12 +799,12 @@ export function WorkspacePage() {
                       <button
                         type="button"
                         className={styles.rowMain}
-                        aria-label={`查看待办任务详情 ${todo.title}`}
                         onClick={() => {
                           if (Date.now() < suppressOpenRef.current) return
                           setDrawerId(todo.id)
                         }}
                       >
+                        <span className="sr-only">查看待办任务详情 </span>
                         <span className={styles.titleLine}>
                           <span className={styles.todoTitle}>{todo.title}</span>
                           <span className={cn(styles.priority, styles[`prio_${todo.priority}`])}>
@@ -959,12 +959,12 @@ export function WorkspacePage() {
                                 <button
                                   type="button"
                                   className={styles.cardMain}
-                                  aria-label={`查看待办任务详情 ${todo.title}`}
                                   onClick={() => {
                                     if (Date.now() < suppressOpenRef.current) return
                                     setDrawerId(todo.id)
                                   }}
                                 >
+                                  <span className="sr-only">查看待办任务详情 </span>
                                   <span className={styles.cardTop}>
                                     <span
                                       className={cn(
@@ -1080,66 +1080,80 @@ export function WorkspacePage() {
                 <div className={styles.calendarSwipeHint}>左右滑动查看完整一周</div>
                 <div className={styles.calendarScroll}>
                   <div className={styles.calendarGrid} role="grid" aria-label="待办任务日历">
-                    {['一', '二', '三', '四', '五', '六', '日'].map((weekday) => (
-                      <div key={weekday} className={styles.calWeekday} role="columnheader">
-                        周{weekday}
-                      </div>
-                    ))}
-                    {calendarCells.map((cell) => {
-                      const items = calendarByDate.get(cell.dateKey) ?? []
-                      const shown = items.slice(0, 3)
+                    <div className={styles.calRow} role="row">
+                      {['一', '二', '三', '四', '五', '六', '日'].map((weekday) => (
+                        <div key={weekday} className={styles.calWeekday} role="columnheader">
+                          周{weekday}
+                        </div>
+                      ))}
+                    </div>
+                    {Array.from({ length: Math.ceil(calendarCells.length / 7) }, (_, weekIndex) => {
+                      const week = calendarCells.slice(weekIndex * 7, weekIndex * 7 + 7)
                       return (
                         <div
-                          key={cell.dateKey}
-                          className={cn(
-                            styles.calCell,
-                            cell.outside && styles.calCellOutside,
-                            cell.isToday && styles.calCellToday,
-                          )}
-                          data-date={cell.dateKey}
+                          key={week[0]?.dateKey ?? `week-${weekIndex}`}
+                          className={styles.calRow}
+                          role="row"
                         >
-                          <div className={styles.calDayHead}>
-                            <span className={styles.calDayNum}>{cell.day}</span>
-                            <button
-                              type="button"
-                              className={styles.calPlus}
-                              aria-label={`在 ${cell.dateKey} 新建待办任务`}
-                              title={`在 ${cell.dateKey} 新建待办任务`}
-                              onClick={() =>
-                                openCreateModal({ status: 'todo', dueDate: cell.dateKey })
-                              }
-                            >
-                              +
-                            </button>
-                          </div>
-                          {shown.map((todo) => {
-                            const overdue =
-                              todo.status !== 'done' &&
-                              Boolean(todo.due_date && todo.due_date < today)
-                            const tone =
-                              todo.status === 'done'
-                                ? 'done'
-                                : todo.status === 'doing'
-                                  ? 'doing'
-                                  : overdue
-                                    ? 'overdue'
-                                    : 'todo'
+                          {week.map((cell) => {
+                            const items = calendarByDate.get(cell.dateKey) ?? []
+                            const shown = items.slice(0, 3)
                             return (
-                              <button
-                                key={todo.id}
-                                type="button"
-                                className={cn(styles.calTask, styles[`calTask_${tone}`])}
-                                title={todo.title}
-                                aria-label={`查看待办任务详情 ${todo.title}`}
-                                onClick={() => setDrawerId(todo.id)}
+                              <div
+                                key={cell.dateKey}
+                                role="gridcell"
+                                className={cn(
+                                  styles.calCell,
+                                  cell.outside && styles.calCellOutside,
+                                  cell.isToday && styles.calCellToday,
+                                )}
+                                data-date={cell.dateKey}
                               >
-                                {todo.title}
-                              </button>
+                                <div className={styles.calDayHead}>
+                                  <span className={styles.calDayNum}>{cell.day}</span>
+                                  <button
+                                    type="button"
+                                    className={styles.calPlus}
+                                    aria-label={`在 ${cell.dateKey} 新建待办任务`}
+                                    title={`在 ${cell.dateKey} 新建待办任务`}
+                                    onClick={() =>
+                                      openCreateModal({ status: 'todo', dueDate: cell.dateKey })
+                                    }
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                {shown.map((todo) => {
+                                  const overdue =
+                                    todo.status !== 'done' &&
+                                    Boolean(todo.due_date && todo.due_date < today)
+                                  const tone =
+                                    todo.status === 'done'
+                                      ? 'done'
+                                      : todo.status === 'doing'
+                                        ? 'doing'
+                                        : overdue
+                                          ? 'overdue'
+                                          : 'todo'
+                                  return (
+                                    <button
+                                      key={todo.id}
+                                      type="button"
+                                      className={cn(styles.calTask, styles[`calTask_${tone}`])}
+                                      title={todo.title}
+                                      aria-label={`查看待办任务详情 ${todo.title}`}
+                                      onClick={() => setDrawerId(todo.id)}
+                                    >
+                                      {todo.title}
+                                    </button>
+                                  )
+                                })}
+                                {items.length > 3 && (
+                                  <span className={styles.calMore}>还有 {items.length - 3} 项</span>
+                                )}
+                              </div>
                             )
                           })}
-                          {items.length > 3 && (
-                            <span className={styles.calMore}>还有 {items.length - 3} 项</span>
-                          )}
                         </div>
                       )
                     })}

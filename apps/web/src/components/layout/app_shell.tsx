@@ -96,6 +96,7 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -180,7 +181,10 @@ export function AppShell() {
   useEffect(() => {
     if (!mobileOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false)
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+        mobileMenuButtonRef.current?.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -220,7 +224,10 @@ export function AppShell() {
           type="button"
           className={styles.scrim}
           aria-label="关闭导航菜单"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setMobileOpen(false)
+            mobileMenuButtonRef.current?.focus()
+          }}
         />
       )}
       <aside
@@ -272,23 +279,18 @@ export function AppShell() {
                           ? `${item.label} · 未完成待办 ${openTodoCount} 项`
                           : item.label
                       }
-                      aria-label={
-                        item.to === '/workspace' && openTodoCount > 0
-                          ? `${item.label}，未完成待办 ${openTodoCount} 项`
-                          : item.label
-                      }
                       aria-current={active ? 'page' : undefined}
                       className={cn(styles.navItem, active && styles.navItemActive)}
                     >
                       <Icon name={item.icon} size={16} />
                       <span className={styles.navLabel}>{item.label}</span>
                       {item.to === '/workspace' && openTodoCount > 0 && (
-                        <span
-                          className={styles.navCount}
-                          aria-label={`未完成待办 ${openTodoCount} 项`}
-                        >
-                          {openTodoCount > 99 ? '99+' : openTodoCount}
-                        </span>
+                        <>
+                          <span className={styles.navCount}>
+                            {openTodoCount > 99 ? '99+' : openTodoCount}
+                          </span>
+                          <span className="sr-only"> 未完成待办 {openTodoCount} 项</span>
+                        </>
                       )}
                     </NavLink>
                   </li>
@@ -306,7 +308,6 @@ export function AppShell() {
           <NavLink
             to="/notifications"
             title="消息中心"
-            aria-label="消息中心"
             aria-current={location.pathname.startsWith('/notifications') ? 'page' : undefined}
             className={cn(
               styles.navItem,
@@ -316,9 +317,10 @@ export function AppShell() {
             <Icon name="bell" size={16} />
             <span className={styles.navLabel}>消息中心</span>
             {unread > 0 && (
-              <span className={styles.navCount} aria-label={`${unread} 条未读消息`}>
-                {unread > 99 ? '99+' : unread}
-              </span>
+              <>
+                <span className={styles.navCount}>{unread > 99 ? '99+' : unread}</span>
+                <span className="sr-only"> 条未读消息</span>
+              </>
             )}
           </NavLink>
 
@@ -352,13 +354,14 @@ export function AppShell() {
               className={styles.userBtn}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={`当前账号 ${user?.email_masked ?? ''}，打开用户菜单`}
               onClick={() => setMenuOpen((open) => !open)}
             >
               <span className={styles.userLeft}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {(user?.email_masked?.[0] ?? 'A').toUpperCase()}
-                </span>
+                <span
+                  className={styles.avatar}
+                  aria-hidden="true"
+                  data-initial={(user?.email_masked?.[0] ?? 'A').toUpperCase()}
+                />
                 <span className={styles.userMeta}>
                   <span className={styles.userName}>{user?.email_masked ?? '当前账号'}</span>
                   <span className={styles.userStatus}>
@@ -368,6 +371,7 @@ export function AppShell() {
                 </span>
               </span>
               <Icon name="chevron-down" size={16} />
+              <span className="sr-only">，打开用户菜单</span>
             </button>
           </div>
         </div>
@@ -377,6 +381,7 @@ export function AppShell() {
         <header className={styles.topbar}>
           <div className={styles.topbarLeft}>
             <button
+              ref={mobileMenuButtonRef}
               type="button"
               className={styles.menuBtn}
               aria-label="打开导航菜单"

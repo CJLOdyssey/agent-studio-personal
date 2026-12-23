@@ -88,7 +88,7 @@
 }
 
 .tabActive::after {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .tabCount {
@@ -256,7 +256,7 @@
   display: block;
   height: 100%;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   transition: width var(--as-duration-base) var(--as-ease-standard);
 }
 
@@ -884,7 +884,7 @@
 }
 
 .stepActive .stepNum {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 

@@ -463,17 +463,19 @@ export function ResourcesPage() {
                         type="button"
                         className={styles.cardMain}
                         onClick={() => (batchMode ? toggleSelect(resource.id) : openEdit(resource))}
-                        aria-label={
-                          batchMode
-                            ? `${selected ? '取消选择' : '选择'}${label} ${resource.name}`
-                            : `编辑${label} ${resource.name}`
-                        }
                         aria-pressed={batchMode ? selected : undefined}
                       >
+                        <span className="sr-only">
+                          {batchMode
+                            ? `${selected ? '取消选择' : '选择'}${label} `
+                            : `编辑${label} `}
+                        </span>
                         <span className={styles.cardTop}>
-                          <span className={styles.cardAvatar} aria-hidden="true">
-                            {resourceAvatarText(resource.name)}
-                          </span>
+                          <span
+                            className={styles.cardAvatar}
+                            aria-hidden="true"
+                            data-avatar={resourceAvatarText(resource.name)}
+                          />
                           <span className={styles.cardName}>{resource.name}</span>
                           {batchMode ? (
                             <span
@@ -526,8 +528,11 @@ export function ResourcesPage() {
                               type="button"
                               className={styles.refButton}
                               onClick={() => setReferenceTarget(resource)}
-                              aria-label={`查看${label} ${resource.name} 的引用智能体（${resource.reference_count}）`}
                             >
+                              <span className="sr-only">
+                                查看{label} {resource.name} 的引用智能体（{resource.reference_count}
+                                ）{' '}
+                              </span>
                               引用 {resource.reference_count}
                             </button>
                             <button

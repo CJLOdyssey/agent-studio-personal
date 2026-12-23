@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {typeof document !== 'undefined' &&
         createPortal(
-          <div className={styles.viewport} aria-label="通知提示">
+          <div className={styles.viewport} role="region" aria-label="通知提示">
             {items.map((item) => (
               <div
                 key={item.id}

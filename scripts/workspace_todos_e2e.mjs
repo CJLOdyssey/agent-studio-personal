@@ -357,7 +357,7 @@ async function main() {
 
   await page.goto(`${WEB}/workspace`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor()
-  await page.getByRole('button', { name: '查看待办任务详情 确认积分兑换范围' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*确认积分兑换范围/ }).waitFor()
   await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).waitFor()
   const summary = page.getByRole('region', { name: '未完成待办任务摘要' })
   check(
@@ -399,7 +399,7 @@ async function main() {
   )
   await page.getByRole('button', { name: '添加待办任务' }).click()
   await page.getByText('待办任务已添加到「待处理」').waitFor()
-  await page.getByRole('button', { name: '查看待办任务详情 整理会议纪要' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*整理会议纪要/ }).waitFor()
   await page.getByRole('link', { name: /我的工作，未完成待办 4 项/ }).waitFor()
   check(
     'quick_add_updates_summary',
@@ -428,7 +428,7 @@ async function main() {
 
   // Recurring completion via move menu
   const monthlyCard = board.locator('article').filter({ hasText: '每月对账' })
-  await monthlyCard.getByRole('button', { name: '移动待办任务 每月对账' }).click()
+  await monthlyCard.getByRole('button', { name: /移动待办任务每月对账/ }).click()
   await page.getByRole('menuitem', { name: '移到已完成' }).click()
   await page.getByText(/已生成下一次待办/).waitFor()
   await board.locator('section[data-col="done"] article').filter({ hasText: '每月对账' }).waitFor()
@@ -448,7 +448,7 @@ async function main() {
   )
 
   // Drawer subtask update
-  await board.getByRole('button', { name: '查看待办任务详情 确认积分兑换范围' }).click()
+  await board.getByRole('button', { name: /查看待办任务详情.*确认积分兑换范围/ }).click()
   const drawer = page.getByRole('dialog', { name: '确认积分兑换范围' })
   await drawer.waitFor()
   check(
@@ -536,31 +536,31 @@ async function main() {
   await confirm.getByRole('button', { name: '删除待办任务' }).click()
   await page.getByText('待办任务已删除').waitFor()
   await page
-    .getByRole('button', { name: '查看待办任务详情 日历新建任务' })
+    .getByRole('button', { name: /查看待办任务详情.*日历新建任务/ })
     .waitFor({ state: 'detached' })
 
   // Search and project filters
   await page.getByLabel('按项目筛选待办任务').selectOption('none')
-  await page.getByRole('button', { name: '查看待办任务详情 补交周报' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*补交周报/ }).waitFor()
   await page.waitForFunction(
     () =>
       !Array.from(document.querySelectorAll('button')).some((button) =>
-        (button.getAttribute('aria-label') ?? '').includes('确认积分兑换范围'),
+        (button.textContent ?? '').includes('确认积分兑换范围'),
       ),
   )
   await page.getByLabel('按项目筛选待办任务').selectOption('all')
   await page.getByLabel('搜索待办任务').fill('周报')
   await page.waitForTimeout(360)
-  await page.getByRole('button', { name: '查看待办任务详情 补交周报' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*补交周报/ }).waitFor()
   await page.waitForFunction(
     () =>
       Array.from(document.querySelectorAll('button')).filter((button) =>
-        (button.getAttribute('aria-label') ?? '').startsWith('查看待办任务详情 '),
+        (button.textContent ?? '').trim().startsWith('查看待办任务详情 '),
       ).length === 1,
   )
   await page.getByLabel('搜索待办任务').fill('')
   await page.waitForTimeout(360)
-  await page.getByRole('button', { name: '查看待办任务详情 整理会议纪要' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*整理会议纪要/ }).waitFor()
 
   // Projects tab and count synchronization
   await page.getByRole('tab', { name: /^项目/ }).click()
@@ -587,9 +587,9 @@ async function main() {
     (await page.getByLabel('按项目筛选待办任务').inputValue()) === project.id,
     await page.getByLabel('按项目筛选待办任务').inputValue(),
   )
-  await page.getByRole('button', { name: '查看待办任务详情 确认积分兑换范围' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*确认积分兑换范围/ }).waitFor()
   await page.getByLabel('按项目筛选待办任务').selectOption('all')
-  await page.getByRole('button', { name: '查看待办任务详情 补交周报' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*补交周报/ }).waitFor()
 
   // Mobile board with move menu, calendar and drawer
   await page.getByRole('button', { name: '看板', exact: true }).click()
@@ -601,7 +601,7 @@ async function main() {
     .getByLabel('待办任务看板')
     .locator('article')
     .filter({ hasText: '补交周报' })
-  await mobileOverdueCard.getByRole('button', { name: '移动待办任务 补交周报' }).click()
+  await mobileOverdueCard.getByRole('button', { name: /移动待办任务补交周报/ }).click()
   await page.getByRole('menuitem', { name: '移到进行中' }).click()
   await page.getByText('待办任务已移动到「进行中」').waitFor()
   await page
@@ -609,7 +609,7 @@ async function main() {
     .locator('section[data-col="doing"] article')
     .filter({ hasText: '补交周报' })
     .waitFor()
-  await page.getByRole('button', { name: '查看待办任务详情 确认积分兑换范围' }).click()
+  await page.getByRole('button', { name: /查看待办任务详情.*确认积分兑换范围/ }).click()
   await page.getByRole('dialog', { name: '确认积分兑换范围' }).waitFor()
   await shot('production_workspace_drawer_390_light')
   await page.keyboard.press('Escape')

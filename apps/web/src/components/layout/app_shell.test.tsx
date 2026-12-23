@@ -117,8 +117,8 @@ describe('AppShell', () => {
     )
     expect(within(nav).getByRole('link', { name: '我的工作' })).not.toHaveAttribute('aria-current')
 
-    const notifications = screen.getByRole('link', { name: /消息中心/ })
-    expect(within(notifications).getByLabelText('2 条未读消息')).toHaveTextContent('2')
+    const notifications = screen.getByRole('link', { name: /消息中心2条未读消息/ })
+    expect(within(notifications).getByText('2')).toBeInTheDocument()
   })
 
   it('shows the unfinished todo badge on workspace navigation and caps it at 99+', async () => {
@@ -138,10 +138,10 @@ describe('AppShell', () => {
 
     const nav = await screen.findByRole('navigation', { name: '主导航' })
     const workspace = await within(nav).findByRole('link', {
-      name: '我的工作，未完成待办 105 项',
+      name: /我的工作99\+未完成待办 105 项/,
     })
     expect(workspace).toHaveTextContent('我的工作')
-    expect(within(workspace).getByLabelText('未完成待办 105 项')).toHaveTextContent('99+')
+    expect(within(workspace).getByText('99+')).toBeInTheDocument()
   })
 
   it('syncs the theme preference from account settings and allows collapse/drawer toggles', async () => {
@@ -175,7 +175,7 @@ describe('AppShell', () => {
     renderShell()
 
     const userButton = await screen.findByRole('button', {
-      name: /当前账号 t\*\*\*@example\.com，打开用户菜单/,
+      name: /t\*\*\*@example\.com已登录，打开用户菜单/,
     })
     expect(userButton).toHaveAttribute('aria-expanded', 'false')
     await user.click(userButton)

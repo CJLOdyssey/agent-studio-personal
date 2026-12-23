@@ -424,3 +424,30 @@ jobs:
           kill $API_PID
           wait $API_PID 2>/dev/null || true
           ARTIFACTS_E2E_OUT=/tmp/e2e/artifacts node scripts/artifacts_e2e.mjs
+
+      - name: Visual, responsive, keyboard and axe audit
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/e2e/m5_02
+          PORT=18082 node --env-file=.env.test apps/api/dist/main.js > /tmp/audit-api.log 2>&1 &
+          API_PID=$!
+          node --env-file=.env.test apps/worker/dist/data_worker.js > /tmp/audit-worker.log 2>&1 &
+          WORKER_PID=$!
+          (cd apps/web && VITE_API_PROXY_TARGET=http://127.0.0.1:18082 ../../node_modules/.bin/vite preview --host 127.0.0.1 --port 14173 > /tmp/audit-web.log 2>&1) &
+          WEB_PID=$!
+          cleanup() {
+            kill $API_PID $WORKER_PID $WEB_PID 2>/dev/null || true
+            wait $API_PID $WORKER_PID $WEB_PID 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:18082/health/live >/dev/null; then break; fi
+            sleep 1
+          done
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:14173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:18082/health/live >/dev/null
+          curl -sf http://127.0.0.1:14173/ >/dev/null
+          M5_02_OUT=/tmp/e2e/m5_02 node scripts/m5_02_visual_a11y_audit.mjs

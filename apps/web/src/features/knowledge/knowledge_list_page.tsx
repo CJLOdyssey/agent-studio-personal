@@ -402,15 +402,14 @@ export function KnowledgeListPage() {
             <div className={styles.grid}>
               {items.map((kb) => (
                 <article key={kb.id} className={styles.kbCard}>
-                  <Link
-                    to={`/knowledge/${kb.id}`}
-                    className={styles.kbCardLink}
-                    aria-label={`打开知识库 ${kb.name}`}
-                  >
+                  <Link to={`/knowledge/${kb.id}`} className={styles.kbCardLink}>
+                    <span className="sr-only">打开知识库 </span>
                     <div className={styles.cardTop}>
-                      <span className={styles.cardIcon} aria-hidden="true">
-                        {initialOf(kb.name)}
-                      </span>
+                      <span
+                        className={styles.cardIcon}
+                        aria-hidden="true"
+                        data-initial={initialOf(kb.name)}
+                      />
                       <h2 className={styles.cardName}>{kb.name}</h2>
                       <span
                         className={cn(

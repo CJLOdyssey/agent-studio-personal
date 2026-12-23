@@ -395,7 +395,7 @@ async function main() {
   results.checks.skills_cards = await page.locator('article').count()
   results.checks.skills_summary = await page.getByText(/共 3 项技能/).innerText()
   results.checks.skills_reference_badge = await page
-    .getByRole('button', { name: '查看技能 需求拆解 的引用智能体（2）' })
+    .getByRole('button', { name: /查看技能 需求拆解 的引用智能体（2）/ })
     .innerText()
   await matrix('production_resources_skills')
 
@@ -434,7 +434,7 @@ async function main() {
   await dialog.waitFor({ state: 'detached' })
 
   // Prompt edit dialog
-  await page.getByRole('button', { name: '编辑提示词 周报生成' }).click()
+  await page.getByRole('button', { name: /编辑提示词.*周报生成/ }).click()
   dialog = page.getByRole('dialog')
   await dialog.waitFor()
   await dialog.getByLabel('weekly_data 出现 1 次').waitFor()
@@ -443,7 +443,7 @@ async function main() {
   await dialog.waitFor({ state: 'detached' })
 
   // References dialog
-  await page.getByRole('button', { name: '查看提示词 周报生成 的引用智能体（1）' }).click()
+  await page.getByRole('button', { name: /查看提示词 周报生成 的引用智能体（1）/ }).click()
   dialog = page.getByRole('dialog')
   await dialog.waitFor()
   await dialog.getByText('需求分析助手').waitFor()
@@ -475,8 +475,8 @@ async function main() {
 
   // Batch management mode
   await page.getByRole('button', { name: '批量管理' }).click()
-  await page.getByRole('button', { name: '选择技能 需求拆解' }).click()
-  await page.getByRole('button', { name: '选择技能 销售周报' }).click()
+  await page.getByRole('button', { name: /选择技能.*需求拆解/ }).click()
+  await page.getByRole('button', { name: /选择技能.*销售周报/ }).click()
   await page.getByText('已选 2 项').waitFor()
   results.checks.batch_bar = await page.getByRole('region', { name: '批量操作' }).innerText()
   await shot('production_resource_batch_1440_light')

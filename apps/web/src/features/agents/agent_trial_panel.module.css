@@ -157,7 +157,7 @@
   padding: var(--as-space-3) var(--as-space-4);
   border-radius: var(--as-radius-lg);
   border-bottom-right-radius: var(--as-radius-sm);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: #fff;
 }
 
@@ -268,7 +268,7 @@
   display: inline-block;
   width: 7px;
   height: 14px;
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   animation: trialBlink 0.9s steps(2, start) infinite;
 }
 
@@ -439,7 +439,7 @@
 }
 
 .sendBtn {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: #fff;
 }
 
@@ -484,7 +484,7 @@
     padding: 0 16px;
     border: 0;
     border-radius: var(--as-radius-full);
-    background: var(--as-color-accent);
+    background: var(--as-color-accent-solid);
     color: #fff;
     font-size: var(--as-font-size-sm);
     font-weight: var(--as-font-weight-medium);

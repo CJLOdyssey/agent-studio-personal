@@ -49,13 +49,13 @@
 }
 
 .primaryLink {
-  border: 1px solid var(--as-color-accent);
-  background: var(--as-color-accent);
+  border: 1px solid var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
 .primaryLink:hover {
-  background: var(--as-color-accent-hover);
+  background: var(--as-color-accent-solid-hover);
 }
 
 .secondaryLink {

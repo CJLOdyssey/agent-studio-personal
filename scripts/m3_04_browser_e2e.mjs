@@ -750,7 +750,7 @@ try {
 
   // ---------- list page screenshots (with KB card) ----------
   await pageA.goto(WEB + '/knowledge', { waitUntil: 'domcontentloaded' })
-  await pageA.getByRole('link', { name: `打开知识库 ${kbName}` }).waitFor()
+  await pageA.getByRole('link', { name: new RegExp(`打开知识库.*${kbName}`) }).waitFor()
   await captureMatrix(pageA, 'production_list')
 
   // ---------- delete document -> delete knowledge base ----------

@@ -331,7 +331,7 @@ describe('WorkspacePage todos', () => {
     fireEvent.drop(doingCol, { dataTransfer })
     await waitFor(() => expect(api.updateTodo).toHaveBeenCalledWith('t2', { status: 'doing' }, 1))
 
-    await user.click(within(board).getByLabelText('移动待办任务 每日站会记录'))
+    await user.click(within(board).getByRole('button', { name: /移动待办任务 每日站会记录/ }))
     await user.click(screen.getByRole('menuitem', { name: '移到已完成' }))
     await waitFor(() => expect(api.completeTodo).toHaveBeenCalledWith('t5', expect.any(String)))
     expect(await screen.findByText(/已生成下一次待办/)).toBeInTheDocument()
@@ -359,7 +359,7 @@ describe('WorkspacePage todos', () => {
     await user.selectOptions(screen.getByLabelText('按项目筛选待办任务'), 'all')
     expect(await screen.findByText('补交周报')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '查看待办任务详情 整理项目资料' }))
+    await user.click(screen.getByRole('button', { name: /查看待办任务详情.*整理项目资料/ }))
     const drawer = screen.getByRole('dialog', { name: '整理项目资料' })
     expect(within(drawer).queryByText('项目指令')).not.toBeInTheDocument()
     expect(within(drawer).getByText('个人知识库')).toBeInTheDocument()

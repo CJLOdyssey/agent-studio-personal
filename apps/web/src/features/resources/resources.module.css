@@ -315,6 +315,10 @@
   min-width: 0;
 }
 
+.cardAvatar::before {
+  content: attr(data-avatar);
+}
+
 .cardAvatar {
   display: inline-grid;
   place-items: center;
@@ -371,7 +375,7 @@
 
 .checkboxChecked {
   border-color: var(--as-color-accent);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .cardDesc {

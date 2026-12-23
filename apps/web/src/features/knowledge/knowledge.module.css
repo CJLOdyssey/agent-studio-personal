@@ -249,6 +249,10 @@
   min-width: 0;
 }
 
+.cardIcon::before {
+  content: attr(data-initial);
+}
+
 .cardIcon {
   display: inline-grid;
   place-items: center;
@@ -647,7 +651,7 @@
 }
 
 .tabActive::after {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .tabBody {
@@ -799,7 +803,7 @@
   display: block;
   height: 100%;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   transition: width var(--as-duration-base) var(--as-ease-standard);
 }
 
@@ -1700,7 +1704,7 @@
 }
 
 .switchInput:checked + .switchTrack {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .switchInput:checked + .switchTrack::after {

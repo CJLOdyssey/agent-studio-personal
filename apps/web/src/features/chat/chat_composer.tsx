@@ -214,6 +214,7 @@ export function ChatComposer({
               accept={ACCEPT}
               multiple
               tabIndex={-1}
+              aria-label="添加文本或代码附件"
               data-testid="chat-file-input"
               onChange={(event) => {
                 if (event.target.files?.length) attachments.addFiles(event.target.files)

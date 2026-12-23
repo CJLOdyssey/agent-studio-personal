@@ -200,7 +200,7 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .typeLabel {
@@ -233,6 +233,14 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-secondary);
+}
+
+.chevron::after {
+  content: '›';
+}
+
+.chevron[data-deleted='true']::after {
+  content: '—';
 }
 
 .chevron {

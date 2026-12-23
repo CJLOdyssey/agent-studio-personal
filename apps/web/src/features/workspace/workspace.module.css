@@ -571,6 +571,7 @@
 }
 
 .boardWrap {
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -618,7 +619,7 @@
 }
 
 .boardCol[data-col='doing'] .colDot {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .boardCol[data-col='done'] .colDot {
@@ -895,7 +896,7 @@
   background: var(--as-color-text-tertiary);
 }
 .legendDoing {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 .legendDone {
   background: var(--as-color-success-text);
@@ -913,6 +914,10 @@
 .calendarScroll {
   min-width: 0;
   overflow-x: auto;
+}
+
+.calRow {
+  display: contents;
 }
 
 .calendarGrid {
@@ -951,7 +956,7 @@
 }
 
 .calCellOutside .calDayNum {
-  opacity: 0.55;
+  color: var(--as-color-text-tertiary);
 }
 
 .calCellToday {
@@ -978,7 +983,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 

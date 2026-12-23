@@ -279,6 +279,10 @@
   min-width: 0;
 }
 
+.avatar::before {
+  content: attr(data-initial);
+}
+
 .avatar {
   display: flex;
   flex: none;

@@ -32,7 +32,7 @@
   height: 28px;
   border-radius: var(--as-radius-sm);
   color: var(--as-color-text-on-accent);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   font-weight: var(--as-font-weight-bold);
 }
 
@@ -104,14 +104,14 @@
 
 .auth-primary {
   margin-top: var(--as-space-3);
-  border: 1px solid var(--as-color-accent);
-  background: var(--as-color-accent);
+  border: 1px solid var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
 .auth-primary:hover:not(:disabled) {
-  background: var(--as-color-accent-hover);
-  border-color: var(--as-color-accent-hover);
+  background: var(--as-color-accent-solid-hover);
+  border-color: var(--as-color-accent-solid-hover);
 }
 
 .auth-check {

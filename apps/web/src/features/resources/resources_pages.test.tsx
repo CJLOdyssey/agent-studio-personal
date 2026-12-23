@@ -245,7 +245,7 @@ describe('ResourcesPage editor', () => {
     renderAt('/resources?tab=prompts')
     await screen.findByText('周报生成')
 
-    await user.click(screen.getByRole('button', { name: '编辑提示词 周报生成' }))
+    await user.click(screen.getByRole('button', { name: /编辑提示词周报生成/ }))
     let dialog = await screen.findByRole('dialog')
     const nameInput = within(dialog).getByLabelText('提示词名称')
     expect(nameInput).toHaveValue('周报生成')
@@ -278,7 +278,7 @@ describe('ResourcesPage editor', () => {
         current: 5,
       }),
     )
-    await user.click(screen.getByRole('button', { name: '编辑提示词 周报生成' }))
+    await user.click(screen.getByRole('button', { name: /编辑提示词周报生成/ }))
     dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: '保存修改' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
@@ -331,7 +331,7 @@ describe('ResourcesPage deletion and batch management', () => {
 
     await user.click(screen.getByRole('button', { name: '批量管理' }))
     expect(screen.getByRole('button', { name: '退出批量管理' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '选择技能 需求拆解' }))
+    await user.click(screen.getByRole('button', { name: /选择技能需求拆解/ }))
     expect(screen.getByText('已选 1 项')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '批量启用' }))
     await waitFor(() => {

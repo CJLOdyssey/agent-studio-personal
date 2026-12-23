@@ -28,19 +28,19 @@
 }
 
 .btnPrimary {
-  border-color: var(--as-color-accent);
-  background: var(--as-color-accent);
+  border-color: var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  border-color: var(--as-color-accent-hover);
-  background: var(--as-color-accent-hover);
+  border-color: var(--as-color-accent-solid-hover);
+  background: var(--as-color-accent-solid-hover);
 }
 
 .btnPrimary:active:not(:disabled) {
-  border-color: var(--as-color-accent-pressed);
-  background: var(--as-color-accent-pressed);
+  border-color: var(--as-color-accent-solid-pressed);
+  background: var(--as-color-accent-solid-pressed);
 }
 
 .btnGhost {
@@ -55,14 +55,14 @@
 }
 
 .btnDanger {
-  border-color: var(--as-color-danger);
-  background: var(--as-color-danger);
+  border-color: var(--as-color-danger-solid);
+  background: var(--as-color-danger-solid);
   color: var(--as-color-text-on-accent);
 }
 
 .btnDanger:hover:not(:disabled) {
-  background: var(--as-color-danger-text);
-  border-color: var(--as-color-danger-text);
+  background: var(--as-color-danger-solid-hover);
+  border-color: var(--as-color-danger-solid-hover);
 }
 
 .btnDangerLink {

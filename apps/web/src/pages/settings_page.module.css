@@ -134,7 +134,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
@@ -331,7 +331,7 @@
 }
 
 .switchInput:checked + .switchTrack {
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
 }
 
 .switchInput:checked + .switchTrack .switchThumb {

@@ -330,7 +330,7 @@ async function main() {
 
   await page.goto(`${WEB}/workspace`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor()
-  await page.getByRole('button', { name: '查看待办任务详情 准备发布说明' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*准备发布说明/ }).waitFor()
   await page.getByRole('link', { name: /我的工作，未完成待办 3 项/ }).waitFor()
 
   const summary = page.getByRole('region', { name: '未完成待办任务摘要' })
@@ -356,7 +356,7 @@ async function main() {
   await shot('production_workspace_todo_list_1440')
 
   // Detail drawer has no reminder field.
-  await page.getByRole('button', { name: '查看待办任务详情 准备发布说明' }).click()
+  await page.getByRole('button', { name: /查看待办任务详情.*准备发布说明/ }).click()
   const drawer = page.getByRole('dialog', { name: '准备发布说明' })
   await drawer.waitFor()
   check(
@@ -396,11 +396,11 @@ async function main() {
   // Archived project todo filtering remains readable.
   await archivedCard.getByRole('button', { name: /查看项目待办/ }).click()
   await page.getByLabel('按项目筛选待办任务').waitFor()
-  await page.getByRole('button', { name: '查看待办任务详情 归档项目遗留任务' }).waitFor()
+  await page.getByRole('button', { name: /查看待办任务详情.*归档项目遗留任务/ }).waitFor()
   check(
     'archive_project_filter_readonly',
     (await page.getByLabel('按项目筛选待办任务').inputValue()) === archivedProject.id &&
-      (await page.getByRole('button', { name: '查看待办任务详情 归档项目遗留任务' }).count()) === 1,
+      (await page.getByRole('button', { name: /查看待办任务详情.*归档项目遗留任务/ }).count()) === 1,
     await page.getByLabel('按项目筛选待办任务').inputValue(),
   )
 
@@ -504,7 +504,7 @@ async function main() {
   const doingCard = board
     .locator('section[data-col="doing"] article')
     .filter({ hasText: '核对发布清单' })
-  await doingCard.getByRole('button', { name: '移动待办任务 核对发布清单' }).click()
+  await doingCard.getByRole('button', { name: /移动待办任务核对发布清单/ }).click()
   await page.getByRole('menuitem', { name: '移到已完成' }).click()
   await page.getByText('待办任务已完成').waitFor()
   await board
@@ -538,7 +538,7 @@ async function main() {
   const mobileDoingCard = board
     .locator('section[data-col="doing"] article')
     .filter({ hasText: '准备发布说明' })
-  await mobileDoingCard.getByRole('button', { name: '移动待办任务 准备发布说明' }).click()
+  await mobileDoingCard.getByRole('button', { name: /移动待办任务准备发布说明/ }).click()
   await page.getByRole('menuitem', { name: '移到待处理' }).waitFor()
   await shot('production_workspace_board_move_menu_390')
   await page.getByRole('menuitem', { name: '移到待处理' }).click()

@@ -300,7 +300,7 @@
 
 .sendBtn {
   border: 0;
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
@@ -675,7 +675,7 @@
   height: 15px;
   margin-left: 2px;
   vertical-align: -2px;
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   animation: blink 0.9s step-end infinite;
 }
 
@@ -960,14 +960,14 @@
 }
 
 .citationCopyBtn {
-  border: 1px solid var(--as-color-accent);
-  background: var(--as-color-accent);
+  border: 1px solid var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 
 .citationCopyBtn:hover {
   border-color: var(--as-color-accent-hover);
-  background: var(--as-color-accent-hover);
+  background: var(--as-color-accent-solid-hover);
 }
 
 .citationCloseBtn:focus-visible,
