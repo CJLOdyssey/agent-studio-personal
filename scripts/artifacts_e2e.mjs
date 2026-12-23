@@ -348,7 +348,7 @@ async function main() {
   await previewV1.getByRole('button', { name: '关闭弹窗' }).click()
 
   // Edit -> v2.
-  await page.getByRole('button', { name: new RegExp(`预览成果${FIRST_NAME_NORMALIZED}`) }).click()
+  await page.getByRole('button', { name: new RegExp(`预览成果.*${FIRST_NAME_NORMALIZED}`) }).click()
   await previewV1.waitFor()
   await previewV1.getByRole('button', { name: '编辑' }).click()
   const editDialog = page.getByRole('dialog', { name: '编辑成果' })
@@ -555,7 +555,7 @@ async function main() {
   await page.goto(`${WEB}/workspace?tab=artifacts`, { waitUntil: 'domcontentloaded' })
   await waitForCardCount(page, 3)
   const firstCardText = await page
-    .getByRole('button', { name: new RegExp(`预览成果${FIRST_NAME_NORMALIZED}`) })
+    .getByRole('button', { name: new RegExp(`预览成果.*${FIRST_NAME_NORMALIZED}`) })
     .innerText()
   check(
     'list_shows_project_and_manual_source',
@@ -590,7 +590,7 @@ async function main() {
   await waitForCardCount(page, 3)
 
   // Delete target with source todo + notification cascade.
-  await page.getByRole('button', { name: new RegExp(`预览成果${deleteName}`) }).click()
+  await page.getByRole('button', { name: new RegExp(`预览成果.*${deleteName}`) }).click()
   const deletePreview = page.getByRole('dialog', { name: deleteName })
   await deletePreview.waitFor()
   await deletePreview.getByRole('button', { name: '删除', exact: true }).click()
@@ -600,7 +600,7 @@ async function main() {
   await waitForCardCount(page, 2)
   check(
     'delete_removes_card',
-    (await page.getByRole('button', { name: new RegExp(`预览成果${deleteName}`) }).count()) === 0,
+    (await page.getByRole('button', { name: new RegExp(`预览成果.*${deleteName}`) }).count()) === 0,
     await page.locator('[data-artifact-list], [data-artifact-id]').allInnerTexts(),
   )
 
@@ -630,7 +630,7 @@ async function main() {
   // Persistence after reload.
   await page.reload({ waitUntil: 'domcontentloaded' })
   await waitForCardCount(page, 2)
-  await page.getByRole('button', { name: new RegExp(`预览成果${FIRST_NAME_NORMALIZED}`) }).click()
+  await page.getByRole('button', { name: new RegExp(`预览成果.*${FIRST_NAME_NORMALIZED}`) }).click()
   const persistedPreview = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   await persistedPreview
     .locator('pre')
@@ -657,7 +657,7 @@ async function main() {
 
   // Preview screenshots at 1440 light/dark and 390 light/dark.
   await setViewport(1440, 900, 'light')
-  await page.getByRole('button', { name: new RegExp(`预览成果${FIRST_NAME_NORMALIZED}`) }).click()
+  await page.getByRole('button', { name: new RegExp(`预览成果.*${FIRST_NAME_NORMALIZED}`) }).click()
   const previewForShots = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   await previewForShots.waitFor()
   await shot('production_artifacts_preview_1440_light')
@@ -715,7 +715,7 @@ async function main() {
   await editorShotDialog.getByRole('button', { name: '关闭弹窗' }).click()
 
   // History dialog screenshot at 1440 light.
-  await page.getByRole('button', { name: new RegExp(`预览成果${FIRST_NAME_NORMALIZED}`) }).click()
+  await page.getByRole('button', { name: new RegExp(`预览成果.*${FIRST_NAME_NORMALIZED}`) }).click()
   const previewForHistory = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   const moreForHistory = await openArtifactMore(previewForHistory)
   await moreForHistory.getByRole('menuitem', { name: '版本历史（5）' }).click()
