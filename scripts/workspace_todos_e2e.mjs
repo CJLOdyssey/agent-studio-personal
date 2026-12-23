@@ -428,7 +428,7 @@ async function main() {
 
   // Recurring completion via move menu
   const monthlyCard = board.locator('article').filter({ hasText: '每月对账' })
-  await monthlyCard.getByRole('button', { name: /移动待办任务每月对账/ }).click()
+  await monthlyCard.getByRole('button', { name: /移动待办任务 每月对账/ }).click()
   await page.getByRole('menuitem', { name: '移到已完成' }).click()
   await page.getByText(/已生成下一次待办/).waitFor()
   await board.locator('section[data-col="done"] article').filter({ hasText: '每月对账' }).waitFor()
@@ -601,7 +601,7 @@ async function main() {
     .getByLabel('待办任务看板')
     .locator('article')
     .filter({ hasText: '补交周报' })
-  await mobileOverdueCard.getByRole('button', { name: /移动待办任务补交周报/ }).click()
+  await mobileOverdueCard.getByRole('button', { name: /移动待办任务 补交周报/ }).click()
   await page.getByRole('menuitem', { name: '移到进行中' }).click()
   await page.getByText('待办任务已移动到「进行中」').waitFor()
   await page

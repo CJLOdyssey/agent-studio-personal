@@ -504,7 +504,7 @@ async function main() {
   const doingCard = board
     .locator('section[data-col="doing"] article')
     .filter({ hasText: '核对发布清单' })
-  await doingCard.getByRole('button', { name: /移动待办任务核对发布清单/ }).click()
+  await doingCard.getByRole('button', { name: /移动待办任务 核对发布清单/ }).click()
   await page.getByRole('menuitem', { name: '移到已完成' }).click()
   await page.getByText('待办任务已完成').waitFor()
   await board
@@ -538,7 +538,7 @@ async function main() {
   const mobileDoingCard = board
     .locator('section[data-col="doing"] article')
     .filter({ hasText: '准备发布说明' })
-  await mobileDoingCard.getByRole('button', { name: /移动待办任务准备发布说明/ }).click()
+  await mobileDoingCard.getByRole('button', { name: /移动待办任务 准备发布说明/ }).click()
   await page.getByRole('menuitem', { name: '移到待处理' }).waitFor()
   await shot('production_workspace_board_move_menu_390')
   await page.getByRole('menuitem', { name: '移到待处理' }).click()
