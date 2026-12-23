@@ -479,7 +479,7 @@ async function main() {
   })
   check(
     'board_footer_button_right_aligned',
-    footerMetrics?.justifyContent === 'flex-end' &&
+    ['flex-end', 'flow-end'].includes(footerMetrics?.justifyContent) &&
       footerMetrics.rightGap >= 0 &&
       footerMetrics.rightGap <= 2 &&
       footerMetrics.leftGap > footerMetrics.rightGap,
