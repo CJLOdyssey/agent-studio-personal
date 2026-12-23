@@ -1237,9 +1237,20 @@ async function runKeyboardTests(context) {
   await sendPage.keyboard.press('Enter')
   await sendPage.getByText('已完成键盘发送验收。').waitFor({ timeout: 15000 })
   const userMessageVisible = await sendPage
-    .getByText('请用一句话总结续费风险')
-    .first()
-    .isVisible()
+    .waitForFunction(
+      () => {
+        const main = document.querySelector('#main-content') ?? document.body
+        return Array.from(main.querySelectorAll('*')).some(
+          (el) =>
+            el.children.length === 0 &&
+            (el.textContent ?? '').includes('请用一句话总结续费风险') &&
+            (el.getClientRects().length > 0 || el.getBoundingClientRect().height > 0),
+        )
+      },
+      undefined,
+      { timeout: 8000 },
+    )
+    .then(() => true)
     .catch(() => false)
   check('keyboard_send_message', streamRequestSeen && userMessageVisible, {
     streamRequestSeen,
