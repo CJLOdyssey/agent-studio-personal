@@ -138,8 +138,9 @@ describe('tool and MCP test actions', () => {
       </ToastProvider>,
     )
     await user.click(screen.getByRole('button', { name: '测试连接' }))
-    await waitFor(() => expect(testResource).toHaveBeenCalledWith('tool-1'))
-    expect(await screen.findByText(/测试通过 · 12 ms/)).toBeInTheDocument()
+    await waitFor(() => expect(testTool).toHaveBeenCalledWith('tool-1', {}))
+    expect(testResource).not.toHaveBeenCalled()
+    expect(await screen.findByText(/测试通过 · 18 ms/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '测试调用' }))
     await waitFor(() =>
       expect(testTool).toHaveBeenCalledWith('tool-1', { tool_name: 'create_item', arguments: {} }),

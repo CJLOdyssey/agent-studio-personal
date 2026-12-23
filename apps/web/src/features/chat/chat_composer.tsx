@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import type { ApiError } from '../../auth_store'
-import type { Model } from '../../api/endpoints'
+import type { Agent, Model } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { Icon } from '../../components/ui/icon'
@@ -28,6 +28,10 @@ interface ChatComposerProps {
   models: Model[]
   modelId: string
   onModelChange: (value: string) => void
+  agents?: Agent[]
+  agentId?: string
+  onAgentChange?: (value: string) => void
+  agentName?: string | null
   canSend: boolean
   isStreaming: boolean
   submitError: ApiError | null
@@ -47,6 +51,10 @@ export function ChatComposer({
   models,
   modelId,
   onModelChange,
+  agents,
+  agentId,
+  onAgentChange,
+  agentName,
   canSend,
   isStreaming,
   submitError,
@@ -241,6 +249,31 @@ export function ChatComposer({
               </select>
               <Icon name="chevron-down" size={12} />
             </label>
+            {agentName ? (
+              <span className={styles.agentChip} title={`当前智能体：${agentName}`}>
+                智能体：{agentName}
+              </span>
+            ) : onAgentChange ? (
+              <label className={styles.modelSelectWrap}>
+                <span className={styles.srOnly}>选择智能体</span>
+                <select
+                  id="chat-agent-select"
+                  className={cn(styles.modelSelect, styles.agentSelect)}
+                  aria-label="选择智能体"
+                  value={agentId ?? ''}
+                  onChange={(event) => onAgentChange(event.target.value)}
+                  disabled={isStreaming || !agents || agents.length === 0}
+                >
+                  <option value="">通用助手（不绑定智能体）</option>
+                  {(agents ?? []).map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size={12} />
+              </label>
+            ) : null}
           </div>
           <div className={styles.composerRight}>
             <span id="chat-composer-hint" className={styles.composerHint}>

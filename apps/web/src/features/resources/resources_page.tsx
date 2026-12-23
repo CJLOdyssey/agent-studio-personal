@@ -566,6 +566,7 @@ export function ResourcesPage() {
             resource={editorState.resource}
             onClose={() => setEditorState(null)}
             onSaved={handleSaved}
+            onChanged={() => void invalidateResources()}
           />
         ) : editorState.resourceType === 'mcp' ? (
           <McpEditorModal
@@ -575,6 +576,7 @@ export function ResourcesPage() {
             resource={editorState.resource}
             onClose={() => setEditorState(null)}
             onSaved={handleSaved}
+            onChanged={() => void invalidateResources()}
           />
         ) : (
           <ResourceEditorModal

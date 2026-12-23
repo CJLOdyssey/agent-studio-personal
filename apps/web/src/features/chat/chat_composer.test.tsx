@@ -20,7 +20,10 @@ const attachments = {
   clear: vi.fn(),
 } as unknown as Parameters<typeof ChatComposer>[0]['attachments']
 
-function renderComposer(error: ApiError | null) {
+function renderComposer(
+  error: ApiError | null,
+  overrides: Partial<Parameters<typeof ChatComposer>[0]> = {},
+) {
   const onAdjustBudget = vi.fn()
   const onDisableHardLimit = vi.fn()
   render(
@@ -53,6 +56,7 @@ function renderComposer(error: ApiError | null) {
       onConfigureModels={vi.fn()}
       onAdjustBudget={onAdjustBudget}
       onDisableHardLimit={onDisableHardLimit}
+      {...overrides}
     />,
   )
   return { onAdjustBudget, onDisableHardLimit }
@@ -76,5 +80,26 @@ describe('ChatComposer quota actions', () => {
   it('does not render quota actions for unrelated submit errors', () => {
     renderComposer(new ApiError(400, 'SENSITIVE_CONTENT_BLOCKED', '已拦截'))
     expect(screen.queryByRole('button', { name: '提高预算' })).not.toBeInTheDocument()
+  })
+})
+
+describe('ChatComposer agent selector', () => {
+  it('offers the agent selector on a new conversation and reports changes', async () => {
+    const user = userEvent.setup()
+    const onAgentChange = vi.fn()
+    renderComposer(null, {
+      agents: [{ id: 'agent-1', name: '工具验收助手' }] as never,
+      onAgentChange,
+    })
+    const select = screen.getByRole('combobox', { name: '选择智能体' })
+    expect(select).toHaveValue('')
+    await user.selectOptions(select, 'agent-1')
+    expect(onAgentChange).toHaveBeenCalledWith('agent-1')
+  })
+
+  it('shows a read-only agent chip inside an existing thread', () => {
+    renderComposer(null, { agentName: '工具验收助手', onAgentChange: vi.fn() })
+    expect(screen.getByText('智能体：工具验收助手')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: '选择智能体' })).not.toBeInTheDocument()
   })
 })

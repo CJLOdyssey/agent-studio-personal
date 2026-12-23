@@ -24,6 +24,7 @@ interface ToolEditorModalProps {
   resource: ResourceItem | null
   onClose: () => void
   onSaved: (resource: ResourceItem) => void
+  onChanged?: () => void
 }
 
 interface CustomToolRow {
@@ -80,7 +81,14 @@ function initialRows(tool: ToolDetail | null): CustomToolRow[] {
   }))
 }
 
-export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: ToolEditorModalProps) {
+export function ToolEditorModal({
+  open,
+  mode,
+  resource,
+  onClose,
+  onSaved,
+  onChanged,
+}: ToolEditorModalProps) {
   const tool = resource?.tool ?? null
   const readonlyKind = mode === 'edit' ? (tool?.tool_kind ?? 'custom') : null
   const [kind, setKind] = useState<ToolKind>(tool?.tool_kind ?? 'builtin')
@@ -343,13 +351,14 @@ export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: Tool
               tool_name: definition?.name ?? 'web_search',
               arguments: {},
             })
-          : await resourcesApi.test(resource.id)
+          : await resourcesApi.testTool(resource.id, {})
       const parts = [result.ok ? '测试通过' : '测试失败']
       parts.push(`${result.duration_ms} ms`)
       if (typeof result.tools_count === 'number') parts.push(`工具 ${result.tools_count} 个`)
       if (result.summary) parts.push(result.summary)
       if (result.error_code) parts.push(result.error_code)
       setTestResult({ ok: result.ok, message: parts.join(' · ') })
+      if (result.ok) onChanged?.()
     } catch (err) {
       setTestResult({ ok: false, message: `测试失败：${errorMessage(err)}` })
     } finally {

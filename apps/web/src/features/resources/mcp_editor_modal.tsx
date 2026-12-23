@@ -23,9 +23,17 @@ interface McpEditorModalProps {
   resource: ResourceItem | null
   onClose: () => void
   onSaved: (resource: ResourceItem) => void
+  onChanged?: () => void
 }
 
-export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEditorModalProps) {
+export function McpEditorModal({
+  open,
+  mode,
+  resource,
+  onClose,
+  onSaved,
+  onChanged,
+}: McpEditorModalProps) {
   const mcp = resource?.mcp ?? null
   const [name, setName] = useState(resource?.name ?? '')
   const [description, setDescription] = useState(resource?.description ?? '')
@@ -182,6 +190,7 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
       if (typeof result.tools_count === 'number') parts.push(`工具 ${result.tools_count} 个`)
       if (result.error_code) parts.push(result.error_code)
       setActionMessage({ ok: result.ok, message: parts.join(' · ') })
+      if (result.ok) onChanged?.()
     } catch (err) {
       setActionMessage({ ok: false, message: `连接测试失败：${errorMessage(err)}` })
     } finally {
@@ -200,6 +209,7 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
         ok: true,
         message: `已刷新工具列表，共发现 ${toolCount} 个工具（重新打开弹窗可查看并逐项启用）。`,
       })
+      onChanged?.()
     } catch (err) {
       setActionMessage({ ok: false, message: `刷新工具失败：${errorMessage(err)}` })
     } finally {

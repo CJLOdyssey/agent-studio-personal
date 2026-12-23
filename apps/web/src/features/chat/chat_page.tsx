@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
-import { chatApi, modelsApi, projectsApi, settingsApi, type Model } from '../../api/endpoints'
+import {
+  agentsApi,
+  chatApi,
+  modelsApi,
+  projectsApi,
+  settingsApi,
+  type Model,
+} from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
@@ -26,9 +33,11 @@ export function ChatPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const projectContextId = searchParams.get('project') ?? ''
+  const initialAgentId = searchParams.get('agent') ?? ''
   const { user } = useAuth()
   const [draft, setDraft] = useState('')
   const [tempModelId, setTempModelId] = useState('')
+  const [selectedAgentId, setSelectedAgentId] = useState(initialAgentId)
   const attachments = useAttachments()
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -41,6 +50,12 @@ export function ChatPage() {
   const modelsQuery = useQuery({
     queryKey: ['models', user?.id],
     queryFn: () => modelsApi.listModels(),
+    enabled: Boolean(user),
+    staleTime: 20_000,
+  })
+  const agentsQuery = useQuery({
+    queryKey: ['agents', user?.id],
+    queryFn: async () => (await agentsApi.list()).items,
     enabled: Boolean(user),
     staleTime: 20_000,
   })
@@ -97,6 +112,14 @@ export function ChatPage() {
     return availableModels[0]?.id ?? ''
   }, [availableModels, conversationModelId, defaultModelId, tempModelId])
 
+  const availableAgents = useMemo(
+    () => (agentsQuery.data ?? []).filter((agent) => agent.id && agent.name),
+    [agentsQuery.data],
+  )
+  const effectiveAgentId = availableAgents.some((agent) => agent.id === selectedAgentId)
+    ? selectedAgentId
+    : ''
+
   const stream = useChatStream({
     conversationId,
     onConversationCreated: (cid) => {
@@ -113,10 +136,18 @@ export function ChatPage() {
   const inThread = Boolean(conversationId || live)
   const serverMessages = messagesQuery.data?.items ?? []
   const visibleMessages = useMemo(() => {
-    if (live?.kind === 'retry' && live.assistantMessageId) {
-      return serverMessages.filter((message) => message.id !== live.assistantMessageId)
-    }
-    return serverMessages
+    if (!live) return serverMessages
+    const latestUser = [...serverMessages].reverse().find((message) => message.role === 'user')
+    const liveUserPersisted =
+      live.kind === 'send' &&
+      Boolean(live.user) &&
+      latestUser?.content === live.user?.content &&
+      latestUser?.status === 'complete'
+    return serverMessages.filter((message) => {
+      if (live.assistantMessageId && message.id === live.assistantMessageId) return false
+      if (liveUserPersisted && message.id === latestUser?.id) return false
+      return true
+    })
   }, [live, serverMessages])
 
   const scrollKey = `${visibleMessages.length}:${live?.assistantContent.length ?? 0}:${live?.status ?? ''}`
@@ -139,6 +170,7 @@ export function ChatPage() {
     void stream.sendMessage({
       conversationId,
       ...(projectContextId ? { projectId: projectContextId } : {}),
+      ...(!conversationId && effectiveAgentId ? { agentId: effectiveAgentId } : {}),
       modelId: effectiveModelId,
       content,
       attachmentFileIds: attachments.readyIds,
@@ -231,6 +263,18 @@ export function ChatPage() {
               models={availableModels}
               modelId={effectiveModelId}
               onModelChange={setTempModelId}
+              agents={availableAgents}
+              agentId={effectiveAgentId}
+              onAgentChange={(value) => {
+                setSelectedAgentId(value)
+                const agent = availableAgents.find((item) => item.id === value)
+                if (
+                  agent?.model_id &&
+                  availableModels.some((model) => model.id === agent.model_id)
+                ) {
+                  setTempModelId(agent.model_id)
+                }
+              }}
               canSend={
                 !noModels &&
                 !loadingModels &&
@@ -331,6 +375,7 @@ export function ChatPage() {
                 models={availableModels}
                 modelId={effectiveModelId}
                 onModelChange={setTempModelId}
+                agentName={conversationQuery.data?.agent_name_snapshot ?? null}
                 canSend={!noModels && !loadingModels}
                 isStreaming={isStreaming}
                 submitError={submitError}

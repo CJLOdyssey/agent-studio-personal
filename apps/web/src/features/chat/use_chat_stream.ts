@@ -60,6 +60,7 @@ export interface SendMessageInput {
   conversationId?: string
   projectId?: string
   modelId?: string
+  agentId?: string
   content: string
   attachmentFileIds: string[]
   attachments?: LiveAttachment[]
@@ -470,6 +471,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (input.conversationId) body.conversation_id = input.conversationId
       if (input.projectId) body.project_id = input.projectId
       if (input.modelId) body.model_id = input.modelId
+      if (input.agentId) body.agent_id = input.agentId
       if (input.attachmentFileIds.length > 0) body.attachment_file_ids = input.attachmentFileIds
       const initial: LiveExchange = {
         kind: 'send',
