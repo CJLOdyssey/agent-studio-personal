@@ -627,15 +627,31 @@ describe.skipIf(!enabled)(
         model_params: { temperature: 0.3, max_tokens: 128 },
       })
 
-      const tool = await adminPool.query<{ id: string }>(
-        `INSERT INTO resources (user_id, type, name)
-         VALUES ($1, 'tool', $2) RETURNING id`,
-        [userAId, `验收工具 ${stamp}`],
-      )
+      const tool = await inject('POST', '/v1/resources', {
+        payload: {
+          type: 'tool',
+          name: `验收工具 ${stamp}`,
+          tool_kind: 'custom',
+          source_type: 'manual',
+          base_url: 'https://api.example.com',
+          auth: { type: 'none' },
+          tools: [
+            {
+              name: 'lookup_trial',
+              description: '验收工具',
+              method: 'GET',
+              path: '/lookup',
+              parameters_schema: { type: 'object', properties: {} },
+            },
+          ],
+        },
+        headers: { authorization: `Bearer ${tokenA}` },
+      })
+      expectStatus(tool, 201)
       agentToolId = await createAgent(`工具助手 ${stamp}`, {
         system_prompt: '工具绑定助手',
         model_id: toolModelId,
-        tool_ids: [tool.rows[0]!.id],
+        tool_ids: [(tool.json() as { id: string }).id],
       })
 
       agentFailId = await createAgent(`失败助手 ${stamp}`, {
