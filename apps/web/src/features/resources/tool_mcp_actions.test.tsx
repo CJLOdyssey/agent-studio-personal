@@ -90,12 +90,16 @@ function mcpResource(): ResourceItem {
       auth_type: 'oauth2',
       auth_location: 'header',
       auth_key_name: 'Authorization',
+      credential_configured: false,
+      oauth_authorized: true,
       oauth_client_id: 'client-1',
       oauth_scopes: 'read',
       oauth_status: 'authorized',
       connection_status: 'connected',
       last_error_code: null,
-      tools: [{ name: 'kb_search', description: '检索', enabled: true }],
+      tools: [
+        { name: 'kb_search', description: '检索', input_schema: { type: 'object' }, enabled: true },
+      ],
     },
   }
 }
@@ -146,7 +150,10 @@ describe('tool and MCP test actions', () => {
   it('refreshes MCP tools and exposes OAuth authorization entry', async () => {
     testResource.mockResolvedValue({ ok: true, duration_ms: 25, tools_count: 2, server_name: 'kb' })
     refreshMcpTools.mockResolvedValue(mcpResource())
-    startMcpOAuth.mockResolvedValue({ authorization_url: 'https://auth.example.com/oauth' })
+    startMcpOAuth.mockResolvedValue({
+      authorization_url: 'https://auth.example.com/oauth',
+      expires_at: '2026-12-23T08:00:00.000Z',
+    })
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     const user = userEvent.setup()
