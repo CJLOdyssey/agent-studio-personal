@@ -819,11 +819,22 @@ describe.skipIf(!enabled)(
       expect(zipRes.status).toBe(200)
       const zipBytes = Buffer.from(await zipRes.arrayBuffer())
       const entries = await worker.readSafeZipEntries(zipBytes)
-      expect(entries.map((entry) => entry.name)).toEqual([
-        'manifest.json',
-        'account.json',
-        'memories.json',
-      ])
+      expect(entries.map((entry) => entry.name)).toEqual(
+        expect.arrayContaining([
+          'manifest.json',
+          'account.json',
+          'memories.json',
+          'settings.json',
+          'projects.json',
+          'todos.json',
+          'scheduled_tasks.json',
+          'task_runs.json',
+          'artifacts.json',
+          'agents.json',
+          'resources.json',
+          'knowledge_bases.json',
+        ]),
+      )
       const manifest = JSON.parse(
         entries.find((entry) => entry.name === 'manifest.json')!.data.toString('utf8'),
       ) as { excluded: string[] }
