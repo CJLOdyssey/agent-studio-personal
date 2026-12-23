@@ -225,7 +225,7 @@ async function main() {
   results.api_state.todoId = todoId
 
   browser = await chromium.launch({
-    executablePath: '/usr/local/bin/chromium',
+    executablePath: process.env.E2E_CHROMIUM_PATH || undefined,
     args: ['--no-sandbox'],
   })
   const context = await browser.newContext({
