@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-22T14:26:21.358Z",
-  "stamp": "mxysrbqm",
+  "started_at": "2026-12-23T02:36:20.117Z",
+  "stamp": "mxziu32t",
   "screenshots": [
     "production_resources_skills_1440_light",
     "production_resources_skills_1440_dark",
@@ -18,18 +18,46 @@
     "production_resource_references_390_light",
     "production_resource_skill_create_1440_light",
     "production_resource_batch_1440_light",
+    "production_resources_tools_1440_light",
+    "production_resources_tools_1440_dark",
+    "production_resources_tools_390_light",
+    "production_resources_tools_390_dark",
+    "production_resource_tool_custom_create_1440_light",
+    "production_resource_tool_custom_create_390_light",
+    "production_resource_tool_openapi_create_1440_light",
+    "production_resource_tool_edit_1440_light",
+    "production_resources_mcp_1440_light",
+    "production_resources_mcp_1440_dark",
+    "production_resources_mcp_390_light",
+    "production_resources_mcp_390_dark",
+    "production_resource_mcp_batch_1440_light",
+    "production_resource_mcp_oauth_create_1440_light",
     "prototype_resources_skills_1440_light",
     "prototype_resources_skills_1440_dark",
     "prototype_resources_skills_390_light",
     "prototype_resources_prompts_1440_light",
     "prototype_resource_prompt_create_1440_light",
     "prototype_resource_references_1440_light",
-    "prototype_resource_skill_edit_1440_light"
+    "prototype_resource_skill_edit_1440_light",
+    "prototype_resources_tools_1440_light",
+    "prototype_resource_tool_create_1440_light",
+    "prototype_resources_mcp_1440_light",
+    "prototype_resource_mcp_create_1440_light"
   ],
   "checks": {
     "seed_resources": {
-      "skill_weekly_id": "01a29e25-6b9d-7763-99fb-38161c658496",
-      "prompt_req_id": "01a29e25-6bc5-7961-8785-d6be23caa692"
+      "skill_weekly_id": "01a2a0c1-c9a0-7744-a089-28e3f3b1dba4",
+      "prompt_req_id": "01a2a0c1-c9f4-7676-96f5-465acf9ac6e5",
+      "tool_ids": [
+        "01a2a0c1-ca1b-7c26-b431-9080638f8198",
+        "01a2a0c1-cc11-736f-89eb-239dcd86e5fe",
+        "01a2a0c1-cc36-71c2-9f73-53f98f3a1747",
+        "01a2a0c1-cc60-7bad-abfe-22b354051db3"
+      ],
+      "mcp_ids": [
+        "01a2a0c1-cc6f-766a-92fc-7c9024fa09ec",
+        "01a2a0c1-cc92-70cc-87a6-bb56be83613f"
+      ]
     },
     "skills_cards": 3,
     "skills_summary": "共 3 项技能",
@@ -56,6 +84,31 @@
     "no_overflow_production_resource_skill_create_1440_light": true,
     "batch_bar": "全选当前列表\n已选 2 项\n批量启用\n批量停用\n批量删除",
     "no_overflow_production_resource_batch_1440_light": true,
+    "tools_cards": 4,
+    "tools_summary": "共 4 项工具",
+    "tools_custom_meta": "自定义工具 · 1 个工具 · 无需鉴权",
+    "no_overflow_production_resources_tools_1440_light": true,
+    "no_overflow_production_resources_tools_1440_dark": true,
+    "no_overflow_production_resources_tools_390_light": true,
+    "no_overflow_production_resources_tools_390_dark": true,
+    "tool_custom_required_error": "请填写 HTTPS Base URL",
+    "no_overflow_production_resource_tool_custom_create_1440_light": true,
+    "no_overflow_production_resource_tool_custom_create_390_light": true,
+    "tool_openapi_required_error": "请粘贴 OpenAPI / Swagger 文档内容",
+    "no_overflow_production_resource_tool_openapi_create_1440_light": true,
+    "tool_edit_auth_note": "编辑工具 · 自定义工具",
+    "no_overflow_production_resource_tool_edit_1440_light": true,
+    "mcp_cards": 2,
+    "mcp_summary": "共 2 项MCP 服务",
+    "mcp_pending_badges": 2,
+    "no_overflow_production_resources_mcp_1440_light": true,
+    "no_overflow_production_resources_mcp_1440_dark": true,
+    "no_overflow_production_resources_mcp_390_light": true,
+    "no_overflow_production_resources_mcp_390_dark": true,
+    "mcp_batch_restriction": "MCP 连接状态由真实连接维护，不支持批量启停",
+    "mcp_batch_enable_disabled": true,
+    "no_overflow_production_resource_mcp_batch_1440_light": true,
+    "no_overflow_production_resource_mcp_oauth_create_1440_light": true,
     "no_console_errors": true,
     "no_page_errors": true,
     "no_http_failures": true
@@ -63,6 +116,6 @@
   "console_errors": [],
   "page_errors": [],
   "http_failures": [],
-  "userId": "01a29e25-6b0d-7010-b7bb-26aed9c1ae3b",
-  "finished_at": "2026-12-22T14:26:42.516Z"
+  "userId": "01a2a0c1-c8c8-77bc-bea6-b5e11958426e",
+  "finished_at": "2026-12-23T02:37:14.770Z"
 }

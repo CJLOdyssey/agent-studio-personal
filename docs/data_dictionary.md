@@ -225,11 +225,13 @@
 |---|---|---|
 | `id` / `user_id` / `resource_id` | uuid | `resource_id REFERENCES resources(id) ON DELETE CASCADE`；仅 tool/mcp 资源 |
 | `kind` | `integration_credential_kind` | 工具/MCP 凭据分类，每资源每 kind 至多一行 |
-| `ciphertext` / `iv` / `tag` | bytea | AES-256-GCM 信封加密（与 `providers` 同一 KMS 体系）；禁止明文/可逆编码 |
+| `ciphertext` / `iv` / `tag` | bytea | AES-256-GCM 信封加密（与 `providers` 同一 KMS 体系）；`iv` 固定 12 字节、`tag` 固定 16 字节；禁止明文/可逆编码；AAD 为 `integration-credential:v1:{resource_id}:{kind}` |
+| `dek_wrapped` | text NOT NULL | KMS 信封包装后的数据密钥（`vault:vN:...`），不可逆 |
+| `kms_key_id` | varchar(100) NOT NULL | 加密使用的 KMS 密钥标识（如 `transit/agentstudio`） |
 | `key_hint` | varchar(20) | 掩码提示（如末 4 位），绝不返回完整值 |
 | `expires_at` | timestamptz NULL | OAuth access token 过期时间 |
 | `status` | `enum(active,invalid,revoked)` 默认 `active` | 鉴权失败/撤销状态 |
-| `updated_at` | timestamptz | — |
+| `created_at` / `updated_at` | timestamptz | — |
 
 唯一索引 `(resource_id, kind)`；RLS 开启；API 响应永不返回 `ciphertext/iv/tag`；删除资源级联删除密文。OAuth 刷新与 API Key 更新仅在执行器内存解密，使用后释放引用。
 
