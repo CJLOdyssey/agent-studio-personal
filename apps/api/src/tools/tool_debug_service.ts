@@ -12,6 +12,7 @@ import {
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import { parseToolDefinitionList, TOOL_NAME_RE, type ToolDefinition } from './tool_records.js'
+import type { ToolQuota } from './tool_quota.js'
 import {
   executeTool,
   hashToolArguments,
@@ -42,6 +43,9 @@ export type ToolDebugConfig = Pick<
   | 'KMS_KEY_ID'
   | 'TOOL_EXECUTION_ENABLED'
   | 'TOOL_RESULT_MAX_BYTES'
+  | 'TOOL_CONFIRM_TTL_SECONDS'
+  | 'TOOL_CALLS_PER_HOUR'
+  | 'TOOL_MAX_CONCURRENCY'
   | 'APP_ORIGIN'
   | 'MCP_OAUTH_AUTHORIZE_URL'
   | 'MCP_OAUTH_TOKEN_URL'
@@ -54,6 +58,7 @@ export interface ToolDebugServiceDeps {
   cipher?: IntegrationCredentialCipher
   kms?: TransitKms
   runtime?: ToolRuntimeOptions
+  quota?: ToolQuota
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -130,6 +135,7 @@ export class ToolDebugService {
       ip: context.ip,
       userAgent: context.userAgent,
     }
+    let quotaRejected = false
     const audit = (
       status: 'success' | 'failed' | 'blocked',
       errorCode: string | null,
@@ -235,20 +241,36 @@ export class ToolDebugService {
 
       // validation of the selected definition occurs before any external request.
       if (!definition) throw new AppError(404, 'TOOL_NOT_FOUND', '未找到指定工具')
-      const outcome = await executeTool({
-        toolKind: snapshot.kind,
-        builtinAdapter: snapshot.builtinAdapter,
-        baseUrl: snapshot.baseUrl,
-        definition,
-        arguments: args,
-        auth: {
-          type: snapshot.authType,
-          location: snapshot.authLocation,
-          key_name: snapshot.authKeyName,
-        },
-        credential: snapshot.credential,
-        runtime: this.runtime,
-      })
+      let lease: Awaited<ReturnType<ToolQuota['acquire']>> | null = null
+      try {
+        lease = this.deps.quota ? await this.deps.quota.acquire(userId, callId, null) : null
+      } catch (quotaErr) {
+        if (quotaErr instanceof AppError && quotaErr.code === 'TOOL_RATE_LIMITED') {
+          quotaRejected = true
+          await audit('blocked', 'TOOL_RATE_LIMITED', elapsed(started), 0, definition.risk_level)
+          await this.recordTestStatus(userId, resourceId, 'failed', 'TOOL_RATE_LIMITED')
+        }
+        throw quotaErr
+      }
+      let outcome: Awaited<ReturnType<typeof executeTool>>
+      try {
+        outcome = await executeTool({
+          toolKind: snapshot.kind,
+          builtinAdapter: snapshot.builtinAdapter,
+          baseUrl: snapshot.baseUrl,
+          definition,
+          arguments: args,
+          auth: {
+            type: snapshot.authType,
+            location: snapshot.authLocation,
+            key_name: snapshot.authKeyName,
+          },
+          credential: snapshot.credential,
+          runtime: this.runtime,
+        })
+      } finally {
+        await lease?.release()
+      }
       await audit('success', null, outcome.durationMs, outcome.resultBytes, definition.risk_level)
       await this.recordTestStatus(userId, resourceId, 'succeeded', null)
       return {
@@ -259,6 +281,7 @@ export class ToolDebugService {
         truncated: outcome.truncated,
       }
     } catch (err) {
+      if (quotaRejected) throw err
       const durationMs = elapsed(started)
       if (err instanceof ToolExecutionError) {
         await audit('failed', err.code, durationMs, 0, definition?.risk_level ?? null)

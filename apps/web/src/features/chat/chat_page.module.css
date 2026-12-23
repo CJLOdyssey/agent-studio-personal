@@ -1122,3 +1122,122 @@
 .projectContextBannerBlocked svg {
   color: var(--as-color-danger-text);
 }
+
+.toolCards {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.toolCard {
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--color-surface, #ffffff);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.toolCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolCardName {
+  font-weight: 600;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.toolBadge {
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.toolBadgeWarn {
+  border-color: var(--color-warning-border, #f59e0b);
+  color: var(--color-warning, #b45309);
+}
+
+.toolStatus {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.toolDetail {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  word-break: break-word;
+}
+
+.toolDetailLabel {
+  flex: none;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.toolDetailValue {
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.toolMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 11px;
+}
+
+.toolConfirmBox {
+  margin-top: 8px;
+  border-top: 1px dashed var(--color-border, #e5e7eb);
+  padding-top: 8px;
+}
+
+.toolConfirmHint {
+  margin: 0 0 8px;
+  color: var(--color-text-secondary, #4b5563);
+}
+
+.toolConfirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toolConfirmApprove,
+.toolConfirmDeny {
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--color-border, #d1d5db);
+  background: var(--color-surface, #ffffff);
+  color: inherit;
+}
+
+.toolConfirmApprove {
+  border-color: var(--color-primary, #2563eb);
+  background: var(--color-primary, #2563eb);
+  color: #ffffff;
+}
+
+.toolConfirmApprove:disabled,
+.toolConfirmDeny:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toolConfirmNote {
+  margin-top: 6px;
+  color: var(--color-text-secondary, #4b5563);
+  font-size: 12px;
+}

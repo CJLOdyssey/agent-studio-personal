@@ -11,6 +11,13 @@ const STATUS_LABELS: Record<string, string> = {
   skipped: '跳过',
   failed: '失败',
   denied: '已拒绝',
+  pending: '待确认',
+  approved: '已允许',
+  running: '执行中',
+  succeeded: '成功',
+  blocked: '已阻断',
+  expired: '已超时',
+  canceled: '已取消',
 }
 
 /** Formats persisted or streamed run_step payloads into a concise user-facing label. */
@@ -38,6 +45,13 @@ export function formatRunStepLabel(input: unknown): string | null {
     if (skipped > 0) parts.push(`跳过 ${skipped} 个知识库`)
     const failed = asNumber(data.failed_kb_count) ?? 0
     if (failed > 0) parts.push(`失败 ${failed} 个知识库`)
+    return parts.join(' · ')
+  }
+  if (step === 'tool_call') {
+    const parts = ['调用工具']
+    const toolName = asString(data.tool_name)
+    if (toolName) parts.push(toolName)
+    if (statusLabel) parts.push(statusLabel)
     return parts.join(' · ')
   }
   if (step === 'rerank') {

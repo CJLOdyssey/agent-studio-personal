@@ -1,5 +1,12 @@
 import { apiRequest, apiRequestText } from '../auth_store'
-import type { components, OperationKey, operations } from './api_types'
+import type {
+  components,
+  McpOAuthStartResponse,
+  OperationKey,
+  operations,
+  ResourceTestInput,
+  ResourceTestResult,
+} from './api_types'
 
 export type Provider = components['schemas']['Provider']
 export type ProviderList = operations['GET /providers']['response']
@@ -16,6 +23,8 @@ export type ProviderDeleteResponse = operations['DELETE /providers/{id}']['respo
 export type Conversation = components['schemas']['Conversation']
 export type Message = components['schemas']['Message']
 export type Citation = components['schemas']['Citation']
+export type ToolCallSummary = components['schemas']['ToolCallSummary']
+export type ToolCallConfirmResponse = components['schemas']['ToolCallConfirmResponse']
 export type CitationDetail = components['schemas']['CitationDetail']
 export type FileRecord = components['schemas']['File']
 export type ConversationList = operations['GET /conversations']['response']
@@ -216,6 +225,11 @@ export const chatApi = {
       method: 'POST',
       body: JSON.stringify({ message_id: messageId }),
     }),
+  confirmToolCall: (callId: string, decision: 'approve' | 'deny') =>
+    apiRequest<ToolCallConfirmResponse>(`/v1/tool-calls/${encodeURIComponent(callId)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    }),
 }
 
 export const filesApi = {
@@ -404,6 +418,23 @@ export const resourcesApi = {
     ),
   bulk: (body: ResourceBulkBody) =>
     call<'POST /resources/bulk'>('POST /resources/bulk', '/v1/resources/bulk', { body }),
+  test: (id: string) =>
+    apiRequest<ResourceTestResult>(`/v1/resources/${encodeURIComponent(id)}/test`, {
+      method: 'POST',
+    }),
+  testTool: (id: string, body: ResourceTestInput) =>
+    apiRequest<ResourceTestResult>(`/v1/resources/${encodeURIComponent(id)}/tools/test`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  refreshMcpTools: (id: string) =>
+    apiRequest<ResourceItem>(`/v1/resources/${encodeURIComponent(id)}/mcp/refresh-tools`, {
+      method: 'POST',
+    }),
+  startMcpOAuth: (id: string) =>
+    apiRequest<McpOAuthStartResponse>(`/v1/resources/${encodeURIComponent(id)}/mcp/oauth/start`, {
+      method: 'POST',
+    }),
 }
 
 export const projectsApi = {

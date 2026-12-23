@@ -108,7 +108,7 @@ export function ChatPage() {
       attachments.clear()
     },
   })
-  const { live, submitError, isStreaming } = stream
+  const { live, submitError, isStreaming, confirmToolCall } = stream
 
   const inThread = Boolean(conversationId || live)
   const serverMessages = messagesQuery.data?.items ?? []
@@ -305,7 +305,7 @@ export function ChatPage() {
                       retryDisabled={isStreaming}
                     />
                   ))}
-                  {live && <LiveExchangeItem live={live} />}
+                  {live && <LiveExchangeItem live={live} onConfirm={confirmToolCall} />}
                 </div>
               </div>
               {noModels && (

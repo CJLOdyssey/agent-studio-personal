@@ -142,3 +142,9 @@ export function defaultConversationTitle(content: string): string {
   const title = chars.slice(0, 30).join('').trim()
   return title.length > 0 ? title : '新对话'
 }
+
+export const toolCallConfirmBodySchema = z
+  .object({
+    decision: z.enum(['approve', 'deny']),
+  })
+  .strict()

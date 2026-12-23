@@ -42,6 +42,7 @@ import { TodosService } from './todos/todos_service.js'
 import { ScheduledTasksService } from './scheduled/scheduled_service.js'
 import { ArtifactsService } from './artifacts/artifacts_service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
+import { ToolLoopRuntime } from './tools/tool_loop_runtime.js'
 
 const { Pool } = pg
 
@@ -174,6 +175,26 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const todos = new TodosService(pool, audit)
   const scheduledTasks = new ScheduledTasksService(pool, audit)
   const artifacts = new ArtifactsService(pool, audit)
+  const sharedMcpRuntime = {
+    redis,
+    ...(config.APP_ORIGIN ? { publicOrigin: config.APP_ORIGIN } : {}),
+    ...(config.MCP_OAUTH_AUTHORIZE_URL && config.MCP_OAUTH_TOKEN_URL
+      ? {
+          oauthFallbackEndpoints: {
+            authorizeUrl: config.MCP_OAUTH_AUTHORIZE_URL,
+            tokenUrl: config.MCP_OAUTH_TOKEN_URL,
+          },
+        }
+      : {}),
+    ...options.mcp,
+  }
+  const toolLoop = new ToolLoopRuntime({
+    pool,
+    audit,
+    config,
+    mcpRuntime: sharedMcpRuntime,
+    toolRuntime: options.tools ?? {},
+  })
   const chat = new ChatService({
     pool,
     redis,
@@ -189,23 +210,20 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     files,
     knowledgeRetrieval: knowledgeBases.getRetrievalService(),
     projects,
+    config,
+    toolLoop,
   })
   const settings = new SettingsService({ pool, audit, logger })
   const notifications = new NotificationsService(pool)
   const agents = new AgentsService(pool, audit)
-  const resources = new ResourcesService(pool, audit, config, undefined, options.tools ?? {}, {
-    redis,
-    ...(config.APP_ORIGIN ? { publicOrigin: config.APP_ORIGIN } : {}),
-    ...(config.MCP_OAUTH_AUTHORIZE_URL && config.MCP_OAUTH_TOKEN_URL
-      ? {
-          oauthFallbackEndpoints: {
-            authorizeUrl: config.MCP_OAUTH_AUTHORIZE_URL,
-            tokenUrl: config.MCP_OAUTH_TOKEN_URL,
-          },
-        }
-      : {}),
-    ...options.mcp,
-  })
+  const resources = new ResourcesService(
+    pool,
+    audit,
+    config,
+    undefined,
+    options.tools ?? {},
+    sharedMcpRuntime,
+  )
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(

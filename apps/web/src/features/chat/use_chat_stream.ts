@@ -19,6 +19,28 @@ export interface LiveError {
   requestId?: string
 }
 
+export interface LiveToolCall {
+  id: string
+  tool_name: string
+  source: string
+  risk_level: 'read_only' | 'side_effect'
+  status: string
+  confirmation_status: string
+  arguments_summary?: string | null
+  result_summary?: string | null
+  truncated?: boolean
+  error_code?: string | null
+  duration_ms?: number | null
+  created_at?: string
+  confirmationRequired?: boolean
+  expiresAt?: string | null
+  submitting?: boolean
+  decided?: 'approve' | 'deny'
+  confirmError?: string | null
+  localExpired?: boolean
+  conflict?: boolean
+}
+
 export interface LiveExchange {
   kind: 'send' | 'retry'
   conversationId: string | null
@@ -31,6 +53,7 @@ export interface LiveExchange {
   runSteps: string[]
   citations: Citation[]
   usage: { input_tokens: number; output_tokens: number; usage_estimated: boolean } | null
+  toolCalls: LiveToolCall[]
 }
 
 export interface SendMessageInput {
@@ -181,6 +204,97 @@ export function useChatStream(options: UseChatStreamOptions) {
         if (!text) return
         deltaBufferRef.current += text
         scheduleFlush()
+        return
+      }
+      if (event.event === 'tool_call_pending') {
+        const id = asString(data.call_id)
+        if (!id) return
+        const toolName = asString(data.tool_name) ?? '未知工具'
+        const riskLevel: 'read_only' | 'side_effect' =
+          data.risk_level === 'side_effect' ? 'side_effect' : 'read_only'
+        const pendingCall: LiveToolCall = {
+          id,
+          tool_name: toolName,
+          source: asString(data.source) ?? 'custom',
+          risk_level: riskLevel,
+          status: 'pending',
+          confirmation_status: 'not_required',
+          arguments_summary: asString(data.arguments_summary) ?? null,
+          confirmationRequired: data.confirmation_required === true,
+          expiresAt: asString(data.expires_at) ?? null,
+          created_at: new Date().toISOString(),
+        }
+        updateLive((current) => {
+          const existing = current.toolCalls.findIndex((item) => item.id === id)
+          const toolCalls =
+            existing >= 0
+              ? current.toolCalls.map((item, index) =>
+                  index === existing ? { ...item, ...pendingCall } : item,
+                )
+              : [...current.toolCalls, pendingCall]
+          return { ...current, toolCalls }
+        })
+        return
+      }
+      if (event.event === 'tool_call_started') {
+        const id = asString(data.call_id)
+        if (!id) return
+        updateLive((current) => ({
+          ...current,
+          toolCalls: current.toolCalls.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  status: 'running',
+                  confirmationRequired: false,
+                  submitting: false,
+                  decided:
+                    item.decided ?? (item.risk_level === 'side_effect' ? 'approve' : undefined),
+                }
+              : item,
+          ),
+        }))
+        return
+      }
+      if (event.event === 'tool_call_result') {
+        const id = asString(data.call_id)
+        if (!id) return
+        updateLive((current) => {
+          const existing = current.toolCalls.find((item) => item.id === id)
+          const nextStatus = asString(data.status) ?? existing?.status ?? 'failed'
+          const next: LiveToolCall = {
+            id,
+            tool_name: asString(data.tool_name) ?? existing?.tool_name ?? '未知工具',
+            source: existing?.source ?? 'custom',
+            risk_level: existing?.risk_level ?? 'read_only',
+            status: nextStatus,
+            confirmation_status:
+              asString(data.confirmation_status) ??
+              (nextStatus === 'denied'
+                ? 'denied'
+                : nextStatus === 'expired'
+                  ? 'expired'
+                  : nextStatus === 'succeeded' || nextStatus === 'failed'
+                    ? 'approved'
+                    : (existing?.confirmation_status ?? 'not_required')),
+            arguments_summary: existing?.arguments_summary ?? null,
+            result_summary: asString(data.result_summary) ?? existing?.result_summary ?? null,
+            truncated: data.truncated === true ? true : (existing?.truncated ?? false),
+            error_code: asString(data.error_code) ?? existing?.error_code ?? null,
+            duration_ms: asNumber(data.duration_ms) ?? existing?.duration_ms ?? null,
+            created_at: existing?.created_at,
+            confirmationRequired: false,
+            expiresAt: existing?.expiresAt ?? null,
+            submitting: false,
+            decided: existing?.decided,
+            confirmError: null,
+            localExpired: nextStatus === 'expired',
+          }
+          const toolCalls = existing
+            ? current.toolCalls.map((item) => (item.id === id ? next : item))
+            : [...current.toolCalls, next]
+          return { ...current, toolCalls }
+        })
         return
       }
       if (event.event === 'run_step') {
@@ -369,6 +483,7 @@ export function useChatStream(options: UseChatStreamOptions) {
         runSteps: [],
         citations: [],
         usage: null,
+        toolCalls: [],
       }
       await runStream('/v1/chat/stream', body, initial)
     },
@@ -390,6 +505,7 @@ export function useChatStream(options: UseChatStreamOptions) {
         runSteps: [],
         citations: [],
         usage: null,
+        toolCalls: [],
       }
       await runStream(
         `/v1/conversations/${encodeURIComponent(cid)}/messages/${encodeURIComponent(messageId)}/retry`,
@@ -411,6 +527,75 @@ export function useChatStream(options: UseChatStreamOptions) {
     }
     abortRef.current?.abort()
   }, [])
+
+  const confirmToolCall = useCallback(
+    async (callId: string, decision: 'approve' | 'deny') => {
+      const current = liveRef.current
+      const target = current?.toolCalls.find((item) => item.id === callId)
+      if (!current || !target || target.submitting) return
+      if (target.status !== 'pending' && !target.confirmationRequired) return
+      if (target.localExpired || target.decided) return
+      updateLive((entry) => ({
+        ...entry,
+        toolCalls: entry.toolCalls.map((item) =>
+          item.id === callId ? { ...item, submitting: true, confirmError: null } : item,
+        ),
+      }))
+      try {
+        await chatApi.confirmToolCall(callId, decision)
+        updateLive((entry) => ({
+          ...entry,
+          toolCalls: entry.toolCalls.map((item) =>
+            item.id === callId
+              ? {
+                  ...item,
+                  submitting: false,
+                  decided: decision,
+                  confirmationRequired: false,
+                  confirmation_status: decision === 'approve' ? 'approved' : 'denied',
+                  confirmError: null,
+                }
+              : item,
+          ),
+        }))
+      } catch (err) {
+        const apiError =
+          err instanceof ApiError ? err : new ApiError(0, 'NETWORK_ERROR', '网络异常，请稍后重试')
+        const isConflict = apiError.status === 409
+        const expired =
+          apiError.code === 'TOOL_CONFIRM_EXPIRED' || apiError.code === 'TOOL_CONFIRM_TIMEOUT'
+        updateLive((entry) => ({
+          ...entry,
+          toolCalls: entry.toolCalls.map((item) =>
+            item.id === callId
+              ? {
+                  ...item,
+                  submitting: false,
+                  confirmationRequired: false,
+                  localExpired: expired ? true : item.localExpired,
+                  status: expired ? 'expired' : item.status,
+                  conflict: isConflict,
+                  confirmError: isConflict
+                    ? expired
+                      ? '确认已超时，工具调用不会执行'
+                      : '该工具调用已处理，请等待消息刷新'
+                    : apiError.message,
+                }
+              : item,
+          ),
+        }))
+        if (isConflict && current.conversationId) {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['chat-messages', current.conversationId] }),
+            queryClient.invalidateQueries({
+              queryKey: ['chat-conversation', current.conversationId],
+            }),
+          ]).catch(() => undefined)
+        }
+      }
+    },
+    [queryClient, updateLive],
+  )
 
   const dismissSubmitError = useCallback(() => setSubmitError(null), [])
 
@@ -465,6 +650,7 @@ export function useChatStream(options: UseChatStreamOptions) {
     sendMessage,
     retryMessage,
     stop,
+    confirmToolCall,
     dismissSubmitError,
   }
 }

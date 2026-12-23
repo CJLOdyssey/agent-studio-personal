@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
+import type { AppConfig } from '@agentstudio/platform'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import type {
@@ -12,6 +13,7 @@ import {
   OpenAICompatibleAdapter,
   ProviderAdapterError,
   type ChatMessage,
+  type ChatToolCall,
   type ChatStreamTimeouts,
 } from '../models/provider_adapter.js'
 import {
@@ -48,6 +50,14 @@ import {
   type BudgetReservation,
   type BudgetSnapshot,
 } from '../usage/budget.js'
+import {
+  ToolLoopRuntime,
+  type ExposedTool,
+  type ToolCallContext,
+  type ToolCallScope,
+  type ToolCallSummary,
+  type ToolCatalog,
+} from '../tools/tool_loop_runtime.js'
 
 export interface RequestContext {
   requestId: string
@@ -89,6 +99,7 @@ interface MessageRow {
   attachments: unknown
   citations: unknown
   run_steps: unknown
+  tool_calls: unknown
   input_tokens: number | null
   output_tokens: number | null
   usage_estimated: boolean
@@ -129,6 +140,7 @@ export interface MessageView {
   attachments: unknown[]
   citations: unknown[]
   run_steps: unknown[]
+  tool_calls: unknown[]
   input_tokens: number | null
   output_tokens: number | null
   usage_estimated: boolean
@@ -160,6 +172,7 @@ export interface PreparedStream {
   model: ChatModelResolution
   agentId: string | null
   promptMessages: ChatMessage[]
+  toolCatalog: ToolCatalog
   startedAt: number
   idempotencyRedisKey: string
   idempotencyHash: string
@@ -224,7 +237,7 @@ const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model
   c.status, c.last_message_at, c.version, c.created_at, c.updated_at`
 
 const MESSAGE_COLUMNS = `id, user_id, conversation_id, role, content, status, finish_reason,
-  model_name_snapshot, agent_name_snapshot, attachments, citations, run_steps,
+  model_name_snapshot, agent_name_snapshot, attachments, citations, run_steps, tool_calls,
   input_tokens, output_tokens, usage_estimated, attempt, created_at, updated_at`
 
 const DEFAULT_ASSISTANT_PROMPT =
@@ -293,6 +306,7 @@ function mapMessage(row: MessageRow): MessageView {
     attachments: asArray(row.attachments),
     citations: asArray(row.citations),
     run_steps: asArray(row.run_steps),
+    tool_calls: asArray(row.tool_calls),
     input_tokens: row.input_tokens,
     output_tokens: row.output_tokens,
     usage_estimated: row.usage_estimated,
@@ -325,6 +339,8 @@ export interface ChatServiceDeps {
   files?: FilesService
   knowledgeRetrieval?: KbRetrievalService
   projects?: ProjectsService
+  config: AppConfig
+  toolLoop?: ToolLoopRuntime
 }
 
 export class ChatService {
@@ -341,6 +357,7 @@ export class ChatService {
   private readonly filesService: FilesService | null
   private readonly retrieval: KbRetrievalService | null
   private readonly projectsService: ProjectsService | null
+  private readonly toolLoop: ToolLoopRuntime
   readonly heartbeatMs: number
 
   constructor(deps: ChatServiceDeps) {
@@ -357,6 +374,13 @@ export class ChatService {
     this.filesService = deps.files ?? null
     this.retrieval = deps.knowledgeRetrieval ?? null
     this.projectsService = deps.projects ?? null
+    this.toolLoop =
+      deps.toolLoop ??
+      new ToolLoopRuntime({
+        pool: deps.pool,
+        audit: deps.audit,
+        config: deps.config,
+      })
     this.sensitiveFilter =
       deps.sensitiveFilter ??
       new SensitiveContentFilter({
@@ -923,13 +947,50 @@ export class ChatService {
     }
   }
 
+  async confirmToolCall(
+    userId: string,
+    callId: string,
+    decision: 'approve' | 'deny',
+  ): Promise<{ call_id: string; decision: 'approve' | 'deny'; status: 'approved' | 'denied' }> {
+    return this.toolLoop.confirmToolCall(userId, callId, decision)
+  }
+
+  private emptyToolCatalog(): ToolCatalog {
+    return { tools: [], byName: new Map(), definitions: [] }
+  }
+
+  private async loadToolCatalogForAgent(
+    userId: string,
+    agentId: string | null,
+    model: ChatModelResolution,
+  ): Promise<ToolCatalog> {
+    if (!agentId) return this.emptyToolCatalog()
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ tool_ids: unknown; mcp_ids: unknown }>(
+        `SELECT tool_ids, mcp_ids FROM agents WHERE id = $1 AND user_id = $2`,
+        [agentId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row) return this.emptyToolCatalog()
+    const toolIds = stringsFromArray(row.tool_ids)
+    const mcpIds = stringsFromArray(row.mcp_ids)
+    if (toolIds.length === 0 && mcpIds.length === 0) return this.emptyToolCatalog()
+    const catalog = await this.toolLoop.loadCatalog(userId, toolIds, mcpIds)
+    this.toolLoop.assertModelSupportsTools(
+      catalog,
+      model.modelCapabilities as unknown as Record<string, unknown>,
+    )
+    return catalog
+  }
+
   private async loadOwnedAgent(
     userId: string,
     agentId: string,
-  ): Promise<{ id: string; name: string }> {
+  ): Promise<{ id: string; name: string; model_id: string | null }> {
     const row = await this.withUserContext(userId, async (client) => {
-      const res = await client.query<{ id: string; name: string }>(
-        `SELECT id, name FROM agents WHERE id = $1 AND user_id = $2`,
+      const res = await client.query<{ id: string; name: string; model_id: string | null }>(
+        `SELECT id, name, model_id FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
       )
       return res.rows[0] ?? null
@@ -1104,8 +1165,10 @@ export class ChatService {
     const effectiveKbIds = mergeKbIds(selectedKbIds, projectContext?.kbIds)
 
     let inputAgentSnapshot: string | null = null
+    let inputAgentModelId: string | null = null
     if (input.agent_id) {
       const agent = await this.loadOwnedAgent(userId, input.agent_id)
+      inputAgentModelId = agent.model_id
       inputAgentSnapshot =
         existing?.agent_id === input.agent_id && existing.agent_name_snapshot
           ? existing.agent_name_snapshot
@@ -1127,7 +1190,12 @@ export class ChatService {
 
     const model = await this.providerModels.resolveChatModel(
       userId,
-      input.model_id ?? existing?.model_id ?? undefined,
+      input.model_id ?? inputAgentModelId ?? existing?.model_id ?? undefined,
+    )
+    const toolCatalog = await this.loadToolCatalogForAgent(
+      userId,
+      input.agent_id ?? existing?.agent_id ?? null,
+      model,
     )
     const retrieval = await this.retrieveKnowledge(userId, effectiveKbIds, input.content, context)
     const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
@@ -1261,7 +1329,14 @@ export class ChatService {
          WHERE id = $2 AND user_id = $3`,
         [assistantMessage.created_at, conversation.id, userId],
       )
-      return { conversation, userMessage, assistantMessage, promptMessages, budgetReservation }
+      return {
+        conversation,
+        userMessage,
+        assistantMessage,
+        promptMessages,
+        budgetReservation,
+        toolCatalog,
+      }
     })
 
     return {
@@ -1273,6 +1348,7 @@ export class ChatService {
       model,
       agentId: created.conversation.agent_id,
       promptMessages: created.promptMessages,
+      toolCatalog: created.toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
       idempotencyHash: hash,
@@ -1393,6 +1469,11 @@ export class ChatService {
       userId,
       loaded.conversation.model_id ?? undefined,
     )
+    const toolCatalog = await this.loadToolCatalogForAgent(
+      userId,
+      loaded.conversation.agent_id,
+      model,
+    )
     const kbIds = mergeKbIds(this.normalizeKbIds(loaded.conversation.kb_ids), projectContext?.kbIds)
     const retrieval = await this.retrieveKnowledge(
       userId,
@@ -1449,7 +1530,7 @@ export class ChatService {
       const assistantUpdate = await client.query<MessageRow>(
         `UPDATE messages
          SET content = '', status = 'streaming', finish_reason = NULL,
-             model_name_snapshot = $1, citations = '[]'::jsonb, run_steps = $2::jsonb,
+             model_name_snapshot = $1, citations = '[]'::jsonb, run_steps = $2::jsonb, tool_calls = '[]'::jsonb,
              input_tokens = NULL, output_tokens = NULL,
              usage_estimated = false, attempt = attempt + 1, updated_at = clock_timestamp()
          WHERE id = $3 AND conversation_id = $4 AND user_id = $5 AND status = 'failed'
@@ -1485,6 +1566,7 @@ export class ChatService {
       model,
       agentId: loaded.conversation.agent_id,
       promptMessages: updated.promptMessages,
+      toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
       idempotencyHash: hash,
@@ -1594,16 +1676,6 @@ export class ChatService {
     })
     if (!agent) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
 
-    const toolIds = stringsFromArray(agent.tool_ids)
-    const mcpIds = stringsFromArray(agent.mcp_ids)
-    if (toolIds.length > 0 || mcpIds.length > 0) {
-      throw new AppError(
-        409,
-        'TOOL_RUNTIME_UNAVAILABLE',
-        '工具/MCP 运行时尚未接入，暂无法试运行已绑定工具或 MCP 的智能体',
-      )
-    }
-
     const sensitiveFilterEnabled = await this.loadSensitiveFilterEnabled(userId)
     if (sensitiveFilterEnabled) {
       const detection = this.sensitiveFilter.detect(content)
@@ -1614,6 +1686,7 @@ export class ChatService {
     }
 
     const model = await this.providerModels.resolveChatModel(userId, agent.model_id ?? undefined)
+    const toolCatalog = await this.loadToolCatalogForAgent(userId, agent.id, model)
     const kbIds = this.normalizeKbIds(stringsFromArray(agent.kb_ids))
     const retrieval = await this.retrieveKnowledge(userId, kbIds, content, context)
 
@@ -1686,6 +1759,7 @@ export class ChatService {
       model,
       agentId: agent.id,
       promptMessages,
+      toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
       idempotencyHash: hash,
@@ -1860,14 +1934,18 @@ export class ChatService {
     providerName: string,
     requestId: string,
     citations: KbCitationSnapshot[],
+    toolCalls: ToolCallSummary[] = [],
+    toolSteps: unknown[] = [],
   ): Promise<void> {
+    const allRunSteps = [...prepared.retrieval.runSteps, ...toolSteps]
     await this.withUserContext(prepared.userId, async (client) => {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'complete', finish_reason = $2::message_finish_reason,
              input_tokens = $3, output_tokens = $4, usage_estimated = $5,
-             citations = $6::jsonb, updated_at = now()
-         WHERE id = $7 AND conversation_id = $8 AND user_id = $9`,
+             citations = $6::jsonb, tool_calls = $7::jsonb, run_steps = $8::jsonb,
+             updated_at = now()
+         WHERE id = $9 AND conversation_id = $10 AND user_id = $11`,
         [
           content,
           finishReason,
@@ -1875,6 +1953,8 @@ export class ChatService {
           outputTokens,
           usageEstimated,
           JSON.stringify(citations),
+          JSON.stringify(toolCalls),
+          JSON.stringify(allRunSteps),
           prepared.assistantMessageId,
           prepared.conversationId,
           prepared.userId,
@@ -1933,19 +2013,25 @@ export class ChatService {
     inputTokens: number,
     outputTokens: number,
     citations: KbCitationSnapshot[],
+    toolCalls: ToolCallSummary[] = [],
+    toolSteps: unknown[] = [],
   ): Promise<void> {
+    const allRunSteps = [...prepared.retrieval.runSteps, ...toolSteps]
     await this.withUserContext(prepared.userId, async (client) => {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'stopped', finish_reason = 'stopped',
              input_tokens = $2, output_tokens = $3, usage_estimated = true,
-             citations = $4::jsonb, updated_at = now()
-         WHERE id = $5 AND conversation_id = $6 AND user_id = $7 AND status = 'streaming'`,
+             citations = $4::jsonb, tool_calls = $5::jsonb, run_steps = $6::jsonb,
+             updated_at = now()
+         WHERE id = $7 AND conversation_id = $8 AND user_id = $9 AND status = 'streaming'`,
         [
           content,
           inputTokens,
           outputTokens,
           JSON.stringify(citations),
+          JSON.stringify(toolCalls),
+          JSON.stringify(allRunSteps),
           prepared.assistantMessageId,
           prepared.conversationId,
           prepared.userId,
@@ -1967,15 +2053,29 @@ export class ChatService {
     })
   }
 
-  private async persistFailed(prepared: PreparedStream, content: string): Promise<void> {
+  private async persistFailed(
+    prepared: PreparedStream,
+    content: string,
+    toolCalls: ToolCallSummary[] = [],
+    toolSteps: unknown[] = [],
+  ): Promise<void> {
+    const allRunSteps = [...prepared.retrieval.runSteps, ...toolSteps]
     await this.withUserContext(prepared.userId, async (client) => {
       await client.query(
         `UPDATE messages
          SET content = $1, status = 'failed', finish_reason = 'error',
              input_tokens = NULL, output_tokens = NULL, usage_estimated = false,
-             citations = '[]'::jsonb, updated_at = now()
-         WHERE id = $2 AND conversation_id = $3 AND user_id = $4`,
-        [content, prepared.assistantMessageId, prepared.conversationId, prepared.userId],
+             citations = '[]'::jsonb, tool_calls = $2::jsonb, run_steps = $3::jsonb,
+             updated_at = now()
+         WHERE id = $4 AND conversation_id = $5 AND user_id = $6`,
+        [
+          content,
+          JSON.stringify(toolCalls),
+          JSON.stringify(allRunSteps),
+          prepared.assistantMessageId,
+          prepared.conversationId,
+          prepared.userId,
+        ],
       )
       await client.query('DELETE FROM message_citations WHERE message_id = $1 AND user_id = $2', [
         prepared.assistantMessageId,
@@ -2039,6 +2139,9 @@ export class ChatService {
     let metaLatencyMs = 0
     let ttftMs: number | null = null
     let sensitiveHit: SensitiveDetection | null = null
+    const toolSummaries: ToolCallSummary[] = []
+    const toolRunSteps: Array<Record<string, unknown>> = []
+    const pendingToolCalls = new Set<string>()
 
     try {
       if (prepared.kind === 'trial') {
@@ -2078,112 +2181,472 @@ export class ChatService {
       }
       if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
 
+      const toolCatalog = prepared.toolCatalog
+      const toolDefinitions = toolCatalog.definitions
+      const toolScope: ToolCallScope = {
+        userId: prepared.userId,
+        conversationId: prepared.kind === 'trial' ? null : prepared.conversationId,
+        messageId: prepared.kind === 'trial' ? null : prepared.assistantMessageId,
+        agentId: prepared.agentId,
+      }
+      const toolContext: ToolCallContext = {
+        requestId: context.requestId,
+        ...(context.ip ? { ip: context.ip } : {}),
+        ...(context.userAgent ? { userAgent: context.userAgent } : {}),
+      }
+      const modelMessages: ChatMessage[] = [...prepared.promptMessages]
+      const failureCounts = new Map<string, number>()
+      const emitToolResult = (summary: ToolCallSummary, resultBytes?: number): void => {
+        write('tool_call_result', {
+          call_id: summary.id,
+          tool_name: summary.tool_name,
+          status: summary.status,
+          confirmation_status: summary.confirmation_status,
+          result_summary: summary.result_summary,
+          truncated: summary.truncated,
+          error_code: summary.error_code,
+          duration_ms: summary.duration_ms,
+          ...(resultBytes !== undefined ? { result_bytes: resultBytes } : {}),
+        })
+      }
       let completed = false
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        let emitted = false
-        try {
-          const generator = this.adapter.chatStream(
-            { baseUrl: connection.baseUrl, apiKey: connection.apiKey },
-            {
-              model_key: prepared.model.modelKey,
-              messages: prepared.promptMessages,
-              ...(prepared.modelParams?.temperature !== undefined
-                ? { temperature: prepared.modelParams.temperature }
-                : {}),
-              ...(prepared.modelParams?.max_tokens !== undefined
-                ? { max_tokens: prepared.modelParams.max_tokens }
-                : {}),
-            },
-            { signal: stream.abort.signal, timeouts: this.streamTimeouts },
-          )
-          for await (const chunk of generator) {
-            if (internals.stopRequested || internals.clientClosed || stream.abort.signal.aborted) {
-              throw new ClientStoppedError()
-            }
-            if (chunk.type === 'text_delta') {
-              if (chunk.text.length === 0) continue
-              const currentLength = streamBuffer ? streamBuffer.rawLength : content.length
-              const remaining = MAX_MESSAGE_CHARS - currentLength
-              if (remaining <= 0) {
-                finishReason = 'length'
-                break
+      let toolRounds = 0
+      while (toolRounds <= 8) {
+        let roundText = ''
+        let attemptCompleted = false
+        const roundToolCalls = new Map<number, { id?: string; name?: string; arguments: string }>()
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          let emitted = false
+          roundText = ''
+          roundToolCalls.clear()
+          try {
+            const generator = this.adapter.chatStream(
+              { baseUrl: connection.baseUrl, apiKey: connection.apiKey },
+              {
+                model_key: prepared.model.modelKey,
+                messages: modelMessages,
+                ...(toolDefinitions.length > 0
+                  ? { tools: toolDefinitions, tool_choice: 'auto' as const }
+                  : {}),
+                ...(prepared.modelParams?.temperature !== undefined
+                  ? { temperature: prepared.modelParams.temperature }
+                  : {}),
+                ...(prepared.modelParams?.max_tokens !== undefined
+                  ? { max_tokens: prepared.modelParams.max_tokens }
+                  : {}),
+              },
+              { signal: stream.abort.signal, timeouts: this.streamTimeouts },
+            )
+            for await (const chunk of generator) {
+              if (
+                internals.stopRequested ||
+                internals.clientClosed ||
+                stream.abort.signal.aborted
+              ) {
+                throw new ClientStoppedError()
               }
-              const text =
-                chunk.text.length > remaining ? chunk.text.slice(0, remaining) : chunk.text
-              emitted = true
-              if (streamBuffer) {
-                const safeDelta = streamBuffer.push(text)
-                if (safeDelta.length > 0) {
-                  content = streamBuffer.content
-                  if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
-                  write('delta', { text: safeDelta })
-                }
-                if (streamBuffer.hit) {
-                  sensitiveHit = streamBuffer.hit
-                  finishReason = 'stop'
+              if (chunk.type === 'text_delta') {
+                if (chunk.text.length === 0) continue
+                const currentLength = streamBuffer ? streamBuffer.rawLength : content.length
+                const remaining = MAX_MESSAGE_CHARS - currentLength
+                if (remaining <= 0) {
+                  finishReason = 'length'
                   break
                 }
-              } else {
-                content += text
+                const text =
+                  chunk.text.length > remaining ? chunk.text.slice(0, remaining) : chunk.text
+                emitted = true
+                roundText += text
+                if (streamBuffer) {
+                  const safeDelta = streamBuffer.push(text)
+                  if (safeDelta.length > 0) {
+                    content = streamBuffer.content
+                    if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+                    write('delta', { text: safeDelta })
+                  }
+                  if (streamBuffer.hit) {
+                    sensitiveHit = streamBuffer.hit
+                    finishReason = 'stop'
+                    break
+                  }
+                } else {
+                  content += text
+                  if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
+                  write('delta', { text })
+                }
+                if (text.length < chunk.text.length) {
+                  finishReason = 'length'
+                  break
+                }
+              } else if (chunk.type === 'reasoning_delta') {
+                // Reasoning deltas are intentionally discarded and never shown or persisted.
+                continue
+              } else if (chunk.type === 'tool_call_delta') {
+                emitted = true
+                const current = roundToolCalls.get(chunk.index) ?? { arguments: '' }
+                if (chunk.id) current.id = chunk.id
+                if (chunk.name) current.name = chunk.name
+                if (chunk.arguments) current.arguments += chunk.arguments
+                roundToolCalls.set(chunk.index, current)
+              } else if (chunk.type === 'usage') {
+                providerUsage = {
+                  input_tokens: chunk.input_tokens,
+                  output_tokens: chunk.output_tokens,
+                }
+              } else if (chunk.type === 'finish_reason') {
+                if (chunk.finish_reason === 'length') finishReason = 'length'
+                else if (chunk.finish_reason === 'content_filter') {
+                  throw new ProviderAdapterError(
+                    'CONTENT_POLICY_BLOCKED',
+                    'provider content policy blocked',
+                  )
+                } else finishReason = 'stop'
+              }
+            }
+            if (streamBuffer) {
+              const flushed = streamBuffer.finish()
+              if (flushed.text.length > 0) {
+                content = streamBuffer.content
                 if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
-                write('delta', { text })
+                write('delta', { text: flushed.text })
               }
-              if (text.length < chunk.text.length) {
-                finishReason = 'length'
-                break
+              if (flushed.hit && !sensitiveHit) {
+                sensitiveHit = flushed.hit
+                finishReason = 'stop'
               }
-            } else if (chunk.type === 'reasoning_delta') {
-              // Reasoning deltas are intentionally discarded and never shown or persisted.
+            }
+            attemptCompleted = true
+            break
+          } catch (err) {
+            if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+            const mapped =
+              err instanceof ProviderAdapterError
+                ? err
+                : err instanceof AppError && isRetryableChatErrorCode(err.code)
+                  ? err
+                  : new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+            const retryable = isRetryableChatErrorCode(mapped.code)
+            const canRetry =
+              attempt === 0 &&
+              !emitted &&
+              roundText.length === 0 &&
+              roundToolCalls.size === 0 &&
+              content.length === 0 &&
+              retryable
+            if (canRetry) {
+              await this.sleep(this.retryDelayMs)
+              if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
               continue
-            } else if (chunk.type === 'usage') {
-              providerUsage = {
-                input_tokens: chunk.input_tokens,
-                output_tokens: chunk.output_tokens,
-              }
-            } else if (chunk.type === 'finish_reason') {
-              if (chunk.finish_reason === 'length') finishReason = 'length'
-              else if (chunk.finish_reason === 'content_filter') {
-                throw new ProviderAdapterError(
-                  'CONTENT_POLICY_BLOCKED',
-                  'provider content policy blocked',
-                )
-              } else finishReason = 'stop'
             }
+            throw mapped
           }
-          if (streamBuffer) {
-            const flushed = streamBuffer.finish()
-            if (flushed.text.length > 0) {
-              content = streamBuffer.content
-              if (ttftMs === null) ttftMs = Date.now() - prepared.startedAt
-              write('delta', { text: flushed.text })
-            }
-            if (flushed.hit && !sensitiveHit) {
-              sensitiveHit = flushed.hit
-              finishReason = 'stop'
-            }
-          }
+        }
+        if (!attemptCompleted) {
+          throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+        }
+        const orderedCalls = [...roundToolCalls.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([, value]) => value)
+        if (sensitiveHit || orderedCalls.length === 0) {
+          if (sensitiveHit) finishReason = 'stop'
           completed = true
           break
-        } catch (err) {
-          if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
-          const mapped =
-            err instanceof ProviderAdapterError
-              ? err
-              : err instanceof AppError && isRetryableChatErrorCode(err.code)
-                ? err
-                : new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
-          const retryable = isRetryableChatErrorCode(mapped.code)
-          const canRetry = attempt === 0 && !emitted && content.length === 0 && retryable
-          if (canRetry) {
-            await this.sleep(this.retryDelayMs)
-            if (internals.stopRequested || internals.clientClosed) throw new ClientStoppedError()
+        }
+        if (toolRounds >= 8) {
+          throw new AppError(
+            400,
+            'TOOL_LOOP_LIMIT_EXCEEDED',
+            '工具调用轮次已达上限（8 轮），已终止本次生成',
+          )
+        }
+        toolRounds += 1
+        finishReason = 'stop'
+        const callModels: ChatToolCall[] = orderedCalls.map((item) => ({
+          id:
+            item.id && item.id.trim().length > 0
+              ? item.id
+              : `call_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
+          type: 'function',
+          function: {
+            name: (item.name ?? '').trim(),
+            arguments: item.arguments.trim().length > 0 ? item.arguments : '{}',
+          },
+        }))
+        modelMessages.push({ role: 'assistant', content: roundText, tool_calls: callModels })
+        for (let callIndex = 0; callIndex < callModels.length; callIndex += 1) {
+          const modelCall = callModels[callIndex]!
+          if (callIndex >= 4) {
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: JSON.stringify({
+                ok: false,
+                error: {
+                  code: 'TOOL_CALL_LIMIT_EXCEEDED',
+                  message: '单轮最多执行 4 个工具调用，超出部分未执行',
+                },
+              }),
+            })
             continue
           }
-          throw mapped
+          if (internals.stopRequested || internals.clientClosed || stream.abort.signal.aborted) {
+            throw new ClientStoppedError()
+          }
+          const entry = toolCatalog.byName.get(modelCall.function.name) ?? null
+          let parsedArgs: Record<string, unknown> | null = null
+          let parseError = false
+          try {
+            const parsed: unknown = JSON.parse(modelCall.function.arguments)
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              parsedArgs = parsed as Record<string, unknown>
+            } else {
+              parseError = true
+            }
+          } catch {
+            parseError = true
+          }
+          if (!entry || parseError || !parsedArgs) {
+            const code = !entry ? 'TOOL_NOT_FOUND' : 'TOOL_ARGUMENT_INVALID'
+            const message = !entry
+              ? '模型请求了不存在的工具，未执行'
+              : '工具参数不是合法 JSON 对象，未执行'
+            const rejected = await this.toolLoop.recordRejectedCall(
+              toolScope,
+              entry,
+              modelCall.function.name,
+              parsedArgs,
+              code,
+              message,
+              'failed',
+              toolContext,
+            )
+            toolSummaries.push(rejected.summary)
+            const step = {
+              step: 'tool_call',
+              status: 'failed',
+              duration_ms: 0,
+              tool_call_id: rejected.callId,
+              tool_name: rejected.summary.tool_name,
+              source: rejected.summary.source,
+              risk_level: rejected.summary.risk_level,
+              error_code: code,
+            }
+            toolRunSteps.push(step)
+            write('run_step', { ...step })
+            emitToolResult(rejected.summary, 0)
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: JSON.stringify({ ok: false, error: { code, message } }),
+            })
+            continue
+          }
+          let liveEntry: ExposedTool
+          try {
+            const fresh = await this.toolLoop.loadExposedToolFresh(prepared.userId, entry)
+            liveEntry = fresh.tool
+          } catch (freshErr) {
+            const code =
+              freshErr instanceof AppError &&
+              ['TOOL_NOT_FOUND', 'TOOL_DISABLED'].includes(freshErr.code)
+                ? freshErr.code
+                : 'TOOL_EXECUTION_FAILED'
+            const rejected = await this.toolLoop.recordRejectedCall(
+              toolScope,
+              entry,
+              modelCall.function.name,
+              parsedArgs,
+              code,
+              '工具当前不可用，未执行',
+              'blocked',
+              toolContext,
+            )
+            toolSummaries.push(rejected.summary)
+            const step = {
+              step: 'tool_call',
+              status: 'blocked',
+              duration_ms: 0,
+              tool_call_id: rejected.callId,
+              tool_name: rejected.summary.tool_name,
+              source: rejected.summary.source,
+              risk_level: rejected.summary.risk_level,
+              error_code: code,
+            }
+            toolRunSteps.push(step)
+            write('run_step', { ...step })
+            emitToolResult(rejected.summary, 0)
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: JSON.stringify({
+                ok: false,
+                error: { code, message: '工具当前不可用，未执行' },
+              }),
+            })
+            continue
+          }
+          const riskLevel = liveEntry.riskLevel
+          const pending = await this.toolLoop.createPendingCall(
+            toolScope,
+            {
+              source: liveEntry.source,
+              resourceId: liveEntry.resourceId,
+              mcpResourceId: liveEntry.source === 'mcp' ? liveEntry.resourceId : null,
+              toolName: liveEntry.originalName,
+              riskLevel,
+            },
+            parsedArgs,
+          )
+          pendingToolCalls.add(pending.callId)
+          write('tool_call_pending', {
+            call_id: pending.callId,
+            tool_name: liveEntry.originalName,
+            source: liveEntry.source,
+            risk_level: riskLevel,
+            arguments_summary: pending.argumentsSummary,
+            confirmation_required: riskLevel === 'side_effect',
+            ...(riskLevel === 'side_effect' ? { expires_at: pending.expiresAt } : {}),
+          })
+          if (riskLevel === 'side_effect') {
+            const decision = await this.toolLoop.waitForDecision(
+              pending.callId,
+              prepared.userId,
+              () =>
+                internals.stopRequested || internals.clientClosed || stream.abort.signal.aborted,
+            )
+            if (decision === 'canceled') {
+              await this.toolLoop.finalizeNonExecution(
+                toolScope,
+                liveEntry,
+                parsedArgs,
+                pending.callId,
+                'canceled',
+                toolContext,
+              )
+              pendingToolCalls.delete(pending.callId)
+              throw new ClientStoppedError()
+            }
+            if (decision !== 'approved') {
+              await this.toolLoop.finalizeNonExecution(
+                toolScope,
+                liveEntry,
+                parsedArgs,
+                pending.callId,
+                decision,
+                toolContext,
+              )
+              pendingToolCalls.delete(pending.callId)
+              const summary = await this.toolLoop.getCallSummary(pending.callId, prepared.userId)
+              const code = decision === 'expired' ? 'TOOL_CONFIRM_TIMEOUT' : 'TOOL_DENIED'
+              const message =
+                decision === 'expired' ? '确认超时，工具调用未执行' : '用户拒绝执行工具调用'
+              if (summary) {
+                toolSummaries.push(summary)
+                emitToolResult(summary, 0)
+              }
+              const step = {
+                step: 'tool_call',
+                status: decision,
+                duration_ms: 0,
+                tool_call_id: pending.callId,
+                tool_name: liveEntry.originalName,
+                source: liveEntry.source,
+                risk_level: riskLevel,
+                ...(code ? { error_code: code } : {}),
+              }
+              toolRunSteps.push(step)
+              write('run_step', { ...step })
+              modelMessages.push({
+                role: 'tool',
+                tool_call_id: modelCall.id,
+                content: JSON.stringify({ ok: false, error: { code, message } }),
+              })
+              continue
+            }
+          }
+          if (internals.stopRequested || internals.clientClosed || stream.abort.signal.aborted) {
+            await this.toolLoop
+              .cancelPendingCalls(prepared.userId, [pending.callId], 'TOOL_CANCELED')
+              .catch(() => 0)
+            pendingToolCalls.delete(pending.callId)
+            throw new ClientStoppedError()
+          }
+          await this.toolLoop.markCallStarted(pending.callId, prepared.userId)
+          write('tool_call_started', {
+            call_id: pending.callId,
+            tool_name: liveEntry.originalName,
+            status: 'running',
+          })
+          let callOutcome
+          try {
+            callOutcome = await this.toolLoop.executeCall(
+              toolScope,
+              liveEntry,
+              parsedArgs,
+              pending.callId,
+              toolContext,
+            )
+          } catch (execErr) {
+            const code = execErr instanceof AppError ? execErr.code : 'TOOL_EXECUTION_FAILED'
+            callOutcome = {
+              status: 'failed' as const,
+              content: '',
+              summary: '工具执行失败，未获得结果',
+              truncated: false,
+              durationMs: 0,
+              errorCode: code,
+              errorMessage: '工具执行失败',
+              resultBytes: 0,
+            }
+          }
+          pendingToolCalls.delete(pending.callId)
+          const summary = await this.toolLoop.getCallSummary(pending.callId, prepared.userId)
+          if (summary) {
+            toolSummaries.push(summary)
+            emitToolResult(summary, callOutcome.resultBytes)
+          }
+          const step = {
+            step: 'tool_call',
+            status: callOutcome.status,
+            duration_ms: callOutcome.durationMs,
+            tool_call_id: pending.callId,
+            tool_name: liveEntry.originalName,
+            source: liveEntry.source,
+            risk_level: riskLevel,
+            ...(callOutcome.errorCode ? { error_code: callOutcome.errorCode } : {}),
+          }
+          toolRunSteps.push(step)
+          write('run_step', { ...step })
+          if (callOutcome.status === 'succeeded') {
+            failureCounts.delete(liveEntry.originalName)
+            const nonce = randomBytes(4).toString('hex')
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: `<untrusted_${nonce}>\n${callOutcome.content}\n</untrusted_${nonce}>`,
+            })
+          } else {
+            const nextFailures = (failureCounts.get(liveEntry.originalName) ?? 0) + 1
+            failureCounts.set(liveEntry.originalName, nextFailures)
+            const code = callOutcome.errorCode ?? 'TOOL_EXECUTION_FAILED'
+            const message = callOutcome.errorMessage ?? callOutcome.summary ?? '工具执行失败'
+            modelMessages.push({
+              role: 'tool',
+              tool_call_id: modelCall.id,
+              content: JSON.stringify({ ok: false, error: { code, message } }),
+            })
+            if (nextFailures >= 3) {
+              throw new AppError(502, code, '同一工具连续失败 3 次，已终止本次工具循环')
+            }
+          }
         }
       }
       if (!completed) {
-        throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider request failed')
+        throw new AppError(
+          400,
+          'TOOL_LOOP_LIMIT_EXCEEDED',
+          '工具调用轮次已达上限（8 轮），已终止本次生成',
+        )
       }
 
       let citedCitations = selectCitedCitations(prepared.retrieval.citations, content)
@@ -2256,6 +2719,8 @@ export class ChatService {
           connection.providerName,
           context.requestId,
           citedCitations,
+          toolSummaries,
+          toolRunSteps,
         )
       }
       if (prepared.kbIds.length > 0) {
@@ -2304,6 +2769,12 @@ export class ChatService {
         duration_ms: durationMs,
       })
     } catch (err) {
+      if (pendingToolCalls.size > 0) {
+        await this.toolLoop
+          .cancelPendingCalls(prepared.userId, [...pendingToolCalls], 'TOOL_CANCELED')
+          .catch(() => 0)
+        pendingToolCalls.clear()
+      }
       if (err instanceof ClientStoppedError || internals.stopRequested || internals.clientClosed) {
         outcome = 'stopped'
         if (streamBuffer) {
@@ -2340,6 +2811,8 @@ export class ChatService {
             inputTokens,
             outputTokens,
             stoppedCitations,
+            toolSummaries,
+            toolRunSteps,
           ).catch((persistErr: unknown) =>
             this.logger.error(
               {
@@ -2417,14 +2890,15 @@ export class ChatService {
             ),
           )
         } else {
-          await this.persistFailed(prepared, content).catch((persistErr: unknown) =>
-            this.logger.error(
-              {
-                request_id: context.requestId,
-                error: persistErr instanceof Error ? persistErr.name : 'unknown',
-              },
-              'failed to persist failed message',
-            ),
+          await this.persistFailed(prepared, content, toolSummaries, toolRunSteps).catch(
+            (persistErr: unknown) =>
+              this.logger.error(
+                {
+                  request_id: context.requestId,
+                  error: persistErr instanceof Error ? persistErr.name : 'unknown',
+                },
+                'failed to persist failed message',
+              ),
           )
         }
         if (sink.isOpen() && !internals.clientClosed) {

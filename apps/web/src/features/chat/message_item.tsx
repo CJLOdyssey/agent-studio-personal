@@ -1,10 +1,11 @@
-import type { Message } from '../../api/endpoints'
+import { useEffect, useState } from 'react'
+import type { Message, ToolCallSummary } from '../../api/endpoints'
 import { cn } from '../../lib/cn'
 import { Icon } from '../../components/ui/icon'
 import { MarkdownContent } from './markdown_content'
 import { CitationList } from './citation_list'
 import { formatRunStepLabel } from './chat_format'
-import type { LiveAttachment, LiveExchange } from './use_chat_stream'
+import type { LiveAttachment, LiveExchange, LiveToolCall } from './use_chat_stream'
 import styles from './chat_page.module.css'
 
 function formatBytes(bytes: number): string {
@@ -38,6 +39,181 @@ function UserAttachmentList({ attachments }: { attachments: LiveAttachment[] }) 
         </li>
       ))}
     </ul>
+  )
+}
+
+const TOOL_SOURCE_LABELS: Record<string, string> = {
+  builtin: '内置工具',
+  http_api: 'OpenAPI 工具',
+  custom: '自定义工具',
+  mcp: 'MCP 服务',
+  sandbox: '沙箱工具',
+}
+
+const TOOL_STATUS_LABELS: Record<string, string> = {
+  pending: '待确认',
+  approved: '已允许',
+  denied: '已拒绝',
+  expired: '已超时',
+  running: '执行中',
+  succeeded: '执行成功',
+  failed: '执行失败',
+  blocked: '已阻断',
+  canceled: '已取消',
+}
+
+type DisplayToolCall = LiveToolCall | ToolCallSummary
+
+function isLiveToolCall(call: DisplayToolCall): call is LiveToolCall {
+  return 'confirmationRequired' in call || 'expiresAt' in call || 'submitting' in call
+}
+
+function formatRemaining(seconds: number): string {
+  const safe = Math.max(0, Math.min(120, seconds))
+  const minutes = Math.floor(safe / 60)
+  const rest = safe % 60
+  return `${minutes}:${String(rest).padStart(2, '0')}`
+}
+
+function ToolCallCard({
+  call,
+  onConfirm,
+}: {
+  call: DisplayToolCall
+  onConfirm?: (callId: string, decision: 'approve' | 'deny') => void
+}) {
+  const liveCall = isLiveToolCall(call) ? call : null
+  const needsConfirmation =
+    liveCall?.risk_level === 'side_effect' &&
+    liveCall.confirmationRequired === true &&
+    !liveCall.decided &&
+    !liveCall.localExpired &&
+    !liveCall.conflict &&
+    call.status === 'pending'
+  const [remaining, setRemaining] = useState<number>(() => {
+    if (!needsConfirmation) return 0
+    const expiresAt = liveCall?.expiresAt
+    if (!expiresAt) return 120
+    const parsed = Date.parse(expiresAt)
+    if (Number.isNaN(parsed)) return 120
+    return Math.max(0, Math.min(120, Math.ceil((parsed - Date.now()) / 1000)))
+  })
+  useEffect(() => {
+    if (!needsConfirmation) return
+    const tick = () => {
+      const expiresAt = liveCall?.expiresAt
+      if (!expiresAt) {
+        setRemaining((value) => Math.max(0, value - 1))
+        return
+      }
+      const parsed = Date.parse(expiresAt)
+      if (Number.isNaN(parsed)) return
+      setRemaining(Math.max(0, Math.min(120, Math.ceil((parsed - Date.now()) / 1000))))
+    }
+    const timer = window.setInterval(tick, 500)
+    return () => window.clearInterval(timer)
+  }, [liveCall?.expiresAt, needsConfirmation])
+  const expiredLocally = needsConfirmation && remaining <= 0
+  const status = expiredLocally
+    ? '已超时'
+    : liveCall?.decided === 'approve' && call.status === 'pending'
+      ? '已允许，等待执行'
+      : (TOOL_STATUS_LABELS[call.status] ?? call.status)
+  const sourceLabel = TOOL_SOURCE_LABELS[call.source] ?? '工具'
+  const riskLabel = call.risk_level === 'side_effect' ? '需确认' : '只读'
+  const submitting = liveCall?.submitting === true
+  const errorText = liveCall?.confirmError
+  return (
+    <div
+      className={styles.toolCard}
+      data-testid="tool-confirm-card"
+      data-tool-status={call.status}
+      data-risk-level={call.risk_level}
+    >
+      <div className={styles.toolCardHead}>
+        <span className={styles.toolCardName}>{call.tool_name}</span>
+        <span className={styles.toolBadge}>{sourceLabel}</span>
+        <span
+          className={cn(
+            styles.toolBadge,
+            call.risk_level === 'side_effect' && styles.toolBadgeWarn,
+          )}
+        >
+          {riskLabel}
+        </span>
+        <span className={styles.toolStatus}>{status}</span>
+      </div>
+      {call.arguments_summary && (
+        <div className={styles.toolDetail}>
+          <span className={styles.toolDetailLabel}>参数摘要</span>
+          <span className={styles.toolDetailValue}>{call.arguments_summary}</span>
+        </div>
+      )}
+      {call.result_summary && (
+        <div className={styles.toolDetail}>
+          <span className={styles.toolDetailLabel}>结果摘要</span>
+          <span className={styles.toolDetailValue}>{call.result_summary}</span>
+        </div>
+      )}
+      {(call.error_code || typeof call.duration_ms === 'number') && (
+        <div className={styles.toolMeta}>
+          {call.error_code && <span>错误码：{call.error_code}</span>}
+          {typeof call.duration_ms === 'number' && <span>耗时 {call.duration_ms} ms</span>}
+          {call.truncated && <span>结果已截断</span>}
+        </div>
+      )}
+      {needsConfirmation && !expiredLocally && (
+        <div className={styles.toolConfirmBox}>
+          <p className={styles.toolConfirmHint}>
+            此操作可能修改外部状态，确认后才会执行且仅执行一次。确认剩余{' '}
+            {formatRemaining(remaining)}。
+          </p>
+          <div className={styles.toolConfirmActions}>
+            <button
+              type="button"
+              className={styles.toolConfirmApprove}
+              disabled={submitting || !onConfirm}
+              onClick={() => onConfirm?.(call.id, 'approve')}
+            >
+              {submitting ? '提交中…' : '允许一次'}
+            </button>
+            <button
+              type="button"
+              className={styles.toolConfirmDeny}
+              disabled={submitting || !onConfirm}
+              onClick={() => onConfirm?.(call.id, 'deny')}
+            >
+              拒绝
+            </button>
+          </div>
+        </div>
+      )}
+      {(expiredLocally || liveCall?.localExpired) && call.status !== 'succeeded' && (
+        <div className={styles.toolConfirmNote}>确认已超时，工具调用不会执行。</div>
+      )}
+      {errorText && (
+        <div className={styles.toolConfirmNote} role="alert">
+          {errorText}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ToolCallCards({
+  calls,
+  onConfirm,
+}: {
+  calls: DisplayToolCall[]
+  onConfirm?: (callId: string, decision: 'approve' | 'deny') => void
+}) {
+  if (calls.length === 0) return null
+  return (
+    <div className={styles.toolCards} aria-label="工具调用">
+      {calls.map((call) => (
+        <ToolCallCard key={call.id} call={call} {...(onConfirm ? { onConfirm } : {})} />
+      ))}
+    </div>
   )
 }
 
@@ -94,6 +270,7 @@ export function ServerMessageItem({
             </ol>
           </details>
         )}
+        <ToolCallCards calls={message.tool_calls ?? []} />
         {message.content && <MarkdownContent content={message.content} />}
         {streaming && message.content.length === 0 && (
           <div className={styles.generatingRow} role="status">
@@ -143,7 +320,13 @@ export function ServerMessageItem({
   )
 }
 
-export function LiveExchangeItem({ live }: { live: LiveExchange }) {
+export function LiveExchangeItem({
+  live,
+  onConfirm,
+}: {
+  live: LiveExchange
+  onConfirm?: (callId: string, decision: 'approve' | 'deny') => void
+}) {
   return (
     <>
       {live.user && (
@@ -173,6 +356,7 @@ export function LiveExchangeItem({ live }: { live: LiveExchange }) {
               </ol>
             </details>
           )}
+          <ToolCallCards calls={live.toolCalls} {...(onConfirm ? { onConfirm } : {})} />
           {live.assistantContent.length > 0 && <MarkdownContent content={live.assistantContent} />}
           {live.status === 'connecting' && live.assistantContent.length === 0 && (
             <div className={styles.generatingRow} role="status">

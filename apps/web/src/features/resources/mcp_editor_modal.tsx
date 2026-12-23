@@ -46,6 +46,10 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [startingOAuth, setStartingOAuth] = useState(false)
+  const [actionMessage, setActionMessage] = useState<{ ok: boolean; message: string } | null>(null)
   const submittingRef = useRef(false)
 
   const close = () => {
@@ -166,6 +170,57 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
     }
   }
 
+  const runConnectionTest = async () => {
+    if (!resource || testing || saving) return
+    setTesting(true)
+    setActionMessage(null)
+    try {
+      const result = await resourcesApi.test(resource.id)
+      const parts = [result.ok ? '连接测试通过' : '连接测试未通过']
+      parts.push(`${result.duration_ms} ms`)
+      if (result.server_name) parts.push(`服务：${result.server_name}`)
+      if (typeof result.tools_count === 'number') parts.push(`工具 ${result.tools_count} 个`)
+      if (result.error_code) parts.push(result.error_code)
+      setActionMessage({ ok: result.ok, message: parts.join(' · ') })
+    } catch (err) {
+      setActionMessage({ ok: false, message: `连接测试失败：${errorMessage(err)}` })
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const runRefreshTools = async () => {
+    if (!resource || refreshing || saving) return
+    setRefreshing(true)
+    setActionMessage(null)
+    try {
+      const updated = await resourcesApi.refreshMcpTools(resource.id)
+      const toolCount = updated.mcp?.tools?.length ?? 0
+      setActionMessage({
+        ok: true,
+        message: `已刷新工具列表，共发现 ${toolCount} 个工具（重新打开弹窗可查看并逐项启用）。`,
+      })
+    } catch (err) {
+      setActionMessage({ ok: false, message: `刷新工具失败：${errorMessage(err)}` })
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  const startOAuth = async () => {
+    if (!resource || startingOAuth || saving) return
+    setStartingOAuth(true)
+    setActionMessage(null)
+    try {
+      const started = await resourcesApi.startMcpOAuth(resource.id)
+      setActionMessage({ ok: true, message: '已生成 OAuth 授权链接，正在前往授权页面…' })
+      window.location.assign(started.authorization_url)
+    } catch (err) {
+      setActionMessage({ ok: false, message: `发起授权失败：${errorMessage(err)}` })
+      setStartingOAuth(false)
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -180,6 +235,36 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
       size="lg"
       footer={
         <>
+          {mode === 'edit' && resource && (
+            <>
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnGhost)}
+                onClick={() => void runConnectionTest()}
+                disabled={saving || testing}
+              >
+                {testing ? '测试中…' : '测试连接'}
+              </button>
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnGhost)}
+                onClick={() => void runRefreshTools()}
+                disabled={saving || refreshing}
+              >
+                {refreshing ? '刷新中…' : '刷新工具'}
+              </button>
+              {mcp?.auth_type === 'oauth2' && (
+                <button
+                  type="button"
+                  className={cn(ui.btn, ui.btnGhost)}
+                  onClick={() => void startOAuth()}
+                  disabled={saving || startingOAuth}
+                >
+                  {startingOAuth ? '跳转中…' : 'OAuth 授权'}
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
             className={cn(ui.btn, ui.btnGhost)}
@@ -473,6 +558,12 @@ export function McpEditorModal({ open, mode, resource, onClose, onSaved }: McpEd
           </div>
         )}
 
+        {actionMessage && (
+          <div className={styles.noticeBox} role="status" data-testid="mcp-action-result">
+            <strong>{actionMessage.ok ? '操作结果' : '操作未完成'}</strong>
+            <p>{actionMessage.message}</p>
+          </div>
+        )}
         {serverError && (
           <p className={ui.formError} role="alert">
             {serverError}

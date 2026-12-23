@@ -640,4 +640,89 @@ export async function connectMcpServer(options: ConnectMcpOptions): Promise<McpC
   }
 }
 
+export interface CallMcpToolOptions {
+  endpointUrl: string
+  transport: McpTransport
+  toolName: string
+  arguments: Record<string, unknown>
+  headers?: Record<string, string>
+  queryParam?: { name: string; value: string }
+  runtime?: McpRuntimeOptions
+  timeoutMs?: number
+}
+
+export interface McpToolCallResult {
+  content: string
+  isError: boolean
+  durationMs: number
+}
+
+/**
+ * Performs a real MCP tools/call over Streamable HTTP or legacy HTTP+SSE using the official
+ * SDK client and the shared SSRF-guarded fetch. No synthetic local success path exists.
+ */
+export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolCallResult> {
+  const started = Date.now()
+  const runtime = options.runtime ?? {}
+  const timeoutMs = options.timeoutMs ?? MCP_CONNECT_TIMEOUT_MS
+  const fetchFn = createMcpFetch(runtime)
+  const endpoint = buildEndpointUrl(options.endpointUrl, options.queryParam)
+  const requestInit = options.headers ? { headers: options.headers } : undefined
+  const transport =
+    options.transport === 'sse'
+      ? new SSEClientTransport(endpoint, {
+          fetch: fetchFn,
+          ...(requestInit ? { requestInit } : {}),
+          redirectPolicy: 'same-origin',
+        })
+      : new StreamableHTTPClientTransport(endpoint, {
+          fetch: fetchFn,
+          ...(requestInit ? { requestInit } : {}),
+          redirectPolicy: 'same-origin',
+        })
+  const client = new Client({ name: 'agentstudio', version: '1.0.0' }, { capabilities: {} })
+  try {
+    await client.connect(transport, { timeout: timeoutMs })
+    const result = await client.callTool(
+      { name: options.toolName, arguments: options.arguments },
+      undefined,
+      { timeout: timeoutMs },
+    )
+    const record =
+      typeof result === 'object' && result !== null ? (result as Record<string, unknown>) : {}
+    let content: string
+    if (record.structuredContent !== undefined) {
+      try {
+        content = JSON.stringify(record.structuredContent)
+      } catch {
+        content = String(record.structuredContent)
+      }
+    } else if (Array.isArray(record.content)) {
+      content = record.content
+        .map((part) => {
+          if (typeof part !== 'object' || part === null) return String(part)
+          const item = part as Record<string, unknown>
+          if (typeof item.text === 'string') return item.text
+          try {
+            return JSON.stringify(item)
+          } catch {
+            return `[${String(item.type ?? 'content')}]`
+          }
+        })
+        .join('\n')
+    } else {
+      content = JSON.stringify(result)
+    }
+    return {
+      content,
+      isError: record.isError === true,
+      durationMs: Math.max(0, Math.round(Date.now() - started)),
+    }
+  } catch (err) {
+    throw classifyMcpError(err)
+  } finally {
+    await client.close().catch(() => undefined)
+  }
+}
+
 export type { SafeRequestOptions }

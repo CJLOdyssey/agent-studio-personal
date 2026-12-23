@@ -173,7 +173,7 @@ describe.skipIf(!enabled)(
           chatModelId,
           userId,
           providerId,
-          JSON.stringify({ max_output_tokens: 4096, context_window: 8192 }),
+          JSON.stringify({ max_output_tokens: 4096, context_window: 8192, supports_tools: true }),
         ],
       )
       const embedModelId = randomUUID()
@@ -1277,69 +1277,226 @@ describe.skipIf(!enabled)(
       expect(counts.rows[0]).toEqual({ conversations: 1, artifacts: 1, notifications: 1 })
     })
 
-    it('stops scheduled runs bound to tools or MCP before any provider call', async () => {
-      const userId = await seedUser('toolbound')
+    it('executes read-only scheduled tools automatically and blocks side-effect MCP tools with audit records', async () => {
+      const userId = await seedUser('toolrun')
       const { chatModelId } = await seedProviderAndModels(userId)
-      let providerCalls = 0
+
+      const toolResourceId = randomUUID()
+      await adminPool.query(
+        `INSERT INTO resources (id, user_id, type, name, status)
+         VALUES ($1, $2, 'tool', '状态查询工具', 'enabled')`,
+        [toolResourceId, userId],
+      )
+      await adminPool.query(
+        `INSERT INTO tools
+           (resource_id, user_id, kind, source_type, base_url, auth_type, tool_definitions)
+         VALUES ($1, $2, 'http_api', 'manual', 'https://tool.example', 'none', $3::jsonb)`,
+        [
+          toolResourceId,
+          userId,
+          JSON.stringify([
+            {
+              name: 'fetch_status',
+              description: '查询状态',
+              method: 'GET',
+              path: '/status',
+              risk_level: 'read_only',
+              parameters_schema: {
+                type: 'object',
+                properties: { id: { type: 'string' } },
+              },
+            },
+          ]),
+        ],
+      )
+
+      const mcpResourceId = randomUUID()
+      await adminPool.query(
+        `INSERT INTO resources (id, user_id, type, name, status)
+         VALUES ($1, $2, 'mcp', '笔记 MCP', 'enabled')`,
+        [mcpResourceId, userId],
+      )
+      await adminPool.query(
+        `INSERT INTO mcp_servers
+           (resource_id, user_id, transport, endpoint_url, auth_type, connection_status,
+            tools_cache, tools_cached_at)
+         VALUES ($1, $2, 'streamable_http', 'https://mcp.example/mcp', 'none', 'connected',
+                 $3::jsonb, now())`,
+        [
+          mcpResourceId,
+          userId,
+          JSON.stringify([
+            {
+              name: 'create_note',
+              description: '创建笔记',
+              input_schema: { type: 'object', properties: { title: { type: 'string' } } },
+              enabled: true,
+            },
+          ]),
+        ],
+      )
+
+      const agentId = randomUUID()
+      await adminPool.query(
+        `INSERT INTO agents
+           (id, user_id, name, system_prompt, model_id, model_params, tool_ids, mcp_ids)
+         VALUES ($1, $2, '工具助手', '', $3, '{}'::jsonb, ARRAY[$4]::uuid[], ARRAY[$5]::uuid[])`,
+        [agentId, userId, chatModelId, toolResourceId, mcpResourceId],
+      )
+      const taskId = await seedTask({ userId, name: '工具任务', agentId })
+      const runId = await seedQueuedRun({ userId, taskId })
+
+      const providerBodies: Array<Record<string, unknown>> = []
+      const toolFetches: string[] = []
+      let turn = 0
       vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-        if (String(input) === 'https://provider.example/v1/chat/completions') providerCalls += 1
-        return originalFetch(input, init)
+        const url = String(input)
+        if (
+          url.startsWith(kmsConfig.VAULT_ADDR) ||
+          url.startsWith(`http://127.0.0.1:${localPort}`)
+        ) {
+          return originalFetch(input, init)
+        }
+        if (url === 'https://provider.example/v1/chat/completions') {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+          providerBodies.push(body)
+          const tools = (body.tools as Array<{ function: { name: string } }>) ?? []
+          const names = tools.map((item) => item.function.name)
+          const readName = names.find((name) => name.includes('fetch_status'))
+          const mcpName = names.find((name) => name.includes('create_note'))
+          if (turn === 0) {
+            turn += 1
+            return new Response(
+              JSON.stringify({
+                choices: [
+                  {
+                    message: {
+                      content: null,
+                      tool_calls: [
+                        {
+                          id: 'call_read_1',
+                          type: 'function',
+                          function: { name: readName, arguments: '{"id":"a-1"}' },
+                        },
+                      ],
+                    },
+                    finish_reason: 'tool_calls',
+                  },
+                ],
+                usage: { prompt_tokens: 30, completion_tokens: 10 },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            )
+          }
+          if (turn === 1) {
+            turn += 1
+            return new Response(
+              JSON.stringify({
+                choices: [
+                  {
+                    message: {
+                      content: null,
+                      tool_calls: [
+                        {
+                          id: 'call_mcp_1',
+                          type: 'function',
+                          function: {
+                            name: mcpName,
+                            arguments: '{"title":"周报","api_token":"sk-secret-token-123"}',
+                          },
+                        },
+                      ],
+                    },
+                    finish_reason: 'tool_calls',
+                  },
+                ],
+                usage: { prompt_tokens: 40, completion_tokens: 10 },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            )
+          }
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: { content: '状态已查询；MCP 写操作未执行。' },
+                  finish_reason: 'stop',
+                },
+              ],
+              usage: { prompt_tokens: 50, completion_tokens: 12 },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          )
+        }
+        if (url.startsWith('https://tool.example/status')) {
+          toolFetches.push(url)
+          return new Response(JSON.stringify({ ok: true, status: 'healthy' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        }
+        throw new Error(`unexpected fetch ${url}`)
       })
 
-      for (const kind of ['tool', 'mcp'] as const) {
-        const resourceId = randomUUID()
-        await adminPool.query(
-          `INSERT INTO resources (id, user_id, type, name, status)
-           VALUES ($1, $2, $3, $4, 'enabled')`,
-          [resourceId, userId, kind, `绑定${kind}-${resourceId.slice(0, 6)}`],
-        )
-        const agentId = randomUUID()
-        const column = kind === 'tool' ? 'tool_ids' : 'mcp_ids'
-        await adminPool.query(
-          `INSERT INTO agents
-             (id, user_id, name, system_prompt, model_id, model_params, ${column})
-           VALUES ($1, $2, $3, '', $4, '{}'::jsonb, ARRAY[$5]::uuid[])`,
-          [agentId, userId, `绑定${kind}助手-${agentId.slice(0, 6)}`, chatModelId, resourceId],
-        )
-        const taskId = await seedTask({ userId, name: `绑定${kind}任务`, agentId })
-        const runId = await seedQueuedRun({ userId, taskId })
-        const result = await processScheduledTaskRun({
-          pool: runtimePool,
-          userId,
-          taskRunId: runId,
-          attempt: 1,
-          kmsConfig,
-          cipher,
-        })
-        expect(result).toMatchObject({ processed: true, status: 'failed', runId })
-        const runRow = await adminPool.query<{ status: string; error_code: string }>(
-          `SELECT status::text AS status, error_code FROM task_runs WHERE id = $1`,
-          [runId],
-        )
-        expect(runRow.rows[0]).toMatchObject({
-          status: 'failed',
-          error_code: 'TOOL_RUNTIME_UNAVAILABLE',
-        })
-        const taskCounts = await adminPool.query<{
-          conversations: number
-          artifacts: number
-          notifications: number
-        }>(
-          `SELECT
-             (SELECT count(*)::int FROM conversations WHERE user_id = $1 AND task_id = $2::uuid) AS conversations,
-             (SELECT count(*)::int FROM artifacts WHERE user_id = $1 AND source_task_id = $2::uuid) AS artifacts,
-             (SELECT count(*)::int FROM notifications WHERE user_id = $1 AND link->>'task_id' = $2::text) AS notifications`,
-          [userId, taskId],
-        )
-        expect(taskCounts.rows[0]).toEqual({ conversations: 0, artifacts: 0, notifications: 1 })
-      }
-      expect(providerCalls).toBe(0)
-      const toolStatuses = await adminPool.query<{ value: string }>(
-        `SELECT unnest(enum_range(NULL::tool_call_status))::text AS value`,
+      const result = await processScheduledTaskRun({
+        pool: runtimePool,
+        userId,
+        taskRunId: runId,
+        attempt: 1,
+        kmsConfig,
+        cipher,
+      })
+      expect(result).toMatchObject({ processed: true, status: 'succeeded', runId })
+      expect(providerBodies).toHaveLength(3)
+      expect(toolFetches).toEqual(['https://tool.example/status?id=a-1'])
+      expect(Array.isArray(providerBodies[0]!.tools)).toBe(true)
+
+      const calls = await adminPool.query<{
+        tool_name: string
+        status: string
+        confirmation_status: string
+        error_code: string | null
+        result_summary: string | null
+        arguments_redacted: unknown
+      }>(
+        `SELECT tool_name, status::text AS status, confirmation_status::text AS confirmation_status,
+                error_code, result_summary, arguments_redacted
+           FROM tool_calls WHERE user_id = $1 AND task_run_id = $2 ORDER BY created_at ASC`,
+        [userId, runId],
       )
-      expect(toolStatuses.rows.map((row) => row.value)).toEqual(
-        expect.arrayContaining(['blocked', 'canceled', 'expired']),
+      expect(calls.rows).toHaveLength(2)
+      expect(calls.rows[0]).toMatchObject({
+        tool_name: 'fetch_status',
+        status: 'succeeded',
+        confirmation_status: 'not_required',
+        error_code: null,
+      })
+      expect(calls.rows[1]).toMatchObject({
+        tool_name: 'create_note',
+        status: 'blocked',
+        confirmation_status: 'not_required',
+        error_code: 'TOOL_CONFIRM_REQUIRED',
+      })
+      expect(JSON.stringify(calls.rows[1]!.arguments_redacted)).toContain('"api_token":"***"')
+      expect(JSON.stringify(calls.rows[1]!.arguments_redacted)).not.toContain('sk-secret-token-123')
+
+      const audits = await adminPool.query<{ result: string; action: string }>(
+        `SELECT result::text AS result, action FROM audit_logs
+          WHERE user_id = $1 AND request_id = $2 ORDER BY ts ASC`,
+        [userId, `task-run:${runId}`],
       )
+      expect(audits.rows.map((row) => row.result)).toEqual(['success', 'blocked'])
+
+      const messageRow = await adminPool.query<{ tool_calls: unknown }>(
+        `SELECT tool_calls FROM messages WHERE user_id = $1 AND role = 'assistant' ORDER BY created_at DESC LIMIT 1`,
+        [userId],
+      )
+      const persisted = messageRow.rows[0]?.tool_calls as Array<{
+        tool_name: string
+        status: string
+      }>
+      expect(persisted).toHaveLength(2)
+      expect(persisted.map((item) => item.status)).toEqual(['succeeded', 'blocked'])
     })
 
     it('maps real HTTP provider responses, content arrays, missing usage, status errors and timeout', async () => {

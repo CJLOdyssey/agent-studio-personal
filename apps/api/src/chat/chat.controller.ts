@@ -33,6 +33,7 @@ import {
   parseWith,
   requireUuidParam,
   stopConversationSchema,
+  toolCallConfirmBodySchema,
 } from './chat_validation.js'
 import { RawSseSink } from './sse.js'
 
@@ -197,6 +198,19 @@ export class ChatController {
       context,
     )
     await this.writePrepared(reply, prepared, context)
+  }
+
+  @Post('tool-calls/:call_id/confirm')
+  @HttpCode(200)
+  async confirmToolCall(
+    @Param('call_id') callId: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    requireUuidParam(callId, 'call_id')
+    const input = parseWith(toolCallConfirmBodySchema, body)
+    return this.chat.confirmToolCall(userId, callId, input.decision)
   }
 
   @Get('conversations/:id/messages/:message_id/citations/:index')

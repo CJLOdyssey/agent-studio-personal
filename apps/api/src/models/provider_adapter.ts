@@ -160,11 +160,25 @@ async function requestJson(
   }
 }
 
-export type ChatRole = 'system' | 'user' | 'assistant'
+export type ChatRole = 'system' | 'user' | 'assistant' | 'tool'
+
+export interface ChatToolCall {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
 
 export interface ChatMessage {
   role: ChatRole
   content: string
+  tool_calls?: ChatToolCall[]
+  tool_call_id?: string
+  name?: string
+}
+
+export interface ChatToolDefinition {
+  type: 'function'
+  function: { name: string; description: string; parameters: Record<string, unknown> }
 }
 
 export interface ChatStreamRequest {
@@ -172,6 +186,8 @@ export interface ChatStreamRequest {
   messages: ChatMessage[]
   max_tokens?: number
   temperature?: number
+  tools?: ChatToolDefinition[]
+  tool_choice?: 'auto'
 }
 
 export interface ChatStreamTimeouts {
@@ -198,6 +214,7 @@ export type ChatFinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filte
 export type ChatStreamChunk =
   | { type: 'text_delta'; text: string }
   | { type: 'reasoning_delta'; text: string }
+  | { type: 'tool_call_delta'; index: number; id?: string; name?: string; arguments?: string }
   | { type: 'usage'; input_tokens: number; output_tokens: number }
   | { type: 'finish_reason'; finish_reason: ChatFinishReason }
 
@@ -312,6 +329,34 @@ function parseSsePayload(payload: string, state: SseParseState): ChatStreamChunk
         const reasoning = deltaObject.reasoning_content ?? deltaObject.reasoning
         if (typeof reasoning === 'string' && reasoning.length > 0) {
           chunks.push({ type: 'reasoning_delta', text: reasoning })
+        }
+        const toolCalls = deltaObject.tool_calls
+        if (Array.isArray(toolCalls)) {
+          for (const rawCall of toolCalls) {
+            if (typeof rawCall !== 'object' || rawCall === null) continue
+            const call = rawCall as Record<string, unknown>
+            const index =
+              typeof call.index === 'number' && Number.isInteger(call.index) && call.index >= 0
+                ? call.index
+                : 0
+            const id = typeof call.id === 'string' && call.id.length > 0 ? call.id : undefined
+            const fn =
+              typeof call.function === 'object' && call.function !== null
+                ? (call.function as Record<string, unknown>)
+                : {}
+            const name = typeof fn.name === 'string' && fn.name.length > 0 ? fn.name : undefined
+            const args =
+              typeof fn.arguments === 'string' && fn.arguments.length > 0 ? fn.arguments : undefined
+            if (id || name || args) {
+              chunks.push({
+                type: 'tool_call_delta',
+                index,
+                ...(id ? { id } : {}),
+                ...(name ? { name } : {}),
+                ...(args ? { arguments: args } : {}),
+              })
+            }
+          }
         }
       }
       const finish = (choice as { finish_reason?: unknown }).finish_reason
@@ -567,6 +612,10 @@ export class OpenAICompatibleAdapter {
       }
       if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
       if (request.temperature !== undefined) body.temperature = request.temperature
+      if (request.tools && request.tools.length > 0) {
+        body.tools = request.tools
+        body.tool_choice = request.tool_choice ?? 'auto'
+      }
 
       try {
         response = await awaitWithAbort(

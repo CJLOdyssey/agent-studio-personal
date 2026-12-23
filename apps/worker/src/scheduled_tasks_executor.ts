@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import {
   PROVIDER_BY_VENDOR,
@@ -6,12 +6,14 @@ import {
   type VendorOption,
 } from '@agentstudio/contracts'
 import {
+  IntegrationCredentialCipher,
   ProviderCredentialCipher,
   VaultTransitKms,
   estimateTokens,
   type StoredCredential,
 } from '@agentstudio/platform'
 import { resolveKmsConfig, type KmsConfig } from './kb_embedding.js'
+import { WorkerToolQuota, WorkerToolQuotaError } from './worker_tool_quota.js'
 
 export interface ScheduledExecutorLogger {
   info: (obj: Record<string, unknown>, msg: string) => void
@@ -109,6 +111,38 @@ interface CitationSnapshot {
   excerpt: string
 }
 
+interface WorkerTool {
+  name: string
+  originalName: string
+  source: 'builtin' | 'http_api' | 'custom' | 'mcp' | 'sandbox'
+  resourceId: string
+  resourceName: string
+  riskLevel: 'read_only' | 'side_effect'
+  description: string
+  parametersSchema: Record<string, unknown>
+  toolKind: 'builtin' | 'sandbox' | 'http_api' | 'custom' | null
+  builtinAdapter: string | null
+  baseUrl: string | null
+  method: string
+  path: string
+  authType: 'none' | 'api_key' | 'bearer' | null
+  authLocation: 'header' | 'query' | null
+  authKeyName: string | null
+  credential: string | null
+  mcpToolName: string | null
+}
+
+interface WorkerChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content: string | null
+  tool_call_id?: string
+  tool_calls?: Array<{
+    id: string
+    type: 'function'
+    function: { name: string; arguments: string }
+  }>
+}
+
 interface ExecutionContext {
   run: ClaimedRunRow
   model: {
@@ -130,6 +164,9 @@ interface ExecutionContext {
   projectArchived: boolean
   retrievalMs: number
   params: { temperature?: number; max_tokens?: number }
+  tools: WorkerTool[]
+  toolCalls: Array<Record<string, unknown>>
+  toolSteps: Array<Record<string, unknown>>
 }
 
 export interface ProviderCompletion {
@@ -380,13 +417,6 @@ async function loadExecutionContext(
 
     const boundToolIds = Array.isArray(agent?.tool_ids) ? agent.tool_ids : []
     const boundMcpIds = Array.isArray(agent?.mcp_ids) ? agent.mcp_ids : []
-    if (boundToolIds.length > 0 || boundMcpIds.length > 0) {
-      throw new ScheduledTaskExecutionError(
-        'TOOL_RUNTIME_UNAVAILABLE',
-        '工具/MCP 运行时尚未接入，暂无法执行已绑定工具或 MCP 的定时任务',
-        false,
-      )
-    }
 
     const requestedModelId = agent?.model_id ?? settings.default_model_id
     const modelWhere = requestedModelId
@@ -470,6 +500,21 @@ async function loadExecutionContext(
         '供应商地址未配置，请检查供应商设置',
         false,
         modelRow.provider_id,
+      )
+    }
+
+    const tools = await loadWorkerTools(
+      client,
+      userId,
+      boundToolIds,
+      boundMcpIds,
+      new IntegrationCredentialCipher(new VaultTransitKms(kmsConfig)),
+    )
+    if (tools.length > 0 && asRecord(modelRow.capabilities).supports_tools !== true) {
+      throw new ScheduledTaskExecutionError(
+        'MODEL_TOOL_UNSUPPORTED',
+        '当前模型不支持工具调用，无法执行已绑定工具或 MCP 的定时任务',
+        false,
       )
     }
 
@@ -638,8 +683,213 @@ async function loadExecutionContext(
       projectArchived: false,
       retrievalMs,
       params,
+      tools,
+      toolCalls: [],
+      toolSteps: [],
     }
   })
+}
+
+function workerToolFunctionName(raw: string, prefix: string, used: Set<string>): string {
+  const cleaned = raw.replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_')
+  let base = `${prefix}${cleaned || 'tool'}`.slice(0, 62)
+  if (!/^[A-Za-z_]/.test(base)) base = `${prefix || 't_'}${base}`.slice(0, 62)
+  let name = base || 'tool'
+  let suffix = 1
+  while (used.has(name)) {
+    const tail = `_${suffix}`
+    name = `${base.slice(0, 64 - tail.length)}${tail}`
+    suffix += 1
+  }
+  used.add(name)
+  return name
+}
+
+async function loadWorkerTools(
+  client: PoolClient,
+  userId: string,
+  toolIds: string[],
+  mcpIds: string[],
+  cipher: IntegrationCredentialCipher,
+): Promise<WorkerTool[]> {
+  const wantedTools = [...new Set(toolIds)].slice(0, 20)
+  const wantedMcps = [...new Set(mcpIds)].slice(0, 10)
+  if (wantedTools.length === 0 && wantedMcps.length === 0) return []
+  const used = new Set<string>()
+  const tools: WorkerTool[] = []
+  if (wantedTools.length > 0) {
+    const res = await client.query<{
+      id: string
+      name: string
+      status: string
+      kind: string
+      builtin_adapter: string | null
+      base_url: string | null
+      auth_type: string
+      auth_location: string | null
+      auth_key_name: string | null
+      tool_definitions: unknown
+    }>(
+      `SELECT r.id, r.name, r.status::text AS status, t.kind::text AS kind,
+              t.builtin_adapter, t.base_url, t.auth_type::text AS auth_type,
+              t.auth_location::text AS auth_location, t.auth_key_name, t.tool_definitions
+         FROM resources r
+         JOIN tools t ON t.resource_id = r.id
+        WHERE r.user_id = $1 AND r.id = ANY($2::uuid[]) AND r.type = 'tool'
+          AND r.status = 'enabled'`,
+      [userId, wantedTools],
+    )
+    const credRes = await client.query<{
+      resource_id: string
+      ciphertext: Buffer
+      iv: Buffer
+      tag: Buffer
+      dek_wrapped: string
+      kms_key_id: string
+    }>(
+      `SELECT resource_id, ciphertext, iv, tag, dek_wrapped, kms_key_id
+         FROM integration_credentials
+        WHERE user_id = $1 AND resource_id = ANY($2::uuid[])
+          AND kind = 'tool_api_key' AND status = 'active'`,
+      [userId, wantedTools],
+    )
+    const credByResource = new Map(credRes.rows.map((row) => [row.resource_id, row]))
+    const rowById = new Map(res.rows.map((row) => [row.id, row]))
+    for (const id of wantedTools) {
+      const row = rowById.get(id)
+      if (!row) continue
+      let rawDefs: unknown = row.tool_definitions
+      if (typeof rawDefs === 'string') {
+        try {
+          rawDefs = JSON.parse(rawDefs) as unknown
+        } catch {
+          rawDefs = []
+        }
+      }
+      const definitions = Array.isArray(rawDefs) ? rawDefs : []
+      let credential: string | null = null
+      const credRow = credByResource.get(id)
+      if (credRow) {
+        try {
+          credential = await cipher.decrypt(id, 'tool_api_key', {
+            ciphertext: credRow.ciphertext,
+            iv: credRow.iv,
+            tag: credRow.tag,
+            dekWrapped: credRow.dek_wrapped,
+            kmsKeyId: credRow.kms_key_id,
+          })
+        } catch {
+          credential = null
+        }
+      }
+      for (const rawDef of definitions) {
+        const def = asRecord(rawDef)
+        const originalName = typeof def.name === 'string' ? def.name.trim() : ''
+        if (!originalName) continue
+        const method =
+          typeof def.method === 'string' && def.method.trim().length > 0
+            ? def.method.trim().toUpperCase()
+            : row.kind === 'builtin'
+              ? 'POST'
+              : 'GET'
+        const storedRisk = def.risk_level === 'side_effect' ? 'side_effect' : 'read_only'
+        const riskLevel: 'read_only' | 'side_effect' =
+          storedRisk === 'side_effect' ||
+          row.kind === 'sandbox' ||
+          (row.kind !== 'builtin' && method !== 'GET' && method !== 'HEAD')
+            ? 'side_effect'
+            : 'read_only'
+        const parametersSchema =
+          def.parameters_schema &&
+          typeof def.parameters_schema === 'object' &&
+          !Array.isArray(def.parameters_schema)
+            ? (def.parameters_schema as Record<string, unknown>)
+            : { type: 'object', properties: {} }
+        tools.push({
+          name: workerToolFunctionName(originalName, '', used),
+          originalName,
+          source: (['builtin', 'http_api', 'custom', 'sandbox'].includes(row.kind)
+            ? row.kind
+            : 'custom') as WorkerTool['source'],
+          resourceId: row.id,
+          resourceName: row.name,
+          riskLevel,
+          description:
+            typeof def.description === 'string' ? def.description.slice(0, 1000) : originalName,
+          parametersSchema,
+          toolKind: row.kind as WorkerTool['toolKind'],
+          builtinAdapter: row.builtin_adapter,
+          baseUrl: row.base_url,
+          method,
+          path: typeof def.path === 'string' && def.path.trim().length > 0 ? def.path.trim() : '/',
+          authType: row.auth_type as WorkerTool['authType'],
+          authLocation: row.auth_location as WorkerTool['authLocation'],
+          authKeyName: row.auth_key_name,
+          credential,
+          mcpToolName: null,
+        })
+      }
+    }
+  }
+  if (wantedMcps.length > 0) {
+    const res = await client.query<{ id: string; name: string; tools_cache: unknown }>(
+      `SELECT r.id, r.name, m.tools_cache
+         FROM resources r
+         JOIN mcp_servers m ON m.resource_id = r.id
+        WHERE r.user_id = $1 AND r.id = ANY($2::uuid[]) AND r.type = 'mcp'
+          AND r.status = 'enabled'
+          AND m.connection_status = 'connected'
+          AND m.tools_cached_at IS NOT NULL
+          AND m.tools_cached_at > now() - interval '1 hour'`,
+      [userId, wantedMcps],
+    )
+    const byId = new Map(res.rows.map((row) => [row.id, row]))
+    for (const id of wantedMcps) {
+      const row = byId.get(id)
+      if (!row) continue
+      let cache: unknown = row.tools_cache
+      if (typeof cache === 'string') {
+        try {
+          cache = JSON.parse(cache) as unknown
+        } catch {
+          cache = []
+        }
+      }
+      for (const rawEntry of Array.isArray(cache) ? cache : []) {
+        const entry = asRecord(rawEntry)
+        if (entry.enabled !== true || typeof entry.name !== 'string' || !entry.name.trim()) continue
+        const originalName = entry.name.trim()
+        const parametersSchema =
+          entry.input_schema &&
+          typeof entry.input_schema === 'object' &&
+          !Array.isArray(entry.input_schema)
+            ? (entry.input_schema as Record<string, unknown>)
+            : { type: 'object', properties: {} }
+        tools.push({
+          name: workerToolFunctionName(originalName, 'mcp_', used),
+          originalName,
+          source: 'mcp',
+          resourceId: row.id,
+          resourceName: row.name,
+          riskLevel: 'side_effect',
+          description:
+            typeof entry.description === 'string' ? entry.description.slice(0, 1000) : originalName,
+          parametersSchema,
+          toolKind: null,
+          builtinAdapter: null,
+          baseUrl: null,
+          method: 'POST',
+          path: '/',
+          authType: null,
+          authLocation: null,
+          authKeyName: null,
+          credential: null,
+          mcpToolName: originalName,
+        })
+      }
+    }
+  }
+  return tools
 }
 
 async function markProviderAuthFailed(
@@ -658,17 +908,31 @@ async function markProviderAuthFailed(
   })
 }
 
-export async function invokeScheduledProvider(
+interface ScheduledModelResult extends ProviderCompletion {
+  toolCalls: Array<{
+    id: string
+    type: 'function'
+    function: { name: string; arguments: string }
+  }>
+}
+
+async function invokeScheduledModel(
   context: ExecutionContext,
+  messages: WorkerChatMessage[],
+  tools: Array<Record<string, unknown>>,
   timeoutMs = 60_000,
-): Promise<ProviderCompletion> {
+): Promise<ScheduledModelResult> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const body: Record<string, unknown> = {
       model: context.model.key,
-      messages: context.messages,
+      messages,
       stream: false,
+    }
+    if (tools.length > 0) {
+      body.tools = tools
+      body.tool_choice = 'auto'
     }
     if (context.params.temperature !== undefined) body.temperature = context.params.temperature
     if (context.params.max_tokens !== undefined) body.max_tokens = context.params.max_tokens
@@ -752,7 +1016,29 @@ export async function invokeScheduledProvider(
         })
         .join('')
     }
-    if (!content.trim()) {
+    const toolCalls = Array.isArray(message.tool_calls)
+      ? message.tool_calls
+          .map((rawCall) => {
+            const call = asRecord(rawCall)
+            const fn = asRecord(call.function)
+            const name = typeof fn.name === 'string' ? fn.name.trim() : ''
+            if (!name) return null
+            const id =
+              typeof call.id === 'string' && call.id.trim().length > 0
+                ? call.id
+                : `call_${randomUUID().replace(/-/g, '').slice(0, 20)}`
+            return {
+              id,
+              type: 'function' as const,
+              function: {
+                name,
+                arguments: typeof fn.arguments === 'string' ? fn.arguments : '{}',
+              },
+            }
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : []
+    if (!content.trim() && toolCalls.length === 0) {
       throw new ScheduledTaskExecutionError('PROVIDER_EMPTY_RESPONSE', '供应商未返回有效内容', true)
     }
     const usage = asRecord(root.usage)
@@ -764,20 +1050,574 @@ export async function invokeScheduledProvider(
       typeof usage.completion_tokens === 'number' && Number.isFinite(usage.completion_tokens)
         ? Math.max(0, Math.floor(usage.completion_tokens))
         : null
-    const promptText = context.messages.map((item) => item.content).join('\n')
+    const promptText = messages
+      .map((item) => item.content ?? JSON.stringify(item.tool_calls ?? ''))
+      .join('\n')
     const usageEstimated = promptTokens === null || completionTokens === null
     const inputTokens = promptTokens ?? Math.max(1, estimateTokens(promptText))
-    const outputTokens = completionTokens ?? Math.max(1, estimateTokens(content))
+    const outputTokens =
+      completionTokens ??
+      Math.max(toolCalls.length > 0 ? 1 : 1, estimateTokens(content || JSON.stringify(toolCalls)))
     return {
       content: content.slice(0, 200_000),
       finishReason: first.finish_reason === 'length' ? 'length' : 'stop',
       inputTokens: Math.min(inputTokens, 2_000_000_000),
       outputTokens: Math.min(outputTokens, 2_000_000_000),
       usageEstimated,
+      toolCalls,
     }
   } finally {
     clearTimeout(timer)
   }
+}
+
+export async function invokeScheduledProvider(
+  context: ExecutionContext,
+  timeoutMs = 60_000,
+): Promise<ProviderCompletion> {
+  const result = await invokeScheduledModel(context, context.messages, [], timeoutMs)
+  return {
+    content: result.content,
+    finishReason: result.finishReason,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+    usageEstimated: result.usageEstimated,
+  }
+}
+
+function normalizeWorkerArgs(args: Record<string, unknown>): {
+  summary: string
+  redacted: Record<string, unknown>
+  hash: string
+} {
+  const masked: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(args)) {
+    if (/key|token|secret|password|authorization|cookie/i.test(key)) {
+      masked[key] = '***'
+    } else if (typeof value === 'string') {
+      masked[key] = value.length > 120 ? `${value.slice(0, 120)}…` : value
+    } else if (typeof value === 'number' || typeof value === 'boolean' || value === null) {
+      masked[key] = value
+    } else {
+      try {
+        masked[key] = JSON.parse(JSON.stringify(value)) as unknown
+      } catch {
+        masked[key] = '[unserializable]'
+      }
+    }
+  }
+  let summary = JSON.stringify(masked)
+  if (summary.length > 500) summary = `${summary.slice(0, 497)}…`
+  let redacted: Record<string, unknown> = masked
+  try {
+    if (Buffer.byteLength(JSON.stringify(masked), 'utf8') > 2048) {
+      redacted = { summary }
+    }
+  } catch {
+    redacted = { summary }
+  }
+  const hash = createHash('sha256').update(JSON.stringify(args), 'utf8').digest('hex')
+  return { summary, redacted, hash }
+}
+
+async function recordWorkerToolCall(input: {
+  pool: Pool
+  userId: string
+  context: ExecutionContext
+  tool: WorkerTool | null
+  rawToolName: string
+  args: Record<string, unknown> | null
+  status: 'pending' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'denied' | 'canceled'
+  confirmationStatus: 'not_required' | 'approved' | 'denied' | 'expired'
+  resultSummary: string | null
+  resultBytes: number
+  errorCode: string | null
+  durationMs: number
+}): Promise<Record<string, unknown>> {
+  const callId = randomUUID()
+  const safeArgs = input.args ?? {}
+  const { summary, redacted, hash } = normalizeWorkerArgs(safeArgs)
+  const toolName =
+    (input.tool?.originalName ?? input.rawToolName ?? 'unknown').slice(0, 100) || 'unknown'
+  const source = input.tool?.source ?? 'custom'
+  const riskLevel = input.tool?.riskLevel ?? 'read_only'
+  const resultSummary = input.resultSummary ? truncate(input.resultSummary, 500) : null
+  await withUserContext(input.pool, input.userId, async (client) => {
+    await client.query(
+      `INSERT INTO tool_calls
+         (id, user_id, agent_id, task_run_id, source, tool_resource_id, mcp_resource_id,
+          tool_name, risk_level, status, confirmation_status, arguments_redacted, arguments_hash,
+          result_summary, result_bytes, error_code, duration_ms, confirmed_at, finished_at)
+       VALUES ($1, $2, $3, $4, $5::tool_call_source, $6, $7, $8, $9::tool_risk_level,
+               $10::tool_call_status, $11::tool_confirmation_status, $12::jsonb, $13,
+               $14, $15, $16, $17, $18, $19)`,
+      [
+        callId,
+        input.userId,
+        input.context.agent?.id ?? null,
+        input.context.run.id,
+        source,
+        input.tool && input.tool.source !== 'mcp' ? input.tool.resourceId : null,
+        input.tool && input.tool.source === 'mcp' ? input.tool.resourceId : null,
+        toolName,
+        riskLevel,
+        input.status,
+        input.confirmationStatus,
+        JSON.stringify(redacted),
+        hash,
+        resultSummary,
+        Math.max(0, input.resultBytes),
+        input.errorCode ? input.errorCode.slice(0, 40) : null,
+        Math.max(0, Math.round(input.durationMs)),
+        input.status === 'succeeded' || input.status === 'failed' || input.status === 'blocked'
+          ? new Date().toISOString()
+          : null,
+        new Date().toISOString(),
+      ],
+    )
+    await client.query(
+      `INSERT INTO audit_logs
+         (user_id, category, action, target, result, request_id, metadata)
+       VALUES ($1, '工具与外部服务', 'tool.call', $2, $3, $4, $5::jsonb)`,
+      [
+        input.userId,
+        `${input.tool?.resourceName ?? 'unknown'}:${toolName}`.slice(0, 200),
+        input.status === 'succeeded'
+          ? 'success'
+          : input.status === 'blocked'
+            ? 'blocked'
+            : 'failed',
+        `task-run:${input.context.run.id}`.slice(0, 64),
+        JSON.stringify({
+          call_id: callId,
+          source,
+          risk_level: riskLevel,
+          status: input.status,
+          duration_ms: Math.max(0, Math.round(input.durationMs)),
+          error_code: input.errorCode ? input.errorCode.slice(0, 40) : null,
+          arguments_hash: hash,
+          result_bytes: Math.max(0, input.resultBytes),
+        }),
+      ],
+    )
+  })
+  const summaryRecord: Record<string, unknown> = {
+    id: callId,
+    tool_name: toolName,
+    source,
+    risk_level: riskLevel,
+    status: input.status,
+    confirmation_status: input.confirmationStatus,
+    arguments_summary: summary,
+    result_summary: resultSummary,
+    truncated: false,
+    error_code: input.errorCode,
+    duration_ms: Math.max(0, Math.round(input.durationMs)),
+    created_at: new Date().toISOString(),
+  }
+  input.context.toolCalls.push(summaryRecord)
+  input.context.toolSteps.push({
+    step: 'tool_call',
+    status: input.status,
+    duration_ms: Math.max(0, Math.round(input.durationMs)),
+    tool_call_id: callId,
+    tool_name: toolName,
+    source,
+    risk_level: riskLevel,
+    ...(input.errorCode ? { error_code: input.errorCode } : {}),
+  })
+  return summaryRecord
+}
+
+function workerToolUrlAllowed(url: URL): boolean {
+  if (url.protocol === 'https:') {
+    if (url.username || url.password) return false
+    const host = url.hostname.toLowerCase()
+    if (
+      host === 'localhost' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      host === '169.254.169.254' ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return process.env.NODE_ENV === 'test' || process.env.TOOL_TEST_ALLOW_PRIVATE === 'true'
+    }
+    return true
+  }
+  return false
+}
+
+async function executeWorkerReadOnlyTool(
+  tool: WorkerTool,
+  args: Record<string, unknown>,
+  timeoutMs = 30_000,
+): Promise<{ ok: boolean; content: string; summary: string; errorCode?: string }> {
+  if (tool.toolKind === 'sandbox') {
+    return {
+      ok: false,
+      content: '',
+      summary: '沙箱运行时尚未就绪，未执行',
+      errorCode: 'SANDBOX_FAILED',
+    }
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    if (tool.toolKind === 'builtin') {
+      if (tool.builtinAdapter !== 'web_search' || !tool.credential) {
+        return {
+          ok: false,
+          content: '',
+          summary: '内置工具凭据缺失或适配器不可用，未执行',
+          errorCode: 'TOOL_AUTH_FAILED',
+        }
+      }
+      const query = typeof args.query === 'string' ? args.query : ''
+      const response = await fetch('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': tool.credential,
+        },
+        body: JSON.stringify({ query, max_results: 5 }),
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        return {
+          ok: false,
+          content: '',
+          summary: '工具服务返回错误',
+          errorCode: 'TOOL_EXECUTION_FAILED',
+        }
+      }
+      const text = (await response.text()).slice(0, 32_768)
+      return {
+        ok: true,
+        content: text,
+        summary: truncate(text.replace(/\s+/g, ' ').trim(), 500),
+      }
+    }
+    if (!tool.baseUrl) {
+      return {
+        ok: false,
+        content: '',
+        summary: '工具端点未配置',
+        errorCode: 'TOOL_EXECUTION_FAILED',
+      }
+    }
+    const method = tool.method.toUpperCase()
+    if (method !== 'GET' && method !== 'HEAD') {
+      return {
+        ok: false,
+        content: '',
+        summary: '后台任务只执行只读方法',
+        errorCode: 'TOOL_CONFIRM_REQUIRED',
+      }
+    }
+    let base: URL
+    try {
+      base = new URL(tool.baseUrl)
+    } catch {
+      return {
+        ok: false,
+        content: '',
+        summary: '工具端点格式不正确',
+        errorCode: 'TOOL_EXECUTION_FAILED',
+      }
+    }
+    let path = tool.path || '/'
+    const queryEntries: Array<[string, unknown]> = []
+    for (const [key, value] of Object.entries(args)) {
+      const token = `{${key}}`
+      if (path.includes(token)) {
+        path = path.split(token).join(encodeURIComponent(String(value)))
+      } else if (value !== undefined) {
+        queryEntries.push([key, value])
+      }
+    }
+    const target = new URL(path, base)
+    for (const [key, value] of queryEntries) {
+      target.searchParams.set(
+        key,
+        typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value)),
+      )
+    }
+    if (!workerToolUrlAllowed(target)) {
+      return {
+        ok: false,
+        content: '',
+        summary: '工具地址不符合出站安全规则',
+        errorCode: 'TOOL_EXECUTION_FAILED',
+      }
+    }
+    const headers: Record<string, string> = { accept: 'application/json' }
+    if (tool.authType === 'bearer' && tool.credential) {
+      headers.authorization = `Bearer ${tool.credential}`
+    } else if (tool.authType === 'api_key' && tool.credential) {
+      if (tool.authLocation === 'query') {
+        target.searchParams.set(tool.authKeyName ?? 'api_key', tool.credential)
+      } else {
+        headers[tool.authKeyName ?? 'X-API-Key'] = tool.credential
+      }
+    }
+    const response = await fetch(target.toString(), {
+      method,
+      headers,
+      signal: controller.signal,
+    })
+    const text = (await response.text()).slice(0, 32_768)
+    if (!response.ok) {
+      return {
+        ok: false,
+        content: '',
+        summary: `工具服务返回 HTTP ${response.status}`,
+        errorCode: 'TOOL_EXECUTION_FAILED',
+      }
+    }
+    const compact = text.replace(/\s+/g, ' ').trim()
+    return { ok: true, content: text, summary: truncate(compact, 500) }
+  } catch {
+    return {
+      ok: false,
+      content: '',
+      summary: controller.signal.aborted ? '工具调用超时' : '工具执行失败',
+      errorCode: controller.signal.aborted ? 'TOOL_TIMEOUT' : 'TOOL_EXECUTION_FAILED',
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function runScheduledToolLoop(
+  pool: Pool,
+  userId: string,
+  context: ExecutionContext,
+  timeoutMs = 60_000,
+  toolQuota?: WorkerToolQuota,
+): Promise<ProviderCompletion> {
+  const tools = context.tools
+  const definitions = tools.map((tool) => ({
+    type: 'function',
+    function: {
+      name: tool.name,
+      description: tool.description || tool.originalName,
+      parameters: tool.parametersSchema,
+    },
+  }))
+  const messages: WorkerChatMessage[] = context.messages.map((message) => ({
+    role: message.role,
+    content: message.content,
+  }))
+  let totalInput = 0
+  let totalOutput = 0
+  let usageEstimated = false
+  const failureCounts = new Map<string, number>()
+  for (let round = 0; round <= 8; round += 1) {
+    const result = await invokeScheduledModel(context, messages, definitions, timeoutMs)
+    totalInput += result.inputTokens
+    totalOutput += result.outputTokens
+    usageEstimated = usageEstimated || result.usageEstimated
+    if (result.toolCalls.length === 0) {
+      return {
+        content: result.content,
+        finishReason: result.finishReason,
+        inputTokens: totalInput,
+        outputTokens: totalOutput,
+        usageEstimated,
+      }
+    }
+    if (round >= 8) {
+      throw new ScheduledTaskExecutionError(
+        'TOOL_LOOP_LIMIT_EXCEEDED',
+        '工具调用轮次已达上限，任务已终止',
+        false,
+      )
+    }
+    messages.push({
+      role: 'assistant',
+      content: result.content || null,
+      tool_calls: result.toolCalls,
+    })
+    for (let index = 0; index < result.toolCalls.length; index += 1) {
+      const call = result.toolCalls[index]!
+      if (index >= 4) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: JSON.stringify({
+            ok: false,
+            error: { code: 'TOOL_CALL_LIMIT_EXCEEDED', message: '单轮最多执行 4 个工具调用' },
+          }),
+        })
+        continue
+      }
+      let args: Record<string, unknown> | null = null
+      let parseFailed = false
+      try {
+        const parsed: unknown = JSON.parse(call.function.arguments || '{}')
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          args = parsed as Record<string, unknown>
+        } else {
+          parseFailed = true
+        }
+      } catch {
+        parseFailed = true
+      }
+      const tool = tools.find((item) => item.name === call.function.name) ?? null
+      if (!tool || parseFailed || !args) {
+        const code = !tool ? 'TOOL_NOT_FOUND' : 'TOOL_ARGUMENT_INVALID'
+        const message = !tool
+          ? '模型请求了不存在的工具，未执行'
+          : '工具参数不是合法 JSON 对象，未执行'
+        await recordWorkerToolCall({
+          pool,
+          userId,
+          context,
+          tool,
+          rawToolName: call.function.name,
+          args,
+          status: 'failed',
+          confirmationStatus: 'not_required',
+          resultSummary: message,
+          resultBytes: 0,
+          errorCode: code,
+          durationMs: 0,
+        })
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: JSON.stringify({ ok: false, error: { code, message } }),
+        })
+        continue
+      }
+      const started = Date.now()
+      if (tool.riskLevel === 'side_effect') {
+        const blockedReason =
+          tool.source === 'mcp'
+            ? '后台任务不执行需要人工确认的 MCP 工具，未执行'
+            : '后台任务不执行需要人工确认的副作用工具，未执行'
+        await recordWorkerToolCall({
+          pool,
+          userId,
+          context,
+          tool,
+          rawToolName: call.function.name,
+          args,
+          status: 'blocked',
+          confirmationStatus: 'not_required',
+          resultSummary: blockedReason,
+          resultBytes: 0,
+          errorCode: 'TOOL_CONFIRM_REQUIRED',
+          durationMs: 0,
+        })
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: JSON.stringify({
+            ok: false,
+            error: {
+              code: 'TOOL_CONFIRM_REQUIRED',
+              message: '该工具需要人工确认，后台定时任务未执行；回答中不得声称已执行。',
+            },
+          }),
+        })
+        continue
+      }
+      let lease: { release(): Promise<void> } | null = null
+      if (toolQuota) {
+        try {
+          lease = await toolQuota.acquire(userId, randomUUID())
+        } catch (quotaErr) {
+          if (!(quotaErr instanceof WorkerToolQuotaError)) throw quotaErr
+          await recordWorkerToolCall({
+            pool,
+            userId,
+            context,
+            tool,
+            rawToolName: call.function.name,
+            args,
+            status: 'blocked',
+            confirmationStatus: 'not_required',
+            resultSummary: '工具调用次数已达配额上限，任务未执行该工具',
+            resultBytes: 0,
+            errorCode: 'TOOL_RATE_LIMITED',
+            durationMs: 0,
+          })
+          messages.push({
+            role: 'tool',
+            tool_call_id: call.id,
+            content: JSON.stringify({
+              ok: false,
+              error: {
+                code: 'TOOL_RATE_LIMITED',
+                message: '工具调用配额已用尽，未执行；回答中不得声称已执行。',
+              },
+            }),
+          })
+          continue
+        }
+      }
+      let outcome: Awaited<ReturnType<typeof executeWorkerReadOnlyTool>>
+      try {
+        outcome = await executeWorkerReadOnlyTool(tool, args)
+      } finally {
+        await lease?.release()
+      }
+      const durationMs = Date.now() - started
+      await recordWorkerToolCall({
+        pool,
+        userId,
+        context,
+        tool,
+        rawToolName: call.function.name,
+        args,
+        status: outcome.ok ? 'succeeded' : 'failed',
+        confirmationStatus: 'not_required',
+        resultSummary: outcome.ok ? outcome.summary : outcome.summary,
+        resultBytes: Buffer.byteLength(outcome.content, 'utf8'),
+        errorCode: outcome.errorCode ?? null,
+        durationMs,
+      })
+      if (outcome.ok) {
+        failureCounts.delete(tool.originalName)
+        const nonce = randomBytes(4).toString('hex')
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `<untrusted_${nonce}>\n${outcome.content}\n</untrusted_${nonce}>`,
+        })
+      } else {
+        const nextFailures = (failureCounts.get(tool.originalName) ?? 0) + 1
+        failureCounts.set(tool.originalName, nextFailures)
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: JSON.stringify({
+            ok: false,
+            error: {
+              code: outcome.errorCode ?? 'TOOL_EXECUTION_FAILED',
+              message: outcome.summary,
+            },
+          }),
+        })
+        if (nextFailures >= 3) {
+          throw new ScheduledTaskExecutionError(
+            outcome.errorCode ?? 'TOOL_EXECUTION_FAILED',
+            '同一工具连续失败 3 次，任务已终止',
+            false,
+          )
+        }
+      }
+    }
+  }
+  throw new ScheduledTaskExecutionError(
+    'TOOL_LOOP_LIMIT_EXCEEDED',
+    '工具调用轮次已达上限，任务已终止',
+    false,
+  )
 }
 
 function plainSummary(content: string, max: number): string {
@@ -855,6 +1695,7 @@ async function persistSuccess(
   } else {
     runSteps.push({ step: 'retrieve_knowledge', status: 'skipped', duration_ms: 0 })
   }
+  runSteps.push(...context.toolSteps)
   runSteps.push({
     step: 'generate',
     status: 'done',
@@ -910,8 +1751,10 @@ async function persistSuccess(
     const assistant = await client.query<{ id: string }>(
       `INSERT INTO messages
          (user_id, conversation_id, role, content, status, finish_reason, model_name_snapshot,
-          agent_name_snapshot, citations, run_steps, input_tokens, output_tokens, usage_estimated)
-       VALUES ($1, $2, 'assistant', $3, 'complete', $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11)
+          agent_name_snapshot, citations, run_steps, input_tokens, output_tokens, usage_estimated,
+          tool_calls)
+       VALUES ($1, $2, 'assistant', $3, 'complete', $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11,
+               $12::jsonb)
        RETURNING id`,
       [
         userId,
@@ -925,6 +1768,7 @@ async function persistSuccess(
         completion.inputTokens,
         completion.outputTokens,
         completion.usageEstimated,
+        JSON.stringify(context.toolCalls),
       ],
     )
     if (citations.length > 0) {
@@ -1158,6 +2002,7 @@ export async function processScheduledTaskRun(input: {
   cipher?: ProviderCredentialCipher
   timeoutMs?: number
   logger?: ScheduledExecutorLogger
+  toolQuota?: WorkerToolQuota
 }): Promise<{ processed: boolean; reason?: string; status?: string; runId: string }> {
   const claimed = await claimRun(input.pool, input.userId, input.taskRunId, input.attempt)
   if (claimed.kind === 'skipped') {
@@ -1169,7 +2014,16 @@ export async function processScheduledTaskRun(input: {
     const kmsConfig = input.kmsConfig ?? resolveKmsConfig()
     const cipher = input.cipher ?? new ProviderCredentialCipher(new VaultTransitKms(kmsConfig))
     context = await loadExecutionContext(input.pool, input.userId, claimed.run, kmsConfig, cipher)
-    const completion = await invokeScheduledProvider(context, input.timeoutMs)
+    const completion =
+      context.tools.length > 0
+        ? await runScheduledToolLoop(
+            input.pool,
+            input.userId,
+            context,
+            input.timeoutMs,
+            input.toolQuota,
+          )
+        : await invokeScheduledProvider(context, input.timeoutMs)
     const durationMs = Math.max(0, Date.now() - startedMs)
     const persisted = await persistSuccess(
       input.pool,

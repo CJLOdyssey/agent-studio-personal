@@ -9,7 +9,9 @@ import {
   recoverQueuedTaskRuns,
   type ScheduledTaskQueueData,
 } from './scheduled_tasks_scheduler.js'
+import { Redis } from 'ioredis'
 import { processScheduledTaskRun } from './scheduled_tasks_executor.js'
+import { WorkerToolQuota } from './worker_tool_quota.js'
 
 const RECOVERY_INTERVAL_MS = 5_000
 
@@ -26,6 +28,11 @@ async function main(): Promise<void> {
   const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 6 })
   const maintenancePool = new pg.Pool({ connectionString: config.MAINTENANCE_DATABASE_URL, max: 2 })
   const connection = connectionFromUrl(config.REDIS_URL)
+  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null })
+  const toolQuota = new WorkerToolQuota(redis, {
+    callsPerHour: config.TOOL_CALLS_PER_HOUR,
+    maxConcurrency: config.TOOL_MAX_CONCURRENCY,
+  })
   const queue = new Queue<ScheduledTaskQueueData>(SCHEDULED_TASK_RUNS_QUEUE_NAME, { connection })
   const worker = new Worker<ScheduledTaskQueueData>(
     SCHEDULED_TASK_RUNS_QUEUE_NAME,
@@ -37,6 +44,7 @@ async function main(): Promise<void> {
         taskRunId: job.data.taskRunId,
         attempt: job.data.attempt,
         logger,
+        toolQuota,
       })
       return result
     },
@@ -66,6 +74,7 @@ async function main(): Promise<void> {
     clearInterval(timer)
     await worker.close().catch(() => undefined)
     await queue.close().catch(() => undefined)
+    await redis.quit().catch(() => redis.disconnect())
     await pool.end().catch(() => undefined)
     await maintenancePool.end().catch(() => undefined)
     process.exit(0)

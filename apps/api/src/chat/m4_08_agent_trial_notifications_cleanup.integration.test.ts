@@ -766,7 +766,7 @@ describe.skipIf(!enabled)(
       if (capture) void refreshTokens
     })
 
-    it('validates trial access, boundaries, sensitive input and tool-runtime 409', async () => {
+    it('validates trial access, boundaries, sensitive input and bound-tool runtime availability', async () => {
       const unauth = await sseFetch(`/v1/agents/${agentId}/trial`, null, {
         payload: { message: 'hello' },
         idempotencyKey: `m408-unauth-${stamp}`,
@@ -796,9 +796,9 @@ describe.skipIf(!enabled)(
         payload: { message: '工具试运行' },
         idempotencyKey: `m408-tool-${stamp}`,
       })
-      expect(toolBound.status).toBe(409)
-      const toolBody = (await toolBound.json()) as { error: { code: string } }
-      expect(toolBody.error.code).toBe('TOOL_RUNTIME_UNAVAILABLE')
+      expect(toolBound.status).toBe(200)
+      const toolEvents = await toolBound.text()
+      expect(toolEvents).toContain('event: done')
 
       const sensitive = await sseFetch(`/v1/agents/${agentId}/trial`, tokenA, {
         payload: { message: '请联系 13800138000 或 test@example.com' },

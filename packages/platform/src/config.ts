@@ -57,6 +57,12 @@ export const envSchema = z.object({
   TOOL_EXECUTION_ENABLED: booleanFromEnv.default(true),
   /** 工具结果送入模型前最大字节数，默认 32 KB。 */
   TOOL_RESULT_MAX_BYTES: z.coerce.number().int().min(1024).max(131_072).default(32_768),
+  /** 副作用工具确认卡片有效期（秒）。 */
+  TOOL_CONFIRM_TTL_SECONDS: z.coerce.number().int().min(30).max(600).default(120),
+  /** 单用户工具调用滑动窗口配额（次/小时，含调试与定时任务）。 */
+  TOOL_CALLS_PER_HOUR: z.coerce.number().int().min(1).max(10_000).default(120),
+  /** 单用户同时执行的工具调用上限。 */
+  TOOL_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
   /** 对外站点固定 HTTPS 源，用于 MCP OAuth 回调地址与授权完成后的前端跳转。 */
   APP_ORIGIN: optionalUrlFromEnv,
   /** OAuth 元数据发现失败时可选回退的 HTTPS 授权/令牌端点（需同时配置）。 */

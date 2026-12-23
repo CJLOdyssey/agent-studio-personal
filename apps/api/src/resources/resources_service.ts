@@ -32,6 +32,7 @@ import {
   type ResourceTestResult,
   type ToolDebugConfig,
 } from '../tools/tool_debug_service.js'
+import { ToolQuota, type ToolQuotaRedis } from '../tools/tool_quota.js'
 import type { ToolRuntimeOptions } from '../tools/tool_executor.js'
 import { assertToolDefinitionLimits } from '../tools/tool_definition_limits.js'
 import {
@@ -353,6 +354,7 @@ export class ResourcesService {
   ) {
     this.cipher = new IntegrationCredentialCipher(kms ?? new VaultTransitKms(config))
     this.mcpRuntime = mcpRuntime
+    const quotaRedis = mcpRuntime.redis as unknown as ToolQuotaRedis | undefined
     this.toolDebug = new ToolDebugService({
       pool,
       audit,
@@ -360,6 +362,14 @@ export class ResourcesService {
       cipher: this.cipher,
       ...(kms ? { kms } : {}),
       runtime: toolRuntime,
+      ...(quotaRedis && typeof quotaRedis.eval === 'function'
+        ? {
+            quota: new ToolQuota(quotaRedis, {
+              callsPerHour: config.TOOL_CALLS_PER_HOUR,
+              maxConcurrency: config.TOOL_MAX_CONCURRENCY,
+            }),
+          }
+        : {}),
     })
   }
 

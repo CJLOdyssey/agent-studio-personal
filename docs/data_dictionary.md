@@ -376,6 +376,7 @@
 | `attachments` | jsonb 默认 `[]` | 元素 `{name,size_bytes,chars,excerpt(≤6000)}`，最多 5 个；不包含二进制 |
 | `citations` | jsonb 默认 `[]` | 元素 `{index,kb_id,kb_name,doc_id,doc_name,chunk_id,seq,score,excerpt(≤500),score_kind?:relative/rerank,truncated?:true}`，最多 20 条且仅保留正文实际引用的 `[n]`；同时写 `message_citations` 便于核查 |
 | `run_steps` | jsonb 默认 `[]` | 真实步骤：`{step:"retrieve_knowledge/query_rewrite/rerank/generate/tool_call",status:"done/skipped/failed/denied",duration_ms,kb_names?,hit_count?,skipped_kb_count?,failed_kb_count?,model_name?,error_code?,tool_call_id?,tool_name?,source?,risk_level?}`；`tool_call` 仅来自 `tool_calls` 真实记录，不得伪造 |
+| `tool_calls` | jsonb 默认 `[]`，CHECK 数组 | 本轮消息的脱敏工具调用摘要，与 `tool_calls` 表对应；元素 `{call_id,tool_name,source,risk_level,status,confirmation_status,arguments_summary?,result_summary?,truncated?,error_code?,duration_ms?,created_at}`；不含敏感参数明文、凭据或原始大结果，重载后恢复工具卡片；迁移 `0020_message_tool_calls.sql` |
 | `finish_reason` | `stop/stopped/length/error/NULL` | — |
 | `model_name_snapshot` | varchar(100) NULL | — |
 | `input_tokens` / `output_tokens` | integer NULL | 流式生成中/失败时为 NULL；完成或停止时写入供应商返回或估算值，`usage_estimated boolean 默认 false`（缺失供应商 usage 置 true） |

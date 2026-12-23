@@ -109,6 +109,8 @@ export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: Tool
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   const submittingRef = useRef(false)
   const rowSequence = useRef(rows.length)
 
@@ -329,6 +331,32 @@ export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: Tool
     }
   }
 
+  const runTest = async (action: 'connection' | 'call') => {
+    if (!resource || testing || saving) return
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const definition = tool?.tool_definitions[0]
+      const result =
+        action === 'call'
+          ? await resourcesApi.testTool(resource.id, {
+              tool_name: definition?.name ?? 'web_search',
+              arguments: {},
+            })
+          : await resourcesApi.test(resource.id)
+      const parts = [result.ok ? '测试通过' : '测试失败']
+      parts.push(`${result.duration_ms} ms`)
+      if (typeof result.tools_count === 'number') parts.push(`工具 ${result.tools_count} 个`)
+      if (result.summary) parts.push(result.summary)
+      if (result.error_code) parts.push(result.error_code)
+      setTestResult({ ok: result.ok, message: parts.join(' · ') })
+    } catch (err) {
+      setTestResult({ ok: false, message: `测试失败：${errorMessage(err)}` })
+    } finally {
+      setTesting(false)
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -343,6 +371,26 @@ export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: Tool
       size="lg"
       footer={
         <>
+          {mode === 'edit' && resource && (
+            <>
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnGhost)}
+                onClick={() => void runTest('connection')}
+                disabled={saving || testing}
+              >
+                {testing ? '测试中…' : '测试连接'}
+              </button>
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnGhost)}
+                onClick={() => void runTest('call')}
+                disabled={saving || testing}
+              >
+                测试调用
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={cn(ui.btn, ui.btnGhost)}
@@ -909,6 +957,12 @@ export function ToolEditorModal({ open, mode, resource, onClose, onSaved }: Tool
           </div>
         )}
 
+        {testResult && (
+          <div className={styles.noticeBox} role="status" data-testid="tool-test-result">
+            <strong>{testResult.ok ? '测试结果：通过' : '测试结果：未通过'}</strong>
+            <p>{testResult.message}</p>
+          </div>
+        )}
         {serverError && (
           <p className={ui.formError} role="alert">
             {serverError}

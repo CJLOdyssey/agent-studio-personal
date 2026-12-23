@@ -256,6 +256,7 @@ jobs:
           apps/api/src/scheduled/m4_07_scheduled_tasks.integration.test.ts
           apps/worker/src/m4_07_scheduled_tasks.integration.test.ts
           apps/api/src/chat/m4_08_agent_trial_notifications_cleanup.integration.test.ts
+          apps/api/src/chat/chat_tool_loop.integration.test.ts
           apps/worker/src/m4_08_conversation_cleanup.integration.test.ts
           apps/api/src/artifacts/m4_09_artifacts.integration.test.ts
           apps/api/src/data_rights/m4_10_data_rights.integration.test.ts
