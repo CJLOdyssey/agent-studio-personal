@@ -161,3 +161,44 @@ export async function cleanupExpiredTrialToolCalls(input: {
   )
   return result.rowCount ?? 0
 }
+
+/**
+ * Removes audit rows older than each user's configured audit retention window (90/180/365).
+ * Uses the maintenance connection because the application role has no DELETE privilege on audit_logs.
+ */
+export async function cleanupExpiredAuditLogs(input: {
+  maintenancePool: Pool
+  now?: Date
+  limit?: number
+  userId?: string
+  logger?: ConversationCleanupLogger
+}): Promise<number> {
+  const now = input.now ?? new Date()
+  const limit = Math.max(1, Math.min(input.limit ?? 2000, 10000))
+  const params: unknown[] = [now, limit]
+  let userFilter = ''
+  if (input.userId) {
+    params.push(input.userId)
+    userFilter = `AND a.user_id = $${params.length}::uuid`
+  }
+  const result = await input.maintenancePool.query(
+    `WITH expired AS (
+       SELECT a.id
+       FROM audit_logs a
+       LEFT JOIN user_settings s ON s.user_id = a.user_id
+       WHERE a.ts < $1::timestamptz
+         - make_interval(days => COALESCE(s.audit_retention_days, 180))
+         ${userFilter}
+       ORDER BY a.ts ASC
+       LIMIT $2
+     )
+     DELETE FROM audit_logs
+     WHERE id IN (SELECT id FROM expired)`,
+    params,
+  )
+  const deleted = result.rowCount ?? 0
+  if (deleted > 0) {
+    input.logger?.info({ deleted_audit_logs: deleted }, 'expired audit logs cleaned')
+  }
+  return deleted
+}

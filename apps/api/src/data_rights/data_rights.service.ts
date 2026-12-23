@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
 import {
+  AUDIT_DEFAULT_RETENTION_DAYS,
   DOWNLOAD_URL_TTL_SECONDS,
   EXPORT_DAILY_LIMIT,
   EXPORT_RATE_WINDOW_HOURS,
@@ -13,6 +14,7 @@ import {
 import type { ObjectStorage } from '@agentstudio/platform'
 import { AppError } from '../errors.js'
 import type { AuditService } from '../audit/audit.service.js'
+import type { AuthService } from '../auth/auth.service.js'
 import { parseAuditFilterInput } from '../audit/audit_filter.js'
 import type { DataJobQueue } from '../infra/data_job_queue.js'
 
@@ -30,6 +32,13 @@ const exportBodySchema = z
 const importBodySchema = z
   .object({
     file_id: z.string().uuid(),
+  })
+  .strict()
+
+const businessClearBodySchema = z
+  .object({
+    confirmation: z.literal('清空'),
+    code: z.string().regex(/^\d{6}$/),
   })
   .strict()
 
@@ -141,6 +150,7 @@ export interface DataRightsServiceDeps {
   audit: AuditService
   storage: ObjectStorage
   queue: DataJobQueue
+  auth: AuthService
 }
 
 export class DataRightsService {
@@ -148,12 +158,14 @@ export class DataRightsService {
   private readonly audit: AuditService
   private readonly storage: ObjectStorage
   private readonly queue: DataJobQueue
+  private readonly auth: AuthService
 
   constructor(deps: DataRightsServiceDeps) {
     this.pool = deps.pool
     this.audit = deps.audit
     this.storage = deps.storage
     this.queue = deps.queue
+    this.auth = deps.auth
   }
 
   private async withUserContext<T>(
@@ -187,6 +199,7 @@ export class DataRightsService {
     requestHash: string
     payload: Record<string, unknown>
     maxAttempts?: number
+    jobType?: DataJobType
     checkQuota?: (client: PoolClient) => Promise<void>
   }): Promise<{ job: JobResponse; created: boolean }> {
     const idempotencyKey = parseIdempotencyKey(input.idempotencyKey)
@@ -223,7 +236,12 @@ export class DataRightsService {
         `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
          VALUES ($1, $2::async_job_type, 'queued', $3::jsonb, $4)
          RETURNING ${JOB_COLUMNS}`,
-        [input.userId, input.types[0], JSON.stringify(payload), input.maxAttempts ?? 3],
+        [
+          input.userId,
+          input.jobType ?? input.types[0],
+          JSON.stringify(payload),
+          input.maxAttempts ?? 3,
+        ],
       )
       const row = inserted.rows[0]
       if (!row) throw new Error('insert async job returned no row')
@@ -231,7 +249,7 @@ export class DataRightsService {
       return jobToResponse(row)
     })
     if (created) {
-      await this.wake(job.id, input.userId, input.types[0]!)
+      await this.wake(job.id, input.userId, (input.jobType ?? input.types[0])!)
     }
     return { job, created }
   }
@@ -246,22 +264,26 @@ export class DataRightsService {
     if (!parsed.success) throw zodError(parsed.error)
     const input = parsed.data
     const types = [...new Set(input.types)].sort()
-    if (types.includes('knowledge_base') || (input.knowledge_base_ids?.length ?? 0) > 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', '当前暂不支持知识库导出', [
-        { field: 'types', reason: 'not_available' },
+    const knowledgeBaseIds = [...new Set(input.knowledge_base_ids ?? [])].sort()
+    if (knowledgeBaseIds.length > 0 && !types.includes('knowledge_base')) {
+      throw new AppError(400, 'VALIDATION_ERROR', '指定知识库导出时必须包含 knowledge_base 类型', [
+        { field: 'knowledge_base_ids', reason: 'requires_knowledge_base_type' },
       ])
     }
-    if (input.include_original_files === true) {
-      throw new AppError(400, 'VALIDATION_ERROR', '当前暂无可导出的原始文件', [
-        { field: 'include_original_files', reason: 'not_available' },
-      ])
-    }
+    const includeOriginalFiles = input.include_original_files === true
     const idempotencyKey = parseIdempotencyKey(idempotencyKeyRaw)
-    const normalized = { types, include_original_files: false }
+    const jobType: DataJobType =
+      types.length === 1 && types[0] === 'knowledge_base' ? 'kb_export' : 'user_export'
+    const normalized = {
+      types,
+      include_original_files: includeOriginalFiles,
+      ...(knowledgeBaseIds.length > 0 ? { knowledge_base_ids: knowledgeBaseIds } : {}),
+    }
     const { job, created } = await this.createJob({
       userId,
       scope: 'exports',
       types: ['user_export', 'kb_export'],
+      jobType,
       idempotencyKey,
       requestHash: sha256(normalized),
       payload: normalized,
@@ -269,7 +291,7 @@ export class DataRightsService {
         const quota = await client.query<{ total: number; earliest: Date | null; db_now: Date }>(
           `SELECT count(*)::int AS total, min(created_at) AS earliest, now() AS db_now
              FROM async_jobs
-             WHERE user_id = $1 AND type = 'user_export'
+             WHERE user_id = $1 AND type IN ('user_export', 'kb_export')
                AND created_at > now() - make_interval(hours => $2)`,
           [userId, EXPORT_RATE_WINDOW_HOURS],
         )
@@ -301,7 +323,12 @@ export class DataRightsService {
         target: job.id,
         ip: context.ip,
         userAgent: context.userAgent,
-        metadata: { job_type: 'user_export', types },
+        metadata: {
+          job_type: jobType,
+          types,
+          include_original_files: includeOriginalFiles,
+          knowledge_base_ids: knowledgeBaseIds,
+        },
       })
     }
     return job
@@ -313,7 +340,14 @@ export class DataRightsService {
     idempotencyKeyRaw: string | undefined,
     context: RequestContext,
   ): Promise<JobResponse> {
-    const filter: AuditFilter = parseAuditFilterInput(rawBody ?? {})
+    const retentionDays = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ audit_retention_days: number }>(
+        'SELECT audit_retention_days FROM user_settings WHERE user_id = $1',
+        [userId],
+      )
+      return res.rows[0]?.audit_retention_days ?? AUDIT_DEFAULT_RETENTION_DAYS
+    })
+    const filter: AuditFilter = parseAuditFilterInput(rawBody ?? {}, retentionDays)
     const idempotencyKey = parseIdempotencyKey(idempotencyKeyRaw)
     const normalized = {
       range: filter.range,
@@ -406,6 +440,56 @@ export class DataRightsService {
       })
     }
     return job
+  }
+
+  async createBusinessClear(
+    userId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<{ job_id: string }> {
+    const parsed = businessClearBodySchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    await this.auth.verifyEmailCodeForUser(userId, parsed.data.code)
+    let created = false
+    const jobId = await this.withUserContext(userId, async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `${userId}:data_clear`,
+      ])
+      const active = await client.query(
+        `SELECT id FROM async_jobs
+         WHERE user_id = $1 AND type = 'data_clear' AND status IN ('queued', 'running')
+         LIMIT 1`,
+        [userId],
+      )
+      if (active.rowCount) {
+        throw new AppError(409, 'CONFLICT', '已有清空业务数据任务正在执行，请稍候')
+      }
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO async_jobs (user_id, type, status, progress, payload, max_attempts)
+         VALUES ($1, 'data_clear', 'queued', 0, $2::jsonb, 3)
+         RETURNING id`,
+        [userId, JSON.stringify({ requested_at: new Date().toISOString() })],
+      )
+      const id = inserted.rows[0]?.id
+      if (!id) throw new Error('insert data_clear job returned no row')
+      created = true
+      return id
+    })
+    if (created) {
+      await this.queue.enqueue({ jobId, userId, type: 'data_clear', attempt: 0 })
+      await this.audit.log({
+        userId,
+        category: '账号',
+        action: 'data_clear_requested',
+        result: 'success',
+        requestId: context.requestId,
+        target: jobId,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: { job_type: 'data_clear', job_id: jobId },
+      })
+    }
+    return { job_id: jobId }
   }
 
   async getJob(userId: string, jobId: string): Promise<JobResponse> {

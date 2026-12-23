@@ -186,7 +186,7 @@ describe('backup archive validation', () => {
     await expectArchiveError(
       makeStoredZip([
         { name: 'manifest.json', data: m },
-        { name: 'settings.json', data: jsonBuffer({ theme: 'light' }) },
+        { name: 'unexpected.json', data: jsonBuffer({ theme: 'light' }) },
       ]),
       'IMPORT_UNEXPECTED_ENTRY',
     )

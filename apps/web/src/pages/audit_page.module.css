@@ -1,0 +1,302 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-5);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  flex-wrap: wrap;
+}
+
+.retentionNote {
+  margin: 0;
+  padding: var(--as-space-4) var(--as-space-5);
+  border: 1px solid color-mix(in srgb, var(--as-color-accent) 30%, var(--as-color-border));
+  border-radius: var(--as-radius-lg);
+  background: color-mix(in srgb, var(--as-color-accent) 5%, var(--as-color-surface-card));
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 180px 200px minmax(0, 1fr);
+  align-items: end;
+  gap: var(--as-space-5);
+  padding: var(--as-space-6);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-xl);
+  background: var(--as-color-surface-card);
+}
+
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+  min-width: 0;
+}
+
+.filterLabel {
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.input,
+.select {
+  width: 100%;
+  min-height: 42px;
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--as-color-accent);
+  outline-offset: 1px;
+  border-color: var(--as-color-accent);
+}
+
+.searchForm {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--as-space-3);
+  min-width: 0;
+}
+
+.searchForm .filterField {
+  flex: 1;
+}
+
+.searchActions {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-2);
+  padding-bottom: 1px;
+}
+
+.exportBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-4);
+  flex-wrap: wrap;
+  padding: var(--as-space-4) var(--as-space-5);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+}
+
+.exportBanner p {
+  margin: 0;
+}
+
+.exportPending {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-3);
+}
+
+.muted {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.tableCard {
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-xl);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-sm);
+  overflow: hidden;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--as-font-size-sm);
+}
+
+.table th {
+  padding: var(--as-space-4) var(--as-space-5);
+  border-bottom: 1px solid var(--as-color-border-subtle);
+  background: var(--as-color-surface);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-semibold);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--as-space-4) var(--as-space-5);
+  border-bottom: 1px solid var(--as-color-border-subtle);
+  color: var(--as-color-text-primary);
+  vertical-align: top;
+  line-height: var(--as-line-height-normal);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background: var(--as-color-surface-hover);
+}
+
+.timeCell {
+  white-space: nowrap;
+  color: var(--as-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--as-space-2);
+}
+
+.actionName {
+  font-weight: var(--as-font-weight-medium);
+}
+
+.categoryChip {
+  padding: 2px 8px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+  font-size: var(--as-font-size-xs);
+  white-space: nowrap;
+}
+
+.actionCode {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.targetCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 360px;
+  word-break: break-word;
+}
+
+.metaText {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.resultChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--as-radius-full);
+  font-size: var(--as-font-size-xs);
+  font-weight: var(--as-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.resultSuccess {
+  background: color-mix(in srgb, var(--as-color-success, #16a34a) 12%, transparent);
+  color: var(--as-color-success-text, #15803d);
+}
+
+.resultFailed {
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}
+
+.resultBlocked {
+  background: color-mix(in srgb, var(--as-color-warning, #d97706) 14%, transparent);
+  color: var(--as-color-text-primary);
+}
+
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--as-space-4);
+  padding: var(--as-space-11) var(--as-space-8);
+  color: var(--as-color-text-muted);
+  text-align: center;
+}
+
+.stateBox h2 {
+  margin: 0;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+}
+
+.stateBox p {
+  max-width: 480px;
+  margin: 0;
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.emptyIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.loadMoreWrap {
+  display: flex;
+  justify-content: center;
+  padding: var(--as-space-5);
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+@media (max-width: 1024px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .searchForm {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .filters {
+    grid-template-columns: 1fr;
+    padding: var(--as-space-5);
+  }
+
+  .searchForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchActions {
+    justify-content: flex-start;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--as-space-3) var(--as-space-4);
+  }
+
+  .targetCell {
+    max-width: 180px;
+  }
+}

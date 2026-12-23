@@ -35,7 +35,8 @@ export class AuditController {
   @Get()
   async list(@Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
-    const query = parseAuditListQuery(req.query)
+    const retentionDays = await this.auditQuery.getRetentionDays(userId)
+    const query = parseAuditListQuery(req.query, retentionDays)
     return this.auditQuery.list(userId, query)
   }
 

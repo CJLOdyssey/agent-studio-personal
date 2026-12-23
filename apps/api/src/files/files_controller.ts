@@ -10,6 +10,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import '@fastify/multipart'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import type { AuthService } from '../auth/auth.service.js'
+import { MAX_ARCHIVE_TOTAL_BYTES } from '@agentstudio/contracts'
 import { AppError } from '../errors.js'
 import { CHAT_ATTACHMENT_MAX_BYTES } from './files_validation.js'
 import type { FilesService } from './files_service.js'
@@ -115,7 +116,11 @@ export class FilesController {
   @Post('files')
   async upload(@Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
-    const hardLimit = Math.max(this.files.kbDocumentMaxBytes, CHAT_ATTACHMENT_MAX_BYTES)
+    const hardLimit = Math.max(
+      this.files.kbDocumentMaxBytes,
+      CHAT_ATTACHMENT_MAX_BYTES,
+      MAX_ARCHIVE_TOTAL_BYTES,
+    )
     let purpose: string | undefined
     let spooled: SpooledFile | undefined
     let tempDir: string | undefined
@@ -139,11 +144,13 @@ export class FilesController {
               ])
             }
             const effectiveLimit =
-              purpose === 'kb_document'
-                ? this.files.kbDocumentMaxBytes
-                : purpose === 'chat_attachment' || purpose === 'project_file'
-                  ? CHAT_ATTACHMENT_MAX_BYTES
-                  : hardLimit
+              purpose === 'backup'
+                ? MAX_ARCHIVE_TOTAL_BYTES
+                : purpose === 'kb_document'
+                  ? this.files.kbDocumentMaxBytes
+                  : purpose === 'chat_attachment' || purpose === 'project_file'
+                    ? CHAT_ATTACHMENT_MAX_BYTES
+                    : hardLimit
             tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-upload-'))
             const tempPath = path.join(tempDir, 'upload.bin')
             const meter = new MeterTransform(effectiveLimit)
@@ -158,6 +165,11 @@ export class FilesController {
                 }
                 if (purpose === 'project_file') {
                   throw new AppError(413, 'FILE_TOO_LARGE', '单个项目资料不能超过 512 KB。', [
+                    { field: 'file', reason: 'too_large' },
+                  ])
+                }
+                if (purpose === 'backup') {
+                  throw new AppError(413, 'FILE_TOO_LARGE', '备份包不能超过 200 MB。', [
                     { field: 'file', reason: 'too_large' },
                   ])
                 }
@@ -199,12 +211,13 @@ export class FilesController {
       if (
         purpose !== 'chat_attachment' &&
         purpose !== 'kb_document' &&
-        purpose !== 'project_file'
+        purpose !== 'project_file' &&
+        purpose !== 'backup'
       ) {
         throw new AppError(
           400,
           'VALIDATION_ERROR',
-          '当前支持 purpose=chat_attachment、kb_document 或 project_file',
+          '当前支持 purpose=chat_attachment、kb_document、project_file 或 backup',
           [{ field: 'purpose', reason: purpose ? 'unsupported' : 'required' }],
         )
       }
@@ -212,6 +225,16 @@ export class FilesController {
         throw new AppError(400, 'VALIDATION_ERROR', '请选择要上传的文件', [
           { field: 'file', reason: 'required' },
         ])
+      }
+      if (purpose === 'backup') {
+        return await this.files.uploadBackup(userId, {
+          name: spooled.name,
+          mime: spooled.mime,
+          tempPath: spooled.tempPath,
+          sizeBytes: spooled.sizeBytes,
+          sha256: spooled.sha256,
+          head: spooled.head,
+        })
       }
       if (purpose === 'chat_attachment' || purpose === 'project_file') {
         if (spooled.sizeBytes > CHAT_ATTACHMENT_MAX_BYTES) {

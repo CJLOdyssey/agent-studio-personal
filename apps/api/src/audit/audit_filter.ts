@@ -70,13 +70,16 @@ function toZodError(error: z.ZodError): AppError {
   )
 }
 
-function buildFilter(data: {
-  range?: AuditRange
-  category?: AuditCategory
-  q?: string
-}): AuditFilter {
+function buildFilter(
+  data: {
+    range?: AuditRange
+    category?: AuditCategory
+    q?: string
+  },
+  retentionDays: number = AUDIT_DEFAULT_RETENTION_DAYS,
+): AuditFilter {
   const range = data.range ?? '30d'
-  if (auditRangeExceedsRetention(range, AUDIT_DEFAULT_RETENTION_DAYS)) {
+  if (auditRangeExceedsRetention(range, retentionDays)) {
     throw validationError('range', 'exceeds_retention', '筛选范围超过当前审计留存期')
   }
   return {
@@ -86,10 +89,13 @@ function buildFilter(data: {
   }
 }
 
-export function parseAuditFilterInput(raw: unknown): AuditFilter {
+export function parseAuditFilterInput(
+  raw: unknown,
+  retentionDays: number = AUDIT_DEFAULT_RETENTION_DAYS,
+): AuditFilter {
   const parsed = filterSchema.safeParse(raw ?? {})
   if (!parsed.success) throw toZodError(parsed.error)
-  return buildFilter(parsed.data)
+  return buildFilter(parsed.data, retentionDays)
 }
 
 export interface AuditListQuery {
@@ -103,10 +109,13 @@ export interface AuditCursor {
   id: string
 }
 
-export function parseAuditListQuery(raw: unknown): AuditListQuery {
+export function parseAuditListQuery(
+  raw: unknown,
+  retentionDays: number = AUDIT_DEFAULT_RETENTION_DAYS,
+): AuditListQuery {
   const parsed = listSchema.safeParse(raw ?? {})
   if (!parsed.success) throw toZodError(parsed.error)
-  const filter = buildFilter(parsed.data)
+  const filter = buildFilter(parsed.data, retentionDays)
   return {
     filter,
     ...(parsed.data.cursor ? { cursor: parseAuditCursor(parsed.data.cursor) } : {}),

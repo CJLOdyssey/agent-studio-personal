@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import type { Pool, PoolClient } from 'pg'
+import { MAX_ARCHIVE_TOTAL_BYTES } from '@agentstudio/contracts'
 import type { ObjectStorage } from '../infra/object-storage.js'
 import { AppError } from '../errors.js'
 import {
@@ -21,7 +22,7 @@ import {
 export interface FileView {
   id: string
   name: string
-  purpose: 'chat_attachment' | 'kb_document' | 'project_file'
+  purpose: 'chat_attachment' | 'kb_document' | 'project_file' | 'backup'
   size: number
   mime: string
   created_at: string
@@ -256,6 +257,67 @@ export class FilesService {
            VALUES ($1, $2, 'kb_document', $3, $4, $5, $6, $7, $8, 'ready')
            RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
           [fileId, userId, objectKey, name, ext, mime, input.sizeBytes, input.sha256],
+        )
+        return inserted.rows[0]!
+      })
+      return this.mapFile(row)
+    } catch (err) {
+      await this.storage.deleteObject(objectKey).catch(() => undefined)
+      throw err
+    }
+  }
+
+  async uploadBackup(
+    userId: string,
+    input: {
+      name: string
+      mime: string
+      tempPath: string
+      sizeBytes: number
+      sha256: string
+      head: Uint8Array
+    },
+  ): Promise<FileView> {
+    const name = sanitizeFileName(input.name)
+    const ext = fileExtension(name)
+    if (ext !== 'zip') {
+      throw new AppError(400, 'VALIDATION_ERROR', '导入备份仅支持 ZIP 文件', [
+        { field: 'file', reason: 'unsupported_type' },
+      ])
+    }
+    if (input.sizeBytes <= 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', '备份文件不能为空', [
+        { field: 'file', reason: 'empty' },
+      ])
+    }
+    if (input.sizeBytes > MAX_ARCHIVE_TOTAL_BYTES) {
+      throw new AppError(413, 'FILE_TOO_LARGE', '备份包不能超过 200 MB。', [
+        { field: 'file', reason: 'too_large' },
+      ])
+    }
+    const isZipSignature =
+      input.head.length >= 4 && input.head[0] === 0x50 && input.head[1] === 0x4b
+    if (!isZipSignature) {
+      throw new AppError(400, 'VALIDATION_ERROR', '备份文件不是有效的 ZIP 压缩包', [
+        { field: 'file', reason: 'invalid_archive' },
+      ])
+    }
+    const fileId = randomUUID()
+    const objectKey = `${userId}/backup/${fileId}`
+    await this.storage.putStream(
+      objectKey,
+      createReadStream(input.tempPath),
+      'application/zip',
+      input.sizeBytes,
+    )
+    try {
+      const row = await this.withUserContext(userId, async (client) => {
+        const inserted = await client.query<FileRow>(
+          `INSERT INTO files
+             (id, user_id, purpose, object_key, original_name, ext, mime, size_bytes, sha256, status, expires_at)
+           VALUES ($1, $2, 'backup', $3, $4, 'zip', 'application/zip', $5, $6, 'ready', now() + interval '24 hours')
+           RETURNING id, purpose, original_name, ext, mime, size_bytes, object_key, status, created_at`,
+          [fileId, userId, objectKey, name, input.sizeBytes, input.sha256],
         )
         return inserted.rows[0]!
       })

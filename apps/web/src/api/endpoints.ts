@@ -71,6 +71,12 @@ export type ArtifactList = operations['GET /artifacts']['response']
 export type ArtifactVersion = components['schemas']['ArtifactVersion']
 export type ArtifactCreateBody = operations['POST /artifacts']['body']
 export type ArtifactUpdateBody = operations['PATCH /artifacts/{id}']['body']
+export type MemoryItem = components['schemas']['Memory']
+export type ExportCreateBody = operations['POST /exports']['body']
+export type DataJob = components['schemas']['Job']
+export type AuditLogItem = components['schemas']['AuditLog']
+export type AuditListQuery = NonNullable<operations['GET /audit-logs']['query']>
+export type AuditExportBody = operations['POST /audit-logs/export']['body']
 
 export type ResourceQuery = {
   type?: 'skill' | 'prompt'
@@ -482,6 +488,91 @@ export const scheduledTasksApi = {
       `/v1/task-runs/${encodeURIComponent(runId)}/retry`,
       { idempotencyKey },
     ),
+}
+
+export const dataRightsApi = {
+  listMemories: () =>
+    call<'GET /settings/memories'>('GET /settings/memories', '/v1/settings/memories'),
+  createMemory: (content: string) =>
+    call<'POST /settings/memories'>('POST /settings/memories', '/v1/settings/memories', {
+      body: { content },
+    }),
+  deleteMemory: (id: string) =>
+    call<'DELETE /settings/memories/{id}'>(
+      'DELETE /settings/memories/{id}',
+      `/v1/settings/memories/${encodeURIComponent(id)}`,
+    ),
+  createExport: (body: ExportCreateBody, idempotencyKey: string) =>
+    call<'POST /exports'>('POST /exports', '/v1/exports', { body, idempotencyKey }),
+  uploadBackup: async (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('purpose', 'backup')
+    const uploaded = await apiRequest<components['schemas']['File']>('/v1/files', {
+      method: 'POST',
+      body: form,
+    })
+    return uploaded
+  },
+  createImport: (fileId: string, idempotencyKey: string) =>
+    call<'POST /imports'>('POST /imports', '/v1/imports', {
+      body: { file_id: fileId },
+      idempotencyKey,
+    }),
+  clearBusiness: (code: string) =>
+    call<'DELETE /data/business'>('DELETE /data/business', '/v1/data/business', {
+      body: { confirmation: '清空' as const, code },
+    }),
+  getJob: (id: string) => jobsApi.get(id),
+}
+
+export const auditApi = {
+  list: (query: AuditListQuery = {}) =>
+    call<'GET /audit-logs'>(
+      'GET /audit-logs',
+      `/v1/audit-logs${buildQuery({
+        range: query.range,
+        category: query.category,
+        q: query.q,
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+  exportCsv: (body: AuditExportBody, idempotencyKey: string) =>
+    call<'POST /audit-logs/export'>('POST /audit-logs/export', '/v1/audit-logs/export', {
+      body,
+      idempotencyKey,
+    }),
+}
+
+function newIdempotencyKey(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+export { newIdempotencyKey }
+
+export async function waitForDataJob(
+  jobId: string,
+  attempts = 80,
+  intervalMs = 700,
+): Promise<DataJob> {
+  let latest: DataJob | null = null
+  for (let index = 0; index < attempts; index += 1) {
+    latest = await jobsApi.get(jobId)
+    if (
+      latest.status === 'succeeded' ||
+      latest.status === 'failed' ||
+      latest.status === 'canceled'
+    ) {
+      return latest
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, intervalMs))
+  }
+  if (latest) return latest
+  throw new Error('任务状态查询失败')
 }
 
 export const settingsApi = {

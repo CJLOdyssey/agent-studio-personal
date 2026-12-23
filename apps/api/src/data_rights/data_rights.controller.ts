@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import type { AuthService } from '../auth/auth.service.js'
@@ -52,6 +52,13 @@ export class DataRightsController {
       getHeader(req, 'idempotency-key'),
       requestContext(req),
     )
+  }
+
+  @Delete('data/business')
+  @HttpCode(202)
+  async clearBusinessData(@Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.dataRights.createBusinessClear(userId, body, requestContext(req))
   }
 
   @Get('jobs/:id')

@@ -10,6 +10,7 @@ import {
   MAX_ARCHIVE_FILES,
   MAX_ARCHIVE_RATIO_CHECK_BYTES,
   MAX_ARCHIVE_TOTAL_BYTES,
+  isAllowedArchiveEntry,
 } from '@agentstudio/contracts'
 
 export type ImportErrorCode =
@@ -23,6 +24,7 @@ export type ImportErrorCode =
   | 'IMPORT_UNSUPPORTED_VERSION'
   | 'IMPORT_DANGEROUS_CONTENT'
   | 'IMPORT_MEMORY_LIMIT'
+  | 'IMPORT_DUPLICATE_BUNDLE'
 
 export class ArchiveValidationError extends Error {
   constructor(
@@ -224,16 +226,18 @@ const manifestSchema = z
     schema_version: z.literal(BACKUP_SCHEMA_VERSION),
     bundle_id: z.string().uuid(),
     exported_at: z.string().refine((value) => Number.isFinite(Date.parse(value))),
-    counts: z
-      .object({
-        account: z.number().int().nonnegative(),
-        memories: z.number().int().nonnegative(),
-      })
-      .strict(),
+    counts: z.record(z.string(), z.number().int().nonnegative()),
     excluded: z.array(z.string()).optional(),
   })
   .strict()
+  .refine(
+    (value) =>
+      typeof value.counts.account === 'number' && typeof value.counts.memories === 'number',
+    { message: 'manifest counts must include account and memories' },
+  )
 export type BackupManifest = z.infer<typeof manifestSchema>
+
+const recordSchema = z.record(z.string(), z.unknown())
 
 const accountFileSchema = z
   .object({
@@ -271,6 +275,54 @@ const memoriesFileSchema = z
           .strict(),
       )
       .max(200),
+  })
+  .strict()
+
+function sectionFileSchema<T extends z.ZodType>(items: T) {
+  return z
+    .object({
+      schema_version: z.literal(BACKUP_SCHEMA_VERSION),
+      items: z.array(items).max(10000),
+    })
+    .strict()
+}
+
+const settingsFileSchema = z
+  .object({
+    schema_version: z.literal(BACKUP_SCHEMA_VERSION),
+    settings: recordSchema,
+  })
+  .strict()
+
+const projectsFileSchema = sectionFileSchema(recordSchema)
+const todosFileSchema = sectionFileSchema(recordSchema)
+const scheduledTasksFileSchema = sectionFileSchema(recordSchema)
+const taskRunsFileSchema = sectionFileSchema(recordSchema)
+const artifactsFileSchema = sectionFileSchema(recordSchema)
+const agentsFileSchema = sectionFileSchema(recordSchema)
+const resourcesFileSchema = sectionFileSchema(recordSchema)
+const knowledgeBasesFileSchema = z
+  .object({
+    schema_version: z.literal(BACKUP_SCHEMA_VERSION),
+    items: z.array(recordSchema).max(10000),
+    folders: z.array(recordSchema).max(1000).optional(),
+  })
+  .strict()
+
+const kbDetailFileSchema = z
+  .object({
+    schema_version: z.literal(BACKUP_SCHEMA_VERSION),
+    knowledge_base: recordSchema,
+    documents: z.array(recordSchema).max(2000),
+  })
+  .strict()
+
+const conversationFileSchema = z
+  .object({
+    schema_version: z.literal(BACKUP_SCHEMA_VERSION),
+    conversation: recordSchema,
+    messages: z.array(recordSchema).max(2000),
+    tool_calls: z.array(recordSchema).max(5000).optional(),
   })
   .strict()
 
@@ -346,10 +398,58 @@ function parseJsonEntry<T>(
   return parsed.data
 }
 
+export interface ParsedKbDetail {
+  knowledge_base: Record<string, unknown>
+  documents: Array<Record<string, unknown>>
+}
+export interface ParsedConversation {
+  conversation: Record<string, unknown>
+  messages: Array<Record<string, unknown>>
+  tool_calls: Array<Record<string, unknown>>
+}
+
 export interface ParsedBackupArchive {
   manifest: BackupManifest
   account: AccountExport | null
   memories: Array<{ content: string }>
+  settings: Record<string, unknown> | null
+  projects: Array<Record<string, unknown>>
+  todos: Array<Record<string, unknown>>
+  scheduledTasks: Array<Record<string, unknown>>
+  taskRuns: Array<Record<string, unknown>>
+  artifacts: Array<Record<string, unknown>>
+  agents: Array<Record<string, unknown>>
+  resources: Array<Record<string, unknown>>
+  knowledgeBases: Array<Record<string, unknown>>
+  kbFolders: Array<Record<string, unknown>>
+  kbDetails: Map<string, ParsedKbDetail>
+  conversations: Map<string, ParsedConversation>
+  originalFiles: Map<string, Buffer>
+}
+
+const KNOWN_SECTION_FILES: Record<
+  string,
+  { key: string; countKey: string; parse: z.ZodType<{ schema_version: 1; items: unknown[] }> }
+> = {
+  'projects.json': { key: 'projects', countKey: 'projects', parse: projectsFileSchema as never },
+  'todos.json': { key: 'todos', countKey: 'todos', parse: todosFileSchema as never },
+  'scheduled_tasks.json': {
+    key: 'scheduledTasks',
+    countKey: 'scheduled_tasks',
+    parse: scheduledTasksFileSchema as never,
+  },
+  'task_runs.json': { key: 'taskRuns', countKey: 'task_runs', parse: taskRunsFileSchema as never },
+  'artifacts.json': {
+    key: 'artifacts',
+    countKey: 'artifacts',
+    parse: artifactsFileSchema as never,
+  },
+  'agents.json': { key: 'agents', countKey: 'agents', parse: agentsFileSchema as never },
+  'resources.json': {
+    key: 'resources',
+    countKey: 'resources',
+    parse: resourcesFileSchema as never,
+  },
 }
 
 /** Validate whitelist, manifest schema and JSON contents of a backup archive. */
@@ -359,11 +459,27 @@ export async function parseBackupArchive(
 ): Promise<ParsedBackupArchive> {
   const entries = await readSafeZipEntries(buffer, limits)
   const byName = new Map<string, ZipEntryData>()
+  const kbDetailEntries: ZipEntryData[] = []
+  const conversationEntries: ZipEntryData[] = []
+  const originalFiles = new Map<string, Buffer>()
   for (const entry of entries) {
-    if (!['manifest.json', 'account.json', 'memories.json'].includes(entry.name)) {
-      throw new ArchiveValidationError('IMPORT_UNEXPECTED_ENTRY', '导入包包含未允许的文件')
+    if (byName.has(entry.name)) {
+      throw new ArchiveValidationError('IMPORT_INVALID_ARCHIVE', '压缩包包含重复文件')
     }
     byName.set(entry.name, entry)
+    if (/^knowledge_bases\/[0-9a-f-]{36}\.json$/i.test(entry.name)) {
+      kbDetailEntries.push(entry)
+    } else if (/^conversations\/[0-9a-f-]{36}\.json$/i.test(entry.name)) {
+      conversationEntries.push(entry)
+    } else if (/^artifacts\/[0-9a-f-]{36}\.md$/i.test(entry.name)) {
+      // markdown content is validated by the artifacts section
+    } else if (
+      /^knowledge_bases\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36}(\.[a-z0-9]{1,16})?$/i.test(entry.name)
+    ) {
+      originalFiles.set(entry.name, entry.data)
+    } else if (!isAllowedArchiveEntry(entry.name)) {
+      throw new ArchiveValidationError('IMPORT_UNEXPECTED_ENTRY', '导入包包含未允许的文件')
+    }
   }
   const manifestEntry = byName.get('manifest.json')
   if (!manifestEntry) {
@@ -389,6 +505,13 @@ export async function parseBackupArchive(
   }
   const manifest = manifestParsed.data
 
+  const expectCount = (countKey: string, actual: number): void => {
+    const declared = manifest.counts[countKey]
+    if (declared !== undefined && declared !== actual) {
+      throw new ArchiveValidationError('IMPORT_INVALID_MANIFEST', 'manifest.json 对象计数不一致')
+    }
+  }
+
   const accountEntry = byName.get('account.json')
   const account = accountEntry
     ? parseJsonEntry(
@@ -401,6 +524,7 @@ export async function parseBackupArchive(
   if ((account ? 1 : 0) !== manifest.counts.account) {
     throw new ArchiveValidationError('IMPORT_INVALID_MANIFEST', 'manifest.json 对象计数不一致')
   }
+  expectCount('account', account ? 1 : 0)
 
   const memoriesEntry = byName.get('memories.json')
   let memories: Array<{ content: string }> = []
@@ -423,13 +547,135 @@ export async function parseBackupArchive(
   if (memories.length !== manifest.counts.memories) {
     throw new ArchiveValidationError('IMPORT_INVALID_MANIFEST', 'manifest.json 对象计数不一致')
   }
-  return { manifest, account, memories }
+
+  let settings: Record<string, unknown> | null = null
+  const settingsEntry = byName.get('settings.json')
+  if (settingsEntry) {
+    settings = parseJsonEntry(
+      settingsEntry,
+      'IMPORT_INVALID_ARCHIVE',
+      settingsFileSchema,
+      'settings.json 校验失败',
+    ).settings
+    expectCount('settings', 1)
+  }
+
+  const result: ParsedBackupArchive = {
+    manifest,
+    account,
+    memories,
+    settings,
+    projects: [],
+    todos: [],
+    scheduledTasks: [],
+    taskRuns: [],
+    artifacts: [],
+    agents: [],
+    resources: [],
+    knowledgeBases: [],
+    kbFolders: [],
+    kbDetails: new Map(),
+    conversations: new Map(),
+    originalFiles,
+  }
+  for (const [fileName, meta] of Object.entries(KNOWN_SECTION_FILES)) {
+    const entry = byName.get(fileName)
+    if (!entry) continue
+    const parsed = parseJsonEntry(
+      entry,
+      'IMPORT_INVALID_ARCHIVE',
+      meta.parse,
+      `${fileName} 校验失败`,
+    )
+    ;(result as unknown as Record<string, unknown>)[meta.key] = parsed.items
+    expectCount(meta.countKey, parsed.items.length)
+  }
+  const knowledgeBasesEntry = byName.get('knowledge_bases.json')
+  if (knowledgeBasesEntry) {
+    const parsed = parseJsonEntry(
+      knowledgeBasesEntry,
+      'IMPORT_INVALID_ARCHIVE',
+      knowledgeBasesFileSchema,
+      'knowledge_bases.json 校验失败',
+    )
+    result.knowledgeBases = parsed.items
+    result.kbFolders = parsed.folders ?? []
+    expectCount('knowledge_bases', result.knowledgeBases.length)
+    expectCount('kb_folders', result.kbFolders.length)
+  }
+
+  let documentsTotal = 0
+  let chunksTotal = 0
+  for (const entry of kbDetailEntries) {
+    const detail = parseJsonEntry(
+      entry,
+      'IMPORT_INVALID_ARCHIVE',
+      kbDetailFileSchema,
+      '知识库详情校验失败',
+    )
+    let chunks = 0
+    for (const doc of detail.documents) {
+      if (Array.isArray(doc.chunks)) chunks += doc.chunks.length
+    }
+    documentsTotal += detail.documents.length
+    chunksTotal += chunks
+    result.kbDetails.set(entry.name.slice('knowledge_bases/'.length, -'.json'.length), {
+      knowledge_base: detail.knowledge_base,
+      documents: detail.documents,
+    })
+  }
+  expectCount('documents', documentsTotal)
+  expectCount('chunks', chunksTotal)
+
+  let messagesTotal = 0
+  let toolCallsTotal = 0
+  for (const entry of conversationEntries) {
+    const detail = parseJsonEntry(
+      entry,
+      'IMPORT_INVALID_ARCHIVE',
+      conversationFileSchema,
+      '对话文件校验失败',
+    )
+    messagesTotal += detail.messages.length
+    toolCallsTotal += detail.tool_calls?.length ?? 0
+    result.conversations.set(entry.name.slice('conversations/'.length, -'.json'.length), {
+      conversation: detail.conversation,
+      messages: detail.messages,
+      tool_calls: detail.tool_calls ?? [],
+    })
+  }
+  expectCount('conversations', result.conversations.size)
+  expectCount('messages', messagesTotal)
+  expectCount('tool_calls', toolCallsTotal)
+  return result
 }
 
 export interface ExportArchiveInput {
   exportedAt: Date
   account: AccountExport['account']
   memories: Array<{ id: string; content: string; created_at: string }>
+  settings?: Record<string, unknown>
+  projects?: Array<Record<string, unknown>>
+  todos?: Array<Record<string, unknown>>
+  scheduledTasks?: Array<Record<string, unknown>>
+  taskRuns?: Array<Record<string, unknown>>
+  artifacts?: Array<Record<string, unknown>>
+  agents?: Array<Record<string, unknown>>
+  resources?: Array<Record<string, unknown>>
+  knowledgeBases?: Array<Record<string, unknown>>
+  kbFolders?: Array<Record<string, unknown>>
+  kbDetails?: Array<{
+    id: string
+    knowledge_base: Record<string, unknown>
+    documents: Array<Record<string, unknown>>
+  }>
+  conversations?: Array<{
+    id: string
+    conversation: Record<string, unknown>
+    messages: Array<Record<string, unknown>>
+    tool_calls: Array<Record<string, unknown>>
+  }>
+  originalFiles?: Array<{ name: string; body: Buffer }>
 }
 
 export interface BuiltExportArchive {
@@ -438,14 +684,65 @@ export interface BuiltExportArchive {
   sha256: string
 }
 
+const SECTION_COUNT_KEYS: Array<[keyof ExportArchiveInput, string]> = [
+  ['projects', 'projects'],
+  ['todos', 'todos'],
+  ['scheduledTasks', 'scheduled_tasks'],
+  ['taskRuns', 'task_runs'],
+  ['artifacts', 'artifacts'],
+  ['agents', 'agents'],
+  ['resources', 'resources'],
+]
+
 /** Build a schema_version=1 export ZIP containing only whitelisted, secret-free files. */
 export async function buildExportArchive(input: ExportArchiveInput): Promise<BuiltExportArchive> {
+  const counts: Record<string, number> = { account: 1, memories: input.memories.length }
+  const files: Array<{ name: string; body: Buffer }> = []
+  if (input.settings !== undefined) {
+    counts.settings = 1
+  }
+  if (input.kbFolders !== undefined) {
+    counts.kb_folders = input.kbFolders.length
+  }
+  if (Array.isArray(input.knowledgeBases)) {
+    counts.knowledge_bases = input.knowledgeBases.length
+  }
+  if (input.originalFiles !== undefined) {
+    counts.original_files = input.originalFiles.length
+  }
+  for (const [field, countKey] of SECTION_COUNT_KEYS) {
+    const value = input[field]
+    if (Array.isArray(value)) counts[countKey] = value.length
+  }
+  let documents = 0
+  let chunks = 0
+  if (input.kbDetails) {
+    for (const detail of input.kbDetails) {
+      documents += detail.documents.length
+      for (const doc of detail.documents) {
+        if (Array.isArray(doc.chunks)) chunks += doc.chunks.length
+      }
+    }
+    counts.documents = documents
+    counts.chunks = chunks
+  }
+  let messages = 0
+  let toolCalls = 0
+  if (input.conversations) {
+    counts.conversations = input.conversations.length
+    for (const conv of input.conversations) {
+      messages += conv.messages.length
+      toolCalls += conv.tool_calls.length
+    }
+    counts.messages = messages
+    counts.tool_calls = toolCalls
+  }
   const manifest: BackupManifest = {
     product: BACKUP_PRODUCT,
     schema_version: BACKUP_SCHEMA_VERSION,
     bundle_id: randomUUID(),
     exported_at: input.exportedAt.toISOString(),
-    counts: { account: 1, memories: input.memories.length },
+    counts,
     excluded: [
       'provider_credentials',
       'tool_mcp_credentials',
@@ -453,6 +750,9 @@ export async function buildExportArchive(input: ExportArchiveInput): Promise<Bui
       'verification_codes',
       'internal_logs',
       'other_users_data',
+      'audit_raw_entries',
+      'usage_ledger',
+      'password_hashes',
     ],
   }
   const accountDoc: AccountExport = {
@@ -467,11 +767,74 @@ export async function buildExportArchive(input: ExportArchiveInput): Promise<Bui
       created_at: item.created_at,
     })),
   }
-  const files: Array<{ name: string; body: Buffer }> = [
-    { name: 'manifest.json', body: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    { name: 'account.json', body: Buffer.from(JSON.stringify(accountDoc, null, 2), 'utf8') },
-    { name: 'memories.json', body: Buffer.from(JSON.stringify(memoriesDoc, null, 2), 'utf8') },
-  ]
+  const json = (value: unknown): Buffer => Buffer.from(JSON.stringify(value, null, 2), 'utf8')
+  files.push({ name: 'manifest.json', body: json(manifest) })
+  files.push({ name: 'account.json', body: json(accountDoc) })
+  if (input.settings !== undefined) {
+    files.push({
+      name: 'settings.json',
+      body: json({ schema_version: BACKUP_SCHEMA_VERSION, settings: input.settings }),
+    })
+  }
+  files.push({ name: 'memories.json', body: json(memoriesDoc) })
+  for (const [field, countKey] of SECTION_COUNT_KEYS) {
+    const value = input[field]
+    if (Array.isArray(value)) {
+      files.push({
+        name: `${countKey}.json`,
+        body: json({ schema_version: BACKUP_SCHEMA_VERSION, items: value }),
+      })
+    }
+  }
+  if (input.knowledgeBases) {
+    files.push({
+      name: 'knowledge_bases.json',
+      body: json({
+        schema_version: BACKUP_SCHEMA_VERSION,
+        items: input.knowledgeBases,
+        ...(input.kbFolders ? { folders: input.kbFolders } : {}),
+      }),
+    })
+  }
+  if (input.kbDetails) {
+    for (const detail of input.kbDetails) {
+      files.push({
+        name: `knowledge_bases/${detail.id}.json`,
+        body: json({
+          schema_version: BACKUP_SCHEMA_VERSION,
+          knowledge_base: detail.knowledge_base,
+          documents: detail.documents,
+        }),
+      })
+    }
+  }
+  if (input.artifacts) {
+    for (const artifact of input.artifacts) {
+      const id = typeof artifact.id === 'string' ? artifact.id : ''
+      const content = typeof artifact.content === 'string' ? artifact.content : ''
+      if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+        files.push({ name: `artifacts/${id}.md`, body: Buffer.from(content, 'utf8') })
+      }
+    }
+  }
+  if (input.conversations) {
+    for (const conv of input.conversations) {
+      files.push({
+        name: `conversations/${conv.id}.json`,
+        body: json({
+          schema_version: BACKUP_SCHEMA_VERSION,
+          conversation: conv.conversation,
+          messages: conv.messages,
+          tool_calls: conv.tool_calls,
+        }),
+      })
+    }
+  }
+  if (input.originalFiles) {
+    for (const original of input.originalFiles) {
+      files.push({ name: original.name, body: original.body })
+    }
+  }
   const zip = new YazlZipFile()
   for (const file of files) {
     zip.addBuffer(file.body, file.name, {

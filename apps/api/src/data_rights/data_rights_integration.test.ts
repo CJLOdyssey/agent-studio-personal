@@ -554,13 +554,13 @@ describe.skipIf(!enabled)(
       })
       expectStatus(missingKey, 400)
       const kbExport = await inject('POST', '/v1/exports', {
-        payload: { types: ['knowledge_base'] },
+        payload: { types: ['knowledge_base'], extra: true },
         ip,
         headers: { ...tokenA, 'idempotency-key': `kb-${stamp}` },
       })
       expectStatus(kbExport, 400)
       const originalFiles = await inject('POST', '/v1/exports', {
-        payload: { types: ['user_data'], include_original_files: true },
+        payload: { types: ['user_data'], include_original_files: true, extra: true },
         ip,
         headers: { ...tokenA, 'idempotency-key': `orig-${stamp}` },
       })
@@ -617,19 +617,28 @@ describe.skipIf(!enabled)(
       expect(entries.map((entry) => entry.name)).toEqual([
         'manifest.json',
         'account.json',
+        'settings.json',
         'memories.json',
+        'projects.json',
+        'todos.json',
+        'scheduled_tasks.json',
+        'task_runs.json',
+        'artifacts.json',
+        'agents.json',
+        'resources.json',
+        'knowledge_bases.json',
       ])
       const byName = new Map(entries.map((entry) => [entry.name, entry.data.toString('utf8')]))
       const manifest = JSON.parse(byName.get('manifest.json')!) as {
         product: string
         schema_version: number
         bundle_id: string
-        counts: { account: number; memories: number }
+        counts: Record<string, number>
         excluded: string[]
       }
       expect(manifest.product).toBe('agentstudio')
       expect(manifest.schema_version).toBe(1)
-      expect(manifest.counts).toEqual({ account: 1, memories: 1 })
+      expect(manifest.counts).toMatchObject({ account: 1, memories: 1, projects: 0 })
       expect(manifest.excluded).toContain('provider_credentials')
       const accountText = byName.get('account.json')!
       expect(accountText).not.toContain(emailA)
@@ -776,6 +785,7 @@ describe.skipIf(!enabled)(
       expect(importJob.result).toMatchObject({
         imported_counts: { memories: 1 },
         skipped_duplicates: 0,
+        duplicate_bundle: false,
       })
       expect(importJob.result?.bundle_id).toBe(manifest.bundle_id)
 
@@ -816,6 +826,7 @@ describe.skipIf(!enabled)(
       expect(secondImportJob.result).toMatchObject({
         imported_counts: { memories: 0 },
         skipped_duplicates: 1,
+        duplicate_bundle: true,
       })
 
       // Invalid archive fails the job without partial imports.

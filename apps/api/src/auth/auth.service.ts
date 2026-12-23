@@ -280,6 +280,23 @@ export class AuthService {
     return { expires_in: CODE_TTL_SECONDS, retry_after: RESEND_COOLDOWN_SECONDS }
   }
 
+  /** Step-up verification for the currently authenticated user (must be active). */
+  async verifyEmailCodeForUser(userId: string, code: string): Promise<void> {
+    if (!UUID_RE.test(userId)) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ email: string; status: string }>(
+        'SELECT email, status FROM users WHERE id = $1',
+        [userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row || row.status !== 'active') {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    const email = await this.emailCipher.decrypt(row.email)
+    await this.consumeEmailCode(email, code)
+  }
+
   /** Validates and consumes a login/step-up email verification code via Redis Lua. */
   async consumeEmailCode(rawEmail: string, code: string): Promise<void> {
     const email = normalizeEmail(rawEmail)

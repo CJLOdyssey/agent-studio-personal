@@ -7,6 +7,7 @@ import {
   AUDIT_RANGES,
   AUDIT_RANGE_DAYS,
   DATA_JOB_QUEUE_NAME,
+  MAX_ARCHIVE_TOTAL_BYTES,
   DATA_JOB_TYPES,
   DOWNLOAD_URL_TTL_SECONDS,
   EXPORT_FILE_TTL_HOURS,
@@ -19,10 +20,15 @@ import {
 } from '@agentstudio/contracts'
 import type { ObjectStorage } from '@agentstudio/platform'
 import { ArchiveValidationError, buildExportArchive, parseBackupArchive } from './backup_archive.js'
+import {
+  ArchiveOpError,
+  applyBackupImport,
+  clearBusinessData,
+  collectExportSnapshot,
+} from './data_archive_ops.js'
 import { connectionFromUrl } from './worker.js'
 
 const STALE_RUNNING_SECONDS = 10 * 60
-const MAX_MEMORIES = 20
 
 export interface DataJobLogger {
   info: (obj: Record<string, unknown>, msg: string) => void
@@ -143,12 +149,15 @@ export interface AuditExportFilter {
   q?: string
 }
 
-function parseAuditExportFilter(payload: Record<string, unknown>): AuditExportFilter {
+function parseAuditExportFilter(
+  payload: Record<string, unknown>,
+  retentionDays: number = AUDIT_DEFAULT_RETENTION_DAYS,
+): AuditExportFilter {
   const range = payload.range
   if (typeof range !== 'string' || !(AUDIT_RANGES as readonly string[]).includes(range)) {
     throw new PermanentJobError('AUDIT_EXPORT_INVALID_FILTER', '审计导出筛选参数无效')
   }
-  if (auditRangeExceedsRetention(range as AuditRange, AUDIT_DEFAULT_RETENTION_DAYS)) {
+  if (auditRangeExceedsRetention(range as AuditRange, retentionDays)) {
     throw new PermanentJobError('AUDIT_EXPORT_INVALID_FILTER', '审计导出范围超过留存期')
   }
   const category = payload.category
@@ -191,12 +200,14 @@ async function claimJob(input: {
 function failureAction(type: DataJobType): string {
   if (type === 'user_export' || type === 'kb_export') return 'export_failed'
   if (type === 'audit_export') return 'audit_export_failed'
+  if (type === 'data_clear') return 'data_clear_failed'
   return 'import_failed'
 }
 
 function completedAction(type: DataJobType): string {
   if (type === 'user_export' || type === 'kb_export') return 'export_completed'
   if (type === 'audit_export') return 'audit_export_completed'
+  if (type === 'data_clear') return 'data_clear_completed'
   return 'import_completed'
 }
 
@@ -337,51 +348,26 @@ async function processUserExport(input: {
   logger?: DataJobLogger
 }): Promise<{ fileId: string }> {
   const { pool, storage, userId, job } = input
-  const snapshot = await withUserContext(pool, userId, async (client) => {
-    const userRes = await client.query<{
-      status: string
-      created_at: Date
-      deletion_due_at: Date | null
-      terms_version: string | null
-      privacy_version: string | null
-      ai_notice_version: string | null
-    }>(
-      `SELECT status, created_at, deletion_due_at, terms_version, privacy_version, ai_notice_version
-       FROM users WHERE id = $1`,
-      [userId],
+  let snapshot: Awaited<ReturnType<typeof collectExportSnapshot>>
+  try {
+    snapshot = await collectExportSnapshot({
+      pool,
+      storage,
+      userId,
+      payload: job.payload,
+    })
+  } catch (err) {
+    if (err instanceof ArchiveOpError) throw new PermanentJobError(err.code, err.message)
+    throw err
+  }
+  const archive = await buildExportArchive(snapshot)
+  if (archive.buffer.length > MAX_ARCHIVE_TOTAL_BYTES) {
+    throw new PermanentJobError(
+      'EXPORT_ARCHIVE_TOO_LARGE',
+      '导出包超过 200 MB，请取消勾选“包含原始文件”或按知识库单独导出',
     )
-    const user = userRes.rows[0]
-    if (!user || !['active', 'pending_deletion'].includes(user.status)) {
-      throw new PermanentJobError('EXPORT_ACCOUNT_STATE', '账号状态不允许导出')
-    }
-    const memRes = await client.query<{ id: string; content: string; created_at: Date }>(
-      `SELECT id, content, created_at
-       FROM assistant_memories
-       WHERE user_id = $1
-       ORDER BY created_at DESC, id DESC`,
-      [userId],
-    )
-    return { user, memories: memRes.rows }
-  })
-  const exportedAt = new Date()
-  const archive = await buildExportArchive({
-    exportedAt,
-    account: {
-      status: snapshot.user.status as 'active' | 'pending_deletion',
-      created_at: new Date(snapshot.user.created_at).toISOString(),
-      deletion_due_at: snapshot.user.deletion_due_at
-        ? new Date(snapshot.user.deletion_due_at).toISOString()
-        : null,
-      terms_version: snapshot.user.terms_version,
-      privacy_version: snapshot.user.privacy_version,
-      ai_notice_version: snapshot.user.ai_notice_version,
-    },
-    memories: snapshot.memories.map((memory) => ({
-      id: memory.id,
-      content: memory.content,
-      created_at: new Date(memory.created_at).toISOString(),
-    })),
-  })
+  }
+  const exportedAt = snapshot.exportedAt
   const fileId = randomUUID()
   const objectKey = `${userId}/export/${fileId}`
   const expiresAt = new Date(Date.now() + EXPORT_FILE_TTL_HOURS * 3600 * 1000)
@@ -406,6 +392,7 @@ async function processUserExport(input: {
         bundle_id: archive.manifest.bundle_id,
         counts: archive.manifest.counts,
         exported_at: archive.manifest.exported_at,
+        job_type: job.type,
       },
       metadata: { bundle_id: archive.manifest.bundle_id, counts: archive.manifest.counts },
       logger: input.logger,
@@ -425,7 +412,14 @@ async function processAuditExport(input: {
   logger?: DataJobLogger
 }): Promise<{ fileId: string }> {
   const { pool, storage, userId, job } = input
-  const filter = parseAuditExportFilter(job.payload)
+  const retentionDays = await withUserContext(pool, userId, async (client) => {
+    const res = await client.query<{ audit_retention_days: number }>(
+      'SELECT audit_retention_days FROM user_settings WHERE user_id = $1',
+      [userId],
+    )
+    return res.rows[0]?.audit_retention_days ?? AUDIT_DEFAULT_RETENTION_DAYS
+  })
+  const filter = parseAuditExportFilter(job.payload, retentionDays)
   const rows = await withUserContext(pool, userId, async (client) => {
     const values: unknown[] = [userId, AUDIT_RANGE_DAYS[filter.range]]
     const where = ['user_id = $1', 'ts >= now() - make_interval(days => $2::int)']
@@ -547,79 +541,33 @@ async function processBackupImport(input: {
     throw err
   }
   const archive = await parseBackupArchive(buffer)
-  await withUserContext(pool, userId, async (client) => {
-    await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId])
-    const existing = await client.query<{ content: string }>(
-      `SELECT content FROM assistant_memories WHERE user_id = $1`,
-      [userId],
-    )
-    const seen = new Set(existing.rows.map((row) => row.content))
-    const toInsert: string[] = []
-    let skipped = 0
-    for (const memory of archive.memories) {
-      if (seen.has(memory.content)) {
-        skipped += 1
-        continue
-      }
-      seen.add(memory.content)
-      toInsert.push(memory.content)
-    }
-    if (existing.rows.length + toInsert.length > MAX_MEMORIES) {
-      throw new ArchiveValidationError('IMPORT_MEMORY_LIMIT', '导入后长期记忆将超过 20 条上限')
-    }
-    for (const content of toInsert) {
-      await client.query(`INSERT INTO assistant_memories (user_id, content) VALUES ($1, $2)`, [
-        userId,
-        content,
-      ])
-    }
-    const importedAt = new Date()
-    const summary = {
-      bundle_id: archive.manifest.bundle_id,
-      imported_counts: { memories: toInsert.length },
-      skipped_duplicates: skipped,
-      imported_at: importedAt.toISOString(),
-      note: '仅导入长期记忆；不导入账号凭据、审计日志与供应商配置',
-    }
-    const updated = await client.query(
-      `UPDATE async_jobs
-       SET status = 'succeeded', progress = 100, result = $2::jsonb,
-           error_code = NULL, error_message = NULL, finished_at = now(), updated_at = now()
-       WHERE id = $1 AND user_id = $3 AND status = 'running'`,
-      [job.id, JSON.stringify(summary), userId],
-    )
-    if (updated.rowCount !== 1) throw new Error('import job state changed before completion')
-    await client.query(
-      `INSERT INTO audit_logs (user_id, category, action, target, result, request_id, metadata)
-       VALUES ($1, '账号', 'import_completed', $2, 'success', $3, $4::jsonb)`,
-      [
-        userId,
-        fileId,
-        `job:${job.id}`.slice(0, 64),
-        JSON.stringify({
-          job_type: 'backup_import',
-          bundle_id: archive.manifest.bundle_id,
-          imported_counts: summary.imported_counts,
-          skipped_duplicates: skipped,
-        }),
-      ],
-    )
+  await applyBackupImport({
+    pool,
+    storage,
+    userId,
+    jobId: job.id,
+    fileId,
+    archive,
   })
-  input.logger?.info({ job_id: job.id, type: job.type, file_id: fileId }, 'import job completed')
+  input.logger?.info(
+    { job_id: job.id, type: job.type, file_id: fileId, bundle_id: archive.manifest.bundle_id },
+    'import job completed',
+  )
 }
 
 export async function processDataJob(input: {
   pool: Pool
+  maintenancePool?: Pool
   storage: ObjectStorage
   jobId: string
   userId: string
   logger?: DataJobLogger
 }): Promise<DataJobProcessResult> {
-  const { pool, storage, jobId, userId, logger } = input
+  const { pool, maintenancePool, storage, jobId, userId, logger } = input
   const job = await claimJob({ pool, jobId, userId })
   if (!job) return { processed: false, jobId, reason: 'not_due_or_claimed' }
   try {
-    if (job.type === 'user_export') {
+    if (job.type === 'user_export' || job.type === 'kb_export') {
       const { fileId } = await processUserExport({ pool, storage, userId, job, logger })
       return { processed: true, jobId, type: job.type, fileId }
     }
@@ -631,12 +579,16 @@ export async function processDataJob(input: {
       await processBackupImport({ pool, storage, userId, job, logger })
       return { processed: true, jobId, type: job.type }
     }
+    if (job.type === 'data_clear') {
+      await clearBusinessData({ pool: maintenancePool ?? pool, userId, jobId: job.id })
+      return { processed: true, jobId, type: job.type }
+    }
     throw new PermanentJobError('EXPORT_TYPE_UNAVAILABLE', '该导出类型尚未开放')
   } catch (err) {
     let code = 'DATA_JOB_FAILED'
     let message = '任务执行失败，请稍后重试'
     let permanent = false
-    if (err instanceof ArchiveValidationError) {
+    if (err instanceof ArchiveValidationError || err instanceof ArchiveOpError) {
       code = err.code
       message = err.message
       permanent = true
@@ -810,6 +762,7 @@ export function createDataJobRunner(input: {
       }
       return processDataJob({
         pool: input.pool,
+        maintenancePool: input.sweepPool,
         storage: input.storage,
         jobId: data.jobId,
         userId: data.userId,
@@ -833,6 +786,7 @@ export function createDataJobRunner(input: {
     processJob: (jobId: string, userId: string) =>
       processDataJob({
         pool: input.pool,
+        maintenancePool: input.sweepPool,
         storage: input.storage,
         jobId,
         userId,

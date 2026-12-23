@@ -3,6 +3,7 @@ import { createLogger, loadConfig, ObjectStorage } from '@agentstudio/platform'
 import { createMaintenanceRunner, MAINTENANCE_QUEUE_NAME } from './account_deletion.js'
 import { processCleanupJobs } from './cleanup_jobs.js'
 import {
+  cleanupExpiredAuditLogs,
   cleanupExpiredConversations,
   cleanupExpiredTrialToolCalls,
 } from './conversation_cleanup.js'
@@ -37,6 +38,7 @@ async function main(): Promise<void> {
       await cleanupExpiredFiles({ pool, storage, logger })
       await cleanupExpiredConversations({ maintenancePool: pool, logger })
       await cleanupExpiredTrialToolCalls({ maintenancePool: pool })
+      await cleanupExpiredAuditLogs({ maintenancePool: pool, logger })
       await processCleanupJobs({ pool, storage, logger })
     } catch (err) {
       logger.error(

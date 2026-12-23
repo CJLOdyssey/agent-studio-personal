@@ -1,4 +1,5 @@
 import type { Pool } from 'pg'
+import { AUDIT_DEFAULT_RETENTION_DAYS } from '@agentstudio/contracts'
 import { buildAuditListSql, encodeAuditCursor, type AuditListQuery } from './audit_filter.js'
 
 interface AuditRow {
@@ -44,6 +45,25 @@ function toItem(row: AuditRow): AuditLogItem {
 /** Read-only audit queries scoped by RLS `app.user_id`; no update/delete methods exist. */
 export class AuditQueryService {
   constructor(private readonly pool: Pool) {}
+
+  async getRetentionDays(userId: string): Promise<number> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.user_id', $1, true)", [userId])
+      const res = await client.query<{ audit_retention_days: number }>(
+        'SELECT audit_retention_days FROM user_settings WHERE user_id = $1',
+        [userId],
+      )
+      await client.query('COMMIT')
+      return res.rows[0]?.audit_retention_days ?? AUDIT_DEFAULT_RETENTION_DAYS
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
+  }
 
   async list(userId: string, query: AuditListQuery): Promise<AuditListResult> {
     const client = await this.pool.connect()
