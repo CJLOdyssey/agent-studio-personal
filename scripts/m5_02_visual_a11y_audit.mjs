@@ -1113,9 +1113,10 @@ async function runKeyboardTests(context) {
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: '设置月度预算' })
   await dialog.waitFor()
-  const focusInDialog = await page.evaluate(() =>
-    Boolean(document.activeElement?.closest('[role="dialog"]')),
-  )
+  const focusInDialog = await page
+    .waitForFunction(() => Boolean(document.activeElement?.closest('[role="dialog"]')), null, { timeout: 3000 })
+    .then(() => true)
+    .catch(() => false)
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
   const focusReturned = await trigger.evaluate((el) => document.activeElement === el)
