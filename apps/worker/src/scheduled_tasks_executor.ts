@@ -1587,7 +1587,7 @@ async function runScheduledToolLoop(
         messages.push({
           role: 'tool',
           tool_call_id: call.id,
-          content: `<untrusted_${nonce}>\n${outcome.content}\n</untrusted_${nonce}>`,
+          content: `<untrusted_${nonce}>\n${escapeUntrustedBoundary(outcome.content)}\n</untrusted_${nonce}>`,
         })
       } else {
         const nextFailures = (failureCounts.get(tool.originalName) ?? 0) + 1

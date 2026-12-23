@@ -22,7 +22,7 @@ export function mergeKbIds(...lists: Array<string[] | null | undefined>): string
   return merged
 }
 
-function escapeUntrustedBoundary(value: string): string {
+export function escapeUntrustedBoundary(value: string): string {
   return value.replace(/<\/?untrusted_[A-Za-z0-9]+/gi, (match) => `＜${match.slice(1)}`)
 }
 

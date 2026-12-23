@@ -40,7 +40,7 @@ import {
 import type { KbRetrievalService, KnowledgeRetrievalResult } from '../kb/kb_retrieval.js'
 import type { FilesService, MessageAttachmentView } from '../files/files_service.js'
 import type { ProjectChatContext, ProjectsService } from '../projects/projects_service.js'
-import { buildProjectContextBlock, mergeKbIds } from './project_context.js'
+import { buildProjectContextBlock, escapeUntrustedBoundary, mergeKbIds } from './project_context.js'
 import { SensitiveContentFilter, type SensitiveDetection } from './sensitive_filter.js'
 import { SensitiveStreamBuffer } from './sensitive_stream.js'
 import {
@@ -2623,7 +2623,7 @@ export class ChatService {
             modelMessages.push({
               role: 'tool',
               tool_call_id: modelCall.id,
-              content: `<untrusted_${nonce}>\n${callOutcome.content}\n</untrusted_${nonce}>`,
+              content: `<untrusted_${nonce}>\n${escapeUntrustedBoundary(callOutcome.content)}\n</untrusted_${nonce}>`,
             })
           } else {
             const nextFailures = (failureCounts.get(liveEntry.originalName) ?? 0) + 1

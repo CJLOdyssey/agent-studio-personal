@@ -145,6 +145,16 @@ describe('backup archive validation', () => {
     expect(allText).not.toContain('@')
     expect(allText).not.toContain('email')
     expect(allText).not.toContain('api_key')
+    const exportedManifest = JSON.parse(
+      entries.find((entry) => entry.name === 'manifest.json')!.data.toString('utf8'),
+    ) as { excluded: string[] }
+    expect(exportedManifest.excluded).toEqual(
+      expect.arrayContaining([
+        'provider_credentials',
+        'tool_mcp_credentials',
+        'refresh_token_hashes',
+      ]),
+    )
     const parsed = await parseBackupArchive(built.buffer)
     expect(parsed.manifest.counts).toEqual({ account: 1, memories: 1 })
     expect(parsed.memories).toEqual([{ content: '喜欢简洁的界面' }])
