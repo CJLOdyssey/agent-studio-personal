@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../auth_store'
 import { ChatStreamError, streamChatRequest, type ChatSseEvent } from '../../api/chat_stream'
-import { agentsApi, type Citation } from '../../api/endpoints'
+import { agentsApi, chatApi, type Citation } from '../../api/endpoints'
 import { formatRunStepLabel } from '../chat/chat_format'
+import type { LiveToolCall } from '../chat/use_chat_stream'
 
 export interface TrialError {
   code: string
@@ -17,15 +18,7 @@ export interface TrialUsage {
   usage_estimated: boolean
 }
 
-export interface TrialToolSummary {
-  callId: string
-  toolName: string
-  status: string
-  riskLevel?: string
-  summary?: string
-  durationMs?: number
-  errorCode?: string
-}
+export type TrialToolSummary = LiveToolCall
 
 export interface TrialExchange {
   id: string
@@ -128,19 +121,69 @@ function parseToolCallEvent(data: Record<string, unknown>): TrialToolSummary | n
   const toolName = asString(data.tool_name) ?? asString(data.name)
   if (!toolName) return null
   const callId = asString(data.call_id) ?? asString(data.id) ?? randomKey('call')
+  const source = asString(data.source) ?? 'custom'
+  const riskLevel = data.risk_level === 'side_effect' ? 'side_effect' : 'read_only'
   return {
-    callId,
-    toolName,
-    status: asString(data.status) ?? 'done',
-    ...(asString(data.risk_level) ? { riskLevel: asString(data.risk_level) } : {}),
-    ...(asString(data.result_summary)
-      ? { summary: asString(data.result_summary) }
-      : asString(data.summary)
-        ? { summary: asString(data.summary) }
-        : {}),
-    ...(asNumber(data.duration_ms) !== undefined ? { durationMs: asNumber(data.duration_ms) } : {}),
-    ...(asString(data.error_code) ? { errorCode: asString(data.error_code) } : {}),
+    id: callId,
+    tool_name: toolName,
+    source,
+    risk_level: riskLevel,
+    status: 'succeeded',
+    confirmation_status: 'not_required',
+    ...(asString(data.result_summary) ? { result_summary: asString(data.result_summary) } : {}),
+    ...(asNumber(data.duration_ms) !== undefined
+      ? { duration_ms: asNumber(data.duration_ms) }
+      : {}),
+    ...(asString(data.error_code) ? { error_code: asString(data.error_code) } : {}),
   }
+}
+
+function normalizePersistedToolCalls(raw: unknown): TrialToolSummary[] {
+  if (!Array.isArray(raw)) return []
+  const calls: TrialToolSummary[] = []
+  for (const entry of raw) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const record = entry as Record<string, unknown>
+    const id = asString(record.id) ?? asString(record.callId)
+    const toolName = asString(record.tool_name) ?? asString(record.toolName)
+    if (!id || !toolName) continue
+    const riskLevel = record.risk_level === 'side_effect' ? 'side_effect' : 'read_only'
+    calls.push({
+      id,
+      tool_name: toolName,
+      source: asString(record.source) ?? 'custom',
+      risk_level: riskLevel,
+      status: asString(record.status) ?? 'succeeded',
+      confirmation_status: asString(record.confirmation_status) ?? 'not_required',
+      ...((asString(record.arguments_summary) ?? asString(record.argumentsSummary))
+        ? {
+            arguments_summary:
+              asString(record.arguments_summary) ?? asString(record.argumentsSummary),
+          }
+        : {}),
+      ...((asString(record.result_summary) ?? asString(record.summary))
+        ? { result_summary: asString(record.result_summary) ?? asString(record.summary) }
+        : {}),
+      ...(record.truncated === true ? { truncated: true } : {}),
+      ...((asString(record.error_code) ?? asString(record.errorCode))
+        ? { error_code: asString(record.error_code) ?? asString(record.errorCode) }
+        : {}),
+      ...(asNumber(record.duration_ms) !== undefined
+        ? { duration_ms: asNumber(record.duration_ms) }
+        : asNumber(record.durationMs) !== undefined
+          ? { duration_ms: asNumber(record.durationMs) }
+          : {}),
+      ...(asString(record.expires_at) ? { expiresAt: asString(record.expires_at) } : {}),
+      confirmationRequired: false,
+      submitting: false,
+      decided:
+        record.decided === 'approve' || record.decided === 'deny' ? record.decided : undefined,
+      confirmError: null,
+      localExpired: false,
+      conflict: false,
+    })
+  }
+  return calls
 }
 
 function loadHistory(agentId: string): TrialExchange[] {
@@ -150,14 +193,21 @@ function loadHistory(agentId: string): TrialExchange[] {
     if (!raw) return []
     const parsed = JSON.parse(raw) as { items?: unknown }
     if (!Array.isArray(parsed.items)) return []
-    return parsed.items.filter(
-      (item): item is TrialExchange =>
-        typeof item === 'object' &&
-        item !== null &&
-        typeof (item as TrialExchange).id === 'string' &&
-        typeof (item as TrialExchange).user === 'string' &&
-        typeof (item as TrialExchange).assistantContent === 'string',
-    )
+    return parsed.items
+      .filter(
+        (item): item is TrialExchange =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as TrialExchange).id === 'string' &&
+          typeof (item as TrialExchange).user === 'string' &&
+          typeof (item as TrialExchange).assistantContent === 'string',
+      )
+      .map((item) => ({
+        ...item,
+        toolCalls: normalizePersistedToolCalls(
+          (item as unknown as Record<string, unknown>).toolCalls,
+        ),
+      }))
   } catch {
     return []
   }
@@ -287,11 +337,107 @@ export function useAgentTrial(agentId: string) {
         updateLive((current) => ({ ...current, citations }))
         return
       }
+      if (event.event === 'tool_call_pending') {
+        const id = asString(data.call_id)
+        if (!id) return
+        const toolName = asString(data.tool_name) ?? '未知工具'
+        const riskLevel = data.risk_level === 'side_effect' ? 'side_effect' : 'read_only'
+        const pendingCall: TrialToolSummary = {
+          id,
+          tool_name: toolName,
+          source: asString(data.source) ?? 'custom',
+          risk_level: riskLevel,
+          status: 'pending',
+          confirmation_status: 'not_required',
+          arguments_summary: asString(data.arguments_summary) ?? null,
+          confirmationRequired: data.confirmation_required === true,
+          expiresAt: asString(data.expires_at) ?? null,
+          created_at: new Date().toISOString(),
+          submitting: false,
+          decided: undefined,
+          confirmError: null,
+          localExpired: false,
+          conflict: false,
+        }
+        updateLive((current) => {
+          const existing = current.toolCalls.findIndex((item) => item.id === id)
+          const toolCalls =
+            existing >= 0
+              ? current.toolCalls.map((item, index) =>
+                  index === existing ? { ...item, ...pendingCall } : item,
+                )
+              : [...current.toolCalls, pendingCall]
+          return { ...current, toolCalls }
+        })
+        return
+      }
+      if (event.event === 'tool_call_started') {
+        const id = asString(data.call_id)
+        if (!id) return
+        updateLive((current) => ({
+          ...current,
+          toolCalls: current.toolCalls.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  status: 'running',
+                  confirmationRequired: false,
+                  submitting: false,
+                  decided:
+                    item.decided ?? (item.risk_level === 'side_effect' ? 'approve' : undefined),
+                }
+              : item,
+          ),
+        }))
+        return
+      }
+      if (event.event === 'tool_call_result') {
+        const id = asString(data.call_id)
+        if (!id) return
+        updateLive((current) => {
+          const existing = current.toolCalls.find((item) => item.id === id)
+          const nextStatus = asString(data.status) ?? existing?.status ?? 'failed'
+          const next: TrialToolSummary = {
+            id,
+            tool_name: asString(data.tool_name) ?? existing?.tool_name ?? '未知工具',
+            source: existing?.source ?? 'custom',
+            risk_level: existing?.risk_level ?? 'read_only',
+            status: nextStatus,
+            confirmation_status:
+              asString(data.confirmation_status) ??
+              (nextStatus === 'denied'
+                ? 'denied'
+                : nextStatus === 'expired'
+                  ? 'expired'
+                  : nextStatus === 'succeeded' || nextStatus === 'failed'
+                    ? 'approved'
+                    : (existing?.confirmation_status ?? 'not_required')),
+            arguments_summary: existing?.arguments_summary ?? null,
+            result_summary: asString(data.result_summary) ?? existing?.result_summary ?? null,
+            truncated: data.truncated === true ? true : (existing?.truncated ?? false),
+            error_code: asString(data.error_code) ?? existing?.error_code ?? null,
+            duration_ms: asNumber(data.duration_ms) ?? existing?.duration_ms ?? null,
+            created_at: existing?.created_at,
+            confirmationRequired: false,
+            expiresAt: existing?.expiresAt ?? null,
+            submitting: false,
+            decided: existing?.decided,
+            confirmError: null,
+            localExpired: nextStatus === 'expired',
+            conflict: false,
+          }
+          const toolCalls = existing
+            ? current.toolCalls.map((item) => (item.id === id ? next : item))
+            : [...current.toolCalls, next]
+          return { ...current, toolCalls }
+        })
+        return
+      }
       if (event.event === 'tool_call') {
         const toolCall = parseToolCallEvent(data)
         if (!toolCall) return
         updateLive((current) => {
-          const existing = current.toolCalls.findIndex((item) => item.callId === toolCall.callId)
+          const existing = current.toolCalls.findIndex((item) => item.id === toolCall.id)
           if (existing < 0) return { ...current, toolCalls: [...current.toolCalls, toolCall] }
           const next = [...current.toolCalls]
           next[existing] = toolCall
@@ -348,6 +494,22 @@ export function useAgentTrial(agentId: string) {
           : 'failed')
       const finalStatus: TrialExchange['status'] =
         status === 'done' || status === 'stopped' ? status : 'failed'
+      const toolCalls =
+        finalStatus === 'done'
+          ? current.toolCalls
+          : current.toolCalls.map((item) =>
+              ['pending', 'approved', 'running'].includes(item.status)
+                ? {
+                    ...item,
+                    status: 'canceled',
+                    confirmation_status:
+                      item.confirmation_status === 'approved' ? 'approved' : 'not_required',
+                    confirmationRequired: false,
+                    submitting: false,
+                    error_code: item.error_code ?? 'TOOL_CANCELED',
+                  }
+                : item,
+            )
       const exchange: TrialExchange = {
         id: randomKey('trial'),
         user: current.user,
@@ -357,7 +519,7 @@ export function useAgentTrial(agentId: string) {
         modelName: current.modelName,
         runSteps: current.runSteps,
         citations: current.citations,
-        toolCalls: current.toolCalls,
+        toolCalls,
         usage: current.usage,
         durationMs: current.durationMs,
         createdAt: new Date().toISOString(),
@@ -467,6 +629,67 @@ export function useAgentTrial(agentId: string) {
     [agentId, applyEvent, finalize, flushDeltas, updateLive],
   )
 
+  const confirmToolCall = useCallback(
+    async (callId: string, decision: 'approve' | 'deny') => {
+      const current = liveRef.current
+      const target = current?.toolCalls.find((item) => item.id === callId)
+      if (!current || !target || target.submitting) return
+      if (target.status !== 'pending' || !target.confirmationRequired) return
+      if (target.localExpired || target.decided) return
+      updateLive((entry) => ({
+        ...entry,
+        toolCalls: entry.toolCalls.map((item) =>
+          item.id === callId ? { ...item, submitting: true, confirmError: null } : item,
+        ),
+      }))
+      try {
+        await chatApi.confirmToolCall(callId, decision)
+        updateLive((entry) => ({
+          ...entry,
+          toolCalls: entry.toolCalls.map((item) =>
+            item.id === callId
+              ? {
+                  ...item,
+                  submitting: false,
+                  decided: decision,
+                  confirmationRequired: false,
+                  confirmation_status: decision === 'approve' ? 'approved' : 'denied',
+                  confirmError: null,
+                }
+              : item,
+          ),
+        }))
+      } catch (err) {
+        const apiError =
+          err instanceof ApiError ? err : new ApiError(0, 'NETWORK_ERROR', '网络异常，请稍后重试')
+        const isConflict = apiError.status === 409
+        const expired =
+          apiError.code === 'TOOL_CONFIRM_EXPIRED' || apiError.code === 'TOOL_CONFIRM_TIMEOUT'
+        updateLive((entry) => ({
+          ...entry,
+          toolCalls: entry.toolCalls.map((item) =>
+            item.id === callId
+              ? {
+                  ...item,
+                  submitting: false,
+                  confirmationRequired: false,
+                  localExpired: expired ? true : item.localExpired,
+                  status: expired ? 'expired' : item.status,
+                  conflict: isConflict,
+                  confirmError: isConflict
+                    ? expired
+                      ? '确认已超时，工具调用不会执行'
+                      : '该工具调用已处理，请等待试运行刷新'
+                    : apiError.message,
+                }
+              : item,
+          ),
+        }))
+      }
+    },
+    [updateLive],
+  )
+
   const stop = useCallback(() => {
     if (!liveRef.current || !abortRef.current) return
     stopRequestedRef.current = true
@@ -502,6 +725,7 @@ export function useAgentTrial(agentId: string) {
     clearing,
     send,
     stop,
+    confirmToolCall,
     clearHistory,
     clearSubmitError: () => setSubmitError(null),
   }

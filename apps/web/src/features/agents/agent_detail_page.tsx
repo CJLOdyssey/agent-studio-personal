@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { agentsApi, kbApi, modelsApi, type AgentWarning } from '../../api/endpoints'
+import { agentsApi, kbApi, modelsApi, resourcesApi, type AgentWarning } from '../../api/endpoints'
 import { ShellPlaceholder } from '../../components/layout/app_shell'
 import { ConfirmDialog } from '../../components/ui/confirm_dialog'
 import { Icon } from '../../components/ui/icon'
@@ -17,8 +17,11 @@ import {
   AGENT_HISTORY_MAX,
   AGENT_HISTORY_MIN,
   AGENT_KB_MAX,
+  AGENT_MCP_MAX,
   AGENT_NAME_MAX_CHARS,
+  AGENT_SKILL_MAX,
   AGENT_SYSTEM_PROMPT_MAX_CHARS,
+  AGENT_TOOL_MAX,
   agentFieldError,
   agentIsConflict,
   buildAgentUpdatePayload,
@@ -81,6 +84,21 @@ export function AgentDetailPage() {
     queryFn: async () => (await kbApi.list({ limit: 100 })).items,
     enabled: Boolean(id),
   })
+  const skillsQuery = useQuery({
+    queryKey: ['resources', 'skill', 'agent-bindings'],
+    queryFn: async () => (await resourcesApi.list({ type: 'skill' })).items,
+    enabled: Boolean(id),
+  })
+  const toolsQuery = useQuery({
+    queryKey: ['resources', 'tool', 'agent-bindings'],
+    queryFn: async () => (await resourcesApi.list({ type: 'tool' })).items,
+    enabled: Boolean(id),
+  })
+  const mcpsQuery = useQuery({
+    queryKey: ['resources', 'mcp', 'agent-bindings'],
+    queryFn: async () => (await resourcesApi.list({ type: 'mcp' })).items,
+    enabled: Boolean(id),
+  })
 
   const agent = agentQuery.data
   const chatModels = useMemo(
@@ -88,6 +106,9 @@ export function AgentDetailPage() {
     [modelsQuery.data],
   )
   const allKbs = useMemo(() => kbsQuery.data ?? [], [kbsQuery.data])
+  const allSkills = useMemo(() => skillsQuery.data ?? [], [skillsQuery.data])
+  const allTools = useMemo(() => toolsQuery.data ?? [], [toolsQuery.data])
+  const allMcps = useMemo(() => mcpsQuery.data ?? [], [mcpsQuery.data])
   const selectedModel = useMemo(
     () =>
       draft?.model_id ? (chatModels.find((model) => model.id === draft.model_id) ?? null) : null,
@@ -816,6 +837,221 @@ export function AgentDetailPage() {
                   <p className={ui.hint}>
                     最多绑定 {AGENT_KB_MAX} 个知识库；知识库被删除时会自动从智能体中移除绑定。
                   </p>
+                </>
+              )}
+            </div>
+
+            <div className={styles.section} data-testid="skill-binding-section">
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>技能绑定</h2>
+              </div>
+              {skillsQuery.isPending ? (
+                <p className={ui.hint}>正在加载技能…</p>
+              ) : skillsQuery.isError ? (
+                <p className={ui.error} role="alert">
+                  技能加载失败：{errorMessage(skillsQuery.error, '请稍后重试')}
+                </p>
+              ) : allSkills.length === 0 ? (
+                <p className={ui.hint}>暂无可绑定的技能，可在资源库创建并启用技能后返回绑定。</p>
+              ) : (
+                <div className={styles.kbList}>
+                  {allSkills.map((skill) => {
+                    const checked = draft.skill_ids.includes(skill.id)
+                    const available = skill.status === 'enabled'
+                    const atLimit = draft.skill_ids.length >= AGENT_SKILL_MAX && !checked
+                    const disabled = (!available && !checked) || atLimit
+                    return (
+                      <label
+                        key={skill.id}
+                        className={cn(
+                          styles.kbOption,
+                          checked && styles.kbOptionChecked,
+                          disabled && styles.kbOptionDisabled,
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          aria-label={`绑定技能 ${skill.name}`}
+                          onChange={(event) =>
+                            edit((previous) => ({
+                              ...previous,
+                              skill_ids: event.target.checked
+                                ? [...new Set([...previous.skill_ids, skill.id])]
+                                : previous.skill_ids.filter((item) => item !== skill.id),
+                            }))
+                          }
+                        />
+                        <span className={styles.kbOptionMain}>
+                          <span className={styles.kbOptionName}>{skill.name}</span>
+                          <span className={styles.kbOptionDesc}>
+                            {available ? skill.description || '已启用技能' : '已停用，不可绑定'}
+                          </span>
+                        </span>
+                        {checked && <span className={cn(ui.badge, ui.badgeBlue)}>已绑定</span>}
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
+              <p className={ui.hint}>
+                最多绑定 {AGENT_SKILL_MAX} 个技能，技能内容会作为上下文随请求发送。
+              </p>
+            </div>
+
+            <div className={styles.section} data-testid="tool-binding-section">
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>工具与 MCP 绑定</h2>
+              </div>
+              {!selectedCapabilities?.supports_tools &&
+                (draft.tool_ids.length > 0 || draft.mcp_ids.length > 0) && (
+                  <p className={ui.error} role="alert">
+                    当前选择的模型未声明支持工具调用，请更换支持工具调用的模型或移除已绑定的工具与
+                    MCP。
+                  </p>
+                )}
+              {toolsQuery.isPending || mcpsQuery.isPending ? (
+                <p className={ui.hint}>正在加载工具与 MCP 服务…</p>
+              ) : toolsQuery.isError || mcpsQuery.isError ? (
+                <p className={ui.error} role="alert">
+                  工具/MCP 加载失败：
+                  {errorMessage(toolsQuery.error ?? mcpsQuery.error, '请稍后重试')}
+                </p>
+              ) : (
+                <>
+                  <div className={ui.field}>
+                    <span className={ui.label}>工具</span>
+                    {allTools.length === 0 ? (
+                      <p className={ui.hint}>
+                        暂无可绑定的工具，可前往资源库创建工具并发起真实测试调用。
+                      </p>
+                    ) : (
+                      <div className={styles.kbList}>
+                        {allTools.map((tool) => {
+                          const checked = draft.tool_ids.includes(tool.id)
+                          const toolDetail = tool.tool ?? null
+                          const available =
+                            tool.status === 'enabled' &&
+                            toolDetail !== null &&
+                            (toolDetail.auth_type === 'none' || toolDetail.credential_configured)
+                          const atLimit = draft.tool_ids.length >= AGENT_TOOL_MAX && !checked
+                          const disabled = (!available && !checked) || atLimit
+                          const reason =
+                            tool.status !== 'enabled'
+                              ? '已停用，不可绑定'
+                              : toolDetail &&
+                                  toolDetail.auth_type !== 'none' &&
+                                  !toolDetail.credential_configured
+                                ? '尚未配置凭据，不可绑定'
+                                : toolDetail?.tool_kind === 'sandbox'
+                                  ? '沙箱代码执行（有副作用）'
+                                  : toolDetail?.tool_kind === 'builtin'
+                                    ? '内置工具'
+                                    : `${toolDetail?.tool_definitions.length ?? 0} 个工具定义`
+                          return (
+                            <label
+                              key={tool.id}
+                              className={cn(
+                                styles.kbOption,
+                                checked && styles.kbOptionChecked,
+                                disabled && styles.kbOptionDisabled,
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={disabled}
+                                aria-label={`绑定工具 ${tool.name}`}
+                                onChange={(event) =>
+                                  edit((previous) => ({
+                                    ...previous,
+                                    tool_ids: event.target.checked
+                                      ? [...new Set([...previous.tool_ids, tool.id])]
+                                      : previous.tool_ids.filter((item) => item !== tool.id),
+                                  }))
+                                }
+                              />
+                              <span className={styles.kbOptionMain}>
+                                <span className={styles.kbOptionName}>{tool.name}</span>
+                                <span className={styles.kbOptionDesc}>{reason}</span>
+                              </span>
+                              {checked && (
+                                <span className={cn(ui.badge, ui.badgeBlue)}>已绑定</span>
+                              )}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <p className={ui.hint}>
+                      最多绑定 {AGENT_TOOL_MAX}{' '}
+                      个工具；只读工具自动执行，有副作用工具在对话中需人工确认。
+                    </p>
+                  </div>
+                  <div className={ui.field}>
+                    <span className={ui.label}>MCP 服务</span>
+                    {allMcps.length === 0 ? (
+                      <p className={ui.hint}>
+                        暂无可绑定的 MCP 服务，可前往资源库连接并测试 MCP 服务。
+                      </p>
+                    ) : (
+                      <div className={styles.kbList}>
+                        {allMcps.map((mcp) => {
+                          const checked = draft.mcp_ids.includes(mcp.id)
+                          const detail = mcp.mcp ?? null
+                          const enabledToolCount = (detail?.tools ?? []).filter(
+                            (tool) => tool.enabled,
+                          ).length
+                          const connected =
+                            mcp.status === 'enabled' && detail?.connection_status === 'connected'
+                          const available = connected && enabledToolCount > 0
+                          const atLimit = draft.mcp_ids.length >= AGENT_MCP_MAX && !checked
+                          const disabled = (!available && !checked) || atLimit
+                          const reason = !available
+                            ? connected
+                              ? '未启用任何工具，请先在资源库启用并保存'
+                              : '未连接或未刷新工具，不可绑定'
+                            : `${enabledToolCount} 个已启用工具 · 已连接`
+                          return (
+                            <label
+                              key={mcp.id}
+                              className={cn(
+                                styles.kbOption,
+                                checked && styles.kbOptionChecked,
+                                disabled && styles.kbOptionDisabled,
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={disabled}
+                                aria-label={`绑定 MCP ${mcp.name}`}
+                                onChange={(event) =>
+                                  edit((previous) => ({
+                                    ...previous,
+                                    mcp_ids: event.target.checked
+                                      ? [...new Set([...previous.mcp_ids, mcp.id])]
+                                      : previous.mcp_ids.filter((item) => item !== mcp.id),
+                                  }))
+                                }
+                              />
+                              <span className={styles.kbOptionMain}>
+                                <span className={styles.kbOptionName}>{mcp.name}</span>
+                                <span className={styles.kbOptionDesc}>{reason}</span>
+                              </span>
+                              {checked && (
+                                <span className={cn(ui.badge, ui.badgeBlue)}>已绑定</span>
+                              )}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <p className={ui.hint}>
+                      最多绑定 {AGENT_MCP_MAX} 个 MCP 服务；MCP 工具在对话中调用前需人工确认。
+                    </p>
+                  </div>
                 </>
               )}
             </div>

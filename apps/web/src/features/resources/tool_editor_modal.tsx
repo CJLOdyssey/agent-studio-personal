@@ -119,6 +119,10 @@ export function ToolEditorModal({
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [sandboxTestLanguage, setSandboxTestLanguage] = useState<'python3.12' | 'node26'>(
+    'python3.12',
+  )
+  const [sandboxTestCode, setSandboxTestCode] = useState('print("hello from sandbox")')
   const submittingRef = useRef(false)
   const rowSequence = useRef(rows.length)
 
@@ -341,15 +345,21 @@ export function ToolEditorModal({
 
   const runTest = async (action: 'connection' | 'call') => {
     if (!resource || testing || saving) return
+    if (action === 'call' && effectiveKind === 'sandbox' && !sandboxTestCode.trim()) {
+      setTestResult({ ok: false, message: '请输入测试代码后再发起测试调用' })
+      return
+    }
     setTesting(true)
     setTestResult(null)
     try {
       const definition = tool?.tool_definitions[0]
+      const testArguments =
+        effectiveKind === 'sandbox' ? { language: sandboxTestLanguage, code: sandboxTestCode } : {}
       const result =
         action === 'call'
           ? await resourcesApi.testTool(resource.id, {
               tool_name: definition?.name ?? 'web_search',
-              arguments: {},
+              arguments: testArguments,
             })
           : await resourcesApi.testTool(resource.id, {})
       const parts = [result.ok ? '测试通过' : '测试失败']
@@ -943,6 +953,46 @@ export function ToolEditorModal({
               <p className={ui.hint}>
                 凭据经平台 KMS 信封加密存储，仅在调用工具时解密使用，不会被导出或回显。
               </p>
+            </div>
+          </div>
+        )}
+
+        {mode === 'edit' && effectiveKind === 'sandbox' && (
+          <div className={styles.noticeBox} data-testid="sandbox-test-args">
+            <strong>测试调用参数</strong>
+            <p>
+              沙箱工具通过“测试调用”真实启动一次性隔离实例并返回
+              stdout/stderr；以下参数仅用于测试，不会保存为工具配置。
+            </p>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="sandbox-test-language">
+                运行语言
+              </label>
+              <select
+                id="sandbox-test-language"
+                className={ui.select}
+                value={sandboxTestLanguage}
+                onChange={(event) =>
+                  setSandboxTestLanguage(event.target.value as 'python3.12' | 'node26')
+                }
+                aria-label="沙箱测试语言"
+              >
+                <option value="python3.12">Python 3.12</option>
+                <option value="node26">Node.js 26</option>
+              </select>
+            </div>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="sandbox-test-code">
+                测试代码
+              </label>
+              <textarea
+                id="sandbox-test-code"
+                className={cn(ui.textarea, styles.schemaTextarea)}
+                value={sandboxTestCode}
+                onChange={(event) => setSandboxTestCode(event.target.value)}
+                aria-label="沙箱测试代码"
+                maxLength={32768}
+              />
             </div>
           </div>
         )}

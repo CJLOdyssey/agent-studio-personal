@@ -92,11 +92,7 @@ export type AuditLogItem = components['schemas']['AuditLog']
 export type AuditListQuery = NonNullable<operations['GET /audit-logs']['query']>
 export type AuditExportBody = operations['POST /audit-logs/export']['body']
 
-export type ResourceQuery = {
-  type?: 'skill' | 'prompt'
-  q?: string
-  status?: 'enabled' | 'disabled'
-}
+export type ResourceQuery = NonNullable<operations['GET /resources']['query']>
 
 function buildQuery(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams()

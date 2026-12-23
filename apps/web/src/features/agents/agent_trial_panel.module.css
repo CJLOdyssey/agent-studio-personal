@@ -526,3 +526,19 @@
     max-height: none;
   }
 }
+
+.retryBtn {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border: 1px solid currentColor;
+  border-radius: var(--as-radius-md);
+  background: transparent;
+  color: inherit;
+  font-size: var(--as-font-size-xs);
+  cursor: pointer;
+}
+
+.retryBtn:hover {
+  background: var(--as-color-surface-card);
+}

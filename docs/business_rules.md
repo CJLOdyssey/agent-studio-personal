@@ -64,7 +64,7 @@
 - 成功：生成一条对话（标题 `[定时] 任务名`，`task_id` 关联）、一条成果（Markdown）、写运行记录、写站内通知。
 - 失败：`error_code`、脱敏 `error_message`；写站内失败通知；不生成成果。
 - 自动重试：仅 `PROVIDER_TIMEOUT`、`PROVIDER_UNAVAILABLE`、`PROVIDER_RATE_LIMITED` 重试 1 次，延迟 30 秒；业务校验失败（归档、模型停用、预算超限、无权限、模型不支持工具）不自动重试；工具/MCP 故障不自动重试副作用调用。
-- 后台工具：只读工具可自动执行；副作用工具（代码执行、MCP 工具、HTTP 写操作）一律不执行，写入 `tool_calls.status=blocked` 与 `error_code=TOOL_CONFIRM_REQUIRED`，作为工具结果告知模型；模型不得声称已执行；无其他失败时任务仍可成功并注明因需人工确认未执行，若因此导致模型调用失败则按普通失败记录。工具/MCP 执行器与确认链路接入前，已绑定 `tool_ids/mcp_ids` 的定时任务在调用模型前显式以非重试失败 `TOOL_RUNTIME_UNAVAILABLE` 结束，不发起上游请求、不写伪造 `tool_calls`；该 interim 口径由 `FIX-M4-11-01` 在 M4-16～M4-21 接入后替换为上述 `blocked` 语义。
+- 后台工具：只读工具可自动执行；副作用工具（代码执行、MCP 工具、HTTP 写操作）一律不执行，写入 `tool_calls.status=blocked` 与 `error_code=TOOL_CONFIRM_REQUIRED`，作为工具结果告知模型；模型不得声称已执行；无其他失败时任务仍可成功并注明因需人工确认未执行，若因此导致模型调用失败则按普通失败记录。已绑定 `tool_ids/mcp_ids` 的定时任务执行模型工具循环：只读工具自动执行、副作用工具记录 `blocked + TOOL_CONFIRM_REQUIRED` 并作为失败工具结果返回模型，真实 Worker 与浏览器联调已复验（`FIX-M4-11-01` 闭环）。
 - 历史：API 默认返回最新 10 条；后台保留 90 天由清理任务删除。
 - 错过的计划（服务停机）：恢复后不补跑过去全部计划，只为下次未来时刻排程；若停机期间错过的最近一次计划距今 < 60 分钟且任务仍 `active`，补跑一次并标记 `trigger=schedule`，同一计划时间幂等。
 
@@ -117,7 +117,7 @@
 
 - 试运行使用智能体已保存的模型、系统提示词、绑定技能与知识库真实调用，不创建正式对话/消息、不写入会话历史；输出与对话页一致展示知识库引用、耗时、Token 用量与真实执行步骤，供应商/模型失败在面板内显示脱敏错误（`role=alert`）。
 - 试运行记录仅保存在当前浏览器标签页的 `sessionStorage`（按智能体隔离，最多 30 条）；「清空记录」只清本地列表并调用 `POST /agents/{id}/trial/clear` 记录审计 `agent_trial_cleared`，不删除用量账本、审计或任何正式对话；`usage_events.source='agent_trial'`、`conversation_id=NULL`。
-- 绑定工具/MCP 的试运行必须走真实执行器与副作用确认，与正式对话相同；工具执行器与确认链路接入前显式返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不展示伪造工具摘要或假确认。
+- 绑定工具/MCP 的试运行走真实执行器与副作用确认，与正式对话相同（`tool_call_pending/started/result`）；副作用工具未确认不得执行，拒绝/超时/停止/断连均以 `canceled`/`denied`/`expired` 收尾且不产生孤立调用；试运行调用不关联正式会话消息（`FIX-M4-08-01` 闭环）。
 - `Idempotency-Key` 可选；同键同 payload 重放返回相同 `trial_id` 且不重复调用上游，同键不同 payload 返回 `409 CONFLICT`。
 
 ### 2.8 对话与消息

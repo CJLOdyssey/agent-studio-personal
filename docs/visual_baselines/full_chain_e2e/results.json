@@ -1,0 +1,354 @@
+{
+  "started_at": "2026-12-23T12:46:18.348Z",
+  "stamp": "my04migc",
+  "checks": {
+    "provider_created": {
+      "ok": true,
+      "evidence": 201
+    },
+    "model_created": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a2f0-31e1-7a5f-a12a-037b9b7609ac\",\"provider_id\":\"c40cf2b8-b6af-4d42-a8a9-2f891f2bbbd9\",\"name\":\"工具验收模型\",\"model_key\":\"tools-mcp-e2e-model\",\"type\":\"chat\",\"embedding_dim\":null,\"capabilities\":{\""
+    },
+    "custom_tool_created_via_ui": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a2a2f0-3889-7cee-ba7b-8c316ce5101d\",\"type\":\"tool\",\"name\":\"服务状态工具\",\"description\":null,\"content\":null,\"status\":\"enabled\",\"tool\":{\"tool_kind\":\"custom\",\"source_type\":\"manual\","
+    },
+    "custom_tool_persisted_with_two_definitions": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a2f0-3889-7cee-ba7b-8c316ce5101d\",\"status\":\"enabled\",\"defs\":[\"read_status\",\"write_item\"]}"
+    },
+    "custom_tool_connection_test_ui": {
+      "ok": true,
+      "evidence": "200 测试结果：通过\n\n测试通过 · 0 ms · 工具 2 个 · 配置校验通过，出站地址、凭据与工具定义有效（未发起外部调用）"
+    },
+    "custom_tool_real_call_ui": {
+      "ok": true,
+      "evidence": "200 测试结果：通过\n\n测试通过 · 4 ms · 工具 2 个 · {\"ok\":true,\"status\":\"healthy\"} hits=1"
+    },
+    "openapi_tool_created_via_ui": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a2a2f0-3e3e-7974-bb0c-b2efcfd60524\",\"type\":\"tool\",\"name\":\"库存 OpenAPI 工具\",\"description\":null,\"content\":null,\"status\":\"enabled\",\"tool\":{\"tool_kind\":\"http_api\",\"source_type\":"
+    },
+    "openapi_tool_has_two_operations": {
+      "ok": true,
+      "evidence": "[\"get_inventory\",\"reserve_stock\"]"
+    },
+    "openapi_edit_shows_import_summary": {
+      "ok": true,
+      "evidence": "编辑工具 · OpenAPI 工具\n\n修改鉴权或端点后连接状态会回到待测试，需重新验证可用性。\n\n工具名称\n必填\n说明\n工具类型\nOpenAPI 工具\n工具类型创建后不可修改\n已导入 OpenAPI 文档\n\n来源：粘贴原文 · 已识别 2 个操作\n\nBase URL\n鉴权方式\n无需鉴权\nAPI Key\nBearer Token\n状态\n已启用\n已停用\n\n需要鉴"
+    },
+    "mcp_api_key_created_via_ui": {
+      "ok": true,
+      "evidence": "201 {\"id\":\"01a2a2f0-41b2-7509-90f3-965216958521\",\"type\":\"mcp\",\"name\":\"本地 API Key MCP\",\"description\":null,\"content\":null,\"status\":\"enabled\",\"tool\":null,\"mcp\":{\"transport\":\"streamable_ht"
+    },
+    "mcp_api_key_persisted_pending": {
+      "ok": true,
+      "evidence": "pending"
+    },
+    "mcp_api_key_connect_test_ui": {
+      "ok": true,
+      "evidence": "200 操作结果\n\n连接测试通过 · 31 ms · 服务：本地测试 MCP · 工具 2 个"
+    },
+    "mcp_refresh_tools_ui": {
+      "ok": true,
+      "evidence": 200
+    },
+    "mcp_tool_enabled_and_saved": {
+      "ok": true,
+      "evidence": "200 [{\"name\":\"echo\",\"enabled\":true,\"description\":\"Echo text\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}}}},{\"name\":\"sum\",\"enabled\":false,\"description\":\"Sum numbers\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"},\"b\":{\"type\":\"number\"}}}}]"
+    },
+    "mcp_connected_card_visible": {
+      "ok": true,
+      "evidence": "本 本地 API Key MCP 已连接 暂无说明 MCP · 已连接 · 2 个工具 引用 0 编辑 删除"
+    },
+    "mcp_api_key_never_rendered": {
+      "ok": true,
+      "evidence": "secret absent from DOM"
+    },
+    "mcp_oauth_created_via_ui": {
+      "ok": true,
+      "evidence": 201
+    },
+    "mcp_oauth_persisted_pending": {
+      "ok": true,
+      "evidence": "pending"
+    },
+    "mcp_oauth_authorize_redirect_has_pkce_and_state": {
+      "ok": true,
+      "evidence": "{\"challenge\":\"J_qlqJx40fr9tED-9YA4lSgIkNuHxe2eI8EP23tdP5A\",\"redirect\":\"https://app.example.test/v1/oauth/mcp/callback\"}"
+    },
+    "mcp_oauth_token_exchange_pkce_real": {
+      "ok": true,
+      "evidence": "tokenReq=true"
+    },
+    "mcp_oauth_browser_callback_connected": {
+      "ok": true,
+      "evidence": "{\"redirect\":\"https://app.example.test/resources?tab=mcp&oauth=success\",\"card\":\"本 本地 OAuth MCP 已连接 暂无说明 MCP · 已连接 · 2 个工具 引用 0 编辑 删除\",\"status\":\"authorized\"}"
+    },
+    "mcp_oauth_bearer_used_against_mcp_server": {
+      "ok": true,
+      "evidence": "requests=3"
+    },
+    "mcp_oauth_state_consumed": {
+      "ok": true,
+      "evidence": "no remaining oauth state keys"
+    },
+    "mcp_oauth_authorized_visible_in_ui": {
+      "ok": true,
+      "evidence": "编辑 MCP 服务 · 本地 OAuth MCP 修改端点或鉴权配置后会重置为待连接，并清除此前的工具缓存。 连接状态：已连接 MCP 服务固定为启用状态，连接状态由真实连接测试维护，不能手动启停或通过批量操作修改。 OAuth 授权状态：authorized。 服务名称 必填 说明 传输方式 Streamable HTTP SSE 鉴权方式 无需鉴权 API Key OAuth 2.0 服务地址 必填 仅支持 HTTPS 公网地址，不"
+    },
+    "tool_definition_limit_rejected_and_shown_in_ui": {
+      "ok": true,
+      "evidence": "400 TOOL_DEFINITION_LIMIT_EXCEEDED uiHasLimit=true"
+    },
+    "over_limit_resource_not_created": {
+      "ok": true,
+      "evidence": "not persisted"
+    },
+    "tool_breaker_blocks_debug_call_ui": {
+      "ok": true,
+      "evidence": "503 测试结果：未通过\n\n测试失败：工具执行已被运维断路器关闭，请稍后重试"
+    },
+    "tool_breaker_audited_blocked_without_secret": {
+      "ok": true,
+      "evidence": "{\"result\":\"blocked\",\"metadata\":{\"source\":\"debug\",\"status\":\"blocked\",\"call_id\":\"f3ff721b-46ad-4464-a684-67257682badf\",\"error_code\":\"TOOL_EXECUTION_DISABLED\",\"risk_level\":\"read_only\",\"duration_ms\":0,\"result_bytes\":0,\"arguments_hash\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"}}"
+    },
+    "tool_breaker_recovery_test_ok": {
+      "ok": true,
+      "evidence": 200
+    },
+    "agent_created": {
+      "ok": true,
+      "evidence": 201
+    },
+    "agent_bound_model_and_tool": {
+      "ok": true,
+      "evidence": "200 {\"id\":\"01a2a2f0-57cf-7bb8-b965-51eeee13a9c7\",\"name\":\"工具验收助手\",\"description\":\"浏览器端到端验收助手\",\"icon\":\"工\",\"system_prompt\":\"你是严谨的工具验收助手。\",\"model_id\":\"01a2a2f0-31e1-7a5f"
+    },
+    "chat_agent_selector_visible_and_selected": {
+      "ok": true,
+      "evidence": "selector selected and model auto-filled"
+    },
+    "chat_readonly_tool_auto_executed_in_browser": {
+      "ok": true,
+      "evidence": "工具验收模型 执行步骤（1） read_status 自定义工具 只读 执行成功 参数摘要 {} 结果摘要 {\"ok\":true,\"status\":\"healthy\"} 耗时 4 ms 查询完成，状态健康。 49 tokens（估算） db=[{\"status\":\"succeeded\",\"confirmation_status\":\"not_required\"}]"
+    },
+    "conversation_records_agent_snapshot": {
+      "ok": true,
+      "evidence": "01a2a2f0-57cf-7bb8-b965-51eeee13a9c7 工具验收助手"
+    },
+    "thread_agent_chip_visible": {
+      "ok": true,
+      "evidence": "thread shows bound agent"
+    },
+    "confirm_card_pending_in_browser_with_ttl": {
+      "ok": true,
+      "evidence": "工具验收模型 write_item 自定义工具 需确认 待确认 参数摘要 {\"name\":\"浏览器验收写入\"} 此操作可能修改外部状态，确认后才会执行且仅执行一次。确认剩余 2:00。 允许一次 拒绝 正在连接模型…"
+    },
+    "chat_pending_renders_single_exchange": {
+      "ok": true,
+      "evidence": "{\"users\":1,\"assistants\":1,\"hasRecoveryPlaceholder\":false}"
+    },
+    "confirm_deny_blocks_write_and_persists_audit": {
+      "ok": true,
+      "evidence": "200 writes=0 db={\"id\":\"82b0b678-f5a8-47f6-a3fc-bcca01847a19\",\"status\":\"denied\",\"confirmation_status\":\"denied\",\"error_code\":null} audits=[{\"result\":\"blocked\"}]"
+    },
+    "confirm_deny_restored_after_reload": {
+      "ok": true,
+      "evidence": "denied card persists after reload"
+    },
+    "confirm_approve_executes_once_and_persists": {
+      "ok": true,
+      "evidence": "200 writes=1 db={\"id\":\"26b97ac9-a842-4a68-926a-7240f118029f\",\"status\":\"succeeded\",\"confirmation_status\":\"approved\",\"confirmed_at\":\"2026-12-23T12:46:32.003Z\",\"finished_at\":\"2026-12-23T12:46:32.018Z\",\"result_summary\":\"{\\\"ok\\\":true,\\\"created\\\":true,\\\"note\\\":\\\"browser-e2e\\\"}\",\"error_code\":null} audit=[{\"result\":\"success\"}]"
+    },
+    "approved_write_request_body_real": {
+      "ok": true,
+      "evidence": "{\"name\":\"浏览器验收写入\"}"
+    },
+    "confirm_approve_restored_after_reload": {
+      "ok": true,
+      "evidence": "approved card persists after reload"
+    },
+    "user_b_browser_resources_list_isolated": {
+      "ok": true,
+      "evidence": "跳至主内容 AgentStudio 新建对话 我的工作 我的智能体 知识库 资源库 模型服务 最近对话 查看全部 还没有对话 消息中心 T t***@example.test 已登录 资源库 资源库 管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用 搜索工具 新建工具 技能 0 提示词 0 工具 0 MCP 服务 0 共 0 项工具 还没有"
+    },
+    "cross_user_attempts_logged_expected_404_only": {
+      "ok": true,
+      "evidence": "[\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"Failed to load resource: the server responded with a status of 404 (Not Found)\"]"
+    },
+    "cross_user_resource_and_agent_ids_all_404": {
+      "ok": true,
+      "evidence": "[{\"method\":\"GET\",\"path\":\"resources/01a2a2f0-3889-7cee-ba7b-8c316ce5101d\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"PATCH\",\"path\":\"resources/01a2a2f0-3889-7cee-ba7b-8c316ce5101d\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"POST\",\"path\":\"01a2a2f0-3889-7cee-ba7b-8c316ce5101d/test\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"POST\",\"path\":\"tools/test\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"POST\",\"path\":\"01a2a2f0-41b2-7509-90f3-965216958521/test\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"POST\",\"path\":\"mcp/refresh-tools\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"POST\",\"path\":\"oauth/start\",\"status\":404,\"code\":\"NOT_FOUND\"},{\"method\":\"GET\",\"path\":\"agents/01a2a2f0-57cf-7bb8-b965-51eeee13a9c7\",\"status\":404,\"code\":\"NOT_FOUND\"}]"
+    },
+    "cross_user_attempts_did_not_change_owner_data": {
+      "ok": true,
+      "evidence": "owner data unchanged"
+    },
+    "sandbox_tool_created_via_ui": {
+      "ok": true,
+      "evidence": "201 \"sandbox\""
+    },
+    "sandbox_tool_real_test_call_from_editor": {
+      "ok": true,
+      "evidence": "200 {\"ok\":true,\"duration_ms\":305,\"tools_count\":1,\"summary\":\"代码执行完成（退出码 0；标准输出 16 字节；标准错误 0 字节）\",\"truncated\":false,\"exit_code\":0} 测试结果：通过 测试通过 · 305 ms · 工具 1 个 · 代码执行完成（退出码 0；标准输出 16 字节；标准错误 0 字节）"
+    },
+    "agent_bindings_ui_persist_tool_and_mcp": {
+      "ok": true,
+      "evidence": "{\"tools\":2,\"mcp\":1}"
+    },
+    "trial_readonly_tool_sse_summary": {
+      "ok": true,
+      "evidence": "TRIAL_READ 查询服务状态 工具验收模型 耗时 49 ms 执行步骤（1） 查询完成，状态健康。 read_status 自定义工具 只读 执行成功 参数摘要 {} 结果摘要 {\"ok\":true,\"status\":\"healthy\"} 耗时 5 ms 72 tokens（估算）"
+    },
+    "trial_readonly_row_isolated_from_conversation": {
+      "ok": true,
+      "evidence": "{\"id\":\"bf5b0576-5343-4caa-9ebd-e362712e0a35\",\"conversation_id\":null,\"message_id\":null,\"agent_id\":\"01a2a2f0-57cf-7bb8-b965-51eeee13a9c7\",\"status\":\"succeeded\"}"
+    },
+    "trial_confirmation_card_pending": {
+      "ok": true,
+      "evidence": "TRIAL_WRITE 请写入记录（拒绝用例） 工具验收模型 正在连接模型… write_item 自定义工具 需确认 待确认 参数摘要 {\"name\":\"浏览器验收写入\"} 此操作可能修改外部状态，确认后才会执行且仅执行一次。确认剩余 2:00。 允许一次 拒绝"
+    },
+    "trial_deny_executes_nothing_and_is_persisted": {
+      "ok": true,
+      "evidence": "TRIAL_WRITE 请写入记录（拒绝用例） 工具验收模型 耗时 406 ms 执行步骤（1） 已按你的选择拒绝写入，未修改外部数据。 write_item 自定义工具 需确认 已拒绝 参数摘要 {\"name\":\"浏览器验收写入\"} 结果摘要 用户拒绝执行 84 tokens（估算） {\"id\":\"51f88418-91f9-4339-b6b5-0398d9de8f3f\",\"conversation_id\":null,\"message_id\":null,\"status\":\"denied\",\"confirmation_status\":\"denied\",\"error_code\":null}"
+    },
+    "trial_approve_executes_once_and_confirm_is_idempotent": {
+      "ok": true,
+      "evidence": "200 writes=2 dup=200 conflict=409 db={\"id\":\"0796b3aa-19ea-4dac-8a5b-e9e004412c61\",\"status\":\"succeeded\",\"confirmation_status\":\"approved\",\"conversation_id\":null,\"message_id\":null,\"error_code\":null}"
+    },
+    "trial_stop_cancels_pending_tool_without_execution": {
+      "ok": true,
+      "evidence": "{\"id\":\"c66180c1-0b6f-4c64-b130-3ff4104bbe53\",\"status\":\"canceled\",\"error_code\":\"TOOL_CANCELED\",\"conversation_id\":null,\"message_id\":null}"
+    },
+    "trial_disconnect_cancels_and_reload_has_no_half_render": {
+      "ok": true,
+      "evidence": "{\"status\":\"canceled\",\"error_code\":\"TOOL_CANCELED\"} writes=2"
+    },
+    "trial_confirmation_timeout_recovery_ui": {
+      "ok": true,
+      "evidence": "409 TRIAL_WRITE 超时用例 工具验收模型 耗时 165 ms 执行步骤（1） 已按你的选择拒绝写入，未修改外部数据。 write_item 自定义工具 需确认 已超时 参数摘要 {\"name\":\"浏览器验收写入\"} 结果摘要 确认已过期，未执行 错误码：TOOL_CONFIRM_TIMEOUT 确认已超时，工具调用不会执行。 79 tokens（估算） {\"status\":\"expired\",\"confirmation_status\":\"expired\",\"error_code\":\"TOOL_CONFIRM_TIMEOUT\"}"
+    },
+    "trial_mcp_confirmation_card_visible": {
+      "ok": true,
+      "evidence": "TRIAL_MCP_ECHO 请调用外部服务 工具验收模型 正在连接模型… echo MCP 服务 需确认 待确认 参数摘要 {\"text\":\"trial-mcp-echo\"} 此操作可能修改外部状态，确认后才会执行且仅执行一次。确认剩余 2:00。 允许一次 拒绝"
+    },
+    "trial_mcp_call_executes_once_and_returns_result": {
+      "ok": true,
+      "evidence": "calls=[{\"path\":\"/mcp\",\"name\":\"echo\",\"arguments\":{\"text\":\"trial-mcp-echo\"}}] db={\"status\":\"succeeded\",\"confirmation_status\":\"approved\",\"conversation_id\":null,\"message_id\":null,\"result_summary\":\"MCP_ECHO_RESULT:trial-mcp-echo\"}"
+    },
+    "trial_failure_readable_with_retry_action": {
+      "ok": true,
+      "evidence": "TRIAL_FAIL_ONCE 失败重试用例 工具验收模型 provider rejected request（请求 61292083） 重试"
+    },
+    "trial_retry_recovers_and_adds_exchange": {
+      "ok": true,
+      "evidence": "TRIAL_FAIL_ONCE 失败重试用例 工具验收模型 耗时 17 ms 重试恢复成功，回复已生成。 76 tokens（估算）"
+    },
+    "no_pending_or_orphan_running_tool_calls_after_trial": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "scheduled_read_task_created": {
+      "ok": true,
+      "evidence": 201
+    },
+    "scheduled_write_task_created": {
+      "ok": true,
+      "evidence": 201
+    },
+    "scheduled_readonly_tool_executes_without_confirmation": {
+      "ok": true,
+      "evidence": "{\"result\":{\"processed\":true,\"status\":\"succeeded\",\"runId\":\"01a2a2f0-a306-7c3b-bdcc-1671af7b473a\"},\"run\":{\"status\":\"succeeded\",\"summary\":\"查询完成，状态健康。\",\"conversation_id\":\"01a2a2f0-a43b-7a48-907c-b6e785a93530\",\"error_code\":null},\"tool\":{\"status\":\"succeeded\",\"result_summary\":\"{\\\"ok\\\":true,\\\"status\\\":\\\"healthy\\\"}\",\"error_code\":null,\"conversation_id\":null,\"message_id\":null}}"
+    },
+    "scheduled_read_conversation_shows_tool_result": {
+      "ok": true,
+      "evidence": "跳至主内容 AgentStudio 新建对话 我的工作 我的智能体 知识库 资源库 模型服务 最近对话 查看全部 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 READ_STATUS 请检查服务状态 刚刚 · 2 条消息 消息中心 T t***@example.test 已登录 [定时] 只读巡检 my04migc 对话 SCHED_READ 定时读取服务"
+    },
+    "scheduled_side_effect_blocked_without_execution": {
+      "ok": true,
+      "evidence": "writes=2 result={\"processed\":true,\"status\":\"succeeded\",\"runId\":\"01a2a2f0-ae0e-7bc4-9867-9d49b0e4c4f0\"} db={\"id\":\"cd7910d8-fb3f-4134-8442-afccb5a939b8\",\"status\":\"blocked\",\"confirmation_status\":\"not_required\",\"result_summary\":\"后台任务不执行需要人工确认的副作用工具，未执行\",\"error_code\":\"TOOL_CONFIRM_REQUIRED\",\"conversation_id\":null,\"message_id\":null}"
+    },
+    "scheduled_blocked_conversation_shows_readable_error": {
+      "ok": true,
+      "evidence": "跳至主内容 AgentStudio 新建对话 我的工作 我的智能体 知识库 资源库 模型服务 最近对话 查看全部 [定时] 只读巡检 my04migc 刚刚 · 2 条消息 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 READ_STATUS 请检查服务状态 刚刚 · 2 条消息 消息中心 1 T t***@example.test 已登录 [定时] 副作用阻断 my04migc 对话 SCHE"
+    },
+    "api_restart_recovers_persisted_conversation_and_blocked_tool": {
+      "ok": true,
+      "evidence": "跳至主内容 AgentStudio 新建对话 我的工作 我的智能体 知识库 资源库 模型服务 最近对话 查看全部 [定时] 副作用阻断 my04migc 刚刚 · 2 条消息 [定时] 只读巡检 my04migc 刚刚 · 2 条消息 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 TOOL_CONFIRM_REQUIRED 请写入项目记录（ 刚刚 · 2 条消息 READ_STATUS 请检查服务状态 刚刚 · 2 条消息 消息中心 2 T t***@example.test "
+    },
+    "no_page_errors": {
+      "ok": true,
+      "evidence": ""
+    },
+    "no_dialogs": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "no_unexpected_console_errors": {
+      "ok": true,
+      "evidence": ""
+    }
+  },
+  "screenshots": [
+    "resources_tools_created_1440_light",
+    "resources_openapi_edit_1440_light",
+    "resources_mcp_oauth_authorized_1440_light",
+    "resources_mcp_connected_1440_light",
+    "resources_tool_limit_error_1440_light",
+    "resources_tool_breaker_1440_light",
+    "chat_tool_confirm_pending_1440_light",
+    "chat_tool_denied_1440_light",
+    "chat_tool_approved_1440_light",
+    "resources_sandbox_test_call_1440_light",
+    "agent_bindings_1440_light",
+    "trial_readonly_done_1440_light",
+    "trial_confirm_pending_1440_light",
+    "trial_denied_1440_light",
+    "trial_approved_1440_light",
+    "trial_stopped_1440_light",
+    "trial_timeout_1440_light",
+    "trial_mcp_done_1440_light",
+    "trial_failure_retry_1440_light",
+    "scheduled_read_history_1440_light",
+    "scheduled_read_conversation_1440_light",
+    "scheduled_blocked_conversation_1440_light",
+    "api_restart_recovered_conversation_1440_light"
+  ],
+  "api_state": {
+    "mcpApiKeyId": "01a2a2f0-41b2-7509-90f3-965216958521",
+    "mcpOAuthId": "01a2a2f0-46a0-77c3-87b9-b5ab52e0fb27",
+    "oauthCallbackRedirect": "https://app.example.test/resources?tab=mcp&oauth=success",
+    "agentId": "01a2a2f0-57cf-7bb8-b965-51eeee13a9c7",
+    "trial": {
+      "agentId": "01a2a2f0-57cf-7bb8-b965-51eeee13a9c7",
+      "sandboxToolId": "01a2a2f0-6624-75b3-bfec-01cbd8ffb102",
+      "scheduledReadTaskId": "01a2a2f0-a16e-7005-8f2d-651b14d0cabd",
+      "scheduledWriteTaskId": "01a2a2f0-a17d-7ad2-992c-f775639aad22",
+      "trialReadCallId": "bf5b0576-5343-4caa-9ebd-e362712e0a35",
+      "trialApproveCallId": "0796b3aa-19ea-4dac-8a5b-e9e004412c61",
+      "trialStopCallId": "c66180c1-0b6f-4c64-b130-3ff4104bbe53",
+      "trialTimeoutCallId": "ee7d6613-9c92-4a37-8401-96eedc12e3bc",
+      "scheduledReadRunId": "01a2a2f0-a306-7c3b-bdcc-1671af7b473a",
+      "scheduledWriteRunId": "01a2a2f0-ae0e-7bc4-9867-9d49b0e4c4f0"
+    },
+    "conversationIds": {
+      "readonly": "01a2a2f0-59ce-7d81-bf6c-676042e36e5f",
+      "deny": "01a2a2f0-5c27-714b-b1f0-461188ebdea1",
+      "approve": "01a2a2f0-5fce-7fb3-9947-92de54920cdc"
+    },
+    "counts": {
+      "toolReads": 5,
+      "writes": 2,
+      "upstream": 24,
+      "mcpRequests": 12,
+      "mcpTokenRequests": 1
+    }
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "dialogs": [],
+  "completed_at": "2026-12-23T12:46:55.219Z",
+  "ok": true
+}

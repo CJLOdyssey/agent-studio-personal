@@ -84,6 +84,7 @@ function ToolCallCard({
 }) {
   const liveCall = isLiveToolCall(call) ? call : null
   const needsConfirmation =
+    Boolean(onConfirm) &&
     liveCall?.risk_level === 'side_effect' &&
     liveCall.confirmationRequired === true &&
     !liveCall.decided &&

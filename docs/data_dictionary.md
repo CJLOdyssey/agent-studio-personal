@@ -254,7 +254,7 @@
 | `error_code` / `duration_ms` | varchar(40) NULL / integer NULL | 脱敏错误码与耗时 |
 | `confirmed_at` / `created_at` / `finished_at` | timestamptz NULL / timestamptz / timestamptz NULL | 确认与执行时间 |
 
-索引 `(user_id, created_at DESC, id DESC)`、`(conversation_id, created_at) WHERE conversation_id IS NOT NULL`、`(user_id, created_at) WHERE conversation_id IS NULL`（试运行孤立调用）。待确认状态主记录在 Redis（`tool_confirm:{call_id}`，TTL 120 秒）并落本表 `pending`；超时置 `expired`、用户拒绝置 `denied`、停止/断连/清理置 `canceled`；任何非批准路径都绝不执行。正式对话调用随对话/消息删除级联清理；试运行调用 `conversation_id/message_id` 均为空，按用户 `user_settings.audit_retention_days`（默认 180 天）由维护任务清理并保留审计。试运行绑定工具/MCP 在工具执行器接入前返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不产生伪造调用记录。
+索引 `(user_id, created_at DESC, id DESC)`、`(conversation_id, created_at) WHERE conversation_id IS NOT NULL`、`(user_id, created_at) WHERE conversation_id IS NULL`（试运行孤立调用）。待确认状态主记录在 Redis（`tool_confirm:{call_id}`，TTL 120 秒）并落本表 `pending`；超时置 `expired`、用户拒绝置 `denied`、停止/断连/清理置 `canceled`；任何非批准路径都绝不执行。正式对话调用随对话/消息删除级联清理；试运行调用 `conversation_id/message_id` 均为空，按用户 `user_settings.audit_retention_days`（默认 180 天）由维护任务清理并保留审计。试运行绑定工具/MCP 走真实执行与确认状态机，`conversation_id/message_id` 为空；拒绝/超时/停止/断连分别落 `denied/expired/canceled` 且不执行外部请求。
 
 ### 5.6 `agents`
 | 字段 | 类型/约束 | 说明 |
@@ -339,7 +339,7 @@
 `schedule_preset` 映射：`daily_0830`、`weekdays_0900`、`weekly_mon_0900`、`weekly_fri_1700`、`monthly_1_0900`、`custom`；`custom` 必须配合合法的 `schedule_kind/schedule_time`（weekly 带 1–7 星期、monthly 带 1–28 日期）；旧数据若仅存中文 `schedule` 文本，迁移时按前缀解析为上述字段并归一化。
 
 ### 7.4 `task_runs`
-`id`、`user_id`、`task_id`（任务删除级联）、`status task_run_status`、`trigger enum(manual,schedule,retry)`、`attempt smallint 默认 1`（自动重试为 2）、`idempotency_key varchar(120)`、`scheduled_for timestamptz NULL`（计划触发的时间）、`queued_at`、`started_at NULL`、`finished_at NULL`、`duration_ms integer NULL`、`error_code varchar(40) NULL`、`error_message varchar(300) NULL`、`summary varchar(300) NULL`、`conversation_id uuid NULL ON DELETE SET NULL`、`artifact_id uuid NULL ON DELETE SET NULL`、`created_at`。唯一索引 `(task_id, idempotency_key)`；列表查询按 `created_at DESC LIMIT 10`；后台保留 90 天。工具/MCP 执行器接入前，绑定工具/MCP 的定时任务以 `error_code=TOOL_RUNTIME_UNAVAILABLE` 失败且不写伪造 `tool_calls`；接入后只读工具可自动执行，副作用工具记录 `tool_calls.status=blocked/error_code=TOOL_CONFIRM_REQUIRED`（`FIX-M4-11-01` 复验）。
+`id`、`user_id`、`task_id`（任务删除级联）、`status task_run_status`、`trigger enum(manual,schedule,retry)`、`attempt smallint 默认 1`（自动重试为 2）、`idempotency_key varchar(120)`、`scheduled_for timestamptz NULL`（计划触发的时间）、`queued_at`、`started_at NULL`、`finished_at NULL`、`duration_ms integer NULL`、`error_code varchar(40) NULL`、`error_message varchar(300) NULL`、`summary varchar(300) NULL`、`conversation_id uuid NULL ON DELETE SET NULL`、`artifact_id uuid NULL ON DELETE SET NULL`、`created_at`。唯一索引 `(task_id, idempotency_key)`；列表查询按 `created_at DESC LIMIT 10`；后台保留 90 天。绑定工具/MCP 的定时任务走真实工具循环：只读工具自动执行并记录 `tool_calls.status=succeeded`，副作用工具不执行并记录 `tool_calls.status=blocked/error_code=TOOL_CONFIRM_REQUIRED`，运行仍成功并保留对话与工具摘要（`FIX-M4-11-01` 已复验）。
 
 ### 7.5 `artifacts`
 | 字段 | 类型/约束 | 说明 |

@@ -11,6 +11,7 @@ import {
   agentsApi,
   kbApi,
   modelsApi,
+  resourcesApi,
   type Agent,
   type KnowledgeBase,
   type Model,
@@ -28,6 +29,7 @@ vi.mock('../../api/endpoints', () => ({
   },
   kbApi: { list: vi.fn() },
   modelsApi: { listModels: vi.fn() },
+  resourcesApi: { list: vi.fn() },
 }))
 
 const listAgents = vi.mocked(agentsApi.list)
@@ -37,6 +39,7 @@ const updateAgent = vi.mocked(agentsApi.update)
 const removeAgent = vi.mocked(agentsApi.remove)
 const listKbs = vi.mocked(kbApi.list)
 const listModels = vi.mocked(modelsApi.listModels)
+const listResources = vi.mocked(resourcesApi.list)
 
 const richModel: Model = {
   id: 'model-rich',
@@ -170,6 +173,89 @@ beforeEach(() => {
     next_cursor: null,
   } as never)
   listKbs.mockResolvedValue({ items: [makeKb(1), makeKb(2)], next_cursor: null } as never)
+  listResources.mockImplementation(async (query) => {
+    if (query?.type === 'skill') {
+      return {
+        items: [
+          {
+            id: 'skill-1',
+            type: 'skill',
+            name: '验收技能',
+            description: '按清单检查',
+            status: 'enabled',
+            reference_count: 0,
+            version: 1,
+            created_at: '2026-12-20T08:00:00.000Z',
+            updated_at: '2026-12-21T08:00:00.000Z',
+          },
+        ],
+        next_cursor: null,
+      } as never
+    }
+    if (query?.type === 'tool') {
+      return {
+        items: [
+          {
+            id: 'tool-1',
+            type: 'tool',
+            name: '服务状态工具',
+            description: null,
+            status: 'enabled',
+            reference_count: 0,
+            version: 1,
+            created_at: '2026-12-20T08:00:00.000Z',
+            updated_at: '2026-12-21T08:00:00.000Z',
+            tool: {
+              tool_kind: 'custom',
+              source_type: 'manual',
+              auth_type: 'none',
+              credential_configured: false,
+              tool_definitions: [
+                {
+                  name: 'read_status',
+                  description: '查询',
+                  method: 'GET',
+                  path: '/status',
+                  parameters_schema: {},
+                },
+              ],
+              last_test_status: 'succeeded',
+            },
+          },
+        ],
+        next_cursor: null,
+      } as never
+    }
+    if (query?.type === 'mcp') {
+      return {
+        items: [
+          {
+            id: 'mcp-1',
+            type: 'mcp',
+            name: '本地 MCP',
+            description: null,
+            status: 'enabled',
+            reference_count: 0,
+            version: 1,
+            created_at: '2026-12-20T08:00:00.000Z',
+            updated_at: '2026-12-21T08:00:00.000Z',
+            mcp: {
+              transport: 'streamable_http',
+              url: 'https://mcp.example.test/mcp',
+              auth_type: 'none',
+              credential_configured: false,
+              oauth_authorized: false,
+              connection_status: 'connected',
+              oauth_status: 'not_required',
+              tools: [{ name: 'echo', description: 'Echo', input_schema: {}, enabled: true }],
+            },
+          },
+        ],
+        next_cursor: null,
+      } as never
+    }
+    return { items: [], next_cursor: null } as never
+  })
   listAgents.mockResolvedValue({
     items: [
       makeAgent(),
@@ -472,6 +558,30 @@ describe('AgentDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '移除知识库 知识库 1' }))
     expect(screen.getByText('已选 9/10')).toBeInTheDocument()
     expect(eleventh).not.toBeDisabled()
+  })
+
+  it('binds a skill, tool and MCP service through the agent detail UI', async () => {
+    const user = userEvent.setup()
+    getAgent.mockResolvedValue(makeAgent({ model_id: noTempModel.id }))
+    updateAgent.mockImplementation(async (_id, body, version) =>
+      makeAgent({
+        model_id: noTempModel.id,
+        skill_ids: body.skill_ids ?? [],
+        tool_ids: body.tool_ids ?? [],
+        mcp_ids: body.mcp_ids ?? [],
+        version: (version ?? 2) + 1,
+      }),
+    )
+    renderAt('/agents/agent-1')
+    expect(await screen.findByRole('heading', { name: '需求分析助手' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('checkbox', { name: '绑定技能 验收技能' }))
+    await user.click(screen.getByRole('checkbox', { name: '绑定工具 服务状态工具' }))
+    await user.click(screen.getByRole('checkbox', { name: '绑定 MCP 本地 MCP' }))
+    await waitFor(() => expect(updateAgent).toHaveBeenCalled(), { timeout: 2000 })
+    const payload = updateAgent.mock.calls.at(-1)![1]
+    expect(payload.skill_ids).toEqual(['skill-1'])
+    expect(payload.tool_ids).toEqual(['tool-1'])
+    expect(payload.mcp_ids).toEqual(['mcp-1'])
   })
 
   it('deletes the agent after confirmation and returns to the list', async () => {

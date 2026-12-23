@@ -65,4 +65,26 @@ describe('tool call confirmation card', () => {
     expect(screen.getByText('{"ok":true}')).toBeInTheDocument()
     expect(screen.getByText('耗时 42 ms')).toBeInTheDocument()
   })
+
+  it('hides confirmation actions for historical stopped exchanges and renders canceled state', () => {
+    render(
+      <ToolCallCards
+        calls={[
+          liveCall({ status: 'pending', confirmationRequired: true }),
+          liveCall({
+            id: 'call-canceled',
+            status: 'canceled',
+            confirmation_status: 'not_required',
+            confirmationRequired: false,
+            error_code: 'TOOL_CANCELED',
+            result_summary: '用户停止或连接断开，未执行',
+          }),
+        ]}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: '允许一次' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '拒绝' })).toBeNull()
+    expect(screen.getByText('已取消')).toBeInTheDocument()
+    expect(screen.getByText('错误码：TOOL_CANCELED')).toBeInTheDocument()
+  })
 })

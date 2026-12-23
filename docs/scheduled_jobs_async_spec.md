@@ -106,12 +106,12 @@
 - 自动清理：维护 Worker 每日 03:30（Asia/Shanghai）按每个用户 `user_settings.auto_cleanup_enabled=true` 与 `auto_cleanup_days ∈ {90,180,365}` 扫描 `status <> 'replying'` 且 `updated_at < now() - make_interval(days => auto_cleanup_days)` 的对话；事务内 `FOR UPDATE OF c SKIP LOCKED` 领取，删除对话后由外键级联 `messages`、`message_citations`、`tool_calls`，`artifacts.source_conversation_id` 与 `usage_events.conversation_id` 置空，`notifications.link` 中对应 `conversation_id` 置 JSON `null`，写审计 `conversations_auto_cleaned`（category `助手`，metadata `{deleted_count, retention_days, mode:'auto'}`）。成果与用量账本不删除。
 - 手工清理：`GET /v1/settings/cleanup-preview` 只读统计符合当前用户阈值的非生成中对话；`POST /v1/settings/cleanup` 在事务中执行同样清理，写 `conversations_cleaned`（metadata 含 `deleted_count/retention_days/mode:'manual'`）；再次调用返回 `deleted_count=0`。
 - 试运行 `tool_calls`：`POST /v1/agents/{id}/trial` 不创建对话/消息，`usage_events.source='agent_trial'` 且 `conversation_id=NULL`；若产生工具调用则 `tool_calls.conversation_id/message_id` 均为空。维护任务按用户 `COALESCE(user_settings.audit_retention_days,180)` 删除超期孤立调用（保留审计）；正式对话调用随对话/消息级联清理。
-- 试运行工具/MCP 执行与副作用确认依赖工具执行器（M4-13～M4-18）；接入前绑定 `tool_ids/mcp_ids` 的试运行显式返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不写伪造调用记录。
+- 试运行工具/MCP 走真实执行器与相同副作用确认；`tool_call_pending/started/result` 展示工具卡片并支持允许一次/拒绝，拒绝/超时/停止/断连均不执行，工具调用 `conversation_id/message_id` 为空。
 
-### 4.2 定时任务工具执行边界（M4-11 接口契约）
+### 4.2 定时任务工具执行边界
 
-- 工具/MCP 执行器接入前，已绑定 `tool_ids/mcp_ids` 的定时任务在调用模型前显式以非重试失败 `TOOL_RUNTIME_UNAVAILABLE` 结束（不发起上游请求、不创建对话/成果、不写伪造 `tool_calls`，写失败通知）；`tool_call_status` 保留 `blocked/canceled/expired` 等枚举，`tool_calls.error_code` 保留 `TOOL_CONFIRM_REQUIRED` 契约。
-- 工具执行器与确认链路（M4-16～M4-21）接入后，按第 1 节“后台工具约束”实现只读工具自动执行与副作用工具 `blocked + TOOL_CONFIRM_REQUIRED`，并补充 `FIX-M4-11-01` 复验；本 interim 不冒充 AC-58 已关闭。
+- 已绑定 `tool_ids/mcp_ids` 的定时任务由 Worker 走真实工具/MCP 目录与模型工具循环：只读工具自动执行并基于配额/断路器约束，副作用工具（HTTP 写、代码执行、MCP、自定义写）一律不执行，记录 `tool_calls.status=blocked`、`confirmation_status=not_required`、`error_code=TOOL_CONFIRM_REQUIRED` 与脱敏摘要，并作为失败工具结果交回模型。
+- 工具阻断/失败均写 `tool_calls` 与审计；无其他失败时运行仍成功、生成对话与摘要，模型不得声称已执行；对应对话重载与服务重启后仍可还原工具卡片与阻断状态。
 
 ## 5. 可靠性与死信
 

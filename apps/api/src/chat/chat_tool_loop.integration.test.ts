@@ -1643,6 +1643,255 @@ describe.skipIf(!enabled)(
       expect(JSON.stringify(persisted.rows[0])).not.toContain('TTTT')
     })
 
+    const trialSseFetch = async (
+      agentId: string,
+      message: string,
+      opts: { signal?: AbortSignal } = {},
+    ): Promise<Response> => {
+      const response = await fetch(`${baseUrl}/v1/agents/${agentId}/trial`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          'idempotency-key': `trial-tool-loop-${stamp}-${chatTurn}-${Date.now()}`,
+        },
+        body: JSON.stringify({ message }),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      })
+      chatTurn += 1
+      expect(response.status).toBe(200)
+      return response
+    }
+
+    const conversationCounts = async (): Promise<{ conversations: number; messages: number }> => {
+      const res = await adminPool.query<{ conversations: string; messages: string }>(
+        `SELECT (SELECT count(*) FROM conversations WHERE user_id = $1) AS conversations,
+                (SELECT count(*) FROM messages WHERE user_id = $1) AS messages`,
+        [userId],
+      )
+      return {
+        conversations: Number(res.rows[0]?.conversations ?? 0),
+        messages: Number(res.rows[0]?.messages ?? 0),
+      }
+    }
+
+    it('runs a read-only tool in trial SSE and keeps trial records isolated from conversations', async () => {
+      const beforeToolCalls = toolRequests.length
+      const countsBefore = await conversationCounts()
+      const events = await readSse(await trialSseFetch(readAgentId, '查询服务状态'))
+      expect(events.find((event) => event.event === 'meta')?.data).toMatchObject({
+        agent_id: readAgentId,
+      })
+      expect(typeof events.find((event) => event.event === 'meta')?.data.trial_id).toBe('string')
+      const pending = events.find((event) => event.event === 'tool_call_pending')
+      expect(pending?.data).toMatchObject({
+        tool_name: 'read_status',
+        source: 'custom',
+        risk_level: 'read_only',
+        confirmation_required: false,
+      })
+      expect(events.find((event) => event.event === 'tool_call_started')?.data).toMatchObject({
+        tool_name: 'read_status',
+        status: 'running',
+      })
+      expect(events.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        tool_name: 'read_status',
+        status: 'succeeded',
+        confirmation_status: 'not_required',
+      })
+      expect(events.find((event) => event.event === 'done')).toBeTruthy()
+      expect(toolRequests.length).toBe(beforeToolCalls + 1)
+      const callId = String(pending!.data.call_id)
+      const row = await waitForCall(callId, (item) => item.status === 'succeeded')
+      expect(row.status).toBe('succeeded')
+      const scope = await adminPool.query<{
+        conversation_id: string | null
+        message_id: string | null
+        agent_id: string | null
+        source: string
+      }>(
+        `SELECT conversation_id, message_id, agent_id, source::text AS source
+         FROM tool_calls WHERE id = $1`,
+        [callId],
+      )
+      expect(scope.rows[0]).toMatchObject({
+        conversation_id: null,
+        message_id: null,
+        agent_id: readAgentId,
+        source: 'custom',
+      })
+      expect(await conversationCounts()).toEqual(countsBefore)
+      const usage = await adminPool.query<{ source: string; conversation_id: string | null }>(
+        `SELECT source::text AS source, conversation_id FROM usage_events
+         WHERE user_id = $1 AND agent_id = $2 ORDER BY created_at DESC LIMIT 1`,
+        [userId, readAgentId],
+      )
+      expect(usage.rows[0]).toMatchObject({ source: 'agent_trial', conversation_id: null })
+    })
+
+    it('executes a trial side-effect tool once after approve and keeps no conversation rows', async () => {
+      const beforeToolCalls = toolRequests.length
+      const countsBefore = await conversationCounts()
+      const stream = openSse(await trialSseFetch(writeAgentId, '创建试运行项目'))
+      let pending: SseEvent | null = null
+      for (;;) {
+        const event = await stream.next()
+        if (!event) break
+        if (event.event === 'tool_call_pending') {
+          pending = event
+          break
+        }
+      }
+      expect(pending?.data).toMatchObject({
+        tool_name: 'write_item',
+        risk_level: 'side_effect',
+        confirmation_required: true,
+      })
+      const callId = String(pending!.data.call_id)
+      expect(toolRequests.length).toBe(beforeToolCalls)
+
+      const approved = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(approved, 200)
+      const duplicate = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(duplicate, 200)
+      const conflict = await inject('POST', `/v1/tool-calls/${callId}/confirm`, {
+        token,
+        payload: { decision: 'deny' },
+      })
+      expectStatus(conflict, 409)
+
+      const rest = await stream.rest()
+      expect(rest.find((event) => event.event === 'done')).toBeTruthy()
+      expect(toolRequests.length).toBe(beforeToolCalls + 1)
+      expect(rest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        tool_name: 'write_item',
+        status: 'succeeded',
+        confirmation_status: 'approved',
+      })
+      await waitForCall(callId, (item) => item.status === 'succeeded')
+      const scope = await adminPool.query<{
+        conversation_id: string | null
+        message_id: string | null
+        agent_id: string | null
+        confirmation_status: string
+      }>(
+        `SELECT conversation_id, message_id, agent_id,
+                confirmation_status::text AS confirmation_status
+         FROM tool_calls WHERE id = $1`,
+        [callId],
+      )
+      expect(scope.rows[0]).toMatchObject({
+        conversation_id: null,
+        message_id: null,
+        agent_id: writeAgentId,
+        confirmation_status: 'approved',
+      })
+      expect(await conversationCounts()).toEqual(countsBefore)
+    })
+
+    it('cancels or denies trial side-effect tools without executing or leaving pending rows', async () => {
+      const beforeToolCalls = toolRequests.length
+      const countsBefore = await conversationCounts()
+
+      const deniedStream = openSse(await trialSseFetch(writeAgentId, '拒绝试运行写入'))
+      let deniedPending: SseEvent | null = null
+      for (;;) {
+        const event = await deniedStream.next()
+        if (!event) break
+        if (event.event === 'tool_call_pending') {
+          deniedPending = event
+          break
+        }
+      }
+      const deniedId = String(deniedPending!.data.call_id)
+      const denied = await inject('POST', `/v1/tool-calls/${deniedId}/confirm`, {
+        token,
+        payload: { decision: 'deny' },
+      })
+      expectStatus(denied, 200)
+      const deniedRest = await deniedStream.rest()
+      expect(deniedRest.find((event) => event.event === 'done')).toBeTruthy()
+      expect(deniedRest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        status: 'denied',
+        confirmation_status: 'denied',
+      })
+      expect(
+        (await waitForCall(deniedId, (item) => item.status === 'denied')).error_code,
+      ).toBeNull()
+
+      const expiredStream = openSse(await trialSseFetch(writeAgentId, '超时试运行写入'))
+      let expiredPending: SseEvent | null = null
+      for (;;) {
+        const event = await expiredStream.next()
+        if (!event) break
+        if (event.event === 'tool_call_pending') {
+          expiredPending = event
+          break
+        }
+      }
+      const expiredId = String(expiredPending!.data.call_id)
+      await adminPool.query(
+        `UPDATE tool_calls SET created_at = now() - interval '121 seconds' WHERE id = $1`,
+        [expiredId],
+      )
+      const expiredConfirm = await inject('POST', `/v1/tool-calls/${expiredId}/confirm`, {
+        token,
+        payload: { decision: 'approve' },
+      })
+      expectStatus(expiredConfirm, 409)
+      const expiredRest = await expiredStream.rest()
+      expect(expiredRest.find((event) => event.event === 'done')).toBeTruthy()
+      expect(expiredRest.find((event) => event.event === 'tool_call_result')?.data).toMatchObject({
+        status: 'expired',
+        confirmation_status: 'expired',
+        error_code: 'TOOL_CONFIRM_TIMEOUT',
+      })
+      expect(await waitForCall(expiredId, (item) => item.status === 'expired')).toMatchObject({
+        error_code: 'TOOL_CONFIRM_TIMEOUT',
+      })
+
+      const controller = new AbortController()
+      const disconnectStream = openSse(
+        await trialSseFetch(writeAgentId, '断开试运行写入', { signal: controller.signal }),
+      )
+      let disconnectId = ''
+      for (;;) {
+        const event = await disconnectStream.next()
+        if (!event) break
+        if (event.event === 'tool_call_pending') {
+          disconnectId = String(event.data.call_id)
+          break
+        }
+      }
+      expect(disconnectId).not.toBe('')
+      controller.abort()
+      await disconnectStream.rest().catch(() => undefined)
+      const canceledRow = await waitForCall(disconnectId, (item) => item.status === 'canceled')
+      expect(canceledRow).toMatchObject({ status: 'canceled', error_code: 'TOOL_CANCELED' })
+
+      expect(toolRequests.length).toBe(beforeToolCalls)
+      const pendingRows = await adminPool.query<{ count: string }>(
+        `SELECT count(*) AS count FROM tool_calls
+         WHERE id = ANY($1::uuid[]) AND status IN ('pending', 'approved', 'running')`,
+        [[deniedId, expiredId, disconnectId]],
+      )
+      expect(Number(pendingRows.rows[0]?.count ?? 0)).toBe(0)
+      const audits = await adminPool.query<{ call_id: string; result: string }>(
+        `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
+         WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
+        [userId, [deniedId, expiredId, disconnectId]],
+      )
+      expect(audits.rows).toHaveLength(3)
+      expect(audits.rows.every((row) => row.result === 'blocked')).toBe(true)
+      expect(await conversationCounts()).toEqual(countsBefore)
+    })
+
     it('returns 429 TOOL_RATE_LIMITED with Retry-After when the hourly tool quota is exhausted', async () => {
       const quotaKey = `tool:quota:user:${userId}`
       await redis.del(quotaKey)

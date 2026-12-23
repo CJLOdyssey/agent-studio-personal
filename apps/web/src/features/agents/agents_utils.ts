@@ -6,6 +6,9 @@ export const AGENT_SYSTEM_PROMPT_MAX_CHARS = 8000
 export const AGENT_HISTORY_MIN = 0
 export const AGENT_HISTORY_MAX = 50
 export const AGENT_KB_MAX = 10
+export const AGENT_SKILL_MAX = 20
+export const AGENT_TOOL_MAX = 20
+export const AGENT_MCP_MAX = 10
 
 const NAME_FORBIDDEN_RE = /["'<>`]/
 
@@ -37,6 +40,9 @@ export interface AgentDraft {
   params: AgentParamForm
   history_turns: string
   kb_ids: string[]
+  skill_ids: string[]
+  tool_ids: string[]
+  mcp_ids: string[]
 }
 
 function charLength(value: string): number {
@@ -169,6 +175,9 @@ export function draftFromAgent(agent: Agent): AgentDraft {
     },
     history_turns: String(agent.history_turns ?? 6),
     kb_ids: [...(agent.kb_ids ?? [])],
+    skill_ids: [...(agent.skill_ids ?? [])],
+    tool_ids: [...(agent.tool_ids ?? [])],
+    mcp_ids: [...(agent.mcp_ids ?? [])],
   }
 }
 
@@ -258,6 +267,9 @@ export function buildAgentUpdatePayload(
     model_params: validateParamsLocal(draft.params, capabilities),
     history_turns: history.value ?? 0,
     kb_ids: [...new Set(draft.kb_ids)],
+    skill_ids: [...new Set(draft.skill_ids)],
+    tool_ids: [...new Set(draft.tool_ids)],
+    mcp_ids: [...new Set(draft.mcp_ids)],
   }
 }
 

@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import { isApiError } from '../../lib/errors'
 import { CitationList } from '../chat/citation_list'
 import { MarkdownContent } from '../chat/markdown_content'
+import { ToolCallCards } from '../chat/message_item'
 import styles from './agent_trial_panel.module.css'
 import {
   useAgentTrial,
@@ -24,32 +25,7 @@ function formatTokens(usage: TrialUsage): string {
   return `${usage.input_tokens + usage.output_tokens} tokens${usage.usage_estimated ? '（估算）' : ''}`
 }
 
-function ToolSummaryList({ calls }: { calls: TrialToolSummary[] }) {
-  if (calls.length === 0) return null
-  return (
-    <section className={styles.toolSummary} aria-label="工具调用摘要">
-      <h4>工具调用 · {calls.length} 次</h4>
-      <ul>
-        {calls.map((call) => (
-          <li key={call.callId}>
-            <span className={styles.toolName}>{call.toolName}</span>
-            {call.riskLevel && (
-              <span className={styles.toolChip}>
-                {call.riskLevel === 'side_effect' ? '有副作用' : '只读'}
-              </span>
-            )}
-            <span className={styles.toolChip}>{call.status}</span>
-            {call.durationMs !== undefined && <span>{formatDuration(call.durationMs)}</span>}
-            {call.errorCode && <span className={styles.toolError}>{call.errorCode}</span>}
-            {call.summary && <p>{call.summary}</p>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function ExchangeError({ error }: { error: TrialError }) {
+function ExchangeError({ error, onRetry }: { error: TrialError; onRetry?: () => void }) {
   return (
     <div className={styles.errorBox} role="alert">
       <Icon name="alert" size={15} />
@@ -57,6 +33,11 @@ function ExchangeError({ error }: { error: TrialError }) {
         {error.message}
         {error.requestId ? `（请求 ${error.requestId.slice(0, 8)}）` : ''}
       </span>
+      {onRetry && (
+        <button type="button" className={styles.retryBtn} onClick={onRetry}>
+          重试
+        </button>
+      )}
     </div>
   )
 }
@@ -71,6 +52,8 @@ function AssistantBody({
   toolCalls,
   usage,
   durationMs,
+  onConfirm,
+  onRetry,
 }: {
   content: string
   status: 'done' | 'failed' | 'stopped' | 'connecting' | 'streaming'
@@ -81,6 +64,8 @@ function AssistantBody({
   toolCalls: TrialToolSummary[]
   usage: TrialUsage | null
   durationMs: number | null
+  onConfirm?: (callId: string, decision: 'approve' | 'deny') => void
+  onRetry?: () => void
 }) {
   return (
     <>
@@ -126,8 +111,10 @@ function AssistantBody({
           。
         </p>
       )}
-      {status === 'failed' && error && <ExchangeError error={error} />}
-      <ToolSummaryList calls={toolCalls} />
+      {status === 'failed' && error && (
+        <ExchangeError error={error} {...(onRetry ? { onRetry } : {})} />
+      )}
+      <ToolCallCards calls={toolCalls} {...(onConfirm ? { onConfirm } : {})} />
       {citations.length > 0 && (
         <CitationList
           citations={citations}
@@ -143,8 +130,17 @@ function AssistantBody({
 
 export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agentName: string }) {
   const { toast } = useToast()
-  const { items, live, submitError, clearing, send, stop, clearHistory, clearSubmitError } =
-    useAgentTrial(agentId)
+  const {
+    items,
+    live,
+    submitError,
+    clearing,
+    send,
+    stop,
+    confirmToolCall,
+    clearHistory,
+    clearSubmitError,
+  } = useAgentTrial(agentId)
   const [input, setInput] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
@@ -264,6 +260,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
                   toolCalls={item.toolCalls}
                   usage={item.usage}
                   durationMs={item.durationMs}
+                  onRetry={streaming ? undefined : () => send(item.user)}
                 />
               </div>
             </article>
@@ -284,6 +281,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
                   toolCalls={live.toolCalls}
                   usage={live.usage}
                   durationMs={live.durationMs}
+                  onConfirm={(callId, decision) => void confirmToolCall(callId, decision)}
                 />
               </div>
             </article>
