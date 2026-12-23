@@ -22,6 +22,7 @@ import {
   type ToolRuntimeOptions,
 } from './tool_executor.js'
 import { assertToolDefinitionLimits } from './tool_definition_limits.js'
+import { ToolRunnerClientError } from './tool_runner_client.js'
 import { validationError, zodError } from '../resources/resources_validation.js'
 import type { ResourceRequestContext } from '../resources/resources_service.js'
 
@@ -192,11 +193,40 @@ export class ToolDebugService {
     }
 
     try {
-      if (snapshot.kind === 'sandbox') {
-        throw new ToolExecutionError(
-          'SANDBOX_FAILED',
-          '沙箱运行时尚未就绪，请等待沙箱服务部署后重试',
-        )
+      if (snapshot.kind === 'sandbox' && !toolName) {
+        const runner = this.runtime.sandboxRunner
+        if (!runner) {
+          throw new ToolExecutionError(
+            'SANDBOX_FAILED',
+            '沙箱运行时尚未就绪，请等待沙箱服务部署后重试',
+          )
+        }
+        let health: Awaited<ReturnType<typeof runner.health>>
+        try {
+          health = await runner.health()
+        } catch (error) {
+          if (error instanceof ToolRunnerClientError) {
+            throw new ToolExecutionError('SANDBOX_FAILED', error.message)
+          }
+          throw new ToolExecutionError('SANDBOX_FAILED', '沙箱运行时尚未就绪，请稍后重试')
+        }
+        if (health.status !== 'ok' || !health.checks.runsc || !health.checks.rootfs) {
+          throw new ToolExecutionError(
+            'SANDBOX_FAILED',
+            '沙箱运行时尚未就绪，请检查 runsc 与根文件系统',
+          )
+        }
+        const durationMs = elapsed(started)
+        await audit('success', null, durationMs, 0, null)
+        await this.recordTestStatus(userId, resourceId, 'succeeded', null)
+        return {
+          ok: true,
+          duration_ms: durationMs,
+          tools_count: snapshot.definitions.length,
+          summary: '配置校验通过，gVisor 沙箱运行时就绪（未执行代码）',
+          truncated: false,
+          exit_code: null,
+        }
       }
       if (snapshot.kind === 'builtin' && snapshot.builtinAdapter !== 'web_search') {
         throw validationError('tool_kind', 'unsupported_adapter', '不支持的内置工具适配器')
@@ -267,6 +297,7 @@ export class ToolDebugService {
           },
           credential: snapshot.credential,
           runtime: this.runtime,
+          taskId: callId,
         })
       } finally {
         await lease?.release()
@@ -279,6 +310,7 @@ export class ToolDebugService {
         tools_count: snapshot.definitions.length,
         summary: normalizeSummary(outcome.summary),
         truncated: outcome.truncated,
+        ...(snapshot.kind === 'sandbox' ? { exit_code: outcome.exitCode ?? null } : {}),
       }
     } catch (err) {
       if (quotaRejected) throw err
@@ -293,6 +325,7 @@ export class ToolDebugService {
           summary: normalizeSummary(err.safeSummary),
           truncated: false,
           error_code: err.code,
+          ...(snapshot.kind === 'sandbox' ? { exit_code: null } : {}),
         }
       }
       if (err instanceof AppError) {

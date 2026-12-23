@@ -43,6 +43,7 @@ import { ScheduledTasksService } from './scheduled/scheduled_service.js'
 import { ArtifactsService } from './artifacts/artifacts_service.js'
 import { OpenAICompatibleAdapter, type ChatStreamTimeouts } from './models/provider_adapter.js'
 import { ToolLoopRuntime } from './tools/tool_loop_runtime.js'
+import { createToolRunnerClient } from './tools/tool_runner_client.js'
 
 const { Pool } = pg
 
@@ -188,12 +189,17 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
       : {}),
     ...options.mcp,
   }
+  const sandboxRunner = options.tools?.sandboxRunner ?? createToolRunnerClient(config)
+  const toolRuntime = {
+    ...options.tools,
+    ...(sandboxRunner ? { sandboxRunner } : {}),
+  }
   const toolLoop = new ToolLoopRuntime({
     pool,
     audit,
     config,
     mcpRuntime: sharedMcpRuntime,
-    toolRuntime: options.tools ?? {},
+    toolRuntime,
   })
   const chat = new ChatService({
     pool,
@@ -221,7 +227,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     audit,
     config,
     undefined,
-    options.tools ?? {},
+    toolRuntime,
     sharedMcpRuntime,
   )
   const adapter = new FastifyAdapter({ genReqId: () => randomUUID() })
@@ -278,6 +284,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
     config,
     close: async () => {
       await app.close()
+      sandboxRunner?.close?.()
       await dataJobQueue.close()
       await redis.quit().catch(() => undefined)
       await pool.end().catch(() => undefined)

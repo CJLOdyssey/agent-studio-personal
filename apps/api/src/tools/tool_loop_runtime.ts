@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import {
   IntegrationCredentialCipher,
@@ -288,10 +288,6 @@ function expiresAtFromTokens(tokens: { expires_in?: number }): Date | null {
     return null
   }
   return new Date(Date.now() + Math.floor(tokens.expires_in) * 1000)
-}
-
-function toolCallErrorMessage(code: string, message: string): string {
-  return JSON.stringify({ ok: false, error: { code, message } })
 }
 
 /**
@@ -812,14 +808,6 @@ export class ToolLoopRuntime {
           'failed',
         )
       }
-      if (tool.toolKind === 'sandbox') {
-        return blockedOutcome(
-          'SANDBOX_FAILED',
-          '沙箱运行时尚未就绪，请等待沙箱服务部署后重试',
-          'failed',
-        )
-      }
-
       let resultContent = ''
       let summary = ''
       let truncated = false
@@ -872,6 +860,7 @@ export class ToolLoopRuntime {
             },
             credential: live.credential,
             runtime: this.toolRuntime,
+            taskId: callId,
           })
           resultContent = outcome.content
           summary = outcome.summary

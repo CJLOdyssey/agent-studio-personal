@@ -1,4 +1,10 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  SANDBOX_OUTPUT_MAX_BYTES,
+  sandboxRunRequestSchema,
+  type SandboxRunRequest,
+  type SandboxRunResult,
+} from '@agentstudio/contracts'
 import {
   OutboundRequestError,
   OutboundUrlError,
@@ -12,6 +18,7 @@ import {
 import type { ToolDefinition } from '../resources/integration_resources.js'
 import { AppError } from '../errors.js'
 import { validateToolArguments } from './json_schema.js'
+import { ToolRunnerClientError, type SandboxExecutionClient } from './tool_runner_client.js'
 
 export const TOOL_EXECUTION_TIMEOUT_MS = 30_000
 export const TOOL_CONNECT_TIMEOUT_MS = 10_000
@@ -30,6 +37,7 @@ export interface ToolRuntimeOptions {
   dnsLookup?: DnsLookupFn
   timeoutMs?: number
   resultMaxBytes?: number
+  sandboxRunner?: SandboxExecutionClient
 }
 
 export interface ToolCredentialConfig {
@@ -47,6 +55,8 @@ export interface ToolInvocationInput {
   auth: ToolCredentialConfig
   credential: string | null
   runtime?: ToolRuntimeOptions
+  /** Correlation ID used for sandbox run audit/logging; callers pass the tool call ID. */
+  taskId?: string
 }
 
 export interface ToolExecutionOutcome {
@@ -57,6 +67,7 @@ export interface ToolExecutionOutcome {
   resultBytes: number
   durationMs: number
   errorCode: string | null
+  exitCode?: number | null
 }
 
 export interface BuiltToolRequest {
@@ -347,6 +358,122 @@ function parseTavilyResponse(
   return { content, summary }
 }
 
+function sandboxRequestForInvocation(input: ToolInvocationInput): SandboxRunRequest {
+  const taskId = input.taskId && /^[0-9a-f-]{36}$/i.test(input.taskId) ? input.taskId : randomUUID()
+  const parsed = sandboxRunRequestSchema.safeParse({
+    task_id: taskId,
+    language: input.arguments.language,
+    code: input.arguments.code,
+  })
+  if (!parsed.success) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      '沙箱工具参数不符合要求',
+      parsed.error.issues.map((issue) => ({
+        field: `arguments.${issue.path.join('.')}`,
+        reason: 'schema_validation_failed',
+        message: issue.message,
+      })),
+    )
+  }
+  return parsed.data
+}
+
+export function fitSandboxResult(
+  result: SandboxRunResult,
+  maxBytes: number,
+): { content: string; truncated: boolean } {
+  const render = (limit: number | null) => {
+    const stdout =
+      limit === null
+        ? { text: result.stdout, truncated: false }
+        : truncateUtf8Bytes(result.stdout, limit)
+    const stderr =
+      limit === null
+        ? { text: result.stderr, truncated: false }
+        : truncateUtf8Bytes(result.stderr, limit)
+    return {
+      content: JSON.stringify({
+        exit_code: result.exit_code,
+        stdout: stdout.text,
+        stderr: stderr.text,
+        timed_out: result.timed_out,
+      }),
+      truncated: stdout.truncated || stderr.truncated,
+    }
+  }
+  const full = render(null)
+  if (Buffer.byteLength(full.content, 'utf8') <= maxBytes) {
+    const runnerTruncated =
+      Buffer.byteLength(result.stdout, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES ||
+      Buffer.byteLength(result.stderr, 'utf8') >= SANDBOX_OUTPUT_MAX_BYTES
+    return { content: full.content, truncated: full.truncated || runnerTruncated }
+  }
+  let low = 0
+  let high = Math.max(
+    Buffer.byteLength(result.stdout, 'utf8'),
+    Buffer.byteLength(result.stderr, 'utf8'),
+  )
+  let best = render(0)
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2)
+    const candidate = render(mid)
+    if (Buffer.byteLength(candidate.content, 'utf8') <= maxBytes) {
+      best = candidate
+      low = mid + 1
+    } else {
+      high = mid - 1
+    }
+  }
+  return { content: best.content, truncated: true }
+}
+
+async function executeSandboxTool(
+  input: ToolInvocationInput,
+  runtime: ToolRuntimeOptions,
+  resultMaxBytes: number,
+  started: number,
+): Promise<ToolExecutionOutcome> {
+  const runner = runtime.sandboxRunner
+  if (!runner) {
+    throw new ToolExecutionError('SANDBOX_FAILED', '沙箱运行时尚未就绪，请等待沙箱服务部署后重试')
+  }
+  const request = sandboxRequestForInvocation(input)
+  let result: SandboxRunResult
+  try {
+    result = await runner.run(request)
+  } catch (error) {
+    if (error instanceof ToolRunnerClientError) {
+      if (error.code === 'SANDBOX_TIMEOUT') {
+        throw new ToolExecutionError('SANDBOX_TIMEOUT', '代码运行超时（60 秒），已终止')
+      }
+      throw new ToolExecutionError('SANDBOX_FAILED', error.message)
+    }
+    throw new ToolExecutionError('SANDBOX_FAILED', '沙箱执行失败，请稍后重试')
+  }
+  if (result.timed_out) {
+    throw new ToolExecutionError('SANDBOX_TIMEOUT', '代码运行超时（60 秒），已终止')
+  }
+  const fitted = fitSandboxResult(result, resultMaxBytes)
+  const durationMs = Math.max(0, Math.round(performance.now() - started))
+  const stdoutBytes = Buffer.byteLength(result.stdout, 'utf8')
+  const stderrBytes = Buffer.byteLength(result.stderr, 'utf8')
+  const preview = normalizeSummary(
+    `代码执行完成（退出码 ${result.exit_code}；标准输出 ${stdoutBytes} 字节；标准错误 ${stderrBytes} 字节）`,
+  )
+  return {
+    ok: true,
+    content: fitted.content,
+    summary: preview,
+    truncated: fitted.truncated,
+    resultBytes: Buffer.byteLength(fitted.content, 'utf8'),
+    durationMs,
+    errorCode: null,
+    exitCode: result.exit_code,
+  }
+}
+
 /**
  * Executes a real tool call through the unified SSRF-guarded outbound transport. External
  * failures are mapped to sanitized error codes; no synthetic success path exists.
@@ -374,6 +501,10 @@ export async function executeTool(input: ToolInvocationInput): Promise<ToolExecu
         message: issue.message,
       })),
     )
+  }
+
+  if (input.toolKind === 'sandbox') {
+    return executeSandboxTool(input, runtime, resultMaxBytes, started)
   }
 
   let request: BuiltToolRequest
