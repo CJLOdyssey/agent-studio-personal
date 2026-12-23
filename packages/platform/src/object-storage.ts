@@ -47,7 +47,8 @@ export class ObjectStorage {
       try {
         await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }))
       } catch (createErr) {
-        const createStatus = (createErr as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
+        const createStatus = (createErr as { $metadata?: { httpStatusCode?: number } }).$metadata
+          ?.httpStatusCode
         const createName = (createErr as { name?: string }).name
         if (createName !== 'BucketAlreadyOwnedByYou' && createStatus !== 409) throw createErr
         await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }))
