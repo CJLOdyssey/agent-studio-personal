@@ -22,7 +22,9 @@ const { Pool } = pg
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
-const FIXTURE_PATH = path.join(__dirname, 'fixtures/eval/golden_sample.json')
+const FIXTURE_PATH = process.env.GOLDEN_FIXTURE_PATH
+  ? path.resolve(REPO_ROOT, process.env.GOLDEN_FIXTURE_PATH)
+  : path.join(__dirname, 'fixtures/eval/golden_sample.json')
 const RAW_OUTPUT_PATH = process.env.RAW_OUTPUT_PATH
   ? path.resolve(REPO_ROOT, process.env.RAW_OUTPUT_PATH)
   : path.join(REPO_ROOT, 'docs/m3_11_golden_sample_raw.json')

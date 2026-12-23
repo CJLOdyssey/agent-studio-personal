@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "task": "D22 performance and capacity baseline",
+  "run_started_at": "2026-12-23T20:34:25.276Z",
+  "environment": {
+    "api_base_url": "http://127.0.0.1:18082",
+    "host_cpu_count": 2,
+    "host_total_memory_mb": 4033,
+    "node_version": "v24.24.0",
+    "load_seconds": 600,
+    "model_mock": "200ms first token, 20 tokens/s, 40 tokens per response",
+    "tool_contract_mock": "200ms delay",
+    "sandbox_runner": "real ECS gVisor mTLS (TOOL_RUNNER_MAX_CONCURRENCY=1)",
+    "limitations": [
+      "API/DB/Redis/object storage/KMS share one 2 vCPU / 4 GiB cloud VM, not the D22 4C8G independent reference environment.",
+      "Document parsing baseline exercises the real parser module concurrently; KB ingest queue + embedding provider are not included in the mixed load.",
+      "Tool load uses 10 independent users and resets per-user hourly quota keys periodically to isolate infrastructure capacity from the intentional 120 calls/hour per-user quota."
+    ]
+  },
+  "latency_budgets": {
+    "crud_list_resources": {
+      "n": 20,
+      "p50": 3.81,
+      "p95": 13.04,
+      "p99": 19.91,
+      "avg": 5.44,
+      "max": 19.91,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "crud_detail_resource": {
+      "n": 20,
+      "p50": 3.4,
+      "p95": 5.57,
+      "p99": 9.03,
+      "avg": 3.84,
+      "max": 9.03,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "crud_patch_resource": {
+      "n": 20,
+      "p50": 8.23,
+      "p95": 19.1,
+      "p99": 23.69,
+      "avg": 10.01,
+      "max": 23.69,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "search_filter_list": {
+      "n": 20,
+      "p50": 4.36,
+      "p95": 9.01,
+      "p99": 13.33,
+      "avg": 5.37,
+      "max": 13.33,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "auth_refresh": {
+      "n": 10,
+      "p50": 6.19,
+      "p95": 11.06,
+      "p99": 11.06,
+      "avg": 7,
+      "max": 11.06,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "usage_summary_30d": {
+      "n": 20,
+      "p50": 4.61,
+      "p95": 8.02,
+      "p99": 25.75,
+      "avg": 5.94,
+      "max": 25.75,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "kb_search_test": {
+      "n": 20,
+      "p50": 21.07,
+      "p95": 35.31,
+      "p99": 54.53,
+      "avg": 23.5,
+      "max": 54.53,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "mcp_test_and_tools_list": {
+      "n": 10,
+      "p50": 423.42,
+      "p95": 437.34,
+      "p99": 437.34,
+      "avg": 425.85,
+      "max": 437.34,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "tool_debug_end_to_end_200ms_contract": {
+      "n": 20,
+      "p50": 212.94,
+      "p95": 214.8,
+      "p99": 217.01,
+      "avg": 213.03,
+      "max": 217.01,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "tool_platform_overhead_estimate": {
+      "n": 20,
+      "p50": 12.94,
+      "p95": 14.8,
+      "p99": 17.01,
+      "avg": 13.03,
+      "max": 17.01,
+      "note": "end-to-end debug call minus 200ms contract service delay"
+    },
+    "sse_ttft_ms": {
+      "n": 10,
+      "p50": 217.88,
+      "p95": 251.14,
+      "p99": 251.14,
+      "avg": 221.53,
+      "max": 251.14,
+      "failed": 0,
+      "note": "first delta event; mock upstream waits 200ms before first token"
+    },
+    "sse_chunk_forwarding_overhead_ms": {
+      "n": 10,
+      "p50": 0.33,
+      "p95": 0.52,
+      "p99": 0.52,
+      "avg": 0.33,
+      "max": 0.52,
+      "note": "client-observed mean interval between 40 deltas minus upstream 50ms token interval; includes network/event-loop scheduling"
+    },
+    "tool_confirm_deny": {
+      "n": 10,
+      "p50": 5.52,
+      "p95": 75.12,
+      "p99": 75.12,
+      "avg": 12.46,
+      "max": 75.12,
+      "failures": 0,
+      "failure_samples": []
+    },
+    "sandbox_minimal_run_e2e": {
+      "n": 5,
+      "p50": 172.61,
+      "p95": 244.55,
+      "p99": 244.55,
+      "avg": 187.75,
+      "max": 244.55,
+      "failures": 0,
+      "failure_samples": []
+    }
+  },
+  "load": {
+    "phase": {
+      "started_at": "2026-12-23T20:35:02.584Z",
+      "seconds": 600,
+      "elapsed_seconds": 602.17,
+      "tool_quota_resets": 119
+    },
+    "sse": {
+      "requests": 13298,
+      "errors": 11,
+      "error_rate_pct": 0.08,
+      "error_samples": [
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":11},\"request_id\":\"0dc9399a-3b27-4200-8555-759b5f",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":10},\"request_id\":\"c4182d8d-989a-4897-9d31-b099e4",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":9},\"request_id\":\"bd1bb867-0cda-4f93-8954-da64fba",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":8},\"request_id\":\"af78f318-c87e-4178-a9ae-b72b099",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":7},\"request_id\":\"591f2576-c9b3-4324-96f1-067bf37",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":6},\"request_id\":\"534eca13-2509-4d32-a0cc-d1b582c",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":5},\"request_id\":\"a0058459-f1d7-4ab2-a9b4-a3ff8e9",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":4},\"request_id\":\"46793e58-7ca4-4bbf-adf7-af4ba8d",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":3},\"request_id\":\"2f4b55f3-b32a-476d-bc6e-54acbf6",
+        "429:{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"操作太频繁，请稍后再试。\",\"details\":{\"scope\":\"chat_rate_limit\",\"retry_after\":2},\"request_id\":\"d3256b3f-2726-4dca-963a-75abd31"
+      ],
+      "ttft_ms": {
+        "n": 13287,
+        "p50": 225.07,
+        "p95": 281.42,
+        "p99": 537.45,
+        "avg": 238.17,
+        "max": 1092.63
+      },
+      "total_ms": {
+        "n": 13287,
+        "p50": 2245.67,
+        "p95": 2319.21,
+        "p99": 2604.81,
+        "avg": 2260.92,
+        "max": 3267.46
+      },
+      "total_deltas": 531480
+    },
+    "api": {
+      "requests": 30000,
+      "errors": 0,
+      "error_rate_pct": 0,
+      "achieved_rps": 49.82,
+      "error_samples": [],
+      "latency_ms": {
+        "n": 30000,
+        "p50": 5.67,
+        "p95": 24.53,
+        "p99": 72.75,
+        "avg": 9.4,
+        "max": 562.48
+      }
+    },
+    "tool": {
+      "requests": 27363,
+      "errors": 0,
+      "error_rate_pct": 0,
+      "status_counts": {
+        "200": 27363
+      },
+      "error_samples": [],
+      "latency_ms": {
+        "n": 27363,
+        "p50": 214.68,
+        "p95": 243.45,
+        "p99": 292.09,
+        "avg": 219.29,
+        "max": 914.16
+      }
+    },
+    "sandbox": {
+      "requests": 21197,
+      "successes": 21197,
+      "busy_429": 0,
+      "errors": 0,
+      "status_counts": {
+        "200": 21197
+      },
+      "error_samples": [],
+      "success_latency_ms": {
+        "n": 21197,
+        "p50": 158.17,
+        "p95": 323.76,
+        "p99": 455.61,
+        "avg": 182.53,
+        "max": 928.73
+      }
+    },
+    "parsing": {
+      "batches": 1490,
+      "documents": 1490,
+      "errors": 0,
+      "document_bytes": 432000,
+      "latency_ms": {
+        "n": 1490,
+        "p50": 12.35,
+        "p95": 28.69,
+        "p99": 50.97,
+        "avg": 16.22,
+        "max": 524.83
+      },
+      "note": "5 concurrent workers, real parser module; 2s spacing between batches"
+    }
+  },
+  "deviations": [],
+  "cleanup": {
+    "users_deleted": 50
+  },
+  "mcp_id": "01a2a49c-c800-7bfc-97bc-6bb05d134354",
+  "latency_budget_results": [
+    {
+      "metric": "crud_list_resources",
+      "target_ms": 300,
+      "p95_ms": 13.04,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "crud_detail_resource",
+      "target_ms": 300,
+      "p95_ms": 5.57,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "crud_patch_resource",
+      "target_ms": 300,
+      "p95_ms": 19.1,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "search_filter_list",
+      "target_ms": 500,
+      "p95_ms": 9.01,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "auth_refresh",
+      "target_ms": 500,
+      "p95_ms": 11.06,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "kb_search_test",
+      "target_ms": 3000,
+      "p95_ms": 35.31,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "usage_summary_30d",
+      "target_ms": 800,
+      "p95_ms": 8.02,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "mcp_test_and_tools_list",
+      "target_ms": 10000,
+      "p95_ms": 437.34,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "tool_confirm_deny",
+      "target_ms": 300,
+      "p95_ms": 75.12,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "tool_platform_overhead_estimate",
+      "target_ms": 150,
+      "p95_ms": 14.8,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "sse_ttft_ms (mock 200ms upstream)",
+      "target_ms": 3000,
+      "p95_ms": 251.14,
+      "failures": 0,
+      "pass": true
+    },
+    {
+      "metric": "sse_chunk_forwarding_overhead_ms (client approximation)",
+      "target_ms": 20,
+      "p95_ms": 0.52,
+      "pass": true
+    },
+    {
+      "metric": "sandbox_minimal_run_e2e (cold-start proxy)",
+      "target_ms": 5000,
+      "p95_ms": 244.55,
+      "failures": 0,
+      "pass": true
+    }
+  ],
+  "conclusion": {
+    "overall_pass": true,
+    "note": "No failure is rounded to pass; this is a baseline on the current single 2 vCPU / 4 GiB VM with ECS MAX_CONCURRENCY=1, not a reference 4C8G capacity sign-off."
+  },
+  "run_finished_at": "2026-12-23T20:45:04.794Z"
+}

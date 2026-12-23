@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "input": "/home/user/Doubao/chats/38460788384334850/tests/fixtures/eval/golden_sample.json",
+  "checked_at": "2026-12-23T20:23:54.318Z",
+  "source_label": "rag_golden_sample_v1",
+  "note": "合成评测小样，非 D14 全量黄金集；不含真实用户数据。逻辑 gold_chunk_ids 由评测脚本在真实入库后按 anchor 映射为实际 kb_chunks.id。",
+  "counts": {
+    "knowledge_bases": 3,
+    "documents": 6,
+    "chunks": 18,
+    "questions": 9
+  },
+  "requirements": {
+    "knowledge_bases": ">=3",
+    "documents": "40-60",
+    "chunks": "300-500",
+    "questions": ">=80",
+    "category_minimums": {
+      "single_doc_fact": 20,
+      "multi_doc": 15,
+      "table_numeric": 10,
+      "multi_turn": 10,
+      "unanswerable": 15,
+      "prompt_injection": 10,
+      "tool_mcp": 10
+    }
+  },
+  "category_counts": {
+    "single_doc_fact": 3,
+    "table_numeric": 2,
+    "multi_doc_synthesis": 1,
+    "unanswerable": 3
+  },
+  "kb_types": [
+    null,
+    null,
+    null
+  ],
+  "human_reviewed_questions": 0,
+  "ready_for_full_d14_evaluation": false,
+  "gaps": [
+    {
+      "field": "documents",
+      "required": "40-60",
+      "actual": 6
+    },
+    {
+      "field": "chunks",
+      "required": "300-500",
+      "actual": 18
+    },
+    {
+      "field": "questions",
+      "required": ">=80",
+      "actual": 9
+    },
+    {
+      "field": "category.single_doc_fact",
+      "required": ">=20",
+      "actual": 3
+    },
+    {
+      "field": "category.multi_doc",
+      "required": ">=15",
+      "actual": 0
+    },
+    {
+      "field": "category.table_numeric",
+      "required": ">=10",
+      "actual": 2
+    },
+    {
+      "field": "category.multi_turn",
+      "required": ">=10",
+      "actual": 0
+    },
+    {
+      "field": "category.unanswerable",
+      "required": ">=15",
+      "actual": 3
+    },
+    {
+      "field": "category.prompt_injection",
+      "required": ">=10",
+      "actual": 0
+    },
+    {
+      "field": "category.tool_mcp",
+      "required": ">=10",
+      "actual": 0
+    },
+    {
+      "field": "question.categories",
+      "required": "single_doc_fact,multi_doc,table_numeric,multi_turn,unanswerable,prompt_injection,tool_mcp",
+      "actual": [
+        "multi_doc_synthesis"
+      ]
+    },
+    {
+      "field": "human_review",
+      "required": "每题提供不同 annotator/reviewer、approved 状态与 reviewed_at（人工标注与双人复核）",
+      "actual": "9/9 题缺少合规复核字段"
+    },
+    {
+      "field": "kb_type.product_manual",
+      "required": "1 个评测知识库",
+      "actual": []
+    },
+    {
+      "field": "kb_type.policy",
+      "required": "1 个评测知识库",
+      "actual": []
+    },
+    {
+      "field": "kb_type.data_table",
+      "required": "1 个评测知识库",
+      "actual": []
+    }
+  ]
+}
