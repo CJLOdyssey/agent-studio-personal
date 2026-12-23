@@ -348,6 +348,85 @@ async function scanDependencies() {
   }
 }
 
+function scanImages() {
+  const index = process.argv.indexOf('--image-scan');
+  const rel = index > 0 && process.argv[index + 1] ? process.argv[index + 1] : 'docs/m5_04_image_scan.json'
+  const full = path.resolve(ROOT, rel)
+  if (!existsSync(full)) {
+    return {
+      status: 'blocked',
+      reason: 'No image scan manifest is available; build candidate images and run an image vulnerability/secret scanner first.',
+      manifest: rel,
+      images: [],
+      findings: [],
+    }
+  }
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync(full, 'utf8'))
+  } catch (error) {
+    return {
+      status: 'failed',
+      reason: `Image scan manifest is not valid JSON: ${error.message}`,
+      manifest: rel,
+      images: [],
+      findings: [{ kind: 'invalid_manifest', manifest: rel }],
+    }
+  }
+  const expectedImages = ['api', 'worker', 'tool-runner', 'web']
+  const images = Array.isArray(manifest.images) ? manifest.images : []
+  const findings = []
+  for (const name of expectedImages) {
+    const image = images.find((item) => item?.name === name)
+    if (!image) {
+      findings.push({ kind: 'missing_image', image: name })
+      continue
+    }
+    const counts = image.severity_counts ?? {}
+    if (image.scan_status !== 'passed' || (counts.critical ?? 0) > 0 || (counts.high ?? 0) > 0 || (counts.unknown ?? 0) > 0 || (image.secret_count ?? 0) > 0 || (image.blocking_findings ?? 0) > 0) {
+      findings.push({ kind: 'blocking_image_findings', image: name, severity_counts: counts, secret_count: image.secret_count ?? 0, blocking_findings: image.blocking_findings ?? 0 })
+    }
+    if (typeof image.manifest_digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(image.manifest_digest)) {
+      findings.push({ kind: 'invalid_manifest_digest', image: name })
+    }
+  }
+  const extraImages = images.filter((item) => !expectedImages.includes(item?.name))
+  if (manifest.schema !== 'agentstudio.image_scan.v1') findings.push({ kind: 'unexpected_schema', schema: manifest.schema ?? null })
+  if (extraImages.length > 0) findings.push({ kind: 'unexpected_images', images: extraImages.map((item) => item?.name ?? 'unknown') })
+  if (manifest.all_images_passed !== true || manifest.summary?.blocking_findings !== 0) {
+    findings.push({ kind: 'manifest_not_passed', all_images_passed: manifest.all_images_passed ?? null, blocking_findings: manifest.summary?.blocking_findings ?? null })
+  }
+  const status = findings.length === 0 ? 'passed' : 'failed'
+  return {
+    status,
+    source: manifest.scanner ? `${manifest.scanner.name} ${manifest.scanner.version} (${(manifest.scanner.scanners ?? []).join(',')})` : 'image scanner',
+    manifest: rel,
+    generated_at: manifest.generated_at ?? null,
+    vulnerability_db_updated_at: manifest.scanner?.vulnerability_db?.updated_at ?? null,
+    build: {
+      dockerfile_sha256: manifest.build?.dockerfile_sha256 ?? null,
+      source_revision: manifest.build?.source_revision ?? null,
+      docker_buildx_executed: manifest.build?.docker_buildx_executed ?? null,
+      local_build_method: manifest.build?.local_build_method ?? null,
+    },
+    summary: manifest.summary ?? null,
+    images: images.map((image) => ({
+      name: image.name,
+      image: image.image ?? null,
+      manifest_digest: image.manifest_digest ?? null,
+      config_digest: image.config_digest ?? null,
+      base_image: image.base_image ?? null,
+      user: image.user ?? null,
+      scan_status: image.scan_status ?? null,
+      severity_counts: image.severity_counts ?? null,
+      vulnerability_count: image.vulnerability_count ?? null,
+      secret_count: image.secret_count ?? null,
+      trivy_created_at: image.trivy_created_at ?? null,
+    })),
+    findings,
+  }
+}
+
 function main() {
   const started = new Date().toISOString()
   const build = runBuild()
@@ -355,19 +434,15 @@ function main() {
   if (build.status !== 'passed' && buildScan.status === 'passed') buildScan.status = 'failed'
   const secretScan = scanSecrets()
   return scanDependencies().then((dependencyScan) => {
-    const imageScan = {
-      status: 'blocked',
-      reason:
-        'No production container image is built in this workspace and no container runtime or image scanner is available locally; image vulnerability scanning must run against the candidate image digest in the release pipeline.',
-      images: [],
-      findings: [],
-    }
+    const imageScan = scanImages()
     const failedChecks = []
     if (dependencyScan.status !== 'passed') failedChecks.push(`dependency_scan:${dependencyScan.status}`)
     if (secretScan.status !== 'passed') failedChecks.push(`secret_scan:${secretScan.status}`)
     if (buildScan.status !== 'passed') failedChecks.push(`build_scan:${buildScan.status}`)
+    if (imageScan.status === 'failed') failedChecks.push(`image_scan:${imageScan.status}`)
     const blockers = []
-    if (imageScan.status !== 'passed') blockers.push('image_scan_not_executed_no_candidate_image')
+    if (imageScan.status === 'blocked') blockers.push('image_scan_not_executed_no_candidate_image')
+    if (imageScan.status === 'failed') blockers.push('image_scan_failed')
     const report = {
       schema: 'agentstudio.release_artifact_scan.v1',
       generated_at: new Date().toISOString(),
@@ -411,7 +486,7 @@ function main() {
             secrets: buildScan.secret_findings.length,
             sensitive_logs: buildScan.console_log.sensitive.length,
           },
-          image: imageScan.status,
+          image: { status: imageScan.status, manifest: imageScan.manifest, images: imageScan.images.length, findings: imageScan.findings.length },
           blockers,
         },
         null,
