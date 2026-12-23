@@ -12,14 +12,18 @@ import { errorMessage } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import { ResourceEditorModal } from './resource_editor_modal'
+import { ToolEditorModal } from './tool_editor_modal'
+import { McpEditorModal } from './mcp_editor_modal'
 import styles from './resources.module.css'
 import {
   RESOURCE_TABS,
+  mcpConnectionLabel,
   resourceAvatarText,
   resourceLabel,
   resourceMatchesQuery,
   resourceMeta,
   resourceTabByKey,
+  type ContentResourceType,
   type ResourceTabKey,
   type ResourceType,
 } from './resources_utils'
@@ -34,7 +38,12 @@ interface EditorState {
 }
 
 function isSupportedResource(resource: ResourceItem): resource is SupportedResource {
-  return resource.type === 'skill' || resource.type === 'prompt'
+  return (
+    resource.type === 'skill' ||
+    resource.type === 'prompt' ||
+    resource.type === 'tool' ||
+    resource.type === 'mcp'
+  )
 }
 
 function resourceNameList(resources: ResourceItem[]): string {
@@ -86,6 +95,12 @@ export function ResourcesPage() {
       ).length,
       prompts: resources.filter(
         (resource) => resource.type === 'prompt' && resourceMatchesQuery(resource, search),
+      ).length,
+      tools: resources.filter(
+        (resource) => resource.type === 'tool' && resourceMatchesQuery(resource, search),
+      ).length,
+      mcp: resources.filter(
+        (resource) => resource.type === 'mcp' && resourceMatchesQuery(resource, search),
       ).length,
     }),
     [resources, search],
@@ -282,7 +297,7 @@ export function ResourcesPage() {
   return (
     <ShellPlaceholder
       title="资源库"
-      description="管理可复用的技能与提示词，在智能体中按需引用"
+      description="管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用"
       actions={headerActions}
     >
       <div className={styles.page}>
@@ -396,10 +411,15 @@ export function ResourcesPage() {
                     已选 {selectedResources.length} 项
                   </span>
                   <div className={styles.batchActions}>
+                    {activeTab.type === 'mcp' && (
+                      <span className={ui.hint}>MCP 连接状态由真实连接维护，不支持批量启停</span>
+                    )}
                     <button
                       type="button"
                       className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                      disabled={selectedResources.length === 0 || bulkPending}
+                      disabled={
+                        selectedResources.length === 0 || bulkPending || activeTab.type === 'mcp'
+                      }
                       onClick={() => void handleBulkStatus('enable')}
                     >
                       批量启用
@@ -407,7 +427,9 @@ export function ResourcesPage() {
                     <button
                       type="button"
                       className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                      disabled={selectedResources.length === 0 || bulkPending}
+                      disabled={
+                        selectedResources.length === 0 || bulkPending || activeTab.type === 'mcp'
+                      }
                       onClick={() => void handleBulkStatus('disable')}
                     >
                       批量停用
@@ -462,6 +484,19 @@ export function ResourcesPage() {
                               aria-hidden="true"
                             >
                               {selected && <Icon name="check" size={13} />}
+                            </span>
+                          ) : resource.type === 'mcp' ? (
+                            <span
+                              className={cn(
+                                styles.statusBadge,
+                                resource.mcp?.connection_status === 'connected'
+                                  ? undefined
+                                  : resource.mcp?.connection_status === 'error'
+                                    ? styles.statusError
+                                    : styles.statusDisabled,
+                              )}
+                            >
+                              {mcpConnectionLabel(resource.mcp?.connection_status ?? 'pending')}
                             </span>
                           ) : (
                             <span
@@ -522,17 +557,36 @@ export function ResourcesPage() {
         </div>
       </div>
 
-      {editorState && (
-        <ResourceEditorModal
-          key={editorState.key}
-          open
-          mode={editorState.mode}
-          resourceType={editorState.resourceType}
-          resource={editorState.resource}
-          onClose={() => setEditorState(null)}
-          onSaved={handleSaved}
-        />
-      )}
+      {editorState &&
+        (editorState.resourceType === 'tool' ? (
+          <ToolEditorModal
+            key={editorState.key}
+            open
+            mode={editorState.mode}
+            resource={editorState.resource}
+            onClose={() => setEditorState(null)}
+            onSaved={handleSaved}
+          />
+        ) : editorState.resourceType === 'mcp' ? (
+          <McpEditorModal
+            key={editorState.key}
+            open
+            mode={editorState.mode}
+            resource={editorState.resource}
+            onClose={() => setEditorState(null)}
+            onSaved={handleSaved}
+          />
+        ) : (
+          <ResourceEditorModal
+            key={editorState.key}
+            open
+            mode={editorState.mode}
+            resourceType={editorState.resourceType as ContentResourceType}
+            resource={editorState.resource}
+            onClose={() => setEditorState(null)}
+            onSaved={handleSaved}
+          />
+        ))}
 
       <ConfirmDialog
         open={deleteTarget !== null}

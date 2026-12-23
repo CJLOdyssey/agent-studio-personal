@@ -59,6 +59,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0016_scheduled_tasks.sql',
       '0017_scheduled_task_custom_schedule.sql',
       '0018_tool_calls.sql',
+      '0019_tool_mcp_resources.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -77,12 +78,14 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'cleanup_jobs',
       'conversations',
       'files',
+      'integration_credentials',
       'kb_chunks',
       'kb_document_staging',
       'kb_documents',
       'kb_folders',
       'kb_test_history',
       'knowledge_bases',
+      'mcp_servers',
       'message_citations',
       'messages',
       'models',
@@ -101,6 +104,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'todo_subtasks',
       'todos',
       'tool_calls',
+      'tools',
       'usage_events',
       'usage_monthly_budget_counters',
       'user_settings',
@@ -150,12 +154,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0016_scheduled_tasks.sql',
         '0017_scheduled_task_custom_schedule.sql',
         '0018_tool_calls.sql',
+        '0019_tool_mcp_resources.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('18')
+    expect(count.rows[0]?.total).toBe('19')
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -172,7 +177,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(18)
+      expect(initial.applied).toHaveLength(19)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

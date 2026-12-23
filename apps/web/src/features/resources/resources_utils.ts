@@ -9,8 +9,9 @@ import {
 import { ApiError } from '../../auth_store'
 import type { ResourceItem } from '../../api/endpoints'
 
-export type ResourceType = 'skill' | 'prompt'
-export type ResourceTabKey = 'skills' | 'prompts'
+export type ContentResourceType = 'skill' | 'prompt'
+export type ResourceType = 'skill' | 'prompt' | 'tool' | 'mcp'
+export type ResourceTabKey = 'skills' | 'prompts' | 'tools' | 'mcp'
 export type ResourceStatus = 'enabled' | 'disabled'
 
 export interface ResourceTab {
@@ -33,7 +34,7 @@ export const RESOURCE_TABS: ResourceTab[] = [
     label: '技能',
     singular: '技能',
     title: '资源库',
-    description: '管理可复用的技能与提示词，在智能体中按需引用。',
+    description: '管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用。',
     emptyTitle: '还没有技能',
     emptyDescription: '把处理步骤沉淀为可复用的技能，供智能体在对话中引用。',
     contentLabel: '技能内容',
@@ -45,11 +46,35 @@ export const RESOURCE_TABS: ResourceTab[] = [
     label: '提示词',
     singular: '提示词',
     title: '资源库',
-    description: '管理可复用的技能与提示词，在智能体中按需引用。',
+    description: '管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用。',
     emptyTitle: '还没有提示词',
     emptyDescription: '沉淀可复用的系统提示词，使用 {{变量}} 标记每次使用时需要填写的内容。',
     contentLabel: '提示词内容',
     contentPlaceholder: '例如：请围绕 {{topic}} 为 {{audience}} 输出一份结构清晰的提纲。',
+  },
+  {
+    key: 'tools',
+    type: 'tool',
+    label: '工具',
+    singular: '工具',
+    title: '资源库',
+    description: '管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用。',
+    emptyTitle: '还没有工具',
+    emptyDescription: '接入内置工具、代码沙箱、OpenAPI 或自定义 HTTP 工具，供智能体按需调用。',
+    contentLabel: '',
+    contentPlaceholder: '',
+  },
+  {
+    key: 'mcp',
+    type: 'mcp',
+    label: 'MCP 服务',
+    singular: 'MCP 服务',
+    title: '资源库',
+    description: '管理可复用的技能、提示词、工具与 MCP 服务，在智能体中按需引用。',
+    emptyTitle: '还没有 MCP 服务',
+    emptyDescription: '登记外部 MCP 服务端点与鉴权配置，待连接测试通过后可绑定到智能体。',
+    contentLabel: '',
+    contentPlaceholder: '',
   },
 ]
 
@@ -62,7 +87,10 @@ export function resourceTabByKey(key: string | null): ResourceTab {
 }
 
 export function resourceLabel(type: ResourceType): string {
-  return type === 'skill' ? '技能' : '提示词'
+  if (type === 'skill') return '技能'
+  if (type === 'prompt') return '提示词'
+  if (type === 'tool') return '工具'
+  return 'MCP 服务'
 }
 
 export interface ResourceFormValues {
@@ -85,7 +113,7 @@ function charLength(value: string): number {
 }
 
 export function validateResourceForm(
-  type: ResourceType,
+  type: ContentResourceType,
   values: ResourceFormValues,
 ): ResourceFormErrors {
   const errors: ResourceFormErrors = {}
@@ -125,19 +153,68 @@ export function promptVariables(content: string): PromptVariableStat[] {
   return analysis.ok ? analysis.variables : []
 }
 
+export const TOOL_KIND_LABELS: Record<string, string> = {
+  builtin: '内置工具',
+  sandbox: '沙箱工具',
+  http_api: 'OpenAPI 工具',
+  custom: '自定义工具',
+}
+
+export function toolAuthLabel(tool: NonNullable<ResourceItem['tool']>): string {
+  if (tool.auth_type === 'none') return '无需鉴权'
+  if (tool.auth_type === 'api_key') {
+    return tool.credential_configured ? 'API Key 已配置' : 'API Key 未配置'
+  }
+  return tool.credential_configured ? 'Bearer 已配置' : 'Bearer 未配置'
+}
+
+export function mcpConnectionLabel(status: string): string {
+  if (status === 'connected') return '已连接'
+  if (status === 'error') return '连接异常'
+  return '待连接'
+}
+
 export function resourceMeta(resource: ResourceItem): string {
   if (resource.type === 'skill') return '技能包 · SKILL.md'
-  const variables = promptVariables(resource.content ?? '')
-  return variables.length > 0 ? `系统提示词 · ${variables.length} 个变量` : '系统提示词'
+  if (resource.type === 'prompt') {
+    const variables = promptVariables(resource.content ?? '')
+    return variables.length > 0 ? `系统提示词 · ${variables.length} 个变量` : '系统提示词'
+  }
+  if (resource.type === 'tool') {
+    const tool = resource.tool
+    if (!tool) return '工具配置缺失'
+    const kindLabel = TOOL_KIND_LABELS[tool.tool_kind] ?? '工具'
+    return `${kindLabel} · ${tool.tool_definitions.length} 个工具 · ${toolAuthLabel(tool)}`
+  }
+  const mcp = resource.mcp
+  if (!mcp) return 'MCP 配置缺失'
+  return `MCP · ${mcpConnectionLabel(mcp.connection_status)} · ${mcp.tools.length} 个工具`
 }
 
 export function resourceMatchesQuery(resource: ResourceItem, rawQuery: string): boolean {
   const query = rawQuery.trim().toLowerCase()
   if (!query) return true
-  const haystack = [resource.name, resource.description ?? '', resource.content ?? '']
-    .join('\n')
-    .toLowerCase()
-  return haystack.includes(query)
+  const parts: Array<string | null | undefined> = [
+    resource.name,
+    resource.description,
+    resource.content,
+  ]
+  if (resource.tool) {
+    parts.push(
+      resource.tool.tool_kind,
+      resource.tool.base_url,
+      resource.tool.source_url,
+      ...resource.tool.tool_definitions.flatMap((item) => [item.name, item.description, item.path]),
+    )
+  }
+  if (resource.mcp) {
+    parts.push(
+      resource.mcp.url,
+      resource.mcp.server_name,
+      ...resource.mcp.tools.flatMap((item) => [item.name, item.description]),
+    )
+  }
+  return parts.join('\n').toLowerCase().includes(query)
 }
 
 export function resourceAvatarText(name: string): string {
@@ -150,8 +227,8 @@ const RESOURCE_ERROR_FALLBACKS: Record<string, string> = {
   too_long: '内容超出长度限制',
   invalid_chars: '包含非法字符',
   invalid_value: '取值不正确',
-  unsupported_type: '仅支持技能与提示词',
-  unsupported_field: '技能与提示词不支持该配置项',
+  unsupported_type: '不支持的资源类型',
+  unsupported_field: '该资源类型不支持此配置项',
   immutable: '资源类型创建后不可修改',
   mismatch: '版本参数不一致',
   empty: '至少提供一个可更新字段',

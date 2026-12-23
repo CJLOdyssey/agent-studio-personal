@@ -21,14 +21,14 @@ import {
   validateResourceForm,
   type ResourceFormErrors,
   type ResourceFormValues,
+  type ContentResourceType,
   type ResourceStatus,
-  type ResourceType,
 } from './resources_utils'
 
 interface ResourceEditorModalProps {
   open: boolean
   mode: 'create' | 'edit'
-  resourceType: ResourceType
+  resourceType: ContentResourceType
   resource: ResourceItem | null
   onClose: () => void
   onSaved: (resource: ResourceItem) => void

@@ -542,11 +542,41 @@ describe.skipIf(!enabled)(
       })
       expectStatus(skillRes, 201)
       const skillId = (skillRes.json() as { id: string }).id
-      await adminPool.query(
-        `INSERT INTO resources (user_id, type, name, description, content, status)
-         VALUES ($1, 'tool', $2, '外部工具', NULL, 'enabled') RETURNING id`,
-        [userA.user.id, `导出工具-${stamp}`],
-      )
+      const exportToolSecret = `export-tool-secret-${stamp}`
+      const toolRes = await api('POST', '/v1/resources', tokenA, {
+        type: 'tool',
+        name: `导出工具-${stamp}`,
+        description: '外部工具',
+        tool_kind: 'custom',
+        source_type: 'manual',
+        base_url: 'https://api.example.com',
+        auth: {
+          type: 'api_key',
+          location: 'header',
+          key_name: 'X-API-Key',
+          value: exportToolSecret,
+        },
+        tools: [
+          {
+            name: 'get_weather',
+            description: '查询天气',
+            method: 'GET',
+            path: '/weather',
+            parameters_schema: { type: 'object', properties: {} },
+          },
+        ],
+      })
+      expectStatus(toolRes, 201)
+      const mcpRes = await api('POST', '/v1/resources', tokenA, {
+        type: 'mcp',
+        name: `导出MCP-${stamp}`,
+        description: '外部 MCP 服务',
+        transport: 'streamable_http',
+        url: 'https://mcp.example.com/mcp',
+        auth: { type: 'none' },
+      })
+      expectStatus(mcpRes, 201)
+      expect((mcpRes.json() as { id: string }).id).toBeTruthy()
 
       const agentRes = await api('POST', '/v1/agents', tokenA, {
         name: `导出智能体-${stamp}`,
@@ -770,7 +800,7 @@ describe.skipIf(!enabled)(
         task_runs: 1,
         artifacts: 1,
         agents: 1,
-        resources: 3,
+        resources: 4,
         knowledge_bases: 1,
         kb_folders: 1,
         documents: 2,
@@ -787,8 +817,45 @@ describe.skipIf(!enabled)(
       const resourceItems = Array.isArray(exportedResources)
         ? exportedResources
         : (exportedResources.items ?? [])
-      const exportedTool = resourceItems.find((r) => r.name === `导出工具-${stamp}`)
+      const exportedTool = resourceItems.find((r) => r.name === `导出工具-${stamp}`) as
+        | {
+            content: string | null
+            tool?: {
+              kind: string
+              base_url: string
+              auth_type: string
+              auth_key_name: string
+              tool_definitions: Array<{ name: string }>
+            }
+          }
+        | undefined
       expect(exportedTool?.content).toBeNull()
+      expect(exportedTool?.tool).toMatchObject({
+        kind: 'custom',
+        base_url: 'https://api.example.com',
+        auth_type: 'api_key',
+        auth_key_name: 'X-API-Key',
+        tool_definitions: [{ name: 'get_weather' }],
+      })
+      expect(JSON.stringify(resourceItems)).not.toContain(exportToolSecret)
+      const exportedMcp = resourceItems.find((r) => r.name === `导出MCP-${stamp}`) as
+        | {
+            content: string | null
+            mcp?: {
+              transport: string
+              endpoint_url: string
+              auth_type: string
+              tools: unknown[]
+            }
+          }
+        | undefined
+      expect(exportedMcp?.content).toBeNull()
+      expect(exportedMcp?.mcp).toMatchObject({
+        transport: 'streamable_http',
+        endpoint_url: 'https://mcp.example.com/mcp',
+        auth_type: 'none',
+        tools: [],
+      })
       const conversationFile = JSON.parse(
         entries.find((e) => e.name === `conversations/${convId}.json`)!.data.toString('utf8'),
       ) as {
@@ -844,7 +911,7 @@ describe.skipIf(!enabled)(
         artifacts: 1,
         artifact_versions: 2,
         agents: 1,
-        resources: 3,
+        resources: 4,
         knowledge_bases: 1,
         kb_documents: 2,
         conversations: 1,
@@ -871,7 +938,48 @@ describe.skipIf(!enabled)(
         name: string
         status: string
       }>(`SELECT id, type, name, status FROM resources WHERE user_id = $1`, [userB.user.id])
-      expect(bResources.rows.find((r) => r.type === 'tool')?.status).toBe('disabled')
+      const importedTool = bResources.rows.find((r) => r.type === 'tool')
+      expect(importedTool?.status).toBe('disabled')
+      const importedToolExt = await adminPool.query<{
+        kind: string
+        base_url: string
+        auth_type: string
+        tool_definitions: Array<{ name: string }>
+      }>(
+        `SELECT kind::text AS kind, base_url, auth_type::text AS auth_type, tool_definitions
+         FROM tools WHERE resource_id = $1 AND user_id = $2`,
+        [importedTool?.id, userB.user.id],
+      )
+      expect(importedToolExt.rows[0]).toMatchObject({
+        kind: 'custom',
+        base_url: 'https://api.example.com',
+        auth_type: 'api_key',
+        tool_definitions: [{ name: 'get_weather' }],
+      })
+      const importedMcp = bResources.rows.find((r) => r.type === 'mcp')
+      expect(importedMcp?.status).toBe('enabled')
+      const importedMcpExt = await adminPool.query<{
+        transport: string
+        endpoint_url: string
+        connection_status: string
+        oauth_status: string
+      }>(
+        `SELECT transport::text AS transport, endpoint_url,
+                connection_status::text AS connection_status, oauth_status::text AS oauth_status
+         FROM mcp_servers WHERE resource_id = $1 AND user_id = $2`,
+        [importedMcp?.id, userB.user.id],
+      )
+      expect(importedMcpExt.rows[0]).toEqual({
+        transport: 'streamable_http',
+        endpoint_url: 'https://mcp.example.com/mcp',
+        connection_status: 'pending',
+        oauth_status: 'not_required',
+      })
+      const importedCreds = await adminPool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM integration_credentials WHERE user_id = $1`,
+        [userB.user.id],
+      )
+      expect(importedCreds.rows[0]?.total).toBe('0')
       expect(bResources.rows.find((r) => r.type === 'skill')?.status).toBe('enabled')
       const bPrompt = bResources.rows.find((r) => r.type === 'prompt')
       expect(bPrompt).toBeTruthy()

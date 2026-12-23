@@ -136,3 +136,57 @@ export function isValidApiKey(value: string): boolean {
 export function keyHint(apiKey: string): string {
   return `••••${apiKey.slice(-4)}`
 }
+
+function integrationCredentialAad(resourceId: string, kind: string): Buffer {
+  return Buffer.from(`integration-credential:v1:${resourceId}:${kind}`, 'utf8')
+}
+
+/**
+ * Envelope encryption for tool/MCP credentials. AAD binds ciphertext to both the
+ * resource row and credential kind so rows cannot be swapped across resources or uses.
+ */
+export class IntegrationCredentialCipher {
+  constructor(private readonly kms: TransitKms) {}
+
+  async encrypt(resourceId: string, kind: string, value: string): Promise<EncryptedCredential> {
+    const dek = randomBytes(AES_KEY_BYTES)
+    try {
+      const iv = randomBytes(IV_BYTES)
+      const cipher = createCipheriv('aes-256-gcm', dek, iv, { authTagLength: TAG_BYTES })
+      cipher.setAAD(integrationCredentialAad(resourceId, kind))
+      const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
+      const tag = cipher.getAuthTag()
+      const dekWrapped = await this.kms.encryptDek(dek)
+      return { ciphertext, iv, tag, dekWrapped, kmsKeyId: this.kms.keyId }
+    } finally {
+      dek.fill(0)
+    }
+  }
+
+  async decrypt(resourceId: string, kind: string, stored: StoredCredential): Promise<string> {
+    if (
+      !stored.ciphertext ||
+      !stored.iv ||
+      !stored.tag ||
+      !stored.dekWrapped ||
+      !stored.kmsKeyId ||
+      stored.kmsKeyId !== this.kms.keyId ||
+      stored.iv.byteLength !== IV_BYTES ||
+      stored.tag.byteLength !== TAG_BYTES
+    ) {
+      throw new Error('stored credential envelope is incomplete')
+    }
+    const dek = await this.kms.decryptDek(stored.dekWrapped)
+    try {
+      if (dek.byteLength !== AES_KEY_BYTES) throw new Error('unwrapped DEK has invalid length')
+      const decipher = createDecipheriv('aes-256-gcm', dek, stored.iv, {
+        authTagLength: TAG_BYTES,
+      })
+      decipher.setAAD(integrationCredentialAad(resourceId, kind))
+      decipher.setAuthTag(stored.tag)
+      return Buffer.concat([decipher.update(stored.ciphertext), decipher.final()]).toString('utf8')
+    } finally {
+      dek.fill(0)
+    }
+  }
+}

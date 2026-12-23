@@ -34,6 +34,20 @@ function bool(value: unknown, fallback = false): boolean {
   return typeof value === 'boolean' ? value : fallback
 }
 
+function recordOrNull(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function clip(value: string, max: number): string {
+  return value.slice(0, max)
+}
+
+function pickEnum<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
+  return (allowed as readonly string[]).includes(value) ? (value as T) : fallback
+}
+
 function uuidOrNull(value: unknown): string | null {
   return typeof value === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
@@ -386,12 +400,32 @@ export async function collectExportSnapshot(input: {
       }
 
       const resourceRows = await client.query<Row>(
-        `SELECT id, type, name, description, content, status, created_at, updated_at
-         FROM resources WHERE user_id = $1 ORDER BY created_at ASC, id ASC`,
+        `SELECT r.id, r.type, r.name, r.description, r.content, r.status,
+                r.created_at, r.updated_at,
+                t.kind::text AS tool_kind, t.source_type::text AS tool_source_type,
+                t.source_url AS tool_source_url, t.base_url AS tool_base_url,
+                t.openapi_schema AS tool_openapi_schema,
+                t.builtin_adapter AS tool_builtin_adapter,
+                t.auth_type::text AS tool_auth_type,
+                t.auth_location::text AS tool_auth_location,
+                t.auth_key_name AS tool_auth_key_name,
+                t.tool_definitions AS tool_definitions,
+                m.transport::text AS mcp_transport, m.endpoint_url AS mcp_endpoint_url,
+                m.auth_type::text AS mcp_auth_type,
+                m.auth_location::text AS mcp_auth_location,
+                m.auth_key_name AS mcp_auth_key_name,
+                m.oauth_client_id AS mcp_oauth_client_id,
+                m.oauth_scopes AS mcp_oauth_scopes,
+                m.tools_cache AS mcp_tools_cache
+         FROM resources r
+         LEFT JOIN tools t ON t.resource_id = r.id
+         LEFT JOIN mcp_servers m ON m.resource_id = r.id
+         WHERE r.user_id = $1
+         ORDER BY r.created_at ASC, r.id ASC`,
         [userId],
       )
       for (const r of resourceRows.rows) {
-        resources.push({
+        const exported: Row = {
           id: r.id,
           type: r.type,
           name: r.name,
@@ -400,7 +434,34 @@ export async function collectExportSnapshot(input: {
           status: r.status,
           created_at: iso(r.created_at),
           updated_at: iso(r.updated_at),
-        })
+        }
+        if (r.type === 'tool' && r.tool_kind) {
+          exported.tool = {
+            kind: r.tool_kind,
+            source_type: r.tool_source_type,
+            source_url: r.tool_source_url,
+            base_url: r.tool_base_url,
+            openapi_schema: r.tool_openapi_schema,
+            builtin_adapter: r.tool_builtin_adapter,
+            auth_type: r.tool_auth_type,
+            auth_location: r.tool_auth_location,
+            auth_key_name: r.tool_auth_key_name,
+            tool_definitions: Array.isArray(r.tool_definitions) ? r.tool_definitions : [],
+          }
+        }
+        if (r.type === 'mcp' && r.mcp_transport) {
+          exported.mcp = {
+            transport: r.mcp_transport,
+            endpoint_url: r.mcp_endpoint_url,
+            auth_type: r.mcp_auth_type,
+            auth_location: r.mcp_auth_location,
+            auth_key_name: r.mcp_auth_key_name,
+            oauth_client_id: r.mcp_oauth_client_id,
+            oauth_scopes: r.mcp_oauth_scopes,
+            tools: Array.isArray(r.mcp_tools_cache) ? r.mcp_tools_cache : [],
+          }
+        }
+        resources.push(exported)
       }
 
       const convRows = await client.query<Row>(
@@ -826,12 +887,20 @@ export async function applyBackupImport(input: {
           bumpSkip('resources')
           continue
         }
+        const toolConfig = recordOrNull(r.tool)
+        const mcpConfig = recordOrNull(r.mcp)
+        if (type === 'mcp' && (!mcpConfig || !str(mcpConfig.endpoint_url, ''))) {
+          bumpSkip('resources')
+          continue
+        }
         const status =
-          type === 'tool' || type === 'mcp'
-            ? 'disabled'
-            : str(r.status, 'enabled') === 'enabled'
-              ? 'enabled'
-              : 'disabled'
+          type === 'mcp'
+            ? 'enabled'
+            : type === 'tool'
+              ? 'disabled'
+              : str(r.status, 'enabled') === 'enabled'
+                ? 'enabled'
+                : 'disabled'
         if (type === 'tool' || type === 'mcp') {
           typeToImportName.push([type, lowered])
         }
@@ -848,12 +917,102 @@ export async function applyBackupImport(input: {
             status,
           ],
         )
+        const newResourceId = res.rows[0]!.id
+        if (type === 'tool' && toolConfig) {
+          const kind = pickEnum(
+            str(toolConfig.kind, 'custom'),
+            ['builtin', 'sandbox', 'http_api', 'custom'] as const,
+            'custom',
+          )
+          const sourceType = pickEnum(
+            str(toolConfig.source_type, 'manual'),
+            ['template', 'openapi_url', 'openapi_paste', 'manual'] as const,
+            'manual',
+          )
+          const authType = pickEnum(
+            str(toolConfig.auth_type, 'none'),
+            ['none', 'api_key', 'bearer'] as const,
+            'none',
+          )
+          const authLocation =
+            toolConfig.auth_location === 'header' || toolConfig.auth_location === 'query'
+              ? toolConfig.auth_location
+              : null
+          const openapiSchema = recordOrNull(toolConfig.openapi_schema)
+          const definitions = Array.isArray(toolConfig.tool_definitions)
+            ? toolConfig.tool_definitions.filter((item) => recordOrNull(item) !== null)
+            : []
+          await client.query(
+            `INSERT INTO tools
+               (resource_id, user_id, kind, source_type, source_url, base_url, openapi_schema,
+                builtin_adapter, auth_type, auth_location, auth_key_name, tool_definitions,
+                last_test_status)
+             VALUES ($1, $2, $3::tool_kind, $4::tool_source_type, $5, $6, $7::jsonb,
+                     $8, $9::tool_auth_type, $10::auth_location, $11, $12::jsonb, 'untested')`,
+            [
+              newResourceId,
+              userId,
+              kind,
+              sourceType,
+              clip(str(toolConfig.source_url, ''), 2048) || null,
+              clip(str(toolConfig.base_url, ''), 2048) || null,
+              openapiSchema === null ? null : JSON.stringify(openapiSchema),
+              clip(str(toolConfig.builtin_adapter, ''), 40) || null,
+              authType,
+              authLocation,
+              clip(str(toolConfig.auth_key_name, ''), 100) || null,
+              JSON.stringify(definitions),
+            ],
+          )
+        }
+        if (type === 'mcp' && mcpConfig) {
+          const transport = pickEnum(
+            str(mcpConfig.transport, 'streamable_http'),
+            ['streamable_http', 'sse'] as const,
+            'streamable_http',
+          )
+          const mcpAuthType = pickEnum(
+            str(mcpConfig.auth_type, 'none'),
+            ['none', 'api_key', 'oauth2'] as const,
+            'none',
+          )
+          const mcpAuthLocation =
+            mcpConfig.auth_location === 'header' || mcpConfig.auth_location === 'query'
+              ? mcpConfig.auth_location
+              : null
+          const cachedTools = Array.isArray(mcpConfig.tools)
+            ? mcpConfig.tools.filter((item) => recordOrNull(item) !== null)
+            : []
+          await client.query(
+            `INSERT INTO mcp_servers
+               (resource_id, user_id, transport, endpoint_url, auth_type, auth_location,
+                auth_key_name, oauth_client_id, oauth_scopes, oauth_status, connection_status,
+                tools_cache)
+             VALUES ($1, $2, $3::mcp_transport, $4, $5::mcp_auth_type, $6::auth_location,
+                     $7, $8, $9, $10::oauth_status, 'pending', $11::jsonb)`,
+            [
+              newResourceId,
+              userId,
+              transport,
+              clip(str(mcpConfig.endpoint_url, ''), 2048),
+              mcpAuthType,
+              mcpAuthLocation,
+              clip(str(mcpConfig.auth_key_name, ''), 100) || null,
+              clip(str(mcpConfig.oauth_client_id, ''), 200) || null,
+              clip(str(mcpConfig.oauth_scopes, ''), 500) || null,
+              mcpAuthType === 'oauth2' ? 'pending' : 'not_required',
+              JSON.stringify(cachedTools),
+            ],
+          )
+        }
         const oldId = uuidOrNull(r.id)
-        if (oldId) resourceMap.set(oldId, res.rows[0]!.id)
+        if (oldId) resourceMap.set(oldId, newResourceId)
         imported.resources = (imported.resources ?? 0) + 1
       }
       if (typeToImportName.length > 0) {
-        notes.push('工具/MCP 资源已导入为停用状态：不导入凭据与 OAuth token，需重新配置后再启用')
+        notes.push(
+          '工具已导入为停用状态且不含凭据；MCP 已重置为待连接状态且不含 OAuth 凭据，需重新配置/授权后再使用',
+        )
       }
 
       // knowledge bases (real re-ingest through existing kb_ingest pipeline)

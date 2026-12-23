@@ -100,13 +100,7 @@ describe('resource request parsing', () => {
       q: '周报',
     })
     for (const type of ['tool', 'mcp'] as const) {
-      expect(() => parseResourceListQuery({ type })).toThrowError(
-        expect.objectContaining<Partial<AppError>>({
-          status: 400,
-          code: 'VALIDATION_ERROR',
-          details: [expect.objectContaining({ field: 'type', reason: 'unsupported_type' })],
-        }),
-      )
+      expect(parseResourceListQuery({ type })).toEqual({ type, status: null, q: null })
     }
     expect(() => parseResourceListQuery({ type: 'unknown' })).toThrowError(
       expect.objectContaining<Partial<AppError>>({ code: 'VALIDATION_ERROR' }),

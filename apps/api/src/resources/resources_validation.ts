@@ -11,7 +11,8 @@ import { AppError } from '../errors.js'
 
 export { PROMPT_VARIABLE_MAX_OCCURRENCES }
 
-export type SupportedResourceType = 'skill' | 'prompt'
+export type ContentResourceType = 'skill' | 'prompt'
+export type SupportedResourceType = ContentResourceType | 'tool' | 'mcp'
 export type ResourceStatus = 'enabled' | 'disabled'
 
 export interface ResourceValidationIssue {
@@ -82,7 +83,7 @@ export function normalizeResourceDescription(
 }
 
 export function validateResourceContent(
-  type: SupportedResourceType,
+  type: ContentResourceType,
   raw: string,
 ): ResourceFieldResult {
   const label = type === 'skill' ? '技能内容' : '提示词内容'
@@ -148,16 +149,14 @@ export function zodError(error: z.ZodError): AppError {
 }
 
 export function ensureSupportedResourceType(type: string): SupportedResourceType {
-  if (type === 'skill' || type === 'prompt') return type
-  throw validationError('type', 'unsupported_type', '仅支持技能与提示词资源')
+  if (type === 'skill' || type === 'prompt' || type === 'tool' || type === 'mcp') return type
+  throw validationError('type', 'invalid_value', '资源类型不正确')
 }
 
 export function assertRawResourceTypeSupported(rawBody: unknown): void {
   if (typeof rawBody !== 'object' || rawBody === null) return
   const type = (rawBody as { type?: unknown }).type
-  if (type === 'tool' || type === 'mcp') {
-    throw validationError('type', 'unsupported_type', '仅支持技能与提示词资源')
-  }
+  if (typeof type === 'string') ensureSupportedResourceType(type)
 }
 
 const resourceNameSchema = z.string().max(RESOURCE_NAME_MAX_CHARS * 4)

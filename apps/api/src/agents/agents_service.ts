@@ -516,12 +516,40 @@ export class AgentsService {
     field: string,
   ): Promise<void> {
     if (ids.length === 0) return
-    const found = await client.query<{ id: string }>(
-      `SELECT id FROM resources
-       WHERE user_id = $1 AND type = $2::resource_type AND status = 'enabled'
-         AND id = ANY($3::uuid[])`,
-      [userId, type, ids],
-    )
+    let found: { rows: Array<{ id: string }> }
+    if (type === 'tool') {
+      found = await client.query<{ id: string }>(
+        `SELECT r.id FROM resources r
+         JOIN tools t ON t.resource_id = r.id AND t.user_id = r.user_id
+         WHERE r.user_id = $1 AND r.type = 'tool' AND r.status = 'enabled'
+           AND r.id = ANY($2::uuid[])
+           AND (
+             t.auth_type = 'none'
+             OR EXISTS (
+               SELECT 1 FROM integration_credentials c
+               WHERE c.user_id = r.user_id AND c.resource_id = r.id
+                 AND c.kind = 'tool_api_key' AND c.status = 'active'
+             )
+           )`,
+        [userId, ids],
+      )
+    } else if (type === 'mcp') {
+      found = await client.query<{ id: string }>(
+        `SELECT r.id FROM resources r
+         JOIN mcp_servers m ON m.resource_id = r.id AND m.user_id = r.user_id
+         WHERE r.user_id = $1 AND r.type = 'mcp' AND r.status = 'enabled'
+           AND m.connection_status = 'connected'
+           AND r.id = ANY($2::uuid[])`,
+        [userId, ids],
+      )
+    } else {
+      found = await client.query<{ id: string }>(
+        `SELECT id FROM resources
+         WHERE user_id = $1 AND type = $2::resource_type AND status = 'enabled'
+           AND id = ANY($3::uuid[])`,
+        [userId, type, ids],
+      )
+    }
     if (found.rows.length !== ids.length) {
       const labels: Record<typeof type, string> = { skill: '技能', tool: '工具', mcp: 'MCP 服务' }
       throw validationError(field, `invalid_${type}_id`, `所选${labels[type]}不存在或不可用`)

@@ -65,6 +65,7 @@ export {
 export {
   keyHint,
   isValidApiKey,
+  IntegrationCredentialCipher,
   ProviderCredentialCipher,
   VaultTransitKms,
   type EncryptedCredential,

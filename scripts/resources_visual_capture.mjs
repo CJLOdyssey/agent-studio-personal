@@ -188,6 +188,93 @@ async function main() {
     status: 'disabled',
   })
 
+  const toolWeather = await createResource({
+    type: 'tool',
+    name: '天气查询',
+    description: '按城市查询实时天气与未来三天预报',
+    tool_kind: 'custom',
+    source_type: 'manual',
+    base_url: 'https://api.example.com',
+    auth: { type: 'none' },
+    tools: [
+      {
+        name: 'get_weather',
+        description: '查询指定城市天气',
+        method: 'GET',
+        path: '/weather',
+        parameters_schema: {
+          type: 'object',
+          properties: { city: { type: 'string', description: '城市名称' } },
+          required: ['city'],
+        },
+      },
+    ],
+  })
+  const toolOpenApi = await createResource({
+    type: 'tool',
+    name: '文档搜索接口',
+    description: '从 OpenAPI 文档导入的站内搜索接口',
+    tool_kind: 'http_api',
+    source_type: 'openapi_paste',
+    schema_text:
+      'openapi: 3.0.3\ninfo:\n  title: Docs Search\n  version: 1.0.0\nservers:\n  - url: https://search.example.com\npaths:\n  /search:\n    get:\n      operationId: search_docs\n      summary: 搜索文档\n      responses:\n        "200":\n          description: ok\n',
+    auth: { type: 'none' },
+  })
+  const toolBuiltin = await createResource({
+    type: 'tool',
+    name: '网页搜索',
+    description: '平台内置网页搜索工具',
+    tool_kind: 'builtin',
+    source_type: 'template',
+    builtin_adapter: 'web_search',
+    auth: {
+      type: 'api_key',
+      location: 'header',
+      key_name: 'X-API-Key',
+      value: 'visual-test-search-key',
+    },
+  })
+  const toolSandbox = await createResource({
+    type: 'tool',
+    name: '代码沙箱',
+    description: '在隔离沙箱中运行 Python 与 Node 代码',
+    tool_kind: 'sandbox',
+    source_type: 'template',
+    builtin_adapter: 'code_runner',
+    auth: { type: 'none' },
+  })
+  const mcpApiKey = await createResource({
+    type: 'mcp',
+    name: '知识检索服务',
+    description: '内部知识库 MCP 服务（API Key 鉴权）',
+    transport: 'streamable_http',
+    url: 'https://mcp.example.com/mcp',
+    auth: {
+      type: 'api_key',
+      location: 'header',
+      key_name: 'Authorization',
+      value: 'visual-test-mcp-key',
+    },
+  })
+  const mcpOAuth = await createResource({
+    type: 'mcp',
+    name: '项目管理服务',
+    description: '通过 OAuth 2.0 授权访问项目与任务',
+    transport: 'sse',
+    url: 'https://projects.example.com/mcp',
+    auth: {
+      type: 'oauth2',
+      client_id: 'agentstudio-visual-client',
+      scopes: 'read:projects',
+    },
+  })
+  results.checks.seed_resources = {
+    skill_weekly_id: skillWeekly.id,
+    prompt_req_id: promptReq.id,
+    tool_ids: [toolWeather.id, toolOpenApi.id, toolBuiltin.id, toolSandbox.id],
+    mcp_ids: [mcpApiKey.id, mcpOAuth.id],
+  }
+
   const createAgent = async (body) => {
     const res = await apiCall('/v1/agents', { method: 'POST', body: JSON.stringify(body) })
     if (res.status !== 201) {
@@ -224,11 +311,6 @@ async function main() {
   if (patchOps.status !== 200) {
     throw new Error(`agent patch ops ${patchOps.status} ${patchOps.text.slice(0, 200)}`)
   }
-  results.checks.seed_resources = {
-    skill_weekly_id: skillWeekly.id,
-    prompt_req_id: promptReq.id,
-  }
-
   browser = await chromium.launch({
     executablePath: '/usr/local/bin/chromium',
     args: ['--no-sandbox'],
@@ -334,9 +416,7 @@ async function main() {
   await dialog.waitFor()
   await dialog.getByLabel('提示词名称').fill('周报模板')
   await dialog.getByLabel('提示词说明').fill('面向管理层的一页式周报')
-  await dialog
-    .getByLabel('提示词内容')
-    .fill('请围绕 {{ bad-name }} 为 {{audience}} 输出一页式周报')
+  await dialog.getByLabel('提示词内容').fill('请围绕 {{ bad-name }} 为 {{audience}} 输出一页式周报')
   await dialog.getByText(/变量名不合法/).waitFor()
   results.checks.prompt_variable_error = await dialog.getByRole('alert').first().innerText()
   await setViewport(1440, 900, 'light')
@@ -402,6 +482,110 @@ async function main() {
   await shot('production_resource_batch_1440_light')
   await page.getByRole('button', { name: '退出批量管理' }).click()
 
+  // Production tools tab and dialogs
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() => {
+    try {
+      window.localStorage.setItem('agentstudio.theme', 'light')
+    } catch {}
+    document.documentElement.dataset.theme = 'light'
+  })
+  await page.getByRole('tab', { name: /^工具/ }).click()
+  await page.getByText('天气查询', { exact: true }).waitFor()
+  results.checks.tools_cards = await page.locator('article').count()
+  results.checks.tools_summary = await page.getByText(/共 4 项工具/).innerText()
+  results.checks.tools_custom_meta = await page
+    .locator('article')
+    .filter({ hasText: '天气查询' })
+    .locator('[class*="cardMeta"]')
+    .innerText()
+  await matrix('production_resources_tools')
+
+  await page.getByRole('button', { name: '新建工具' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await dialog.getByLabel('工具名称').fill('发货查询')
+  await dialog.getByRole('radio', { name: /自定义工具/ }).check()
+  await dialog.getByLabel('工具 1 名称').fill('track_order')
+  await dialog.getByLabel('工具 1 说明').fill('查询订单物流轨迹')
+  await dialog.getByLabel('工具 1 路径').fill('/track')
+  await dialog.getByRole('button', { name: '创建工具' }).click()
+  results.checks.tool_custom_required_error = await dialog
+    .getByText('请填写 HTTPS Base URL')
+    .innerText()
+  await dialog.getByLabel('工具 Base URL').fill('https://logistics.example.com')
+  await setViewport(1440, 900, 'light')
+  await shot('production_resource_tool_custom_create_1440_light')
+  await setViewport(390, 844, 'light')
+  await shot('production_resource_tool_custom_create_390_light')
+  await setViewport(1440, 900, 'light')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'detached' })
+
+  await page.getByRole('button', { name: '新建工具' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await dialog.getByLabel('工具名称').fill('搜索接口')
+  await dialog.getByRole('radio', { name: /OpenAPI 工具/ }).check()
+  await dialog.getByLabel('工具鉴权方式').selectOption('none')
+  await dialog.getByRole('button', { name: '创建工具' }).click()
+  results.checks.tool_openapi_required_error = await dialog
+    .getByText('请粘贴 OpenAPI / Swagger 文档内容')
+    .innerText()
+  await dialog
+    .getByLabel('OpenAPI 文档内容')
+    .fill(
+      'openapi: 3.0.3\ninfo:\n  title: Search\n  version: 1.0.0\npaths:\n  /search:\n    get:\n      operationId: search\n      responses:\n        "200":\n          description: ok\n',
+    )
+  await shot('production_resource_tool_openapi_create_1440_light')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'detached' })
+
+  await page.getByRole('button', { name: '编辑工具 天气查询' }).click()
+  dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await dialog.getByText('自定义工具').first().waitFor()
+  results.checks.tool_edit_auth_note = await dialog
+    .getByText(/自定义工具/)
+    .first()
+    .innerText()
+  await shot('production_resource_tool_edit_1440_light')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'detached' })
+
+  // Production MCP tab, batch restriction and create dialog
+  await page.getByRole('tab', { name: /^MCP 服务/ }).click()
+  await page.getByText('知识检索服务', { exact: true }).waitFor()
+  results.checks.mcp_cards = await page.locator('article').count()
+  results.checks.mcp_summary = await page.getByText(/共 2 项MCP 服务/).innerText()
+  results.checks.mcp_pending_badges = await page.getByText('待连接', { exact: true }).count()
+  await matrix('production_resources_mcp')
+
+  await page.getByRole('button', { name: '批量管理' }).click()
+  await page.getByLabel('全选当前列表').check()
+  results.checks.mcp_batch_restriction = await page
+    .getByText('MCP 连接状态由真实连接维护，不支持批量启停')
+    .innerText()
+  results.checks.mcp_batch_enable_disabled = await page
+    .getByRole('button', { name: '批量启用' })
+    .isDisabled()
+  await shot('production_resource_mcp_batch_1440_light')
+  await page.getByRole('button', { name: '退出批量管理' }).click()
+
+  await page.getByRole('button', { name: '新建MCP 服务' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await dialog.getByLabel('MCP 服务名称').fill('工单服务')
+  await dialog.getByLabel('MCP 服务说明').fill('通过 OAuth 2.0 访问工单系统')
+  await dialog.getByLabel('MCP 服务地址').fill('https://tickets.example.com/mcp')
+  await dialog.getByLabel('MCP 鉴权方式').selectOption('oauth2')
+  await dialog.getByLabel('OAuth Client ID').fill('agentstudio-ticket-client')
+  await dialog.getByLabel('OAuth Scopes').fill('read:tickets')
+  await setViewport(1440, 900, 'light')
+  await shot('production_resource_mcp_oauth_create_1440_light')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'detached' })
+
   // Prototype comparison
   const protoContext = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -449,6 +633,22 @@ async function main() {
   await proto.evaluate(() => closeModal())
   await proto.evaluate(() => openResourceModal('skills', 'skill_req'))
   await protoShot('prototype_resource_skill_edit_1440_light')
+  await proto.evaluate(() => closeModal())
+  await proto.evaluate(() => {
+    setResourceTab('tools', false)
+    renderResources()
+  })
+  await protoShot('prototype_resources_tools_1440_light')
+  await proto.evaluate(() => openResourceModal('tools', null))
+  await protoShot('prototype_resource_tool_create_1440_light')
+  await proto.evaluate(() => closeModal())
+  await proto.evaluate(() => {
+    setResourceTab('mcp', false)
+    renderResources()
+  })
+  await protoShot('prototype_resources_mcp_1440_light')
+  await proto.evaluate(() => openConnectorModal(null))
+  await protoShot('prototype_resource_mcp_create_1440_light')
   await proto.evaluate(() => closeModal())
   await protoContext.close()
 

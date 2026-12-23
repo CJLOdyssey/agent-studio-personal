@@ -650,3 +650,207 @@
     margin-left: 0;
   }
 }
+.statusError {
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}
+
+.kindGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-space-3);
+}
+
+@media (min-width: 720px) {
+  .kindGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kindOption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--as-space-3);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+  cursor: pointer;
+}
+
+.kindOption input {
+  accent-color: var(--as-color-accent);
+}
+
+.kindOptionActive {
+  border-color: var(--as-color-accent);
+  background: var(--as-color-accent-soft);
+}
+
+.kindOptionTitle {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.kindOptionDesc {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  line-height: var(--as-line-height-normal);
+}
+
+.readonlyBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--as-space-3);
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-hover);
+}
+
+.readonlyLabel {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+}
+
+.readonlyValue {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.noticeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+}
+
+.noticeBox p {
+  margin: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-hover);
+}
+
+.segment {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--as-radius-md);
+  background: transparent;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
+  cursor: pointer;
+}
+
+.segmentActive {
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-primary);
+  box-shadow: var(--as-shadow-sm);
+}
+
+.schemaTextarea {
+  min-height: 140px;
+  font-family: var(--as-font-mono);
+  font-size: var(--as-font-size-xs);
+}
+
+.authRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--as-space-4);
+}
+
+.authCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-4);
+  padding: var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+}
+
+.toolRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-4);
+}
+
+.toolRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-3);
+  padding: var(--as-space-4);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+}
+
+.toolRowGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 1fr);
+  gap: var(--as-space-3);
+}
+
+@media (max-width: 640px) {
+  .toolRowGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.toolRowFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-3);
+}
+
+.mcpToolsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+}
+
+.mcpToolItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-3);
+  padding: var(--as-space-3);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-md);
+  cursor: pointer;
+}
+
+.mcpToolBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mcpToolName {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
+}
+
+.mcpToolDesc {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-xs);
+  line-height: var(--as-line-height-normal);
+}

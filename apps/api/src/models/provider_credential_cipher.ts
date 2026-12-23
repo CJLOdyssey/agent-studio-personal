@@ -1,4 +1,5 @@
 export {
+  IntegrationCredentialCipher,
   keyHint,
   isValidApiKey,
   ProviderCredentialCipher,

@@ -44,7 +44,7 @@ interface ResourceView {
   description: string | null
   content: string | null
   status: 'enabled' | 'disabled'
-  tool: null
+  tool: { tool_kind: string } | null
   mcp: null
   reference_count: number
   version: number
@@ -338,23 +338,20 @@ describe.skipIf(!enabled)(
       expectStatus(await api('GET', '/v1/resources/not-a-uuid', tokenA), 404)
 
       for (const type of ['tool', 'mcp'] as const) {
-        const unsupported = await api('POST', '/v1/resources', tokenA, {
+        const invalid = await api('POST', '/v1/resources', tokenA, {
           type,
           name: `${type}-${suffix}`,
-          description: '未支持类型',
+          description: '缺少类型专属配置',
         })
-        expectStatus(unsupported, 400)
-        const error = errorBody(unsupported)
+        expectStatus(invalid, 400)
+        const error = errorBody(invalid)
         expect(error.code).toBe('VALIDATION_ERROR')
         expect(error.code).not.toBe('FEATURE_DISABLED')
-        expect(error.details).toEqual([
-          expect.objectContaining({ field: 'type', reason: 'unsupported_type' }),
-        ])
-        const unsupportedList = await api('GET', `/v1/resources?type=${type}`, tokenA)
-        expectStatus(unsupportedList, 400)
-        expect(errorBody(unsupportedList).details).toEqual([
-          expect.objectContaining({ field: 'type', reason: 'unsupported_type' }),
-        ])
+        const list = await api('GET', `/v1/resources?type=${type}`, tokenA)
+        expectStatus(list, 200)
+        expect(
+          (list.json() as { items: ResourceView[] }).items.every((item) => item.type === type),
+        ).toBe(true)
       }
     })
 
@@ -729,25 +726,31 @@ describe.skipIf(!enabled)(
         unbound_agent_count: 1,
       })
 
-      const toolInsert = await adminPool.query<{ id: string }>(
-        `INSERT INTO resources (user_id, type, name, content)
-         VALUES ($1, 'tool', $2, NULL) RETURNING id`,
-        [userAId, `工具记录-${suffix}`],
-      )
-      const toolId = toolInsert.rows[0]!.id
-      const unsupportedBulk = await api('POST', '/v1/resources/bulk', tokenA, {
+      const toolRes = await api('POST', '/v1/resources', tokenA, {
+        type: 'tool',
+        name: `工具记录-${suffix}`,
+        tool_kind: 'custom',
+        base_url: 'https://api.example.com',
+        tools: [
+          {
+            name: 'ping',
+            description: 'Ping',
+            method: 'GET',
+            path: '/ping',
+            parameters_schema: { type: 'object', properties: {} },
+          },
+        ],
+      })
+      expectStatus(toolRes, 201)
+      const toolId = (toolRes.json() as ResourceView).id
+      const enableBulk = await api('POST', '/v1/resources/bulk', tokenA, {
         action: 'enable',
         ids: [toolId],
       })
-      expectStatus(unsupportedBulk, 400)
-      expect(errorBody(unsupportedBulk)).toMatchObject({
-        code: 'VALIDATION_ERROR',
-        details: [expect.objectContaining({ field: 'type', reason: 'unsupported_type' })],
-      })
-      const unsupportedGet = await api('GET', `/v1/resources/${toolId}`, tokenA)
-      expectStatus(unsupportedGet, 400)
-      expect(errorBody(unsupportedGet).code).toBe('VALIDATION_ERROR')
-      await adminPool.query('DELETE FROM resources WHERE id = $1', [toolId])
+      expectStatus(enableBulk, 200)
+      const toolGet = await api('GET', `/v1/resources/${toolId}`, tokenA)
+      expectStatus(toolGet, 200)
+      expect((toolGet.json() as ResourceView).tool?.tool_kind).toBe('custom')
     })
   },
 )
