@@ -1,0 +1,80 @@
+{
+  "schema": "agentstudio.restore_drill.local.v1",
+  "generated_at": "2026-12-23T22:20:21.823Z",
+  "mode": "local_rehearsal",
+  "staging_evidence": false,
+  "acceptance_gate_satisfied": false,
+  "environment": {
+    "postgres_version": "postgres (PostgreSQL) 19.0 (Ubuntu 19.0-2.pgdg22.04+1)",
+    "minio_version": "minio version DEVELOPMENT.GOGET (commit-id=DEVELOPMENT.GOGET)",
+    "isolation": "dedicated temporary PostgreSQL cluster and temporary MinIO server under the drill work directory",
+    "ports": {
+      "source_postgres": 55439,
+      "restore_postgres": 55440,
+      "minio": 19000
+    }
+  },
+  "database_restore": {
+    "mechanism": "PostgreSQL base backup + archived WAL + named restore point",
+    "base_backup_ms": 900,
+    "restore_point_name": "restore_target",
+    "restore_point_lsn": "0/030002D0",
+    "archived_wal_file": "000000010000000000000003",
+    "recovery_target_hit": true,
+    "recovered_row_ids": [
+      1,
+      2,
+      3
+    ],
+    "latest_recovered_at": "2026-12-23T22:20:19.821Z",
+    "simulated_failure_at": "2026-12-23T22:20:19.918Z",
+    "rpo_ms": 96.263916015625,
+    "rpo_seconds": 0.096,
+    "restore_started_at": "2026-12-23T22:20:20.486Z",
+    "database_ready_at": "2026-12-23T22:20:21.780Z",
+    "database_ready_ms": 1294,
+    "rto_ms": 1294,
+    "rto_seconds": 1.294,
+    "verified_at": "2026-12-23T22:20:21.823Z",
+    "verified_rto_ms": 1337,
+    "post_target_row_excluded": true,
+    "post_target_update_excluded": true,
+    "targets": {
+      "rpo_seconds": 900,
+      "rto_seconds": 14400
+    },
+    "rpo_within_target": true,
+    "rto_within_target": true
+  },
+  "object_restore": {
+    "versioning_enabled": true,
+    "source_bucket": "drill-source-1798064415510-dcc297",
+    "backup_bucket": "drill-backup-1798064415510-dcc297",
+    "restore_bucket": "drill-restore-1798064415510-dcc297",
+    "object_key": "records/consistency-1798064415510-dcc297.txt",
+    "source_version_id": "18f7b524-427c-4dce-9917-8684b72282e7",
+    "pre_target_version_id": "d7f64c9d-ddf9-430e-a79c-a041d308e455",
+    "backup_version_id": "06f08247-657f-4a03-8ea4-72490bd1be53",
+    "source_sha256": "e2111028b18d2731f5bec0e22c9f2c11e3b159c852fc0c0ad8518eaf7065d181",
+    "backup_sha256": "e2111028b18d2731f5bec0e22c9f2c11e3b159c852fc0c0ad8518eaf7065d181",
+    "restored_sha256": "e2111028b18d2731f5bec0e22c9f2c11e3b159c852fc0c0ad8518eaf7065d181",
+    "pre_target_version_id_not_restored": true,
+    "source_current_unavailable_after_delete": true,
+    "restored_matches_backup": true,
+    "restored_matches_database_reference": true,
+    "restore_ms": 35
+  },
+  "checks": {
+    "database_point_in_time_verified": true,
+    "database_targets_met": true,
+    "object_restore_verified": true
+  },
+  "limitations": [
+    "Executed on an isolated local PostgreSQL 19 cluster and local MinIO instance, not on the pre-production or production managed environment.",
+    "Object backup used a versioned-bucket copy after the snapshot; production requires cross-zone redundancy, lifecycle policy, and backup account isolation evidence.",
+    "Measured RPO reflects transactions committed after the named restore point being excluded; production RPO also depends on continuous WAL archive lag and managed backup retention.",
+    "This rehearsal does not satisfy the pre-production recovery acceptance gate and does not establish a production RTO/RPO sign-off."
+  ],
+  "overall_local_passed": true,
+  "completed_at": "2026-12-23T22:20:21.823Z"
+}

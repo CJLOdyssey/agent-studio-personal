@@ -1,0 +1,70 @@
+{
+  "schema": "agentstudio.release_artifact_scan.v1",
+  "generated_at": "2026-12-23T22:29:54.601Z",
+  "started_at": "2026-12-23T22:29:28.281Z",
+  "commit": "2a735b3a82d4e33eea178ba52a95cb3125d724bd",
+  "worktree_dirty": true,
+  "build": {
+    "status": "passed",
+    "exit_code": 0,
+    "duration_ms": 20349,
+    "stdout_tail": "Scope: 6 of 7 workspace projects\n[WARN] Unsupported engine for /home/user/Doubao/chats/38460788384334850: wanted: {\"node\":\">=26.15.1\"} (current: {\"node\":\"22.24.0\"})\npackages/contracts build$ tsc -p tsconfig.build.json\npackages/platform build$ tsc -p tsconfig.build.json\npackages/contracts build: Done\napps/tool-runner build$ tsc -p tsconfig.build.json\napps/tool-runner build: Done\napps/web build$ vite build\npackages/platform build: Done\napps/api build$ tsc -p tsconfig.build.json\napps/web build: vite v8.4.4 building client environment for production...\napps/web build: transforming...\napps/api build: Done\napps/worker build$ tsc -p tsconfig.build.json\napps/web build: ✓ 324 modules transformed.\napps/web build: rendering chunks...\napps/web build: computing gzip size...\napps/web build: dist/index.html                     0.73 kB │ gzip:   0.42 kB\napps/web build: dist/assets/index-CGVZOWXy.css    244.11 kB │ gzip:  33.77 kB\napps/web build: dist/assets/index-Bo-xkBKt.js   1,012.34 kB │ gzip: 290.58 kB\napps/web build: \napps/web build: [plugin builtin:vite-reporter] \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.50s\napps/web build: Done\napps/worker build: Done\n",
+    "stderr_tail": "$ pnpm -r run build\n"
+  },
+  "checks": {
+    "dependency_scan": {
+      "status": "passed",
+      "source": "OSV.dev querybatch",
+      "ecosystem": "npm",
+      "lockfile": "pnpm-lock.yaml",
+      "packages_scanned": 561,
+      "unresolved_chunks": 0,
+      "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "blocking_findings": 0,
+      "findings": []
+    },
+    "secret_scan": {
+      "status": "passed",
+      "files_scanned": 285,
+      "bytes_scanned": 3253910,
+      "tracked_sensitive_files": [],
+      "findings": []
+    },
+    "build_scan": {
+      "status": "passed",
+      "scanned_dirs": [
+        "apps/web/dist",
+        "apps/api/dist",
+        "apps/worker/dist",
+        "apps/tool-runner/dist"
+      ],
+      "missing_dirs": [],
+      "files_scanned": 249,
+      "bytes_scanned": 4150476,
+      "banned_term_findings": [],
+      "secret_findings": [],
+      "console_log": {
+        "total": 6,
+        "sensitive": []
+      }
+    },
+    "image_scan": {
+      "status": "blocked",
+      "reason": "No production container image is built in this workspace and no container runtime or image scanner is available locally; image vulnerability scanning must run against the candidate image digest in the release pipeline.",
+      "images": [],
+      "findings": []
+    }
+  },
+  "failed_checks": [],
+  "blockers": [
+    "image_scan_not_executed_no_candidate_image"
+  ],
+  "automated_checks_passed": true,
+  "release_gate_passed": false
+}
