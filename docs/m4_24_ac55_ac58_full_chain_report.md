@@ -90,7 +90,7 @@
 | 浏览器全链路 E2E（M4-21 归档） | **72/72** checks，23 张截图，`results.json` `ok:true` | `docs/m4_21_full_chain_report.md` §2.3；`docs/visual_baselines/full_chain_e2e/` |
 | 浏览器资源/对话 E2E（M4-18 归档） | **48/48** checks，9 张截图 | `docs/m4_18_tools_mcp_browser_e2e_report.md` §2 |
 | 静态检查（本轮改动） | `tsc -p apps/api --noEmit`、API `oxlint`（0 error，4 既有 warning）、Prettier check、`check:process-references`（251 文件）、`git diff --check` 通过 | 本轮执行日志 |
-| 远程 CI | `004fede`（新增循环限制测试）run `51355710639` quality-gate + integration-tests 双 job success；此前 `b47c597` run `51353338205`、`b9eaf66` run `51354324602` 均双 job success | https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51355710639 |
+| 远程 CI | `004fede`（新增循环限制测试）run `51355710639`、报告/账本提交 `454fa72` run `51356530684` 均 quality-gate + integration-tests 双 job success；此前 `b47c597` run `51353338205`、`b9eaf66` run `51354324602` 均双 job success | https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51355710639 |
 
 ## 5. 联调问题与回归结论
 
@@ -102,4 +102,4 @@
 
 - AC-55～AC-58 本地/真实依赖/真实浏览器/真实 ECS 验收全部通过；无未通过项需要阻断 D10 全量验收。
 - 外部发布门禁不变：测试域名/HTTPS、M5 生产 KMS/托管对象存储、法务/备案/隐私协议/数据出境/供应商合同/渗透测试/go-no-go、D14 全量黄金集双人复核与每轮 20% 人工盲评（含工具/MCP 6 条注入题）、真实 Tavily 公网 Key、真实第三方 OAuth 如需；ECS 需用户轮换曾暴露的 root 密码、禁用密码登录、收紧 SSH/安全组（9443 不暴露公网）并在生产改同地域私网直连。
-- 本任务完成后 M4 全部 24 个任务（M4-01～M4-24）均为 `done`，下一轮按协议执行 M4 里程碑门禁；门禁通过后解锁 M5，不等待日期。
+- 本任务完成后 M4 全部 24 个任务（M4-01～M4-24）均为 `done`；同轮执行 M4 里程碑门禁并通过（见 E02「M4 里程碑门禁记录」），M5 已解锁，下一可领取任务为 `M5-01`。
