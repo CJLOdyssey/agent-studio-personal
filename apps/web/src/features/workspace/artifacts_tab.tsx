@@ -656,6 +656,69 @@ function ArtifactEditorModal({
   )
 }
 
+function ArtifactMoreMenu({
+  artifact,
+  onHistory,
+}: {
+  artifact: Artifact
+  onHistory: (artifact: Artifact) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation()
+        event.preventDefault()
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [open])
+
+  return (
+    <div className={styles.artifactMore} ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={cn(ui.btn)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        更多
+      </button>
+      {open && (
+        <div className={styles.artifactMorePopover} role="menu" aria-label="成果更多操作">
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            onClick={() => {
+              setOpen(false)
+              onHistory(artifact)
+            }}
+          >
+            版本历史（{artifact.version_count}）
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ArtifactPreviewModal({
   previewId,
   onClose,
@@ -720,9 +783,7 @@ function ArtifactPreviewModal({
             <button type="button" className={cn(ui.btn)} onClick={() => onEdit(artifact)}>
               编辑
             </button>
-            <button type="button" className={cn(ui.btn)} onClick={() => onHistory(artifact)}>
-              版本历史（{artifact.version_count}）
-            </button>
+            <ArtifactMoreMenu artifact={artifact} onHistory={onHistory} />
             <button
               type="button"
               className={cn(ui.btn, ui.btnPrimary)}

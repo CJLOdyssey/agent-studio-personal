@@ -2031,6 +2031,46 @@
   resize: vertical;
 }
 
+.artifactMore {
+  position: relative;
+  display: inline-flex;
+}
+
+.artifactMorePopover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: var(--as-z-dropdown);
+  display: flex;
+  flex-direction: column;
+  min-width: 156px;
+  max-width: min(220px, calc(100vw - 32px));
+  padding: 4px;
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-surface-overlay);
+  box-shadow: var(--as-shadow-lg);
+}
+
+.artifactMorePopover button {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--as-radius-xs);
+  background: transparent;
+  color: var(--as-color-text-secondary);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.artifactMorePopover button:hover,
+.artifactMorePopover button:focus-visible {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
 .artifactDelete {
   margin-right: auto;
 }
@@ -2209,7 +2249,6 @@
     margin-right: 0;
   }
 }
-
 
 .archiveNotice {
   display: flex;

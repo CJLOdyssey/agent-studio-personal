@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { randomUUID, createHmac } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -58,10 +58,13 @@ let runtime
 
 const FIRST_NAME_INPUT = `E2E 周会要点-${stamp}.markdown`
 const FIRST_NAME_NORMALIZED = `E2E 周会要点-${stamp}.md`
-const CONTENT_V1 = '# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复'
-const CONTENT_V2 = '# 项目周会第二版\n\n## 目标\n- 验证编辑生成新版本\n\n## 结论\n- 第二版为当前版本'
+const CONTENT_V1 =
+  '# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复'
+const CONTENT_V2 =
+  '# 项目周会第二版\n\n## 目标\n- 验证编辑生成新版本\n\n## 结论\n- 第二版为当前版本'
 const CONTENT_SERVER = '# 服务端并发更新\n\n其他页面先保存了这份成果。'
-const CONTENT_FINAL = '# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收'
+const CONTENT_FINAL =
+  '# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -166,6 +169,13 @@ async function loginFresh(email) {
     throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
   const json = await verify.json()
   return cookiesFrom({ headers: verify.headers, json }, email)
+}
+
+async function openArtifactMore(dialog) {
+  await dialog.getByRole('button', { name: '更多', exact: true }).click()
+  const menu = dialog.getByRole('menu', { name: '成果更多操作' })
+  await menu.waitFor()
+  return menu
 }
 
 const check = (name, ok, evidence) => {
@@ -288,7 +298,8 @@ async function main() {
   const initialTabText = await page.getByRole('tab', { name: /成果/ }).innerText()
   check(
     'empty_state_visible',
-    initialTabText.includes('0') && (await page.getByRole('button', { name: '新建成果' }).count()) >= 1,
+    initialTabText.includes('0') &&
+      (await page.getByRole('button', { name: '新建成果' }).count()) >= 1,
     initialTabText,
   )
   await shot('production_artifacts_empty_1440_light')
@@ -322,7 +333,9 @@ async function main() {
     return params.get('artifact') ?? ''
   })
   const listAfterCreate = await apiCall(`/v1/artifacts?project_id=${projectId}&limit=100`)
-  const createdArtifact = listAfterCreate.json.items.find((item) => item.name === FIRST_NAME_NORMALIZED)
+  const createdArtifact = listAfterCreate.json.items.find(
+    (item) => item.name === FIRST_NAME_NORMALIZED,
+  )
   check(
     'artifact_created_in_backend',
     listAfterCreate.status === 200 && Boolean(createdArtifact),
@@ -344,15 +357,17 @@ async function main() {
   await editDialog.getByRole('button', { name: '保存为新版本' }).click()
   const previewV2 = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   await previewV2.locator('pre').filter({ hasText: '项目周会第二版' }).waitFor()
+  const moreV2 = await openArtifactMore(previewV2)
+  const moreV2Items = await moreV2.getByRole('menuitem').allInnerTexts()
   check(
     'edit_creates_v2',
     (await previewV2.getByText('v2', { exact: true }).count()) >= 1 &&
-      (await previewV2.getByRole('button', { name: '版本历史（2）' }).count()) === 1,
+      moreV2Items.includes('版本历史（2）'),
     await previewV2.innerText(),
   )
 
   // History and restore v1 -> v3.
-  await previewV2.getByRole('button', { name: '版本历史（2）' }).click()
+  await moreV2.getByRole('menuitem', { name: '版本历史（2）' }).click()
   const historyDialog = page.getByRole('dialog', { name: `历史版本 · ${FIRST_NAME_NORMALIZED}` })
   await historyDialog.waitFor()
   const historyRowV2Text = await historyDialog.locator('[data-version-revision="2"]').innerText()
@@ -369,20 +384,32 @@ async function main() {
       restoreV1ButtonCount === 1,
     `${historyRowV2Text} | ${historyRowV1Text}`,
   )
-  await historyDialog.locator('[data-version-revision="1"]').getByRole('button', { name: '恢复此版本' }).click()
+  await historyDialog
+    .locator('[data-version-revision="1"]')
+    .getByRole('button', { name: '恢复此版本' })
+    .click()
   const restoreConfirm = page.getByRole('dialog', { name: '恢复 v1 为当前版本？' })
   await restoreConfirm.waitFor()
   await restoreConfirm.getByRole('button', { name: '恢复此版本' }).click()
   const previewV3 = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   await previewV3.locator('pre').filter({ hasText: '项目周会第一版' }).waitFor()
+  const moreV3 = await openArtifactMore(previewV3)
+  const moreV3Items = await moreV3.getByRole('menuitem').allInnerTexts()
+  await page.keyboard.press('Escape')
   check(
     'restore_creates_v3',
-    (await previewV3.getByRole('button', { name: '版本历史（3）' }).count()) === 1 &&
-      (await previewV3.getByText('v3', { exact: true }).count()) >= 1,
+    moreV3Items.includes('版本历史（3）') &&
+      (await previewV3.getByText('v3', { exact: true }).count()) >= 1 &&
+      (await previewV3.getByRole('menu', { name: '成果更多操作' }).count()) === 0,
     await previewV3.innerText(),
   )
-  const versionsAfterRestore = await apiCall(`/v1/artifacts/${artifactId}/versions?include_content=true`)
-  const sources = versionsAfterRestore.json.items.map((item) => item.source).sort().join(',')
+  const versionsAfterRestore = await apiCall(
+    `/v1/artifacts/${artifactId}/versions?include_content=true`,
+  )
+  const sources = versionsAfterRestore.json.items
+    .map((item) => item.source)
+    .sort()
+    .join(',')
   check(
     'version_rows_create_edit_restore',
     versionsAfterRestore.status === 200 &&
@@ -470,11 +497,18 @@ async function main() {
   await finalEditor.getByRole('button', { name: '保存为新版本' }).click()
   const previewV5 = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
   await previewV5.locator('pre').filter({ hasText: '已完成真实成果版本恢复与下载验收' }).waitFor()
+  const moreV5 = await openArtifactMore(previewV5)
+  const moreV5Items = await moreV5.getByRole('menuitem').allInnerTexts()
+  const footerButtons = await previewV5
+    .locator('footer button:not([role="menuitem"])')
+    .allInnerTexts()
+  check('final_edit_v5', moreV5Items.includes('版本历史（5）'), await previewV5.innerText())
   check(
-    'final_edit_v5',
-    (await previewV5.getByRole('button', { name: '版本历史（5）' }).count()) === 1,
-    await previewV5.innerText(),
+    'preview_footer_order_matches_prototype',
+    footerButtons.map((text) => text.trim()).join('|') === '删除|编辑|更多|下载 .md',
+    footerButtons.join('|'),
   )
+  await page.keyboard.press('Escape')
   await previewV5.getByRole('button', { name: '关闭弹窗' }).click()
 
   // Create second artifact and a deletion-cascade artifact via real API.
@@ -482,7 +516,8 @@ async function main() {
     method: 'POST',
     body: JSON.stringify({
       name: `运营复盘-${stamp}`,
-      content: '# 运营复盘\n\n本季度聚焦三个渠道：线上商城、线下门店、社群团购。\n\n## 要点\n- 线上商城转化稳定\n- 门店复购持续提升\n- 社群团购待优化',
+      content:
+        '# 运营复盘\n\n本季度聚焦三个渠道：线上商城、线下门店、社群团购。\n\n## 要点\n- 线上商城转化稳定\n- 门店复购持续提升\n- 社群团购待优化',
     }),
   })
   check('second_artifact_created', secondRes.status === 201, secondRes.text.slice(0, 220))
@@ -597,12 +632,17 @@ async function main() {
   await waitForCardCount(page, 2)
   await page.getByRole('button', { name: `预览成果 ${FIRST_NAME_NORMALIZED}` }).click()
   const persistedPreview = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
-  await persistedPreview.locator('pre').filter({ hasText: '已完成真实成果版本恢复与下载验收' }).waitFor()
+  await persistedPreview
+    .locator('pre')
+    .filter({ hasText: '已完成真实成果版本恢复与下载验收' })
+    .waitFor()
+  const persistedMore = await openArtifactMore(persistedPreview)
   check(
     'persisted_after_reload',
-    (await persistedPreview.getByRole('button', { name: '版本历史（5）' }).count()) === 1,
+    (await persistedMore.getByRole('menuitem', { name: '版本历史（5）' }).count()) === 1,
     await persistedPreview.innerText(),
   )
+  await page.keyboard.press('Escape')
   await persistedPreview.getByRole('button', { name: '关闭弹窗' }).click()
 
   // Production screenshots: list light/dark 1440 + 390.
@@ -627,6 +667,43 @@ async function main() {
   await shot('production_artifacts_preview_390_light')
   await setViewport(390, 844, 'dark')
   await shot('production_artifacts_preview_390_dark')
+  await setViewport(390, 844, 'light')
+  const mobileFooterBoxes = await previewForShots
+    .locator('footer button:not([role="menuitem"])')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect()
+        return {
+          text: (node.textContent ?? '').trim(),
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+        }
+      }),
+    )
+  check(
+    'mobile_preview_footer_single_row',
+    mobileFooterBoxes.length === 4 &&
+      Math.max(...mobileFooterBoxes.map((box) => box.top)) -
+        Math.min(...mobileFooterBoxes.map((box) => box.top)) <=
+        1 &&
+      mobileFooterBoxes.every((box) => box.left >= 0 && box.right <= 390),
+    JSON.stringify(mobileFooterBoxes),
+  )
+  const mobileMore = await openArtifactMore(previewForShots)
+  await shot('production_artifacts_more_menu_390_light')
+  const mobileMenuBox = await mobileMore.boundingBox()
+  check(
+    'mobile_more_menu_within_viewport',
+    Boolean(mobileMenuBox) &&
+      mobileMenuBox.x >= 0 &&
+      mobileMenuBox.y >= 0 &&
+      mobileMenuBox.x + mobileMenuBox.width <= 390 &&
+      mobileMenuBox.y + mobileMenuBox.height <= 844,
+    JSON.stringify(mobileMenuBox),
+  )
+  await page.keyboard.press('Escape')
   await previewForShots.getByRole('button', { name: '关闭弹窗' }).click()
 
   // Editor dialog screenshot at 1440 light.
@@ -640,57 +717,70 @@ async function main() {
   // History dialog screenshot at 1440 light.
   await page.getByRole('button', { name: `预览成果 ${FIRST_NAME_NORMALIZED}` }).click()
   const previewForHistory = page.getByRole('dialog', { name: FIRST_NAME_NORMALIZED })
-  await previewForHistory.getByRole('button', { name: '版本历史（5）' }).click()
-  const historyShotDialog = page.getByRole('dialog', { name: `历史版本 · ${FIRST_NAME_NORMALIZED}` })
+  const moreForHistory = await openArtifactMore(previewForHistory)
+  await moreForHistory.getByRole('menuitem', { name: '版本历史（5）' }).click()
+  const historyShotDialog = page.getByRole('dialog', {
+    name: `历史版本 · ${FIRST_NAME_NORMALIZED}`,
+  })
   await historyShotDialog.waitFor()
   await shot('production_artifacts_history_1440_light')
   await historyShotDialog.getByRole('button', { name: '返回预览' }).click()
   await previewForHistory.getByRole('button', { name: '关闭弹窗' }).click()
 
-  // Prototype reference screenshots.
-  try {
-    const proto = await context.newPage()
-    await proto.setViewportSize({ width: 1440, height: 900 })
-    await proto.goto(pathToFileURL(PROTOTYPE).href, { waitUntil: 'load' })
-    await proto.waitForTimeout(600)
-    await proto.locator('[data-nav="workspace"]').first().click()
-    await proto.waitForTimeout(350)
-    await proto.locator('[data-workspace-tab="artifacts"]').first().click()
-    await proto.waitForTimeout(450)
-    await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_light.png` })
-    results.screenshots.push('prototype_artifacts_list_1440_light.png')
-    await proto.evaluate(() => document.body.classList.add('dark'))
-    await proto.waitForTimeout(260)
-    await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_dark.png` })
-    results.screenshots.push('prototype_artifacts_list_1440_dark.png')
-    await proto.evaluate(() => document.body.classList.remove('dark'))
-    const firstArtifactOpen = proto.locator('[data-artifact-open]').first()
-    if ((await firstArtifactOpen.count()) > 0) {
-      await firstArtifactOpen.click()
-      await proto.waitForTimeout(350)
-      await proto.screenshot({ path: `${OUT}/prototype_artifacts_preview_1440_light.png` })
-      results.screenshots.push('prototype_artifacts_preview_1440_light.png')
-    }
-    const protoMobile = await context.newPage()
-    await protoMobile.setViewportSize({ width: 390, height: 844 })
-    await protoMobile.goto(pathToFileURL(PROTOTYPE).href, { waitUntil: 'load' })
-    await protoMobile.waitForTimeout(600)
-    await protoMobile.evaluate(() => {
-      document.querySelector('[data-nav="workspace"]')?.click()
-      setTimeout(() => document.querySelector('[data-workspace-tab="artifacts"]')?.click(), 120)
-    })
-    await protoMobile.waitForTimeout(450)
-    await protoMobile.screenshot({ path: `${OUT}/prototype_artifacts_list_390_light.png` })
-    results.screenshots.push('prototype_artifacts_list_390_light.png')
-    await protoMobile.close()
-    await proto.close()
-  } catch (error) {
+  // Prototype reference screenshots (only when the local prototype reference is available).
+  const hasPrototype = existsSync(PROTOTYPE)
+  results.prototype_skipped = !hasPrototype
+  if (!hasPrototype) {
     results.visual_comparison.push({
       item: 'prototype_artifacts',
-      status: 'capture_failed',
-      detail: String(error).slice(0, 240),
+      status: 'skipped_in_ci',
+      detail:
+        '高保真原型文件不在当前环境，功能与生产截图断言照常执行；原型视觉对照基线由本地完整运行归档。',
     })
-  }
+  } else
+    try {
+      const proto = await context.newPage()
+      await proto.setViewportSize({ width: 1440, height: 900 })
+      await proto.goto(pathToFileURL(PROTOTYPE).href, { waitUntil: 'load' })
+      await proto.waitForTimeout(600)
+      await proto.locator('[data-nav="workspace"]').first().click()
+      await proto.waitForTimeout(350)
+      await proto.locator('[data-workspace-tab="artifacts"]').first().click()
+      await proto.waitForTimeout(450)
+      await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_light.png` })
+      results.screenshots.push('prototype_artifacts_list_1440_light.png')
+      await proto.evaluate(() => document.body.classList.add('dark'))
+      await proto.waitForTimeout(260)
+      await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_dark.png` })
+      results.screenshots.push('prototype_artifacts_list_1440_dark.png')
+      await proto.evaluate(() => document.body.classList.remove('dark'))
+      const firstArtifactOpen = proto.locator('[data-artifact-open]').first()
+      if ((await firstArtifactOpen.count()) > 0) {
+        await firstArtifactOpen.click()
+        await proto.waitForTimeout(350)
+        await proto.screenshot({ path: `${OUT}/prototype_artifacts_preview_1440_light.png` })
+        results.screenshots.push('prototype_artifacts_preview_1440_light.png')
+      }
+      const protoMobile = await context.newPage()
+      await protoMobile.setViewportSize({ width: 390, height: 844 })
+      await protoMobile.goto(pathToFileURL(PROTOTYPE).href, { waitUntil: 'load' })
+      await protoMobile.waitForTimeout(600)
+      await protoMobile.evaluate(() => {
+        document.querySelector('[data-nav="workspace"]')?.click()
+        setTimeout(() => document.querySelector('[data-workspace-tab="artifacts"]')?.click(), 120)
+      })
+      await protoMobile.waitForTimeout(450)
+      await protoMobile.screenshot({ path: `${OUT}/prototype_artifacts_list_390_light.png` })
+      results.screenshots.push('prototype_artifacts_list_390_light.png')
+      await protoMobile.close()
+      await proto.close()
+    } catch (error) {
+      results.visual_comparison.push({
+        item: 'prototype_artifacts',
+        status: 'capture_failed',
+        detail: String(error).slice(0, 240),
+      })
+    }
 
   results.visual_comparison.push(
     {
@@ -707,7 +797,7 @@ async function main() {
       prototype: 'prototype_artifacts_preview_1440_light.png',
       status: 'difference_logged',
       detail:
-        '生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与删除/编辑/版本历史/下载操作；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据。生产把原型「更多」菜单中的历史版本提升为主按钮，避免隐藏关键验收动作；来源对象可回跳真实对话/待办/定时任务。',
+        '生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与「删除 / 编辑 / 更多 / 下载 .md」底部操作顺序，移动端保持单行；「更多」菜单向上展开、右对齐且位于视口内，内含真实版本历史入口；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据；来源对象可回跳真实对话/待办/定时任务。',
     },
     {
       item: 'V-ART-03',
@@ -730,14 +820,16 @@ async function main() {
       production: 'production_artifacts_list_390_light.png',
       prototype: 'prototype_artifacts_list_390_light.png',
       status: 'difference_logged',
-      detail: '390 移动端生产列表单列卡片，弹窗转换为底部抽屉；暗色使用应用主题令牌。原型 390 参考用于核对卡片层叠与留白。',
+      detail:
+        '390 移动端生产列表单列卡片，弹窗转换为底部抽屉；暗色使用应用主题令牌。原型 390 参考用于核对卡片层叠与留白。',
     },
     {
       item: 'V-ART-06',
       production: 'production_artifacts_empty_1440_light.png',
       prototype: 'prototype_artifacts_list_1440_light.png',
       status: 'difference_logged',
-      detail: '生产空态仅展示当前账号真实空数据与「新建成果」「去对话生成」入口，不预置演示成果；原型初始工作区含演示种子数据，因此不存在可对照的初始空态图。',
+      detail:
+        '生产空态仅展示当前账号真实空数据与「新建成果」「去对话生成」入口，不预置演示成果；原型初始工作区含演示种子数据，因此不存在可对照的初始空态图。',
     },
   )
 
@@ -746,7 +838,11 @@ async function main() {
     (text) => !/Failed to load resource.*status of (?!2..)/.test(text),
   )
   const visualCount = results.screenshots.length
-  check('visual_evidence_saved', visualCount >= 14, `screenshots=${visualCount}`)
+  check(
+    'visual_evidence_saved',
+    visualCount >= (hasPrototype ? 14 : 13),
+    `screenshots=${visualCount}`,
+  )
   check(
     'no_unexpected_page_errors',
     results.page_errors.length === 0,

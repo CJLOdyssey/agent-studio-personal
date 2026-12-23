@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-23T03:26:36.459Z",
-  "stamp": "mxzkmqi3",
+  "started_at": "2026-12-23T14:55:18.910Z",
+  "stamp": "my098f3y",
   "screenshots": [
     "production_artifacts_empty_1440_light.png",
     "production_artifacts_conflict_1440_light.png",
@@ -12,6 +12,7 @@
     "production_artifacts_preview_1440_dark.png",
     "production_artifacts_preview_390_light.png",
     "production_artifacts_preview_390_dark.png",
+    "production_artifacts_more_menu_390_light.png",
     "production_artifacts_editor_1440_light.png",
     "production_artifacts_history_1440_light.png",
     "prototype_artifacts_list_1440_light.png",
@@ -22,11 +23,11 @@
   "checks": {
     "project_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"c893e1d6-d364-45cd-8d25-b72b4741b55e\",\"name\":\"成果验收项目-mxzkmqi3\",\"description\":null,\"instructions\":null,\"icon\":\"成\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\"doing\":0,\"done\":0,\"conversations\":0,\"art"
+      "evidence": "201 {\"id\":\"3f00e943-c0f4-4378-80c7-49bc54e13e86\",\"name\":\"成果验收项目-my098f3y\",\"description\":null,\"instructions\":null,\"icon\":\"成\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\"doing\":0,\"done\":0,\"conversations\":0,\"art"
     },
     "source_todo_created": {
       "ok": true,
-      "evidence": "201 {\"id\":\"01a2a0ef-c77c-7470-8cb4-f708edb3d1a9\",\"title\":\"删除演练来源待办-mxzkmqi3\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"status\":\"todo\",\"completed_at\":null,\"repeat_of\":null,\"linked_conversation_id\":null,\""
+      "evidence": "201 {\"id\":\"01a2a366-537a-7123-b576-e4b4ec8be6b6\",\"title\":\"删除演练来源待办-my098f3y\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"status\":\"todo\",\"completed_at\":null,\"repeat_of\":null,\"linked_conversation_id\":null,\""
     },
     "empty_state_visible": {
       "ok": true,
@@ -38,23 +39,23 @@
     },
     "preview_shows_ai_implicit_notice": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv1\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n版本历史（1）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv1\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n更多\n下载 .md"
     },
     "artifact_created_in_backend": {
       "ok": true,
-      "evidence": "{\"items\":[{\"id\":\"01a2a0ef-de9c-72cf-83ed-a471925922a3\",\"name\":\"E2E 周会要点-mxzkmqi3.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"c893e1d6-d364-45cd-8d25-b72b4741b55e\",\"project_name\":\""
+      "evidence": "{\"items\":[{\"id\":\"01a2a366-604e-7fa0-b428-0e815e0dc068\",\"name\":\"E2E 周会要点-my098f3y.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"3f00e943-c0f4-4378-80c7-49bc54e13e86\",\"project_name\":\""
     },
     "edit_creates_v2": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv2\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第二版\n\n## 目标\n- 验证编辑生成新版本\n\n## 结论\n- 第二版为当前版本\n删除\n编辑\n版本历史（2）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv2\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第二版\n\n## 目标\n- 验证编辑生成新版本\n\n## 结论\n- 第二版为当前版本\n删除\n编辑\n更多\n版本历史（2）\n下载 .md"
     },
     "history_lists_v2_and_v1": {
       "ok": true,
-      "evidence": "v2\n编辑\n当前版本\n2026/12/23 11:26\n46 字符\n\n项目周会第二版 目标 验证编辑生成新版本 结论 第二版为当前版本\n\n正在使用 | v1\n创建\n2026/12/23 11:26\n50 字符\n\n项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\n\n恢复此版本"
+      "evidence": "v2\n编辑\n当前版本\n2026/12/23 22:55\n46 字符\n\n项目周会第二版 目标 验证编辑生成新版本 结论 第二版为当前版本\n\n正在使用 | v1\n创建\n2026/12/23 22:55\n50 字符\n\n项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\n\n恢复此版本"
     },
     "restore_creates_v3": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv3\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n版本历史（3）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv3\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复\n删除\n编辑\n更多\n下载 .md"
     },
     "version_rows_create_edit_restore": {
       "ok": true,
@@ -62,43 +63,47 @@
     },
     "download_filename_normalized": {
       "ok": true,
-      "evidence": "suggested=E2E 周会要点-mxzkmqi3.md"
+      "evidence": "suggested=E2E 周会要点-my098f3y.md"
     },
     "download_contains_implicit_ai_metadata": {
       "ok": true,
-      "evidence": "<!--\nAI 生成内容隐式标识\n服务提供者：AgentStudio Personal\n内容 ID：01a2a0ef-de9c-72cf-83ed-a471925922a3:3\n成果版本：v3\n导出时间：2026-12-23T03:26:47.478Z\n说明：本成果由 AgentStudio Personal 管理，可能包含 AI 生成或辅助编辑内容。\n-->\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复"
+      "evidence": "<!--\nAI 生成内容隐式标识\n服务提供者：AgentStudio Personal\n内容 ID：01a2a366-604e-7fa0-b428-0e815e0dc068:3\n成果版本：v3\n导出时间：2026-12-23T14:55:27.853Z\n说明：本成果由 AgentStudio Personal 管理，可能包含 AI 生成或辅助编辑内容。\n-->\n# 项目周会第一版\n\n## 目标\n- 跑通成果创建、版本与恢复\n\n## 结论\n- 第一版内容应可恢复"
     },
     "detail_before_conflict_ok": {
       "ok": true,
-      "evidence": "{\"id\":\"01a2a0ef-de9c-72cf-83ed-a471925922a3\",\"name\":\"E2E 周会要点-mxzkmqi3.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"c893e1d6-d364-45cd-8d25-b72b4741b55e\",\"proje"
+      "evidence": "{\"id\":\"01a2a366-604e-7fa0-b428-0e815e0dc068\",\"name\":\"E2E 周会要点-my098f3y.md\",\"type\":\"markdown\",\"summary\":\"项目周会第一版 目标 跑通成果创建、版本与恢复 结论 第一版内容应可恢复\",\"project_id\":\"3f00e943-c0f4-4378-80c7-49bc54e13e86\",\"proje"
     },
     "concurrent_server_update_succeeds": {
       "ok": true,
-      "evidence": "{\"id\":\"01a2a0ef-de9c-72cf-83ed-a471925922a3\",\"name\":\"E2E 周会要点-mxzkmqi3.md\",\"type\":\"markdown\",\"summary\":\"服务端并发更新 其他页面先保存了这份成果。\",\"project_id\":\"c893e1d6-d364-45cd-8d25-b72b4741b55e\",\"project_name\":\"成果验收项目-mxzkmqi3\",\"source_"
+      "evidence": "{\"id\":\"01a2a366-604e-7fa0-b428-0e815e0dc068\",\"name\":\"E2E 周会要点-my098f3y.md\",\"type\":\"markdown\",\"summary\":\"服务端并发更新 其他页面先保存了这份成果。\",\"project_id\":\"3f00e943-c0f4-4378-80c7-49bc54e13e86\",\"project_name\":\"成果验收项目-my098f3y\",\"source_"
     },
     "conflict_prompt_and_reload_action": {
       "ok": true,
-      "evidence": "编辑成果\n\n保存后会记录当前版本，可随时在版本历史中查看或恢复。成果仅支持 Markdown（.md），其他后缀会自动替换为 .md。\n\n成果已在其他页面或窗口更新，当前编辑内容尚未保存。请加载最新版本后再编辑。\n加载最新内容\n成果名称（.md）\n必填\n最多 60 个字符；不写后缀或使用其他后缀时会自动规范为 .md。\n所属项目\n未归属项目\n成果验收项目-mxzkmqi3\n成果内容（Markdown）\n必填\n8 / 200,000 字符\n保存后由服务端更新摘要；编辑或恢复历史时，旧内容会保留为可恢复版本（最多保留 20 个版本）。\n取消\n保存为新版本"
+      "evidence": "编辑成果\n\n保存后会记录当前版本，可随时在版本历史中查看或恢复。成果仅支持 Markdown（.md），其他后缀会自动替换为 .md。\n\n成果已在其他页面或窗口更新，当前编辑内容尚未保存。请加载最新版本后再编辑。\n加载最新内容\n成果名称（.md）\n必填\n最多 60 个字符；不写后缀或使用其他后缀时会自动规范为 .md。\n所属项目\n未归属项目\n成果验收项目-my098f3y\n成果内容（Markdown）\n必填\n8 / 200,000 字符\n保存后由服务端更新摘要；编辑或恢复历史时，旧内容会保留为可恢复版本（最多保留 20 个版本）。\n取消\n保存为新版本"
     },
     "conflict_reload_shows_latest": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv4\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 服务端并发更新\n\n其他页面先保存了这份成果。\n删除\n编辑\n版本历史（4）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv4\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 服务端并发更新\n\n其他页面先保存了这份成果。\n删除\n编辑\n更多\n下载 .md"
     },
     "final_edit_v5": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv5\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n版本历史（5）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv5\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n更多\n版本历史（5）\n下载 .md"
+    },
+    "preview_footer_order_matches_prototype": {
+      "ok": true,
+      "evidence": "删除|编辑|更多|下载 .md"
     },
     "second_artifact_created": {
       "ok": true,
-      "evidence": "{\"id\":\"01a2a0ef-f5c1-72fa-9218-00b73b592563\",\"name\":\"运营复盘-mxzkmqi3.md\",\"type\":\"markdown\",\"summary\":\"运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\",\"project_id\":null,\"project_name\":null,\"source_conversation_"
+      "evidence": "{\"id\":\"01a2a366-725d-75fe-b31f-750319ca1b1c\",\"name\":\"运营复盘-my098f3y.md\",\"type\":\"markdown\",\"summary\":\"运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\",\"project_id\":null,\"project_name\":null,\"source_conversation_"
     },
     "delete_target_created": {
       "ok": true,
-      "evidence": "{\"id\":\"01a2a0ef-f5de-7c60-9126-eab8918a6efd\",\"name\":\"删除演练-mxzkmqi3.md\",\"type\":\"markdown\",\"summary\":\"待删除成果 删除后版本、关联通知应清理，来源待办应保留。\",\"project_id\":null,\"project_name\":null,\"source_conversation_id\":null,\"source_conversation_t"
+      "evidence": "{\"id\":\"01a2a366-7272-712d-8502-e327fd109881\",\"name\":\"删除演练-my098f3y.md\",\"type\":\"markdown\",\"summary\":\"待删除成果 删除后版本、关联通知应清理，来源待办应保留。\",\"project_id\":null,\"project_name\":null,\"source_conversation_id\":null,\"source_conversation_t"
     },
     "list_shows_project_and_manual_source": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n成果验收项目-mxzkmqi3 · 手动创建 · 更新于 2026/12/23 11:26\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+      "evidence": "E2E 周会要点-my098f3y.md\n成果验收项目-my098f3y · 手动创建 · 更新于 2026/12/23 22:55\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
     },
     "tab_count_tracks_real_artifacts": {
       "ok": true,
@@ -106,17 +111,17 @@
     },
     "search_filters_by_name_or_content": {
       "ok": true,
-      "evidence": "运营复盘-mxzkmqi3.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 11:26\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →"
+      "evidence": "运营复盘-my098f3y.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 22:55\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →"
     },
     "project_filter_limits_results": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n成果验收项目-mxzkmqi3 · 手动创建 · 更新于 2026/12/23 11:26\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+      "evidence": "E2E 周会要点-my098f3y.md\n成果验收项目-my098f3y · 手动创建 · 更新于 2026/12/23 22:55\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
     },
     "delete_removes_card": {
       "ok": true,
       "evidence": [
-        "运营复盘-mxzkmqi3.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 11:26\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →",
-        "E2E 周会要点-mxzkmqi3.md\n成果验收项目-mxzkmqi3 · 手动创建 · 更新于 2026/12/23 11:26\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
+        "运营复盘-my098f3y.md\n未归属项目 · 手动创建 · 更新于 2026/12/23 22:55\n运营复盘 本季度聚焦三个渠道：线上商城、线下门店、社群团购。 要点 线上商城转化稳定 门店复购持续提升 社群团购待优化\nv1 · 1 个版本\n预览 →",
+        "E2E 周会要点-my098f3y.md\n成果验收项目-my098f3y · 手动创建 · 更新于 2026/12/23 22:55\n项目周会最终版 结论 已完成真实成果版本恢复与下载验收 下载文件带 AI 生成内容隐式标识 下一步 按计划继续版本历史验收\nv5 · 5 个版本\n预览 →"
       ]
     },
     "delete_cascade_removes_versions_and_notifications": {
@@ -125,15 +130,23 @@
     },
     "delete_keeps_source_todo": {
       "ok": true,
-      "evidence": "200 {\"id\":\"01a2a0ef-c77c-7470-8cb4-f708edb3d1a9\",\"title\":\"删除演练来源待办-mxzkmqi3\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"sta"
+      "evidence": "200 {\"id\":\"01a2a366-537a-7123-b576-e4b4ec8be6b6\",\"title\":\"删除演练来源待办-my098f3y\",\"notes\":null,\"project_id\":null,\"priority\":\"medium\",\"due_date\":null,\"repeat\":\"none\",\"sta"
     },
     "persisted_after_reload": {
       "ok": true,
-      "evidence": "E2E 周会要点-mxzkmqi3.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-mxzkmqi3\nv5\n更新于 2026/12/23 11:26\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n版本历史（5）\n下载 .md"
+      "evidence": "E2E 周会要点-my098f3y.md\n\n成果预览 · 支持在线编辑、版本历史与下载\n\n成果验收项目-my098f3y\nv5\n更新于 2026/12/23 22:55\n此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI 生成内容隐式标识元数据。\n# 项目周会最终版\n\n## 结论\n- 已完成真实成果版本恢复与下载验收\n- 下载文件带 AI 生成内容隐式标识\n\n## 下一步\n- 按计划继续版本历史验收\n删除\n编辑\n更多\n版本历史（5）\n下载 .md"
+    },
+    "mobile_preview_footer_single_row": {
+      "ok": true,
+      "evidence": "[{\"text\":\"删除\",\"top\":792,\"bottom\":836,\"left\":83.65625,\"right\":143.671875},{\"text\":\"编辑\",\"top\":792,\"bottom\":836,\"left\":151.671875,\"right\":211.6875},{\"text\":\"更多\",\"top\":792,\"bottom\":836,\"left\":219.6875,\"right\":279.703125},{\"text\":\"下载 .md\",\"top\":792,\"bottom\":836,\"left\":287.703125,\"right\":373}]"
+    },
+    "mobile_more_menu_within_viewport": {
+      "ok": true,
+      "evidence": "{\"x\":123.703125,\"y\":742.8125,\"width\":156,\"height\":43.1875}"
     },
     "visual_evidence_saved": {
       "ok": true,
-      "evidence": "screenshots=16"
+      "evidence": "screenshots=17"
     },
     "no_unexpected_page_errors": {
       "ok": true,
@@ -157,7 +170,7 @@
       "production": "production_artifacts_preview_1440_light.png",
       "prototype": "prototype_artifacts_preview_1440_light.png",
       "status": "difference_logged",
-      "detail": "生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与删除/编辑/版本历史/下载操作；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据。生产把原型「更多」菜单中的历史版本提升为主按钮，避免隐藏关键验收动作；来源对象可回跳真实对话/待办/定时任务。"
+      "detail": "生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与「删除 / 编辑 / 更多 / 下载 .md」底部操作顺序，移动端保持单行；「更多」菜单向上展开、右对齐且位于视口内，内含真实版本历史入口；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据；来源对象可回跳真实对话/待办/定时任务。"
     },
     {
       "item": "V-ART-03",
@@ -189,19 +202,19 @@
     }
   ],
   "api_state": {
-    "projectId": "c893e1d6-d364-45cd-8d25-b72b4741b55e",
-    "todoId": "01a2a0ef-c77c-7470-8cb4-f708edb3d1a9",
-    "artifactId": "01a2a0ef-de9c-72cf-83ed-a471925922a3",
-    "firstArtifactId": "01a2a0ef-de9c-72cf-83ed-a471925922a3",
+    "projectId": "3f00e943-c0f4-4378-80c7-49bc54e13e86",
+    "todoId": "01a2a366-537a-7123-b576-e4b4ec8be6b6",
+    "artifactId": "01a2a366-604e-7fa0-b428-0e815e0dc068",
+    "firstArtifactId": "01a2a366-604e-7fa0-b428-0e815e0dc068",
     "download": {
-      "filename": "E2E 周会要点-mxzkmqi3.md",
+      "filename": "E2E 周会要点-my098f3y.md",
       "bytes": 398,
       "path": "docs/visual_baselines/artifacts/downloaded_artifact_sample.md"
     },
-    "secondArtifactId": "01a2a0ef-f5c1-72fa-9218-00b73b592563",
-    "deleteArtifactId": "01a2a0ef-f5de-7c60-9126-eab8918a6efd",
-    "notificationId": "01a2a0ef-f614-7c10-8928-1ea5d125b761",
-    "deleteName": "删除演练-mxzkmqi3.md"
+    "secondArtifactId": "01a2a366-725d-75fe-b31f-750319ca1b1c",
+    "deleteArtifactId": "01a2a366-7272-712d-8502-e327fd109881",
+    "notificationId": "01a2a366-729b-775d-8788-b70d2dc4332c",
+    "deleteName": "删除演练-my098f3y.md"
   },
   "console_errors": [],
   "page_errors": [],
@@ -210,16 +223,16 @@
     {
       "status": 409,
       "method": "PATCH",
-      "path": "/v1/artifacts/01a2a0ef-de9c-72cf-83ed-a471925922a3"
+      "path": "/v1/artifacts/01a2a366-604e-7fa0-b428-0e815e0dc068"
     }
   ],
   "expected_http_failures": [
     {
       "status": 409,
       "method": "PATCH",
-      "path": "/v1/artifacts/01a2a0ef-de9c-72cf-83ed-a471925922a3"
+      "path": "/v1/artifacts/01a2a366-604e-7fa0-b428-0e815e0dc068"
     }
   ],
-  "userId": "01a2a0ef-c6c4-7aa6-bc19-f0ac9fbc03ab",
-  "completed_at": "2026-12-23T03:27:09.928Z"
+  "userId": "01a2a366-5274-7cf3-8496-57921699e81e",
+  "completed_at": "2026-12-23T14:55:46.684Z"
 }
