@@ -355,6 +355,8 @@ async function main(): Promise<void> {
     let ip2Number = randomInt(1, 250)
     while (`198.51.100.${ip2Number}` === ip1) ip2Number = randomInt(1, 250)
     const ip2 = newIp(ip2Number)
+    const ip2Hex = hashValueHex(ip2, runtime.config.EMAIL_HMAC_KEY, 'ip')
+    await redis.del(`auth:rl:ip:hour:${ip2Hex}`, `auth:rl:ip:day:${ip2Hex}`)
     const ipEmails: string[] = []
     for (let i = 0; i < 20; i += 1) {
       const email = newEmail(`ip${i}`)
