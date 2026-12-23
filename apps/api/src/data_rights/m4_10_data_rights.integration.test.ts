@@ -59,6 +59,11 @@ interface WorkerDist {
     userId: string
   }) => Promise<{ processed: boolean; reason?: string; errorCode?: string }>
   readSafeZipEntries: (buffer: Buffer) => Promise<Array<{ name: string; data: Buffer }>>
+  buildExportArchive: (input: {
+    exportedAt: Date
+    account: { status: 'active'; created_at: string }
+    memories: Array<{ content: string }>
+  }) => Promise<{ buffer: Buffer }>
   cleanupExpiredAuditLogs: (input: {
     maintenancePool: pg.Pool
     now?: Date
@@ -108,6 +113,7 @@ async function loadWorkerDist(): Promise<WorkerDist> {
   }
   const archive = (await import(pathToFileURL(path.join(distDir, 'backup_archive.js')).href)) as {
     readSafeZipEntries: WorkerDist['readSafeZipEntries']
+    buildExportArchive: WorkerDist['buildExportArchive']
   }
   const cleanup = (await import(
     pathToFileURL(path.join(distDir, 'conversation_cleanup.js')).href
@@ -1083,6 +1089,142 @@ describe.skipIf(!enabled)(
       ) as unknown[]
       expect(kbMem).toEqual({ schema_version: 1, items: [] })
     }, 90_000)
+
+    it('accepts backup uploads end to end and rejects malformed or dangerous archives without partial import', async () => {
+      const ip = nextIp()
+      const user = await login(nextEmail('backup-guard'), ip)
+      const token = user.access_token
+      const projectName = `备份防护项目-${stamp}`
+      const projectRes = await api('POST', '/v1/projects', token, { name: projectName })
+      expectStatus(projectRes, 201)
+
+      const countsFor = async () =>
+        (
+          await adminPool.query<{ projects: number; memories: number; files: number }>(
+            `SELECT
+               (SELECT count(*)::int FROM projects WHERE user_id = $1) AS projects,
+               (SELECT count(*)::int FROM assistant_memories WHERE user_id = $1) AS memories,
+               (SELECT count(*)::int FROM files WHERE user_id = $1) AS files`,
+            [user.user.id],
+          )
+        ).rows[0]!
+      expect(await countsFor()).toEqual({ projects: 1, memories: 0, files: 0 })
+
+      const uploadBackup = async (
+        name: string,
+        content: Buffer,
+        fileFirst = false,
+      ): Promise<InjectResult> => {
+        const boundary = `----backup${randomUUID().replaceAll('-', '')}`
+        const purposePart = Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nbackup\r\n`,
+        )
+        const filePart = Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/zip\r\n\r\n`,
+          ),
+          content,
+          Buffer.from('\r\n'),
+        ])
+        const chunks = fileFirst ? [filePart, purposePart] : [purposePart, filePart]
+        chunks.push(Buffer.from(`--${boundary}--\r\n`))
+        return inject('POST', '/v1/files', {
+          payload: Buffer.concat(chunks),
+          headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': `multipart/form-data; boundary=${boundary}`,
+          },
+          ip,
+        })
+      }
+
+      const wrongExt = await uploadBackup('backup.txt', Buffer.from('PK\x03\x04notzip'))
+      expectStatus(wrongExt, 400)
+      expect((wrongExt.json() as ErrorBody).error).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: [{ field: 'file', reason: 'unsupported_type' }],
+      })
+      const wrongSig = await uploadBackup('backup.zip', Buffer.from('not-a-zip'))
+      expectStatus(wrongSig, 400)
+      expect((wrongSig.json() as ErrorBody).error).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: [{ field: 'file', reason: 'invalid_archive' }],
+      })
+      expect(await countsFor()).toEqual({ projects: 1, memories: 0, files: 0 })
+
+      const dangerous = await worker.buildExportArchive({
+        exportedAt: new Date(),
+        account: { status: 'active', created_at: new Date().toISOString() },
+        memories: [{ content: '<script>alert(1)</script>' }],
+      })
+      const uploaded = await uploadBackup('dangerous.zip', dangerous.buffer, true)
+      expectStatus(uploaded, 201)
+      const uploadedBody = uploaded.json() as {
+        id: string
+        name: string
+        purpose: string
+        size: number
+        mime: string
+      }
+      expect(uploadedBody).toMatchObject({
+        name: 'dangerous.zip',
+        purpose: 'backup',
+        size: dangerous.buffer.length,
+        mime: 'application/zip',
+      })
+      const fileRow = await adminPool.query<{
+        purpose: string
+        status: string
+        expires_at: Date
+      }>(`SELECT purpose, status, expires_at FROM files WHERE id = $1`, [uploadedBody.id])
+      expect(fileRow.rows[0]).toMatchObject({ purpose: 'backup', status: 'ready' })
+      expect(
+        Math.abs(new Date(fileRow.rows[0]!.expires_at).getTime() - (Date.now() + 24 * 3600 * 1000)),
+      ).toBeLessThan(5 * 60_000)
+
+      const foreignUser = await login(nextEmail('backup-foreign'), nextIp())
+      const foreignImport = await api(
+        'POST',
+        '/v1/imports',
+        foreignUser.access_token,
+        { file_id: uploadedBody.id },
+        { 'idempotency-key': `foreign-${stamp}` },
+      )
+      expectStatus(foreignImport, 404)
+
+      const importRes = await api(
+        'POST',
+        '/v1/imports',
+        token,
+        { file_id: uploadedBody.id },
+        { 'idempotency-key': `dangerous-${stamp}` },
+      )
+      expectStatus(importRes, 202)
+      const importJob = importRes.json() as JobBody
+      const processResult = await worker.processDataJob({
+        pool: workerPool,
+        maintenancePool,
+        storage,
+        jobId: importJob.id,
+        userId: user.user.id,
+      })
+      expect(processResult).toMatchObject({
+        processed: false,
+        reason: 'failed',
+        errorCode: 'IMPORT_DANGEROUS_CONTENT',
+      })
+      const failedJob = (await api('GET', `/v1/jobs/${importJob.id}`, token)).json() as JobBody
+      expect(failedJob).toMatchObject({
+        status: 'failed',
+        error_code: 'IMPORT_DANGEROUS_CONTENT',
+      })
+      expect(await countsFor()).toEqual({ projects: 1, memories: 0, files: 1 })
+      const importedProjects = await adminPool.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM projects WHERE user_id = $1 AND name LIKE $2`,
+        [user.user.id, `%${projectName}（导入）%`],
+      )
+      expect(importedProjects.rows[0]?.count).toBe(0)
+    }, 60_000)
 
     it('enforces audit retention across list, CSV export and daily cleanup', async () => {
       const ip = nextIp()

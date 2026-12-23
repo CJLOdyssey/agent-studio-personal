@@ -1071,6 +1071,277 @@ describe.skipIf(!enabled)(
       expect(notes.rows[0]!.link).toMatchObject({ task_id: archivedTaskId, run_id: archivedRunId })
     })
 
+    it('recovers stale running leases after ten minutes, expires interrupted tool calls and allows the next schedule', async () => {
+      const userId = await seedUser('stalelease')
+      await seedProviderAndModels(userId)
+      const taskId = await seedTask({
+        userId,
+        name: '僵死运行任务',
+        nextRunAt: new Date(Date.now() - 60_000),
+      })
+      const runId = await seedQueuedRun({
+        userId,
+        taskId,
+        queuedAt: new Date(Date.now() - 15 * 60_000),
+      })
+      await adminPool.query(
+        `UPDATE task_runs SET status = 'running', started_at = now() - interval '11 minutes' WHERE id = $1`,
+        [runId],
+      )
+      const pendingToolId = randomUUID()
+      const runningToolId = randomUUID()
+      await adminPool.query(
+        `INSERT INTO tool_calls
+           (id, user_id, task_run_id, source, tool_name, risk_level, status,
+            confirmation_status, arguments_hash)
+         VALUES ($1, $2, $3, 'builtin', 'scheduler.pending', 'side_effect', 'pending',
+                 'not_required', $4),
+                ($5, $2, $3, 'mcp', 'scheduler.running', 'side_effect', 'running',
+                 'not_required', $6)`,
+        [pendingToolId, userId, runId, 'a'.repeat(64), runningToolId, 'b'.repeat(64)],
+      )
+
+      const sweep = await runScheduledTaskSweep({
+        maintenancePool: adminPool,
+        queue: createFakeQueue() as never,
+        now: new Date(),
+      })
+      expect(sweep.recovered).toBeGreaterThanOrEqual(1)
+
+      const staleRun = await adminPool.query<{
+        status: string
+        error_code: string
+        duration_ms: number
+        finished_at: Date | null
+      }>(
+        `SELECT status::text AS status, error_code, duration_ms, finished_at
+         FROM task_runs WHERE id = $1`,
+        [runId],
+      )
+      expect(staleRun.rows[0]).toMatchObject({
+        status: 'failed',
+        error_code: 'PROVIDER_TIMEOUT',
+      })
+      expect(staleRun.rows[0]!.finished_at).not.toBeNull()
+      expect(staleRun.rows[0]!.duration_ms).toBeGreaterThanOrEqual(600_000)
+
+      const toolRows = await adminPool.query<{
+        id: string
+        status: string
+        error_code: string
+        finished_at: Date | null
+      }>(
+        `SELECT id, status::text AS status, error_code, finished_at
+         FROM tool_calls WHERE task_run_id = $1`,
+        [runId],
+      )
+      expect(toolRows.rows).toHaveLength(2)
+      expect(toolRows.rows.find((row) => row.id === pendingToolId)).toMatchObject({
+        status: 'expired',
+        error_code: 'PROVIDER_TIMEOUT',
+      })
+      expect(toolRows.rows.find((row) => row.id === runningToolId)).toMatchObject({
+        status: 'canceled',
+        error_code: 'PROVIDER_TIMEOUT',
+      })
+      expect(toolRows.rows.every((row) => row.finished_at !== null)).toBe(true)
+
+      const notifications = await adminPool.query<{
+        type: string
+        title: string
+        link: Record<string, unknown>
+        idempotency_key: string
+      }>(
+        `SELECT type::text AS type, title, link, idempotency_key
+         FROM notifications WHERE user_id = $1 AND link->>'run_id' = $2`,
+        [userId, runId],
+      )
+      expect(notifications.rows).toHaveLength(1)
+      expect(notifications.rows[0]).toMatchObject({
+        type: 'danger',
+        title: '定时任务「僵死运行任务」运行失败',
+        idempotency_key: `task-run:${runId}:failed`,
+      })
+      expect(notifications.rows[0]!.link).toMatchObject({ task_id: taskId, run_id: runId })
+
+      const nextRuns = await adminPool.query<{ id: string; status: string }>(
+        `SELECT id, status::text AS status FROM task_runs WHERE task_id = $1 ORDER BY created_at ASC`,
+        [taskId],
+      )
+      expect(nextRuns.rows).toHaveLength(2)
+      expect(nextRuns.rows[0]).toMatchObject({ id: runId, status: 'failed' })
+      expect(nextRuns.rows[1]).toMatchObject({ status: 'queued' })
+      expect(nextRuns.rows[1]!.id).not.toBe(runId)
+      const taskRow = await adminPool.query<{ last_run_status: string; next_run_at: Date }>(
+        `SELECT last_run_status, next_run_at FROM scheduled_tasks WHERE id = $1`,
+        [taskId],
+      )
+      expect(taskRow.rows[0]!.last_run_status).toBe('failed')
+      expect(taskRow.rows[0]!.next_run_at.getTime()).toBeGreaterThan(Date.now())
+    })
+
+    it('keeps one active run under concurrent scheduler claims and executes duplicate deliveries once', async () => {
+      const userId = await seedUser('concurrent')
+      await seedProviderAndModels(userId)
+      const taskId = await seedTask({
+        userId,
+        name: '并发唯一任务',
+        nextRunAt: new Date(Date.now() - 60_000),
+      })
+      const now = new Date()
+      await Promise.all([
+        claimDueSchedules({ maintenancePool: adminPool, now, limit: 100 }),
+        claimDueSchedules({ maintenancePool: adminPool, now, limit: 100 }),
+      ])
+      const createdRuns = await adminPool.query<{ id: string; status: string }>(
+        `SELECT id, status::text AS status FROM task_runs WHERE task_id = $1`,
+        [taskId],
+      )
+      expect(createdRuns.rows).toHaveLength(1)
+      expect(createdRuns.rows[0]!.status).toBe('queued')
+      const runId = createdRuns.rows[0]!.id
+      createdRunIds.push(runId)
+      const outbox = await adminPool.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM outbox WHERE aggregate_id = $1 AND event_type = 'task.run'`,
+        [runId],
+      )
+      expect(outbox.rows[0]!.count).toBe(1)
+
+      await adminPool.query(`UPDATE scheduled_tasks SET next_run_at = $2 WHERE id = $1`, [
+        taskId,
+        new Date(Date.now() - 30_000),
+      ])
+      await claimDueSchedules({ maintenancePool: adminPool, now: new Date(), limit: 100 })
+      const afterActiveSkip = await adminPool.query<{
+        count: number
+        next_run_at: Date
+      }>(
+        `SELECT (SELECT count(*)::int FROM task_runs WHERE task_id = $1) AS count,
+                next_run_at
+         FROM scheduled_tasks WHERE id = $1`,
+        [taskId],
+      )
+      expect(afterActiveSkip.rows[0]!.count).toBe(1)
+      expect(afterActiveSkip.rows[0]!.next_run_at.getTime()).toBeGreaterThan(Date.now())
+
+      let providerCalls = 0
+      vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input)
+        if (url.startsWith(kmsConfig.VAULT_ADDR)) return originalFetch(input, init)
+        if (url === 'https://provider.example/v1/chat/completions') {
+          providerCalls += 1
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: '并发唯一回复' }, finish_reason: 'stop' }],
+              usage: { prompt_tokens: 10, completion_tokens: 5 },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          )
+        }
+        return originalFetch(input, init)
+      })
+      const results = await Promise.all([
+        processScheduledTaskRun({
+          pool: runtimePool,
+          userId,
+          taskRunId: runId,
+          attempt: 1,
+          kmsConfig,
+          cipher,
+        }),
+        processScheduledTaskRun({
+          pool: runtimePool,
+          userId,
+          taskRunId: runId,
+          attempt: 1,
+          kmsConfig,
+          cipher,
+        }),
+      ])
+      expect(results.filter((result) => result.processed)).toHaveLength(1)
+      const skipped = results.find((result) => !result.processed)
+      expect(skipped).toMatchObject({ processed: false, reason: 'not_queued', runId })
+      expect(providerCalls).toBe(1)
+
+      const counts = await adminPool.query<{
+        conversations: number
+        artifacts: number
+        notifications: number
+      }>(
+        `SELECT
+           (SELECT count(*)::int FROM conversations WHERE user_id = $1 AND task_id = $2::uuid) AS conversations,
+           (SELECT count(*)::int FROM artifacts WHERE user_id = $1 AND source_task_id = $2::uuid) AS artifacts,
+           (SELECT count(*)::int FROM notifications WHERE user_id = $1 AND link->>'task_id' = $2::text) AS notifications`,
+        [userId, taskId],
+      )
+      expect(counts.rows[0]).toEqual({ conversations: 1, artifacts: 1, notifications: 1 })
+    })
+
+    it('stops scheduled runs bound to tools or MCP before any provider call', async () => {
+      const userId = await seedUser('toolbound')
+      const { chatModelId } = await seedProviderAndModels(userId)
+      let providerCalls = 0
+      vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+        if (String(input) === 'https://provider.example/v1/chat/completions') providerCalls += 1
+        return originalFetch(input, init)
+      })
+
+      for (const kind of ['tool', 'mcp'] as const) {
+        const resourceId = randomUUID()
+        await adminPool.query(
+          `INSERT INTO resources (id, user_id, type, name, status)
+           VALUES ($1, $2, $3, $4, 'enabled')`,
+          [resourceId, userId, kind, `绑定${kind}-${resourceId.slice(0, 6)}`],
+        )
+        const agentId = randomUUID()
+        const column = kind === 'tool' ? 'tool_ids' : 'mcp_ids'
+        await adminPool.query(
+          `INSERT INTO agents
+             (id, user_id, name, system_prompt, model_id, model_params, ${column})
+           VALUES ($1, $2, $3, '', $4, '{}'::jsonb, ARRAY[$5]::uuid[])`,
+          [agentId, userId, `绑定${kind}助手-${agentId.slice(0, 6)}`, chatModelId, resourceId],
+        )
+        const taskId = await seedTask({ userId, name: `绑定${kind}任务`, agentId })
+        const runId = await seedQueuedRun({ userId, taskId })
+        const result = await processScheduledTaskRun({
+          pool: runtimePool,
+          userId,
+          taskRunId: runId,
+          attempt: 1,
+          kmsConfig,
+          cipher,
+        })
+        expect(result).toMatchObject({ processed: true, status: 'failed', runId })
+        const runRow = await adminPool.query<{ status: string; error_code: string }>(
+          `SELECT status::text AS status, error_code FROM task_runs WHERE id = $1`,
+          [runId],
+        )
+        expect(runRow.rows[0]).toMatchObject({
+          status: 'failed',
+          error_code: 'TOOL_RUNTIME_UNAVAILABLE',
+        })
+        const taskCounts = await adminPool.query<{
+          conversations: number
+          artifacts: number
+          notifications: number
+        }>(
+          `SELECT
+             (SELECT count(*)::int FROM conversations WHERE user_id = $1 AND task_id = $2::uuid) AS conversations,
+             (SELECT count(*)::int FROM artifacts WHERE user_id = $1 AND source_task_id = $2::uuid) AS artifacts,
+             (SELECT count(*)::int FROM notifications WHERE user_id = $1 AND link->>'task_id' = $2::text) AS notifications`,
+          [userId, taskId],
+        )
+        expect(taskCounts.rows[0]).toEqual({ conversations: 0, artifacts: 0, notifications: 1 })
+      }
+      expect(providerCalls).toBe(0)
+      const toolStatuses = await adminPool.query<{ value: string }>(
+        `SELECT unnest(enum_range(NULL::tool_call_status))::text AS value`,
+      )
+      expect(toolStatuses.rows.map((row) => row.value)).toEqual(
+        expect.arrayContaining(['blocked', 'canceled', 'expired']),
+      )
+    })
+
     it('maps real HTTP provider responses, content arrays, missing usage, status errors and timeout', async () => {
       vi.stubGlobal('fetch', originalFetch)
       const baseContext = (modelKey: string, port = localPort) =>

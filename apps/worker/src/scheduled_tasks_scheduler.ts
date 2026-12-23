@@ -20,6 +20,7 @@ export interface ScheduledSweepLogger {
 }
 
 export interface ScheduledSweepResult {
+  recovered: number
   created: number
   published: number
   enqueued: number
@@ -44,6 +45,14 @@ interface DueTaskRow {
 }
 
 const MISSED_BACKFILL_WINDOW_MS = 60 * 60 * 1000
+const STALE_RUNNING_SECONDS = 10 * 60
+const STALE_RUNNING_ERROR_CODE = 'PROVIDER_TIMEOUT'
+const STALE_RUNNING_ERROR_MESSAGE = '定时任务执行超过 10 分钟未完成，已由恢复扫描标记失败'
+
+function truncateText(value: string, max: number): string {
+  const chars = Array.from(value)
+  return chars.length <= max ? value : chars.slice(0, max).join('')
+}
 
 function nextRunForRow(task: DueTaskRow, after: Date): Date {
   return nextScheduleOccurrence(
@@ -217,7 +226,7 @@ export async function claimDueSchedules(input: {
           `INSERT INTO task_runs
              (user_id, task_id, trigger, attempt, idempotency_key, scheduled_for)
            VALUES ($1, $2, 'schedule', 1, $3, $4)
-           ON CONFLICT (task_id, idempotency_key) DO NOTHING
+           ON CONFLICT DO NOTHING
            RETURNING id, attempt`,
           [task.user_id, task.id, idempotencyKey, originalNext],
         )
@@ -258,12 +267,106 @@ export async function claimDueSchedules(input: {
   return created
 }
 
+export async function recoverStaleRunningTaskRuns(input: {
+  maintenancePool: Pool
+  limit?: number
+}): Promise<number> {
+  const client = await input.maintenancePool.connect()
+  let recovered = 0
+  try {
+    await client.query('BEGIN')
+    const stale = await client.query<{
+      id: string
+      user_id: string
+      task_id: string
+      task_name: string
+    }>(
+      `SELECT tr.id, tr.user_id, tr.task_id, t.name AS task_name
+         FROM task_runs tr
+         JOIN scheduled_tasks t ON t.id = tr.task_id AND t.user_id = tr.user_id
+        WHERE tr.status = 'running'
+          AND COALESCE(tr.started_at, tr.queued_at) < now() - make_interval(secs => $1)
+        ORDER BY COALESCE(tr.started_at, tr.queued_at) ASC, tr.id ASC
+        LIMIT $2
+        FOR UPDATE OF tr SKIP LOCKED`,
+      [STALE_RUNNING_SECONDS, input.limit ?? 100],
+    )
+    for (const run of stale.rows) {
+      const updated = await client.query(
+        `UPDATE task_runs
+            SET status = 'failed', finished_at = now(),
+                duration_ms = GREATEST(
+                  0,
+                  EXTRACT(EPOCH FROM (now() - COALESCE(started_at, queued_at))) * 1000
+                )::int,
+                error_code = $3, error_message = $4
+          WHERE id = $1 AND user_id = $2 AND status = 'running'`,
+        [run.id, run.user_id, STALE_RUNNING_ERROR_CODE, STALE_RUNNING_ERROR_MESSAGE],
+      )
+      if (updated.rowCount === 0) continue
+      await client.query(
+        `UPDATE tool_calls
+            SET status = CASE
+                  WHEN status = 'running' THEN 'canceled'::tool_call_status
+                  ELSE 'expired'::tool_call_status
+                END,
+                confirmation_status = CASE
+                  WHEN status IN ('pending', 'approved') AND confirmation_status <> 'not_required'
+                    THEN 'expired'::tool_confirmation_status
+                  ELSE confirmation_status
+                END,
+                finished_at = COALESCE(finished_at, now()),
+                error_code = COALESCE(error_code, $2)
+          WHERE task_run_id = $1 AND status IN ('pending', 'approved', 'running')`,
+        [run.id, STALE_RUNNING_ERROR_CODE],
+      )
+      await client.query(
+        `UPDATE scheduled_tasks
+            SET last_run_at = now(), last_run_status = 'failed',
+                version = version + 1, updated_at = now()
+          WHERE id = $1 AND user_id = $2`,
+        [run.task_id, run.user_id],
+      )
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, body, link, idempotency_key)
+         VALUES ($1, 'danger', $2, $3, $4::jsonb, $5)
+         ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING`,
+        [
+          run.user_id,
+          truncateText(`定时任务「${run.task_name}」运行失败`, 80),
+          STALE_RUNNING_ERROR_MESSAGE,
+          JSON.stringify({
+            view: 'workspace',
+            tab: 'scheduled',
+            task_id: run.task_id,
+            run_id: run.id,
+          }),
+          `task-run:${run.id}:failed`,
+        ],
+      )
+      recovered += 1
+    }
+    await client.query('COMMIT')
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw err
+  } finally {
+    client.release()
+  }
+  return recovered
+}
+
 export async function runScheduledTaskSweep(input: {
   maintenancePool: Pool
   queue: TaskQueue
   logger?: ScheduledSweepLogger
   now?: Date
 }): Promise<ScheduledSweepResult> {
+  // Recover expired running leases before due-schedule claims so a crashed worker cannot block
+  // the task's partial unique active-run index or the rest of the claim batch.
+  const recovered = await recoverStaleRunningTaskRuns({
+    maintenancePool: input.maintenancePool,
+  })
   const created = await claimDueSchedules({
     maintenancePool: input.maintenancePool,
     ...(input.now ? { now: input.now } : {}),
@@ -278,10 +381,13 @@ export async function runScheduledTaskSweep(input: {
     queue: input.queue,
   })
   const cleaned = await cleanupTaskRunHistory({ maintenancePool: input.maintenancePool })
-  if (created > 0 || published > 0 || enqueued > 0 || cleaned > 0) {
-    input.logger?.info({ created, published, enqueued, cleaned }, 'scheduled task sweep completed')
+  if (recovered > 0 || created > 0 || published > 0 || enqueued > 0 || cleaned > 0) {
+    input.logger?.info(
+      { recovered, created, published, enqueued, cleaned },
+      'scheduled task sweep completed',
+    )
   }
-  return { created, published, enqueued, cleaned }
+  return { recovered, created, published, enqueued, cleaned }
 }
 
 export { SCHEDULED_TASK_RUN_JOB_NAME, SCHEDULED_TASK_RUNS_QUEUE_NAME }

@@ -246,6 +246,16 @@ describe('backup archive validation', () => {
     )
   })
 
+  it('locks production archive size, file count and ratio ceilings', () => {
+    expect(DEFAULT_ARCHIVE_LIMITS).toEqual({
+      maxTotalBytes: 200 * 1024 * 1024,
+      maxFileBytes: 50 * 1024 * 1024,
+      maxFiles: 2000,
+      maxCompressionRatio: 100,
+      ratioCheckThresholdBytes: 1024 * 1024,
+    })
+  })
+
   it('enforces file count, per-file, total and compression ratio limits', async () => {
     const built = await buildExportArchive({
       exportedAt: new Date('2026-12-21T08:00:00.000Z'),

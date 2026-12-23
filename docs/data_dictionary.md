@@ -337,7 +337,7 @@
 `schedule_preset` 映射：`daily_0830`、`weekdays_0900`、`weekly_mon_0900`、`weekly_fri_1700`、`monthly_1_0900`、`custom`；`custom` 必须配合合法的 `schedule_kind/schedule_time`（weekly 带 1–7 星期、monthly 带 1–28 日期）；旧数据若仅存中文 `schedule` 文本，迁移时按前缀解析为上述字段并归一化。
 
 ### 7.4 `task_runs`
-`id`、`user_id`、`task_id`（任务删除级联）、`status task_run_status`、`trigger enum(manual,schedule,retry)`、`attempt smallint 默认 1`（自动重试为 2）、`idempotency_key varchar(120)`、`scheduled_for timestamptz NULL`（计划触发的时间）、`queued_at`、`started_at NULL`、`finished_at NULL`、`duration_ms integer NULL`、`error_code varchar(40) NULL`、`error_message varchar(300) NULL`、`summary varchar(300) NULL`、`conversation_id uuid NULL ON DELETE SET NULL`、`artifact_id uuid NULL ON DELETE SET NULL`、`created_at`。唯一索引 `(task_id, idempotency_key)`；列表查询按 `created_at DESC LIMIT 10`；后台保留 90 天。
+`id`、`user_id`、`task_id`（任务删除级联）、`status task_run_status`、`trigger enum(manual,schedule,retry)`、`attempt smallint 默认 1`（自动重试为 2）、`idempotency_key varchar(120)`、`scheduled_for timestamptz NULL`（计划触发的时间）、`queued_at`、`started_at NULL`、`finished_at NULL`、`duration_ms integer NULL`、`error_code varchar(40) NULL`、`error_message varchar(300) NULL`、`summary varchar(300) NULL`、`conversation_id uuid NULL ON DELETE SET NULL`、`artifact_id uuid NULL ON DELETE SET NULL`、`created_at`。唯一索引 `(task_id, idempotency_key)`；列表查询按 `created_at DESC LIMIT 10`；后台保留 90 天。工具/MCP 执行器接入前，绑定工具/MCP 的定时任务以 `error_code=TOOL_RUNTIME_UNAVAILABLE` 失败且不写伪造 `tool_calls`；接入后只读工具可自动执行，副作用工具记录 `tool_calls.status=blocked/error_code=TOOL_CONFIRM_REQUIRED`（`FIX-M4-11-01` 复验）。
 
 ### 7.5 `artifacts`
 | 字段 | 类型/约束 | 说明 |

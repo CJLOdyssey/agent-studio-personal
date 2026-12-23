@@ -108,6 +108,11 @@
 - 试运行 `tool_calls`：`POST /v1/agents/{id}/trial` 不创建对话/消息，`usage_events.source='agent_trial'` 且 `conversation_id=NULL`；若产生工具调用则 `tool_calls.conversation_id/message_id` 均为空。维护任务按用户 `COALESCE(user_settings.audit_retention_days,180)` 删除超期孤立调用（保留审计）；正式对话调用随对话/消息级联清理。
 - 试运行工具/MCP 执行与副作用确认依赖工具执行器（M4-13～M4-18）；接入前绑定 `tool_ids/mcp_ids` 的试运行显式返回 409 `TOOL_RUNTIME_UNAVAILABLE`，不写伪造调用记录。
 
+### 4.2 定时任务工具执行边界（M4-11 接口契约）
+
+- 工具/MCP 执行器接入前，已绑定 `tool_ids/mcp_ids` 的定时任务在调用模型前显式以非重试失败 `TOOL_RUNTIME_UNAVAILABLE` 结束（不发起上游请求、不创建对话/成果、不写伪造 `tool_calls`，写失败通知）；`tool_call_status` 保留 `blocked/canceled/expired` 等枚举，`tool_calls.error_code` 保留 `TOOL_CONFIRM_REQUIRED` 契约。
+- 工具执行器与确认链路（M4-16～M4-21）接入后，按第 1 节“后台工具约束”实现只读工具自动执行与副作用工具 `blocked + TOOL_CONFIRM_REQUIRED`，并补充 `FIX-M4-11-01` 复验；本 interim 不冒充 AC-58 已关闭。
+
 ## 5. 可靠性与死信
 
 - 每个消费者都做幂等；任务状态迁移用条件更新（`WHERE status='queued'`），避免重复消费者重复执行。

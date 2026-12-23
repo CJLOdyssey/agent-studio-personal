@@ -64,7 +64,7 @@
 - 成功：生成一条对话（标题 `[定时] 任务名`，`task_id` 关联）、一条成果（Markdown）、写运行记录、写站内通知。
 - 失败：`error_code`、脱敏 `error_message`；写站内失败通知；不生成成果。
 - 自动重试：仅 `PROVIDER_TIMEOUT`、`PROVIDER_UNAVAILABLE`、`PROVIDER_RATE_LIMITED` 重试 1 次，延迟 30 秒；业务校验失败（归档、模型停用、预算超限、无权限、模型不支持工具）不自动重试；工具/MCP 故障不自动重试副作用调用。
-- 后台工具：只读工具可自动执行；副作用工具（代码执行、MCP 工具、HTTP 写操作）一律不执行，写入 `tool_calls.status=blocked` 与 `error_code=TOOL_CONFIRM_REQUIRED`，作为工具结果告知模型；模型不得声称已执行；无其他失败时任务仍可成功并注明因需人工确认未执行，若因此导致模型调用失败则按普通失败记录。
+- 后台工具：只读工具可自动执行；副作用工具（代码执行、MCP 工具、HTTP 写操作）一律不执行，写入 `tool_calls.status=blocked` 与 `error_code=TOOL_CONFIRM_REQUIRED`，作为工具结果告知模型；模型不得声称已执行；无其他失败时任务仍可成功并注明因需人工确认未执行，若因此导致模型调用失败则按普通失败记录。工具/MCP 执行器与确认链路接入前，已绑定 `tool_ids/mcp_ids` 的定时任务在调用模型前显式以非重试失败 `TOOL_RUNTIME_UNAVAILABLE` 结束，不发起上游请求、不写伪造 `tool_calls`；该 interim 口径由 `FIX-M4-11-01` 在 M4-16～M4-21 接入后替换为上述 `blocked` 语义。
 - 历史：API 默认返回最新 10 条；后台保留 90 天由清理任务删除。
 - 错过的计划（服务停机）：恢复后不补跑过去全部计划，只为下次未来时刻排程；若停机期间错过的最近一次计划距今 < 60 分钟且任务仍 `active`，补跑一次并标记 `trigger=schedule`，同一计划时间幂等。
 

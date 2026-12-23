@@ -395,6 +395,7 @@ describe.skipIf(!enabled)(
       await expect(
         appPool.query('DELETE FROM audit_logs WHERE id = $1', [auditId]),
       ).rejects.toThrow(/permission denied/i)
+      await expect(appPool.query('TRUNCATE audit_logs')).rejects.toThrow(/permission denied/i)
 
       const noIdempotency = await inject('POST', '/v1/audit-logs/export', {
         payload: { range: '30d' },

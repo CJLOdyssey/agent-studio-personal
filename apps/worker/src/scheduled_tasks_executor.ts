@@ -378,6 +378,16 @@ async function loadExecutionContext(
       agent = agentRes.rows[0] ?? null
     }
 
+    const boundToolIds = Array.isArray(agent?.tool_ids) ? agent.tool_ids : []
+    const boundMcpIds = Array.isArray(agent?.mcp_ids) ? agent.mcp_ids : []
+    if (boundToolIds.length > 0 || boundMcpIds.length > 0) {
+      throw new ScheduledTaskExecutionError(
+        'TOOL_RUNTIME_UNAVAILABLE',
+        '工具/MCP 运行时尚未接入，暂无法执行已绑定工具或 MCP 的定时任务',
+        false,
+      )
+    }
+
     const requestedModelId = agent?.model_id ?? settings.default_model_id
     const modelWhere = requestedModelId
       ? `m.id = $2 AND m.user_id = $1`

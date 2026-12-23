@@ -526,6 +526,32 @@ describe.skipIf(!enabled)(
         [latest.id],
       )
       expect(dbVersions.rows[0]?.total).toBe(20)
+
+      // Restoring from the retained window at capacity adds a new revision and drops the oldest.
+      const restoredAtCapRes = await api(
+        'POST',
+        `/v1/artifacts/${latest.id}/versions/2/restore`,
+        tokenA,
+      )
+      expectStatus(restoredAtCapRes, 200)
+      const restoredAtCap = restoredAtCapRes.json() as ArtifactView
+      expect(restoredAtCap).toMatchObject({
+        revision: 22,
+        version_count: 20,
+        content: '内容-1',
+      })
+      const versionsAfterRestore = await api('GET', `/v1/artifacts/${latest.id}/versions`, tokenA)
+      expectStatus(versionsAfterRestore, 200)
+      const afterRestore = (versionsAfterRestore.json() as { items: ArtifactVersionView[] }).items
+      expect(afterRestore).toHaveLength(20)
+      expect(afterRestore[0]).toMatchObject({ revision: 22, source: 'restore' })
+      expect(afterRestore.at(-1)?.revision).toBe(3)
+      const prunedRestore = await api(
+        'POST',
+        `/v1/artifacts/${latest.id}/versions/1/restore`,
+        tokenA,
+      )
+      expectStatus(prunedRestore, 404)
     })
 
     it('lists/filters/searches with cursor pagination and isolates other users', async () => {
