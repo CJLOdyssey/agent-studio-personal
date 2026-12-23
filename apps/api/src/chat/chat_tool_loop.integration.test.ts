@@ -180,6 +180,11 @@ describe.skipIf(!enabled)(
     let sandboxToolId = ''
     let sandboxModelId = ''
     let sandboxAgentId = ''
+    let failToolId = ''
+    let maxRoundModelId = ''
+    let failModelId = ''
+    let maxRoundAgentId = ''
+    let failAgentId = ''
     let chatTurn = 0
     const upstreamRequests: Array<Record<string, unknown>> = []
     const toolRequests: Array<{ method: string; url: string; body: string }> = []
@@ -479,6 +484,54 @@ describe.skipIf(!enabled)(
             ])
             return
           }
+          if (modelKey === 'tool-max-round-model') {
+            const round = upstreamRequests.filter(
+              (item) => String(item.model ?? '') === 'tool-max-round-model',
+            ).length
+            const readName = toolNames.find((name) => name.includes('read_status')) ?? 'read_status'
+            send([
+              sseChunk({
+                role: 'assistant',
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: `call_limit_${round}`,
+                    type: 'function',
+                    function: {
+                      name: readName,
+                      arguments: JSON.stringify({ id: `round-${round}` }),
+                    },
+                  },
+                ],
+              }),
+              sseChunk({}, 'tool_calls'),
+            ])
+            return
+          }
+          if (modelKey === 'tool-fail-model') {
+            const round = upstreamRequests.filter(
+              (item) => String(item.model ?? '') === 'tool-fail-model',
+            ).length
+            const failName = toolNames.find((name) => name.includes('read_fail')) ?? 'read_fail'
+            send([
+              sseChunk({
+                role: 'assistant',
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: `call_fail_${round}`,
+                    type: 'function',
+                    function: {
+                      name: failName,
+                      arguments: JSON.stringify({ id: `fail-${round}` }),
+                    },
+                  },
+                ],
+              }),
+              sseChunk({}, 'tool_calls'),
+            ])
+            return
+          }
           if (last?.role === 'tool') {
             const content = String(last.content ?? '')
             const answer =
@@ -712,7 +765,27 @@ describe.skipIf(!enabled)(
           },
         },
       ])
+      failToolId = await createTool(`失败读取工具-${stamp}`, [
+        {
+          name: 'read_fail',
+          description: '读取不存在路径以触发工具失败',
+          method: 'GET',
+          path: '/missing',
+          parameters_schema: {
+            type: 'object',
+            properties: { id: { type: 'string', minLength: 1 } },
+            required: ['id'],
+            additionalProperties: false,
+          },
+        },
+      ])
+      const maxRoundModel = await createModel('工具循环轮次上限模型', 'tool-max-round-model')
+      const failModel = await createModel('工具循环连续失败模型', 'tool-fail-model')
+      maxRoundModelId = maxRoundModel.id
+      failModelId = failModel.id
       readAgentId = await createAgent(`只读助手-${stamp}`, readModel.id, readToolId)
+      maxRoundAgentId = await createAgent(`轮次上限助手-${stamp}`, maxRoundModel.id, readToolId)
+      failAgentId = await createAgent(`连续失败助手-${stamp}`, failModel.id, failToolId)
       writeAgentId = await createAgent(`写助手-${stamp}`, writeModel.id, writeToolId)
       denyAgentId = await createAgent(`拒绝助手-${stamp}`, denyModel.id, writeToolId)
       injectAgentId = await createAgent(`注入测试助手-${stamp}`, injectModel.id, [
@@ -1890,6 +1963,47 @@ describe.skipIf(!enabled)(
       expect(audits.rows).toHaveLength(3)
       expect(audits.rows.every((row) => row.result === 'blocked')).toBe(true)
       expect(await conversationCounts()).toEqual(countsBefore)
+    })
+
+    it('stops after eight tool rounds and reports TOOL_LOOP_LIMIT_EXCEEDED without executing a ninth', async () => {
+      const upstreamBefore = upstreamRequests.filter(
+        (item) => String(item.model ?? '') === 'tool-max-round-model',
+      ).length
+      const toolsBefore = toolRequests.length
+      const res = await sseFetch({
+        agent_id: maxRoundAgentId,
+        model_id: maxRoundModelId,
+        content: '持续读取状态',
+      })
+      const events = await readSse(res)
+      const errorEvent = events.find((event) => event.event === 'error')
+      expect(errorEvent?.data.code).toBe('TOOL_LOOP_LIMIT_EXCEEDED')
+      expect(String(errorEvent?.data.message ?? '')).toContain('8 轮')
+      expect(
+        upstreamRequests.filter((item) => String(item.model ?? '') === 'tool-max-round-model')
+          .length,
+      ).toBe(upstreamBefore + 9)
+      expect(toolRequests.length - toolsBefore).toBe(8)
+    })
+
+    it('stops after the same tool fails three times consecutively', async () => {
+      const upstreamBefore = upstreamRequests.filter(
+        (item) => String(item.model ?? '') === 'tool-fail-model',
+      ).length
+      const toolsBefore = toolRequests.length
+      const res = await sseFetch({
+        agent_id: failAgentId,
+        model_id: failModelId,
+        content: '读取失败路径',
+      })
+      const events = await readSse(res)
+      const errorEvent = events.find((event) => event.event === 'error')
+      expect(errorEvent?.data.code).toBe('TOOL_HTTP_ERROR')
+      expect(String(errorEvent?.data.message ?? '')).toContain('连续失败 3 次')
+      expect(
+        upstreamRequests.filter((item) => String(item.model ?? '') === 'tool-fail-model').length,
+      ).toBe(upstreamBefore + 3)
+      expect(toolRequests.length - toolsBefore).toBe(3)
     })
 
     it('returns 429 TOOL_RATE_LIMITED with Retry-After when the hourly tool quota is exhausted', async () => {
