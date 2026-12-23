@@ -177,14 +177,14 @@ describe('kb_parser', () => {
     const zip = await JSZip.loadAsync(buffer)
     zip.file(
       'ppt/notesSlides/notesSlide1.xml',
-      '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:p><a:r><a:t>备注文本</a:t></a:r></a:p></p:notes>',
+      '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:p><a:r><a:t>备注文本 &amp; 第二行</a:t></a:r></a:p></p:notes>',
     )
     await writeFile(file, await zip.generateAsync({ type: 'nodebuffer' }))
     const parsed = await parseDocumentFile(file, 'pptx')
     expect(parsed.text).toContain('第一页标题')
     expect(parsed.text).toContain('第一页要点')
     expect(parsed.text).toContain('第二页内容')
-    expect(parsed.text).toContain('备注文本')
+    expect(parsed.text).toContain('备注文本 & 第二行')
   })
 
   it('parses XLSX sheets and formula result', async () => {

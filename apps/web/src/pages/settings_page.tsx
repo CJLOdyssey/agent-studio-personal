@@ -467,7 +467,7 @@ export function SettingsPage() {
               操作记录
             </Link>
           </nav>
-          <p className={styles.navNote}>所有设置均保存到当前账号，不使用本地演示数据。</p>
+          <p className={styles.navNote}>所有设置均保存到当前账号，刷新后仍然生效。</p>
         </aside>
 
         <div className={styles.stack}>

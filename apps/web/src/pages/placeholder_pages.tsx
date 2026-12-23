@@ -28,7 +28,7 @@ export function WorkspacePlaceholder() {
           <Icon name="workspace" size={24} />
         </span>
         <h2>工作台暂未开放</h2>
-        <p>待办、项目、定时任务与成果管理尚未开放，此入口不会展示任何演示数据。</p>
+        <p>待办、项目、定时任务与成果管理尚未开放，此入口暂无可用内容。</p>
       </section>
     </ShellPlaceholder>
   )

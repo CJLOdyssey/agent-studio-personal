@@ -206,26 +206,119 @@ async function parseDocx(buffer: Buffer): Promise<ParsedDocument> {
   }
 }
 
-function extractPptParagraphs(xml: string, load: typeof import('cheerio').load): string[] {
-  const $ = load(xml, { xmlMode: true })
+type ParsedNode = {
+  nodeName?: string
+  tagName?: string
+  value?: string
+  childNodes?: ParsedNode[]
+}
+
+const HTML_SKIP_TAGS = new Set([
+  'script',
+  'style',
+  'noscript',
+  'template',
+  'iframe',
+  'object',
+  'embed',
+  'svg',
+])
+
+const HTML_BLOCK_TAGS = new Set([
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'br',
+  'dd',
+  'div',
+  'dl',
+  'dt',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'td',
+  'th',
+  'tr',
+  'ul',
+])
+
+function decodeXmlEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity: string) => {
+    const lower = entity.toLowerCase()
+    if (lower === 'amp') return '&'
+    if (lower === 'lt') return '<'
+    if (lower === 'gt') return '>'
+    if (lower === 'quot') return '"'
+    if (lower === 'apos') return "'"
+    const codePoint = lower.startsWith('#x')
+      ? Number.parseInt(lower.slice(2), 16)
+      : Number.parseInt(lower.slice(1), 10)
+    if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) return match
+    try {
+      return String.fromCodePoint(codePoint)
+    } catch {
+      return match
+    }
+  })
+}
+
+function extractPptParagraphs(xml: string): string[] {
   const paragraphs: string[] = []
-  $('a\\:p, p').each((_index, element) => {
+  const paragraphPattern =
+    /<(?:[A-Za-z0-9_]+:)?p(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?p\s*>/gi
+  const textPattern = /<(?:[A-Za-z0-9_]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?t\s*>/gi
+  for (const paragraphMatch of xml.matchAll(paragraphPattern)) {
     const runs: string[] = []
-    $(element)
-      .find('a\\:t, t')
-      .each((_i, node) => {
-        const value = $(node).text()
-        if (value) runs.push(value)
-      })
+    const body = paragraphMatch[1] ?? ''
+    for (const textMatch of body.matchAll(textPattern)) {
+      const value = decodeXmlEntities(textMatch[1] ?? '')
+      if (value) runs.push(value)
+    }
     const line = runs.join('').trim()
     if (line) paragraphs.push(line)
-  })
+  }
   return paragraphs
+}
+
+function collectHtmlText(node: ParsedNode, parts: string[]): void {
+  if (node.tagName && HTML_SKIP_TAGS.has(node.tagName.toLowerCase())) return
+  if (node.nodeName === '#text') {
+    if (node.value) parts.push(node.value)
+    return
+  }
+  for (const child of node.childNodes ?? []) collectHtmlText(child, parts)
+  if (node.tagName && HTML_BLOCK_TAGS.has(node.tagName.toLowerCase())) parts.push('\n')
+}
+
+function findHtmlElement(node: ParsedNode, tagName: string): ParsedNode | null {
+  if (node.tagName?.toLowerCase() === tagName) return node
+  for (const child of node.childNodes ?? []) {
+    const found = findHtmlElement(child, tagName)
+    if (found) return found
+  }
+  return null
 }
 
 async function parsePptx(buffer: Buffer): Promise<ParsedDocument> {
   const { default: JSZip } = await import('jszip')
-  const { load } = await import('cheerio')
   let zip: JSZip
   try {
     zip = await JSZip.loadAsync(buffer)
@@ -245,10 +338,10 @@ async function parsePptx(buffer: Buffer): Promise<ParsedDocument> {
     const slideEntry = zip.file(slide.name)
     if (!slideEntry) continue
     const slideXml = await slideEntry.async('string')
-    const paragraphs = extractPptParagraphs(slideXml, load)
+    const paragraphs = extractPptParagraphs(slideXml)
     const notesEntry = zip.file(`ppt/notesSlides/notesSlide${slide.number}.xml`)
     if (notesEntry) {
-      const notes = extractPptParagraphs(await notesEntry.async('string'), load).filter(
+      const notes = extractPptParagraphs(await notesEntry.async('string')).filter(
         (line) => !/^\d+$/.test(line),
       )
       if (notes.length > 0) paragraphs.push(`备注：${notes.join(' ')}`)
@@ -342,12 +435,17 @@ async function parseXlsx(buffer: Buffer): Promise<ParsedDocument> {
 
 async function parseHtml(raw: string): Promise<ParsedDocument> {
   try {
-    const { load } = await import('cheerio')
-    const $ = load(raw)
-    const title = $('title').first().text().trim()
-    $('script, style, noscript, template, iframe, object, embed, svg').remove()
-    const body = $('body').length > 0 ? $('body').text() : $.root().text()
-    const lines = body
+    const { parse } = await import('parse5')
+    const document = parse(raw) as unknown as ParsedNode
+    const titleNode = findHtmlElement(document, 'title')
+    const titleParts: string[] = []
+    if (titleNode) collectHtmlText(titleNode, titleParts)
+    const title = titleParts.join('').trim()
+    const bodyNode = findHtmlElement(document, 'body') ?? document
+    const bodyParts: string[] = []
+    collectHtmlText(bodyNode, bodyParts)
+    const lines = bodyParts
+      .join('')
       .replace(/\r\n?/g, '\n')
       .split('\n')
       .map((line) => line.replace(/[ \t]+/g, ' ').trim())
