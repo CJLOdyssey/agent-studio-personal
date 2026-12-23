@@ -1,0 +1,137 @@
+{
+  "started_at": "2026-12-23T00:40:17.371Z",
+  "stamp": "mxzeoul7",
+  "email_domain": "example.test",
+  "screenshots": [
+    "production_settings_1440_light.png",
+    "production_settings_privacy_1440_light.png",
+    "production_settings_data_1440_light.png",
+    "production_settings_export_done_1440_light.png",
+    "production_settings_import_done_1440_light.png",
+    "production_settings_clear_modal_1440_light.png",
+    "production_settings_cleared_1440_light.png",
+    "production_settings_1440_dark.png",
+    "production_settings_data_390_light.png",
+    "production_audit_1440_light.png",
+    "production_audit_filtered_1440_light.png",
+    "production_audit_csv_exported_1440_light.png",
+    "production_audit_1440_dark.png",
+    "production_audit_390_light.png"
+  ],
+  "checks": {
+    "seed_project_created": {
+      "ok": true,
+      "evidence": "{\"id\":\"91d51b98-1303-4980-8173-66ec065de8b9\",\"name\":\"设置验收项目-mxzeoul7\",\"description\":null,\"instructions\":null,\"icon\":\"设\",\"tone\":\"blue\",\"status\":\"active\",\"kb_ids\":[],\"counts\":{\"total_todos\":0,\"todo\":0,\""
+    },
+    "seed_memory_created": {
+      "ok": true,
+      "evidence": "{\"id\":\"01a2a057-8094-78b9-8e4d-5cc00f6cf062\",\"content\":\"初始记忆-mxzeoul7\",\"created_at\":\"2026-12-23T00:40:18.828Z\"}"
+    },
+    "seed_retention_365": {
+      "ok": true,
+      "evidence": "{\"theme\":\"light\",\"default_model_id\":null,\"global_instructions\":\"默认使用中文，先给结论再给依据；输出计划时列出负责人和截止时间。\",\"memory_enabled\":true,\"sensitive_filter_enabled\":true,\"auto_cleanup_enabled\":false,\"auto_cleanup_days\""
+    },
+    "settings_sections_visible": {
+      "ok": true,
+      "evidence": "appearance/assistant/privacy/data cards present"
+    },
+    "settings_instruction_saved": {
+      "ok": true,
+      "evidence": "E2E 全局指令 mxzeoul7"
+    },
+    "settings_memory_added": {
+      "ok": true,
+      "evidence": "E2E 长期记忆 mxzeoul7"
+    },
+    "export_job_ui_and_download": {
+      "ok": true,
+      "evidence": "status=200 bytes=2845"
+    },
+    "import_job_ui_and_unique_name": {
+      "ok": true,
+      "evidence": "[\"设置验收项目-mxzeoul7（导入）\",\"设置验收项目-mxzeoul7\"]"
+    },
+    "settings_reset_ui": {
+      "ok": true,
+      "evidence": "global_instructions cleared, memories cleared, retention kept 365"
+    },
+    "clear_email_code_sent": {
+      "ok": true,
+      "evidence": "capture provider received clear verification code"
+    },
+    "clear_business_ui": {
+      "ok": true,
+      "evidence": "projects=0 retention=365"
+    },
+    "audit_rows_visible": {
+      "ok": true,
+      "evidence": "audit list has rows"
+    },
+    "audit_filter_account_category": {
+      "ok": true,
+      "evidence": "时间\t动作\t对象\t结果\n2026/12/23 08:40\t\n刷新登录会话\n账号\nsession_refresh\n\t\n—\nsession_id: 01a2a057-7ff7-7be8-9fab-b2e47f0c7929\n\t成功\n2026/12/23 08:40\t\n清空业务数据完成\n账号\ndata_cleared\n\t\n01a2a057-aa38-79cd-bc33-170e9f2a48f3\njob_id: 01a2a057-aa38-79cd-bc33-170e9f2a48f3 "
+    },
+    "audit_csv_export_ui": {
+      "ok": true,
+      "evidence": "status=200 rows=11 sample=id,ts,category,action,target,result,request_id,metadata\n01a2a057-c45c-72f1-a1fc-b15a7b03eb31,2026-12-23T00:40:36.184Z,账号"
+    },
+    "no_unexpected_console_errors": {
+      "ok": true,
+      "evidence": "{\"console\":[],\"page\":[]}"
+    },
+    "no_unexpected_http_failures": {
+      "ok": true,
+      "evidence": "[]"
+    },
+    "visual_evidence_saved": {
+      "ok": true,
+      "evidence": "screenshots=14"
+    }
+  },
+  "visual_comparison": [
+    {
+      "area": "settings",
+      "prototype_reference": "personal_prototype.html 5216-5440 设置分区与卡片布局",
+      "production_evidence": [
+        "production_settings_1440_light.png",
+        "production_settings_privacy_1440_light.png",
+        "production_settings_data_1440_light.png",
+        "production_settings_1440_dark.png",
+        "production_settings_data_390_light.png"
+      ],
+      "matched": "侧栏设置分组、卡片标题+描述、分段控件、开关、表单与危险区域层级、设计令牌与暗色/移动断点",
+      "differences": "原型使用 localStorage 演示数据与 JSON 演示导出；生产改为真实账号 API、真实 ZIP 导出/导入任务、邮箱验证码清空、保留模型服务配置并说明范围，不包含任何本地演示状态",
+      "status": "accepted_with_documented_differences"
+    },
+    {
+      "area": "audit",
+      "prototype_reference": "personal_prototype.html 4787-4865 操作记录列表",
+      "production_evidence": [
+        "production_audit_1440_light.png",
+        "production_audit_filtered_1440_light.png",
+        "production_audit_csv_exported_1440_light.png",
+        "production_audit_1440_dark.png",
+        "production_audit_390_light.png"
+      ],
+      "matched": "顶部操作区、筛选条、表格时间/动作/对象/结果列、结果 chip、分页/加载更多与移动端横向滚动",
+      "differences": "原型为静态演示数据；生产接真实审计 API、留存期内范围限制、动作中文映射、光标加载更多与真实 CSV 导出任务",
+      "status": "accepted_with_documented_differences"
+    }
+  ],
+  "api_state": {
+    "exportBytes": 2845,
+    "importedProjectNames": [
+      "设置验收项目-mxzeoul7（导入）",
+      "设置验收项目-mxzeoul7"
+    ],
+    "auditCsvRows": 11
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "http_failures": [],
+  "allowed_http_failures": [],
+  "expected_http_failures": [],
+  "userId": "01a2a057-7fea-7a3b-b45f-b7324ad738d3",
+  "finished_at": "2026-12-23T00:40:38.927Z",
+  "status": "passed"
+}

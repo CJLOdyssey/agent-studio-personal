@@ -515,7 +515,8 @@ paths:
     delete:
       tags:
         - Settings
-      summary: 清空业务数据（异步，保留账号与设置）
+      summary: 清空业务数据（异步，保留账号、设置、模型服务配置与审计）
+      description: 需同时提供确认词“清空”和当前账号邮箱验证码；同一用户已有活跃 data_clear 任务时返回 409。删除对话、项目、待办、定时任务与运行历史、成果、智能体、资源、知识库与文档分块、长期记忆、通知、用量记录、上传文件等业务数据；为保持默认模型与设置有效，保留账号、user_settings、providers/models、会话、审计与清理任务，文件对象由维护 Worker 异步删除并写 data_cleared 审计。
       requestBody:
         required: true
         content:
@@ -553,7 +554,8 @@ paths:
     post:
       tags:
         - Account
-      summary: 创建数据导出任务（不含密钥）
+      summary: 创建数据导出任务（不含密钥；支持用户数据与知识库）
+      description: 每用户每 24 小时最多创建 3 次导出任务（user_export 与 kb_export 合并计数）。types 仅含 knowledge_base 时生成 kb_export，否则生成 user_export；include_original_files 可与 user_data 组合（解压后总量 ≤200 MB）。导出 ZIP 不包含供应商/工具密钥、凭据密文、验证码、审计原始明细与用量账本。
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -636,7 +638,8 @@ paths:
     post:
       tags:
         - Files
-      summary: 上传文件（multipart/form-data）
+      summary: 上传文件（multipart/form-data，支持 kb_document/project_file/chat_attachment/backup）
+      description: purpose=backup 仅接受合法 ZIP、流式上限 200 MB，写入 files 并设置 24 小时过期，供 POST /imports 使用；不占用知识库/项目/附件上传配额。
       requestBody:
         required: true
         content:
@@ -4139,7 +4142,8 @@ paths:
     get:
       tags:
         - Audit
-      summary: 审计日志列表（只读）
+      summary: 审计日志列表（只读，按当前账号 audit_retention_days 动态限制范围）
+      description: range 超过当前账号 audit_retention_days（90/180/365）时返回 400 VALIDATION_ERROR；列表与 CSV 导出的范围及留存口径一致。
       parameters:
         - name: range
           in: query
@@ -4186,7 +4190,7 @@ paths:
     post:
       tags:
         - Audit
-      summary: 导出审计 CSV（异步）
+      summary: 导出审计 CSV（异步，按当前账号 audit_retention_days 动态限制范围）
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
