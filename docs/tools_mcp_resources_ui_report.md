@@ -37,9 +37,11 @@
 | 真实依赖集成（智能体回归） | `apps/api/src/agents/m4_01_agents.integration.test.ts` | 3/3 通过 |
 | 真实依赖集成（导入导出回归） | `apps/api/src/data_rights/m4_10_data_rights.integration.test.ts` | 4/4 通过（含真实工具含密钥与 MCP 导出/导入断言） |
 | 真实依赖集成（旧数据权利回归） | `apps/api/src/data_rights/data_rights_integration.test.ts` | 2/2 通过 |
+| 真实依赖集成（试运行回归） | `apps/api/src/chat/m4_08_agent_trial_notifications_cleanup.integration.test.ts` | 5/5 通过（旧夹具直插无扩展 tool 改为真实工具 API 创建） |
 | Web 组件测试 | `apps/web/src/features/resources/resources_pages.test.tsx`、`tool_mcp_resources_pages.test.tsx` | 7/7、6/6 通过 |
 | 构建 | `pnpm --filter @agentstudio/api run build`、`pnpm --filter @agentstudio/web run build`、`pnpm --filter @agentstudio/worker run build` | 通过 |
-| 静态链 | `format:check`、`lint`、`typecheck`、`api:types:check`、`tokens:check`、`check:process-references`、`check:conventions`、`git diff --check` | 见 E02 本轮日志（提交前最终结果） |
+| 静态链 | `format:check`、`lint`、`typecheck`、`api:types:check`、`tokens:check`、`check:process-references`（228 文件）、`check:conventions`、`git diff --check` | 通过（`lint` 0 error，3 条既有 warning） |
+| 远程 CI | run `51232207381`（`7894f6b` + `950f0e8` + `bb0d2b1`） | `quality-gate` + `integration-tests` 双 job success；M4 兼容集成 11 文件全部通过 |
 
 关键行为断言（真实依赖集成 `resources_tool_mcp.integration.test.ts`）：
 
@@ -47,6 +49,7 @@
 - MCP 创建返回 `connection_status=pending`、`resources.status=enabled`；未连接不可绑定；PATCH `status` 返回 `VALIDATION_ERROR`（`reason=mcp_status_immutable`）；批量启停含 MCP 返回 `VALIDATION_ERROR`（`reason=mcp_status_not_allowed`）。
 - 批量删除四类资源后智能体绑定解除、扩展表与 `integration_credentials` 清理完成。
 - 导入导出回归：导出真实含 API Key 的工具与 MCP，`resources.json` 不含密钥明文；导入后工具 `disabled` 且扩展配置保留、MCP `enabled+pending`、导入用户凭据表 0 行。
+- 远程首轮 CI run `51231407175` 的 `integration-tests` 暴露 `m4_08_agent_trial_notifications_cleanup.integration.test.ts` 旧夹具直接写入无 `tools` 扩展行的 tool 资源，被新的智能体绑定校验拒绝；已改为通过真实 `POST /v1/resources` 创建 custom 工具，本地 5/5 通过后推送，最终 run `51232207381` 双 job success。
 
 ## 3. V-01 视觉采集结果
 
