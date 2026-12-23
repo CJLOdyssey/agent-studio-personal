@@ -399,7 +399,7 @@ export function McpEditorModal({
               setUrl(event.target.value)
               setFieldErrors((prev) => ({ ...prev, url: '' }))
             }}
-            placeholder="https://mcp.example.com/mcp"
+            placeholder="请输入 MCP 服务地址（HTTPS）"
             aria-label="MCP 服务地址"
           />
           {fieldErrors.url && (

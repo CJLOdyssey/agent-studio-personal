@@ -293,8 +293,12 @@ describe('ResourcesPage tools and MCP', () => {
 
     await user.click(screen.getByRole('button', { name: '新建MCP 服务' }))
     const dialog = await screen.findByRole('dialog')
+    const mcpUrlInput = within(dialog).getByLabelText('MCP 服务地址')
+    expect(mcpUrlInput).toHaveValue('')
+    expect(mcpUrlInput).toHaveAttribute('placeholder', '请输入 MCP 服务地址（HTTPS）')
+    expect(mcpUrlInput.getAttribute('placeholder')).not.toContain('example.com')
     await user.type(within(dialog).getByLabelText('MCP 服务名称'), '工单服务')
-    await user.type(within(dialog).getByLabelText('MCP 服务地址'), 'https://mcp.example.com/mcp')
+    await user.type(mcpUrlInput, 'https://mcp.example.com/mcp')
     await user.selectOptions(within(dialog).getByLabelText('MCP 鉴权方式'), 'api_key')
     await user.type(within(dialog).getByLabelText('MCP API Key'), 'mcp-secret')
     await user.click(within(dialog).getByRole('button', { name: '创建 MCP 服务' }))

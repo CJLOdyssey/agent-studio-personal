@@ -1227,6 +1227,55 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
       [localTool.id],
     )
     expect(breakerPortRuntime.rows[0]?.last_test_status).toBe('failed')
+    runtime.config.TOOL_EXECUTION_ENABLED = false
+    try {
+      const listWhileDisabled = await listResources(tokenA, '?type=tool')
+      expect(listWhileDisabled.items.some((item) => item.id === localTool.id)).toBe(true)
+      const patchWhileDisabled = await api('PATCH', `/v1/resources/${localTool.id}`, tokenA, {
+        name: `私网调试-${stamp}-管理可用`,
+      })
+      expectStatus(patchWhileDisabled, 200)
+      expect((patchWhileDisabled.json() as ResourceView).name).toBe(`私网调试-${stamp}-管理可用`)
+      const createdWhileDisabled = await createResource(tokenA, {
+        type: 'tool',
+        name: `断路器新建工具-${stamp}`,
+        tool_kind: 'custom',
+        base_url: 'https://api.example.com',
+        tools: [
+          {
+            name: 'ping',
+            description: 'Ping',
+            method: 'GET',
+            path: '/ping',
+            parameters_schema: { type: 'object', properties: {} },
+          },
+        ],
+      })
+      expect(createdWhileDisabled.status).toBe('enabled')
+      const apiBreaker = await api('POST', `/v1/resources/${localTool.id}/tools/test`, tokenA, {
+        tool_name: 'ping',
+        arguments: {},
+      })
+      expectStatus(apiBreaker, 503)
+      const apiBreakerError = errorBody(apiBreaker)
+      expect(apiBreakerError.code).toBe('TOOL_EXECUTION_DISABLED')
+      const apiBreakerAudit = await adminPool.query<{
+        result: string
+        metadata: Record<string, unknown>
+      }>(
+        `SELECT result, metadata FROM audit_logs
+         WHERE user_id = $1 AND request_id = $2`,
+        [userIdA, apiBreakerError.request_id],
+      )
+      expect(apiBreakerAudit.rows[0]?.result).toBe('blocked')
+      expect(apiBreakerAudit.rows[0]?.metadata).toMatchObject({
+        status: 'blocked',
+        error_code: 'TOOL_EXECUTION_DISABLED',
+        source: 'debug',
+      })
+    } finally {
+      runtime.config.TOOL_EXECUTION_ENABLED = true
+    }
     const audit = new AuditService({
       config: { ...runtime.config, TOOL_EXECUTION_ENABLED: false },
       pool: adminPool,
