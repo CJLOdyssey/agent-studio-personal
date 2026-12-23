@@ -91,6 +91,41 @@ export type DataJob = components['schemas']['Job']
 export type AuditLogItem = components['schemas']['AuditLog']
 export type AuditListQuery = NonNullable<operations['GET /audit-logs']['query']>
 export type AuditExportBody = operations['POST /audit-logs/export']['body']
+export type UsageRange = 'month' | '7d' | '30d'
+export type UsageSource =
+  | 'chat'
+  | 'agent_trial'
+  | 'scheduled_task'
+  | 'model_test'
+  | 'kb_ingest_embedding'
+  | 'kb_ingest_llm'
+  | 'kb_query_embedding'
+  | 'kb_rerank'
+  | 'kb_query_optimize'
+export interface UsageEventsQuery {
+  range?: UsageRange
+  model?: string
+  source?: UsageSource
+  cursor?: string
+  limit?: number
+}
+export interface UsageEventItem {
+  id: string
+  ts: string
+  model_id: string | null
+  model_name: string
+  provider_name: string
+  source: string
+  agent_id: string | null
+  task_id: string | null
+  conversation_id: string | null
+  input_tokens: number
+  output_tokens: number
+  calls: number
+  usage_estimated: boolean
+  cost_estimate: number
+  status: string
+}
 
 export type ResourceQuery = NonNullable<operations['GET /resources']['query']>
 
@@ -693,8 +728,15 @@ export const settingsApi = {
       headers: version === undefined ? {} : { 'If-Match': String(version) },
     }),
   reset: () => call<'POST /settings/reset'>('POST /settings/reset', '/v1/settings/reset'),
-  usageSummary: () =>
-    call<'GET /usage/summary'>('GET /usage/summary', '/v1/usage/summary?range=month'),
+  usageSummary: (query: { range?: UsageRange; model?: string; source?: UsageSource } = {}) =>
+    call<'GET /usage/summary'>(
+      'GET /usage/summary',
+      `/v1/usage/summary${buildQuery({
+        range: query.range ?? 'month',
+        model: query.model,
+        source: query.source,
+      })}`,
+    ),
   cleanupPreview: () =>
     call<'GET /settings/cleanup-preview'>(
       'GET /settings/cleanup-preview',
@@ -707,6 +749,28 @@ export const settingsApi = {
       'GET /notifications/unread-count',
       '/v1/notifications/unread-count',
     ),
+}
+
+export const usageApi = {
+  events: (query: UsageEventsQuery = {}) =>
+    call<'GET /usage/events'>(
+      'GET /usage/events',
+      `/v1/usage/events${buildQuery({
+        range: query.range ?? 'month',
+        model: query.model,
+        source: query.source,
+        cursor: query.cursor,
+        limit: query.limit === undefined ? undefined : String(query.limit),
+      })}`,
+    ),
+  exportCsv: (
+    body: { range?: UsageRange; model?: string; source?: UsageSource },
+    idempotencyKey: string,
+  ) =>
+    call<'POST /usage/export'>('POST /usage/export', '/v1/usage/export', {
+      body,
+      idempotencyKey,
+    }),
 }
 
 export const notificationsApi = {

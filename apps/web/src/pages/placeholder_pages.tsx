@@ -62,23 +62,6 @@ export function ResourcesPlaceholder() {
   )
 }
 
-export function UsagePlaceholder() {
-  return (
-    <ShellPlaceholder title="用量统计" description="查看模型调用、Token 用量与预算趋势">
-      <section className={styles.emptyCard}>
-        <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="chart" size={24} />
-        </span>
-        <h2>完整用量报表暂未开放</h2>
-        <p>模型服务页已展示本月预算卡；调用明细与趋势图暂未开放。</p>
-        <Link to="/models" className={styles.secondaryLink}>
-          查看本月预算
-        </Link>
-      </section>
-    </ShellPlaceholder>
-  )
-}
-
 export function AuditPlaceholder() {
   return (
     <div>

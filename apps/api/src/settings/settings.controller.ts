@@ -85,4 +85,10 @@ export class SettingsController {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.settings.getUsageSummary(userId, query)
   }
+
+  @Get('usage/events')
+  async listUsageEvents(@Query() query: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.settings.listUsageEvents(userId, query)
+  }
 }

@@ -4,6 +4,7 @@ export const DATA_JOB_TYPES = [
   'user_export',
   'kb_export',
   'audit_export',
+  'usage_export',
   'backup_import',
   'data_clear',
 ] as const

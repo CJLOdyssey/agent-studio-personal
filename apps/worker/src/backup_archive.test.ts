@@ -7,7 +7,7 @@ import {
   parseBackupArchive,
   readSafeZipEntries,
 } from './backup_archive.js'
-import { auditRowsToCsv } from './data_jobs.js'
+import { auditRowsToCsv, usageRowsToCsv } from './data_jobs.js'
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256)
@@ -331,5 +331,32 @@ describe('backup archive validation', () => {
     expect(lines[0]).toBe('id,ts,category,action,target,result,request_id,metadata')
     expect(lines[1]).toContain("'=1+1")
     expect(csv).toContain('"{""note"":""a,\\""b\\""\\n=c""}"')
+  })
+
+  it('exports usage events to csv with formula protection and stable columns', () => {
+    const csv = usageRowsToCsv([
+      {
+        ts: new Date('2026-12-24T08:00:00.000Z'),
+        model_id: '0193c2f0-0000-7000-8000-000000000010',
+        model_name: '=model-name',
+        provider_name: '自定义供应商',
+        source: 'chat',
+        agent_id: null,
+        task_id: null,
+        conversation_id: '0193c2f0-0000-7000-8000-000000000011',
+        input_tokens: 120,
+        output_tokens: 45,
+        calls: 1,
+        usage_estimated: true,
+        cost_estimate: '0.0021',
+        status: 'succeeded',
+      },
+    ]).toString('utf8')
+    const lines = csv.trimEnd().split('\n')
+    expect(lines[0]).toBe(
+      'ts,model_id,model_name,provider_name,source,agent_id,task_id,conversation_id,input_tokens,output_tokens,calls,usage_estimated,cost_estimate,status',
+    )
+    expect(lines[1]).toContain("'=model-name")
+    expect(lines[1]).toContain(',120,45,1,true,0.0021,succeeded')
   })
 })

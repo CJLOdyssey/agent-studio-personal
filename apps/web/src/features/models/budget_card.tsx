@@ -39,7 +39,7 @@ export function BudgetCard({
   }
   const query = useQuery({
     queryKey: ['usage', 'summary', user?.id],
-    queryFn: settingsApi.usageSummary,
+    queryFn: () => settingsApi.usageSummary(),
     enabled: Boolean(user),
   })
 
@@ -402,7 +402,7 @@ export function BudgetTopBanner({ onAdjust }: { onAdjust: () => void }) {
   const { user } = useAuth()
   const query = useQuery({
     queryKey: ['usage', 'summary', user?.id],
-    queryFn: settingsApi.usageSummary,
+    queryFn: () => settingsApi.usageSummary(),
     enabled: Boolean(user),
   })
   const status = query.data?.budget.status

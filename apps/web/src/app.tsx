@@ -17,7 +17,7 @@ import { AuditPage } from './pages/audit_page'
 import { WorkspacePage } from './features/workspace/workspace_page'
 import { ProjectDetailPage } from './features/workspace/project_detail_page'
 import { NotificationsPage } from './features/notifications/notifications_page'
-import { UsagePlaceholder } from './pages/placeholder_pages'
+import { UsagePage } from './features/usage/usage_page'
 
 export function App() {
   const [queryClient] = useState(
@@ -61,7 +61,7 @@ export function App() {
                 <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
                 <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/models" element={<ModelsPage />} />
-                <Route path="/usage" element={<UsagePlaceholder />} />
+                <Route path="/usage" element={<UsagePage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/audit" element={<AuditPage />} />

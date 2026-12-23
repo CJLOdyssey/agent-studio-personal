@@ -55,3 +55,25 @@ export function parseIfMatchVersion(raw: string | undefined): number | null {
   const value = Number(unquoted)
   return Number.isSafeInteger(value) ? value : Number.NaN
 }
+
+export const usageEventsQuerySchema = z
+  .object({
+    range: z.enum(['month', '7d', '30d']).default('month'),
+    model: z.string().max(100).optional(),
+    source: z.enum(usageSources).optional(),
+    cursor: z.string().min(1).max(512).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict()
+
+export type UsageEventsQuery = z.infer<typeof usageEventsQuerySchema>
+
+export const usageExportBodySchema = z
+  .object({
+    range: z.enum(['month', '7d', '30d']).default('month'),
+    model: z.string().max(100).optional(),
+    source: z.enum(usageSources).optional(),
+  })
+  .strict()
+
+export type UsageExportBody = z.infer<typeof usageExportBodySchema>

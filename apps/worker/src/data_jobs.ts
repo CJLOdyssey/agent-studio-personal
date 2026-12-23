@@ -143,6 +143,96 @@ export function auditRowsToCsv(
   return Buffer.from(`${lines.join('\n')}\n`, 'utf8')
 }
 
+export function usageRowsToCsv(
+  rows: Array<{
+    ts: Date | string
+    model_id: string | null
+    model_name: string
+    provider_name: string
+    source: string
+    agent_id: string | null
+    task_id: string | null
+    conversation_id: string | null
+    input_tokens: string | number
+    output_tokens: string | number
+    calls: number
+    usage_estimated: boolean
+    cost_estimate: string | number
+    status: string
+  }>,
+): Buffer {
+  const lines = [
+    'ts,model_id,model_name,provider_name,source,agent_id,task_id,conversation_id,input_tokens,output_tokens,calls,usage_estimated,cost_estimate,status',
+  ]
+  for (const row of rows) {
+    lines.push(
+      [
+        new Date(row.ts).toISOString(),
+        row.model_id ?? '',
+        row.model_name,
+        row.provider_name,
+        row.source,
+        row.agent_id ?? '',
+        row.task_id ?? '',
+        row.conversation_id ?? '',
+        String(row.input_tokens),
+        String(row.output_tokens),
+        String(row.calls),
+        String(row.usage_estimated),
+        String(row.cost_estimate),
+        row.status,
+      ]
+        .map((cell) => csvEscape(cell))
+        .join(','),
+    )
+  }
+  return Buffer.from(`${lines.join('\n')}\n`, 'utf8')
+}
+
+const USAGE_EXPORT_SOURCES = [
+  'chat',
+  'agent_trial',
+  'scheduled_task',
+  'model_test',
+  'kb_ingest_embedding',
+  'kb_ingest_llm',
+  'kb_query_embedding',
+  'kb_rerank',
+  'kb_query_optimize',
+] as const
+
+export interface UsageExportFilter {
+  range: 'month' | '7d' | '30d'
+  model?: string
+  source?: string
+}
+
+function parseUsageExportFilter(payload: Record<string, unknown>): UsageExportFilter {
+  const range = payload.range ?? 'month'
+  if (range !== 'month' && range !== '7d' && range !== '30d') {
+    throw new PermanentJobError('USAGE_EXPORT_INVALID_FILTER', '用量导出筛选参数无效')
+  }
+  const model = payload.model
+  if (
+    model !== undefined &&
+    (typeof model !== 'string' || model.length === 0 || model.length > 100)
+  ) {
+    throw new PermanentJobError('USAGE_EXPORT_INVALID_FILTER', '用量导出筛选参数无效')
+  }
+  const source = payload.source
+  if (
+    source !== undefined &&
+    (typeof source !== 'string' || !(USAGE_EXPORT_SOURCES as readonly string[]).includes(source))
+  ) {
+    throw new PermanentJobError('USAGE_EXPORT_INVALID_FILTER', '用量导出筛选参数无效')
+  }
+  return {
+    range,
+    ...(typeof model === 'string' ? { model } : {}),
+    ...(typeof source === 'string' ? { source } : {}),
+  }
+}
+
 export interface AuditExportFilter {
   range: AuditRange
   category?: AuditCategory
@@ -200,6 +290,7 @@ async function claimJob(input: {
 function failureAction(type: DataJobType): string {
   if (type === 'user_export' || type === 'kb_export') return 'export_failed'
   if (type === 'audit_export') return 'audit_export_failed'
+  if (type === 'usage_export') return 'usage_export_failed'
   if (type === 'data_clear') return 'data_clear_failed'
   return 'import_failed'
 }
@@ -207,6 +298,7 @@ function failureAction(type: DataJobType): string {
 function completedAction(type: DataJobType): string {
   if (type === 'user_export' || type === 'kb_export') return 'export_completed'
   if (type === 'audit_export') return 'audit_export_completed'
+  if (type === 'usage_export') return 'usage_export_completed'
   if (type === 'data_clear') return 'data_clear_completed'
   return 'import_completed'
 }
@@ -496,6 +588,107 @@ async function processAuditExport(input: {
   return { fileId }
 }
 
+async function processUsageExport(input: {
+  pool: Pool
+  storage: ObjectStorage
+  userId: string
+  job: ClaimedJobRow
+  logger?: DataJobLogger
+}): Promise<{ fileId: string }> {
+  const { pool, storage, userId, job } = input
+  const filter = parseUsageExportFilter(job.payload)
+  const rows = await withUserContext(pool, userId, async (client) => {
+    const values: unknown[] = [userId]
+    const where = ['user_id = $1']
+    if (filter.range === 'month') {
+      where.push(
+        "(ts >= (date_trunc('month', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'))",
+      )
+    } else if (filter.range === '7d') {
+      where.push("ts >= now() - interval '7 days'")
+    } else {
+      where.push("ts >= now() - interval '30 days'")
+    }
+    if (filter.model) {
+      values.push(filter.model)
+      where.push(`(model_id::text = $${values.length} OR model_name = $${values.length})`)
+    }
+    if (filter.source) {
+      values.push(filter.source)
+      where.push(`source = $${values.length}::usage_source`)
+    }
+    const res = await client.query<{
+      ts: Date
+      model_id: string | null
+      model_name: string
+      provider_name: string
+      source: string
+      agent_id: string | null
+      task_id: string | null
+      conversation_id: string | null
+      input_tokens: string
+      output_tokens: string
+      calls: number
+      usage_estimated: boolean
+      cost_estimate: string
+      status: string
+    }>(
+      `SELECT ts, model_id, model_name, provider_name, source, agent_id, task_id,
+              conversation_id, input_tokens, output_tokens, calls, usage_estimated,
+              cost_estimate, status
+         FROM usage_events
+        WHERE ${where.join(' AND ')}
+        ORDER BY ts DESC, id DESC`,
+      values,
+    )
+    return res.rows
+  })
+  const buffer = usageRowsToCsv(rows)
+  const sha256 = createHash('sha256').update(buffer).digest('hex')
+  const exportedAt = new Date()
+  const fileId = randomUUID()
+  const objectKey = `${userId}/export/${fileId}`
+  const expiresAt = new Date(Date.now() + EXPORT_FILE_TTL_HOURS * 3600 * 1000)
+  await storage.putBytes(objectKey, buffer, 'text/csv; charset=utf-8')
+  try {
+    await finalizeFileJob({
+      pool,
+      storage,
+      userId,
+      job,
+      file: {
+        id: fileId,
+        objectKey,
+        originalName: `usage-${filter.range}-${exportedAt.toISOString().slice(0, 10)}.csv`,
+        ext: 'csv',
+        mime: 'text/csv; charset=utf-8',
+        buffer,
+        sha256,
+        expiresAt,
+      },
+      resultExtra: {
+        filter: {
+          range: filter.range,
+          ...(filter.model ? { model: filter.model } : {}),
+          ...(filter.source ? { source: filter.source } : {}),
+        },
+        row_count: rows.length,
+      },
+      metadata: {
+        range: filter.range,
+        row_count: rows.length,
+        ...(filter.model ? { model: filter.model } : {}),
+        ...(filter.source ? { source: filter.source } : {}),
+      },
+      logger: input.logger,
+    })
+  } catch (err) {
+    await storage.deleteObject(objectKey).catch(() => undefined)
+    throw err
+  }
+  return { fileId }
+}
+
 async function processBackupImport(input: {
   pool: Pool
   storage: ObjectStorage
@@ -573,6 +766,10 @@ export async function processDataJob(input: {
     }
     if (job.type === 'audit_export') {
       const { fileId } = await processAuditExport({ pool, storage, userId, job, logger })
+      return { processed: true, jobId, type: job.type, fileId }
+    }
+    if (job.type === 'usage_export') {
+      const { fileId } = await processUsageExport({ pool, storage, userId, job, logger })
       return { processed: true, jobId, type: job.type, fileId }
     }
     if (job.type === 'backup_import') {

@@ -15,8 +15,10 @@ import {
 import {
   parseIfMatchVersion,
   settingsPatchSchema,
+  usageEventsQuerySchema,
   usageSummaryQuerySchema,
   type SettingsPatchInput,
+  type UsageEventsQuery,
   type UsageSummaryQuery,
 } from './settings_validation.js'
 
@@ -69,6 +71,29 @@ export interface UsageSummaryView {
   by_model: Array<UsageTotals & { model_name: string }>
   by_day: Array<UsageTotals & { date: string }>
   budget: BudgetSnapshot
+}
+
+export interface UsageEventView {
+  id: string
+  ts: string
+  model_id: string | null
+  model_name: string
+  provider_name: string
+  source: string
+  agent_id: string | null
+  task_id: string | null
+  conversation_id: string | null
+  input_tokens: number
+  output_tokens: number
+  calls: number
+  usage_estimated: boolean
+  cost_estimate: number
+  status: string
+}
+
+export interface UsageEventsView {
+  items: UsageEventView[]
+  next_cursor: string | null
 }
 
 const SETTINGS_COLUMNS = `theme, default_model_id, global_instructions, memory_enabled,
@@ -654,6 +679,110 @@ export class SettingsService {
           ...mapUsageTotals(row),
         })),
         budget,
+      }
+    })
+  }
+
+  async listUsageEvents(userId: string, rawQuery: unknown): Promise<UsageEventsView> {
+    const query = parseWith(usageEventsQuerySchema, rawQuery) as UsageEventsQuery
+    const conditions = ['user_id = $1']
+    const params: unknown[] = [userId]
+    if (query.range === 'month') {
+      conditions.push(`ts >= ${MONTH_START_EXPR}`)
+    } else if (query.range === '7d') {
+      conditions.push(`ts >= now() - interval '7 days'`)
+    } else {
+      conditions.push(`ts >= now() - interval '30 days'`)
+    }
+    if (query.model) {
+      params.push(query.model)
+      conditions.push(`(model_id::text = $${params.length} OR model_name = $${params.length})`)
+    }
+    if (query.source) {
+      params.push(query.source)
+      conditions.push(`source = $${params.length}::usage_source`)
+    }
+    if (query.cursor) {
+      let cursor: { ts: string; id: string }
+      try {
+        const decoded = JSON.parse(
+          Buffer.from(query.cursor, 'base64url').toString('utf8'),
+        ) as unknown
+        if (
+          typeof decoded !== 'object' ||
+          decoded === null ||
+          typeof (decoded as { ts?: unknown }).ts !== 'string' ||
+          typeof (decoded as { id?: unknown }).id !== 'string' ||
+          Number.isNaN(Date.parse((decoded as { ts: string }).ts)) ||
+          !/^[0-9a-f-]{36}$/i.test((decoded as { id: string }).id)
+        ) {
+          throw new Error('invalid cursor')
+        }
+        cursor = decoded as { ts: string; id: string }
+      } catch {
+        throw new AppError(400, 'VALIDATION_ERROR', '请求参数不正确', [
+          { field: 'cursor', reason: 'invalid' },
+        ])
+      }
+      params.push(cursor.ts, cursor.id)
+      conditions.push(`(ts, id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`)
+    }
+    params.push(query.limit + 1)
+    const limitParam = `$${params.length}`
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        ts: Date
+        model_id: string | null
+        model_name: string
+        provider_name: string
+        source: string
+        agent_id: string | null
+        task_id: string | null
+        conversation_id: string | null
+        input_tokens: string
+        output_tokens: string
+        calls: number
+        usage_estimated: boolean
+        cost_estimate: number
+        status: string
+      }>(
+        `SELECT id, ts, model_id, model_name, provider_name, source, agent_id, task_id,
+                conversation_id, input_tokens, output_tokens, calls, usage_estimated,
+                cost_estimate, status
+           FROM usage_events
+          WHERE ${conditions.join(' AND ')}
+          ORDER BY ts DESC, id DESC
+          LIMIT ${limitParam}`,
+        params,
+      )
+      const hasMore = res.rows.length > query.limit
+      const rows = hasMore ? res.rows.slice(0, query.limit) : res.rows
+      const last = rows.at(-1)
+      return {
+        items: rows.map((row) => ({
+          id: row.id,
+          ts: iso(row.ts),
+          model_id: row.model_id,
+          model_name: row.model_name,
+          provider_name: row.provider_name,
+          source: row.source,
+          agent_id: row.agent_id,
+          task_id: row.task_id,
+          conversation_id: row.conversation_id,
+          input_tokens: Number(row.input_tokens),
+          output_tokens: Number(row.output_tokens),
+          calls: Number(row.calls),
+          usage_estimated: row.usage_estimated,
+          cost_estimate: Number(row.cost_estimate),
+          status: row.status,
+        })),
+        next_cursor:
+          hasMore && last
+            ? Buffer.from(JSON.stringify({ ts: iso(last.ts), id: last.id }), 'utf8').toString(
+                'base64url',
+              )
+            : null,
       }
     })
   }

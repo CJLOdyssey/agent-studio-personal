@@ -42,6 +42,20 @@ export class DataRightsController {
     )
   }
 
+  @Post('usage/export')
+  @HttpCode(202)
+  async createUsageExport(@Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req), {
+      allowPendingDeletion: true,
+    })
+    return this.dataRights.createUsageExport(
+      userId,
+      body,
+      getHeader(req, 'idempotency-key'),
+      requestContext(req),
+    )
+  }
+
   @Post('imports')
   @HttpCode(202)
   async createImport(@Body() body: unknown, @Req() req: FastifyRequest) {

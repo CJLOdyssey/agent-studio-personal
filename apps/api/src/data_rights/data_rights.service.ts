@@ -16,6 +16,7 @@ import { AppError } from '../errors.js'
 import type { AuditService } from '../audit/audit.service.js'
 import type { AuthService } from '../auth/auth.service.js'
 import { parseAuditFilterInput } from '../audit/audit_filter.js'
+import { usageExportBodySchema } from '../settings/settings_validation.js'
 import type { DataJobQueue } from '../infra/data_job_queue.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -377,6 +378,49 @@ export class DataRightsService {
         ip: context.ip,
         userAgent: context.userAgent,
         metadata: { job_type: 'audit_export', range: filter.range },
+      })
+    }
+    return job
+  }
+
+  async createUsageExport(
+    userId: string,
+    rawBody: unknown,
+    idempotencyKeyRaw: string | undefined,
+    context: RequestContext,
+  ): Promise<JobResponse> {
+    const parsed = usageExportBodySchema.safeParse(rawBody ?? {})
+    if (!parsed.success) throw zodError(parsed.error)
+    const filter = parsed.data
+    const idempotencyKey = parseIdempotencyKey(idempotencyKeyRaw)
+    const normalized = {
+      range: filter.range,
+      model: filter.model ?? null,
+      source: filter.source ?? null,
+    }
+    const { job, created } = await this.createJob({
+      userId,
+      scope: 'usage/export',
+      types: ['usage_export'],
+      idempotencyKey,
+      requestHash: sha256(normalized),
+      payload: {
+        range: filter.range,
+        ...(filter.model ? { model: filter.model } : {}),
+        ...(filter.source ? { source: filter.source } : {}),
+      },
+    })
+    if (created) {
+      await this.audit.log({
+        userId,
+        category: '用量统计',
+        action: 'usage_export_requested',
+        result: 'success',
+        requestId: context.requestId,
+        target: job.id,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: { job_type: 'usage_export', range: filter.range },
       })
     }
     return job
