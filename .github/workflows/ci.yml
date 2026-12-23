@@ -270,6 +270,7 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/resources/resources_tool_mcp.integration.test.ts
           apps/api/src/mcp/mcp_connection.integration.test.ts
+          apps/api/src/tools/tool_quota.integration.test.ts
 
       - name: Auth smoke (real services)
         run: pnpm --filter @agentstudio/api run auth:smoke

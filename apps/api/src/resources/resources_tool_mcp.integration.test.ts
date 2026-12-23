@@ -1315,4 +1315,81 @@ describe.skipIf(!enabled)('tool and MCP resource models, OpenAPI import and batc
       error_code: 'TOOL_EXECUTION_DISABLED',
     })
   })
+
+  it('rejects concurrent debug calls beyond the per-user limit and releases slots afterwards', async () => {
+    const quotaKeys = await redis.keys(`tool:*${userIdA}*`)
+    if (quotaKeys.length > 0) await redis.del(...quotaKeys)
+    toolRequests = []
+    let slowStarted = 0
+    let slowFinished = 0
+    toolHandler = (req, res) => {
+      if (req.url === '/slow') {
+        slowStarted += 1
+        setTimeout(() => {
+          slowFinished += 1
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify({ ok: true }))
+        }, 800)
+        return
+      }
+      res.statusCode = 404
+      res.end(JSON.stringify({ error: 'not found' }))
+    }
+    const slowTool = await createResource(tokenA, {
+      type: 'tool',
+      name: `并发调试-${stamp}`,
+      tool_kind: 'custom',
+      base_url: 'https://api.example.com',
+      tools: [
+        {
+          name: 'readSlow',
+          description: '慢速读取',
+          method: 'GET',
+          path: '/slow',
+          parameters_schema: { type: 'object', properties: {}, additionalProperties: false },
+        },
+      ],
+    })
+    const maxConcurrency = runtime.config.TOOL_MAX_CONCURRENCY
+    const callSlow = () =>
+      api('POST', `/v1/resources/${slowTool.id}/tools/test`, tokenA, {
+        tool_name: 'readSlow',
+        arguments: {},
+      })
+    const active = Array.from({ length: maxConcurrency }, () => callSlow())
+    for (let attempt = 0; attempt < 100 && slowStarted < maxConcurrency; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    expect(slowStarted).toBe(maxConcurrency)
+    const overflow = await callSlow()
+    expectStatus(overflow, 429)
+    const overflowError = errorBody(overflow)
+    expect(overflowError.code).toBe('TOOL_RATE_LIMITED')
+    expect(overflowError.details).toEqual([expect.objectContaining({ reason: 'concurrency' })])
+    expect(Number(overflow.headers['retry-after'])).toBeGreaterThan(0)
+    const activeResults = await Promise.all(active)
+    activeResults.forEach((res) => expectStatus(res, 200))
+    for (let attempt = 0; attempt < 100 && slowFinished < maxConcurrency; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    expect(slowFinished).toBe(maxConcurrency)
+    expect(toolRequests.filter((item) => item.url === '/slow')).toHaveLength(maxConcurrency)
+    const overflowAudit = await adminPool.query<{
+      result: string
+      metadata: Record<string, unknown>
+    }>(
+      `SELECT result::text AS result, metadata FROM audit_logs
+       WHERE user_id = $1 AND request_id = $2`,
+      [userIdA, overflowError.request_id],
+    )
+    expect(overflowAudit.rows[0]?.result).toBe('blocked')
+    expect(overflowAudit.rows[0]?.metadata).toMatchObject({
+      status: 'blocked',
+      error_code: 'TOOL_RATE_LIMITED',
+      source: 'debug',
+    })
+    const after = await callSlow()
+    expectStatus(after, 200)
+    expect(toolRequests.filter((item) => item.url === '/slow')).toHaveLength(maxConcurrency + 1)
+  })
 })
