@@ -1,0 +1,224 @@
+{
+  "schema": "agentstudio.image_scan.v1",
+  "generated_at": "2026-12-23T23:46:35.337Z",
+  "scanner": {
+    "name": "trivy",
+    "version": "0.77.0",
+    "scanners": [
+      "vuln",
+      "secret"
+    ],
+    "vulnerability_db": {
+      "updated_at": "2026-12-23T19:14:37.767191551Z",
+      "downloaded_at": "2026-12-23T23:21:11.909132624Z"
+    }
+  },
+  "build": {
+    "dockerfile": "Dockerfile",
+    "dockerfile_sha256": "54c4fd461bead85a781271ba5702e7352f1bdad5f82e2afe904e84354856376f",
+    "source_revision": "8d18dd87a8e5c6fd4f912b249650aa2ff7b78cf7",
+    "worktree_includes_dockerfile": true,
+    "docker_buildx_executed": false,
+    "local_build_method": "Buildah OCI assembly with direct chroot execution of the Dockerfile build/deploy/runtime-hardening steps",
+    "local_build_limitation": "The VM has a read-only /sys/fs/cgroup, so BuildKit/runc cannot start build containers; Dockerfile steps were executed in a chroot and images were exported as OCI archives for Trivy scanning. Docker buildx build remains to be run in a cgroup-capable environment or CI.",
+    "build_steps_executed": [
+      "pnpm install --frozen-lockfile (Node 26.15.1 + pnpm 12.30.1, Alpine/musl optional native dependencies)",
+      "pnpm run build",
+      "pnpm --filter @agentstudio/<service> deploy --prod (api, worker, tool-runner) and prune src/tsconfig/maps",
+      "runtime: apk upgrade --no-cache; remove npm, npx, corepack from Node runtime images",
+      "web: apk upgrade --no-cache; unpin and remove unused nginx dynamic modules; upgrade nginx to 1.30.9-r0; install hardened nginx.conf; copy web dist; nginx -t passed",
+      "export OCI archives and scan with trivy image --scanners vuln,secret"
+    ],
+    "runtime_smoke": {
+      "node_images": "node --check entrypoint and read permissions verified as uid 1000; tool-runner state/bundles writable as uid 1000; worker musl canvas package present",
+      "web": "nginx -t passed as uid 101 in chroot with /dev/stdout, /dev/stderr and upstream host entry supplied; temp PID cleanup verified"
+    }
+  },
+  "images": [
+    {
+      "name": "api",
+      "target": "api",
+      "image": "localhost/agentstudio-api:alpine-candidate",
+      "manifest_digest": "sha256:2e53adeea98f10731a245dcb32283ba42048fda448674aef1963b79e5f5fcdc2",
+      "config_digest": "sha256:8f48a905185a27e2722695979c9fbfed64c5a000f15b13ecd66d82eab77906fc",
+      "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.25.1"
+      },
+      "user": "node",
+      "cmd": [
+        "node",
+        "dist/main.js"
+      ],
+      "scan_status": "passed",
+      "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "vulnerability_count": 0,
+      "secret_count": 0,
+      "results": [
+        {
+          "target": "/tmp/agentstudio-images/api-alpine-oci (alpine 3.25.1)",
+          "class": "os-pkgs",
+          "type": "alpine",
+          "vulnerabilities": 0,
+          "secrets": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "type": "node-pkg",
+          "vulnerabilities": 0,
+          "secrets": 0
+        }
+      ],
+      "trivy_created_at": "2026-12-24T07:40:56.721423954+08:00",
+      "blocking_findings": 0
+    },
+    {
+      "name": "worker",
+      "target": "worker",
+      "image": "localhost/agentstudio-worker:alpine-candidate",
+      "manifest_digest": "sha256:6abdc5182b2999780326375f8975fd57a124ca053b744bebfa03f19d08206cf7",
+      "config_digest": "sha256:17e117b247b0477fa07296da40cffcc2961dcd2c2fcdc64933708f0267176ed6",
+      "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.25.1"
+      },
+      "user": "node",
+      "cmd": [
+        "node",
+        "dist/kb_worker.js"
+      ],
+      "scan_status": "passed",
+      "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "vulnerability_count": 0,
+      "secret_count": 0,
+      "results": [
+        {
+          "target": "/tmp/agentstudio-images/worker-alpine-oci (alpine 3.25.1)",
+          "class": "os-pkgs",
+          "type": "alpine",
+          "vulnerabilities": 0,
+          "secrets": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "type": "node-pkg",
+          "vulnerabilities": 0,
+          "secrets": 0
+        },
+        {
+          "target": "app/node_modules/.pnpm/@napi-rs+canvas-linux-x64-musl@1.2.1/node_modules/@napi-rs/canvas-linux-x64-musl/sbom.cdx.json",
+          "class": "lang-pkgs",
+          "type": "cargo",
+          "vulnerabilities": 0,
+          "secrets": 0
+        }
+      ],
+      "trivy_created_at": "2026-12-24T07:41:01.700650008+08:00",
+      "blocking_findings": 0
+    },
+    {
+      "name": "tool-runner",
+      "target": "tool_runner",
+      "image": "localhost/agentstudio-tool-runner:alpine-candidate",
+      "manifest_digest": "sha256:9a9cfb70586952dcde94411ad9706e5e92ca2baefeecb7550fcb06bf30d29ff9",
+      "config_digest": "sha256:4b0b7ab73fa1111106d2fa0c043a6af9bd4b44ea3e244e2f840ab9dc7890a08c",
+      "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.25.1"
+      },
+      "user": "node",
+      "cmd": [
+        "node",
+        "dist/main.js"
+      ],
+      "scan_status": "passed",
+      "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "vulnerability_count": 0,
+      "secret_count": 0,
+      "results": [
+        {
+          "target": "/tmp/agentstudio-images/tool-runner-alpine-oci (alpine 3.25.1)",
+          "class": "os-pkgs",
+          "type": "alpine",
+          "vulnerabilities": 0,
+          "secrets": 0
+        },
+        {
+          "target": "Node.js",
+          "class": "lang-pkgs",
+          "type": "node-pkg",
+          "vulnerabilities": 0,
+          "secrets": 0
+        }
+      ],
+      "trivy_created_at": "2026-12-24T07:41:04.857977611+08:00",
+      "blocking_findings": 0
+    },
+    {
+      "name": "web",
+      "target": "web",
+      "image": "localhost/agentstudio-web:alpine-candidate",
+      "manifest_digest": "sha256:69ffe34de53093fb1153ad5fe581fa8404f03be94ced10fc761b2e6c0ee15422",
+      "config_digest": "sha256:9e710c0097a304194edb1a28edbd19840b4082454030a0946acbdbf1c678007d",
+      "base_image": "nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.24.2"
+      },
+      "user": "101",
+      "cmd": null,
+      "scan_status": "passed",
+      "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "vulnerability_count": 0,
+      "secret_count": 0,
+      "results": [
+        {
+          "target": "/tmp/agentstudio-images/web-alpine-oci (alpine 3.24.2)",
+          "class": "os-pkgs",
+          "type": "alpine",
+          "vulnerabilities": 0,
+          "secrets": 0
+        }
+      ],
+      "trivy_created_at": "2026-12-24T07:46:12.106461458+08:00",
+      "blocking_findings": 0
+    }
+  ],
+  "summary": {
+    "images_scanned": 4,
+    "images_passed": 4,
+    "total_vulnerabilities": 0,
+    "total_secrets": 0,
+    "blocking_findings": 0
+  },
+  "all_images_passed": true
+}

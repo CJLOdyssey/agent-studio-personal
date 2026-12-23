@@ -1,14 +1,14 @@
 {
   "schema": "agentstudio.release_artifact_scan.v1",
-  "generated_at": "2026-12-23T22:29:54.601Z",
-  "started_at": "2026-12-23T22:29:28.281Z",
-  "commit": "2a735b3a82d4e33eea178ba52a95cb3125d724bd",
+  "generated_at": "2026-12-23T23:47:35.858Z",
+  "started_at": "2026-12-23T23:46:54.298Z",
+  "commit": "8d18dd87a8e5c6fd4f912b249650aa2ff7b78cf7",
   "worktree_dirty": true,
   "build": {
     "status": "passed",
     "exit_code": 0,
-    "duration_ms": 20349,
-    "stdout_tail": "Scope: 6 of 7 workspace projects\n[WARN] Unsupported engine for /home/user/Doubao/chats/38460788384334850: wanted: {\"node\":\">=26.15.1\"} (current: {\"node\":\"22.24.0\"})\npackages/contracts build$ tsc -p tsconfig.build.json\npackages/platform build$ tsc -p tsconfig.build.json\npackages/contracts build: Done\napps/tool-runner build$ tsc -p tsconfig.build.json\napps/tool-runner build: Done\napps/web build$ vite build\npackages/platform build: Done\napps/api build$ tsc -p tsconfig.build.json\napps/web build: vite v8.4.4 building client environment for production...\napps/web build: transforming...\napps/api build: Done\napps/worker build$ tsc -p tsconfig.build.json\napps/web build: ✓ 324 modules transformed.\napps/web build: rendering chunks...\napps/web build: computing gzip size...\napps/web build: dist/index.html                     0.73 kB │ gzip:   0.42 kB\napps/web build: dist/assets/index-CGVZOWXy.css    244.11 kB │ gzip:  33.77 kB\napps/web build: dist/assets/index-Bo-xkBKt.js   1,012.34 kB │ gzip: 290.58 kB\napps/web build: \napps/web build: [plugin builtin:vite-reporter] \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.50s\napps/web build: Done\napps/worker build: Done\n",
+    "duration_ms": 18542,
+    "stdout_tail": "Scope: 6 of 7 workspace projects\n[WARN] Unsupported engine for /home/user/Doubao/chats/38460788384334850: wanted: {\"node\":\">=26.15.1\"} (current: {\"node\":\"22.24.0\"})\npackages/contracts build$ tsc -p tsconfig.build.json\npackages/platform build$ tsc -p tsconfig.build.json\npackages/contracts build: Done\napps/tool-runner build$ tsc -p tsconfig.build.json\napps/tool-runner build: Done\napps/web build$ vite build\npackages/platform build: Done\napps/api build$ tsc -p tsconfig.build.json\napps/web build: vite v8.4.4 building client environment for production...\napps/web build: transforming...\napps/api build: Done\napps/worker build$ tsc -p tsconfig.build.json\napps/web build: ✓ 324 modules transformed.\napps/web build: rendering chunks...\napps/web build: computing gzip size...\napps/web build: dist/index.html                     0.73 kB │ gzip:   0.42 kB\napps/web build: dist/assets/index-CGVZOWXy.css    244.11 kB │ gzip:  33.77 kB\napps/web build: dist/assets/index-Bo-xkBKt.js   1,012.34 kB │ gzip: 290.58 kB\napps/web build: \napps/web build: [plugin builtin:vite-reporter] \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.49s\napps/web build: [PLUGIN_TIMINGS] JavaScript callbacks ran for 2.9s of the 4.5s build (65%).\napps/web build: \napps/web build:   total  %build  calls   avg    max  callback\napps/web build:    1.9s     43%     20  97ms  768ms  plugin vite:css · transform\napps/web build: \napps/web build: Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings\napps/web build: \napps/web build: Done\napps/worker build: Done\n",
     "stderr_tail": "$ pnpm -r run build\n"
   },
   "checks": {
@@ -31,8 +31,8 @@
     },
     "secret_scan": {
       "status": "passed",
-      "files_scanned": 285,
-      "bytes_scanned": 3253910,
+      "files_scanned": 287,
+      "bytes_scanned": 3295343,
       "tracked_sensitive_files": [],
       "findings": []
     },
@@ -55,16 +55,107 @@
       }
     },
     "image_scan": {
-      "status": "blocked",
-      "reason": "No production container image is built in this workspace and no container runtime or image scanner is available locally; image vulnerability scanning must run against the candidate image digest in the release pipeline.",
-      "images": [],
+      "status": "passed",
+      "source": "trivy 0.77.0 (vuln,secret)",
+      "manifest": "docs/m5_04_image_scan.json",
+      "generated_at": "2026-12-23T23:46:35.337Z",
+      "vulnerability_db_updated_at": "2026-12-23T19:14:37.767191551Z",
+      "build": {
+        "dockerfile_sha256": "54c4fd461bead85a781271ba5702e7352f1bdad5f82e2afe904e84354856376f",
+        "source_revision": "8d18dd87a8e5c6fd4f912b249650aa2ff7b78cf7",
+        "docker_buildx_executed": false,
+        "local_build_method": "Buildah OCI assembly with direct chroot execution of the Dockerfile build/deploy/runtime-hardening steps"
+      },
+      "summary": {
+        "images_scanned": 4,
+        "images_passed": 4,
+        "total_vulnerabilities": 0,
+        "total_secrets": 0,
+        "blocking_findings": 0
+      },
+      "images": [
+        {
+          "name": "api",
+          "image": "localhost/agentstudio-api:alpine-candidate",
+          "manifest_digest": "sha256:2e53adeea98f10731a245dcb32283ba42048fda448674aef1963b79e5f5fcdc2",
+          "config_digest": "sha256:8f48a905185a27e2722695979c9fbfed64c5a000f15b13ecd66d82eab77906fc",
+          "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+          "user": "node",
+          "scan_status": "passed",
+          "severity_counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "unknown": 0
+          },
+          "vulnerability_count": 0,
+          "secret_count": 0,
+          "trivy_created_at": "2026-12-24T07:40:56.721423954+08:00"
+        },
+        {
+          "name": "worker",
+          "image": "localhost/agentstudio-worker:alpine-candidate",
+          "manifest_digest": "sha256:6abdc5182b2999780326375f8975fd57a124ca053b744bebfa03f19d08206cf7",
+          "config_digest": "sha256:17e117b247b0477fa07296da40cffcc2961dcd2c2fcdc64933708f0267176ed6",
+          "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+          "user": "node",
+          "scan_status": "passed",
+          "severity_counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "unknown": 0
+          },
+          "vulnerability_count": 0,
+          "secret_count": 0,
+          "trivy_created_at": "2026-12-24T07:41:01.700650008+08:00"
+        },
+        {
+          "name": "tool-runner",
+          "image": "localhost/agentstudio-tool-runner:alpine-candidate",
+          "manifest_digest": "sha256:9a9cfb70586952dcde94411ad9706e5e92ca2baefeecb7550fcb06bf30d29ff9",
+          "config_digest": "sha256:4b0b7ab73fa1111106d2fa0c043a6af9bd4b44ea3e244e2f840ab9dc7890a08c",
+          "base_image": "node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33",
+          "user": "node",
+          "scan_status": "passed",
+          "severity_counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "unknown": 0
+          },
+          "vulnerability_count": 0,
+          "secret_count": 0,
+          "trivy_created_at": "2026-12-24T07:41:04.857977611+08:00"
+        },
+        {
+          "name": "web",
+          "image": "localhost/agentstudio-web:alpine-candidate",
+          "manifest_digest": "sha256:69ffe34de53093fb1153ad5fe581fa8404f03be94ced10fc761b2e6c0ee15422",
+          "config_digest": "sha256:9e710c0097a304194edb1a28edbd19840b4082454030a0946acbdbf1c678007d",
+          "base_image": "nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03",
+          "user": "101",
+          "scan_status": "passed",
+          "severity_counts": {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "unknown": 0
+          },
+          "vulnerability_count": 0,
+          "secret_count": 0,
+          "trivy_created_at": "2026-12-24T07:46:12.106461458+08:00"
+        }
+      ],
       "findings": []
     }
   },
   "failed_checks": [],
-  "blockers": [
-    "image_scan_not_executed_no_candidate_image"
-  ],
+  "blockers": [],
   "automated_checks_passed": true,
-  "release_gate_passed": false
+  "release_gate_passed": true
 }
