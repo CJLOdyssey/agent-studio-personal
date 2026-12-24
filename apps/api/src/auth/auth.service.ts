@@ -293,11 +293,13 @@ export class AuthService {
     const purpose = input.purpose ?? 'login'
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
     const emailHashHex = emailHash.toString('hex')
+    // Email send quotas are scoped by purpose; login keeps the legacy unprefixed keys.
+    const emailRateScope = purpose === 'login' ? emailHashHex : `${purpose}:${emailHashHex}`
     const ipHashHex = hashValueHex(input.ip ?? 'unknown', this.config.EMAIL_HMAC_KEY, 'ip')
     const quotaKeys = [
-      `auth:rl:cooldown:${emailHashHex}`,
-      `auth:rl:email:hour:${emailHashHex}`,
-      `auth:rl:email:day:${emailHashHex}`,
+      `auth:rl:cooldown:${emailRateScope}`,
+      `auth:rl:email:hour:${emailRateScope}`,
+      `auth:rl:email:day:${emailRateScope}`,
       `auth:rl:ip:hour:${ipHashHex}`,
       `auth:rl:ip:day:${ipHashHex}`,
     ]
@@ -361,7 +363,7 @@ export class AuthService {
         purpose,
       })
     } catch (err) {
-      await this.redis.del(codeKey, `auth:rl:cooldown:${emailHashHex}`)
+      await this.redis.del(codeKey, `auth:rl:cooldown:${emailRateScope}`)
       this.logger.error(
         { error: err instanceof Error ? err.name : 'unknown' },
         'verification mail send failed',

@@ -133,7 +133,7 @@ async function loginFresh(email) {
   for (let i = 0; i < 1_000_000; i += 1) {
     const candidate = String(i).padStart(6, '0')
     const digest = createHmac('sha256', env.EMAIL_HMAC_KEY)
-      .update(`email_code:${emailHashHex}:${candidate}`)
+      .update(`email_code:login:${emailHashHex}:${candidate}`)
       .digest('hex')
     if (digest === record.hash) {
       code = candidate

@@ -511,11 +511,14 @@ export function SettingsPage() {
     try {
       const result = await authApi.requestAccountDeletion(deleteCode.trim())
       setDeleteOpen(false)
-      clearSession()
-      queryClient.clear()
-      navigate('/login', {
-        replace: true,
-        state: { deletionSubmittedDueAt: result.deletion_due_at },
+      clearSession({
+        beforeClear: () => {
+          queryClient.clear()
+          navigate('/login', {
+            replace: true,
+            state: { deletionSubmittedDueAt: result.deletion_due_at },
+          })
+        },
       })
     } catch (err) {
       setDeleteError(errorMessage(err, '提交注销申请失败，请稍后重试'))

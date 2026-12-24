@@ -21,9 +21,12 @@ export function useLogoutFlow() {
     if (loggingOut) return false
     setLoggingOut(true)
     try {
-      await logout()
-      queryClient.clear()
-      navigate('/login', { replace: true })
+      await logout({
+        beforeClear: () => {
+          queryClient.clear()
+          navigate('/login', { replace: true })
+        },
+      })
       return true
     } catch (err) {
       toast(`退出登录失败：${errorMessage(err, '请检查网络后重试')}`, 'error')

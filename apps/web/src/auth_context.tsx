@@ -2,12 +2,21 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Navigate, useLocation } from 'react-router'
 import { ApiError, apiRequest, restoreSession, setAccessToken, type AuthUser } from './auth_store'
 
+interface LogoutOptions {
+  beforeClear?: () => void
+}
+
+interface SessionClearOptions {
+  beforeClear?: () => void
+}
+
 interface AuthContextValue {
   status: 'loading' | 'authenticated' | 'anonymous'
   user: AuthUser | null
+  suppressAuthRedirect: boolean
   completeLogin: (user: AuthUser) => void
-  clearSession: () => void
-  logout: () => Promise<void>
+  clearSession: (options?: SessionClearOptions) => void
+  logout: (options?: LogoutOptions) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -21,6 +30,17 @@ export function useAuth(): AuthContextValue {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<'loading' | 'authenticated' | 'anonymous'>('loading')
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [suppressAuthRedirect, setSuppressAuthRedirect] = useState(false)
+  const location = useLocation()
+
+  useEffect(() => {
+    if (
+      suppressAuthRedirect &&
+      (location.pathname === '/login' || location.pathname === '/login/code')
+    ) {
+      setSuppressAuthRedirect(false)
+    }
+  }, [suppressAuthRedirect, location.pathname])
 
   useEffect(() => {
     let active = true
@@ -39,7 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(() => {
-    const clearSession = () => {
+    const clearSession = (options?: SessionClearOptions) => {
+      if (options?.beforeClear) {
+        setSuppressAuthRedirect(true)
+        options.beforeClear()
+      }
       setAccessToken(null)
       setUser(null)
       setStatus('anonymous')
@@ -47,12 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status,
       user,
+      suppressAuthRedirect,
       completeLogin: (nextUser) => {
+        setSuppressAuthRedirect(false)
         setUser(nextUser)
         setStatus('authenticated')
       },
       clearSession,
-      logout: async () => {
+      logout: async (options) => {
         try {
           // Do not rotate the refresh cookie on logout: the backend also accepts a valid
           // refresh cookie when the access token has already expired. A 401 from logout
@@ -68,10 +94,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // user can retry instead of believing they signed out on a shared device.
           if (!(err instanceof ApiError) || err.status !== 401) throw err
         }
-        clearSession()
+        // Leave protected routes before becoming anonymous so RequireAuth does not race
+        // a /login?next=<current> redirect against the intentional logout destination.
+        clearSession(options)
       },
     }
-  }, [status, user])
+  }, [status, user, suppressAuthRedirect])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
@@ -87,10 +115,11 @@ export function LoadingScreen() {
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, user } = useAuth()
+  const { status, user, suppressAuthRedirect } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <LoadingScreen />
   if (status === 'anonymous') {
+    if (suppressAuthRedirect) return <LoadingScreen />
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
@@ -101,10 +130,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 export function RequirePendingDeletion({ children }: { children: ReactNode }) {
-  const { status, user } = useAuth()
+  const { status, user, suppressAuthRedirect } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <LoadingScreen />
   if (status === 'anonymous') {
+    if (suppressAuthRedirect) return <LoadingScreen />
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }

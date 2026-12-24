@@ -84,6 +84,9 @@ function renderSettings() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authMock.clearSession.mockImplementation((options?: { beforeClear?: () => void }) => {
+    options?.beforeClear?.()
+  })
   apiMock.settingsApi.get.mockResolvedValue(defaultSettings)
   apiMock.dataRightsApi.listMemories.mockResolvedValue({ items: [] })
   apiMock.settingsApi.cleanupPreview.mockResolvedValue({ eligible_count: 0 })

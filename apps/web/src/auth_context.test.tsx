@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { AuthProvider, RequireAuth, RequirePendingDeletion, useAuth } from './auth_context'
 import { testUser } from './test/test_fixtures'
 
@@ -84,6 +84,41 @@ function LogoutProbe() {
 function LocationProbe() {
   const location = useLocation()
   return <div data-testid="location">{location.pathname + location.search}</div>
+}
+
+function DeletionProbe() {
+  const { clearSession } = useAuth()
+  const navigate = useNavigate()
+  return (
+    <div>
+      <div>设置页</div>
+      <button
+        type="button"
+        onClick={() =>
+          clearSession({
+            beforeClear: () =>
+              navigate('/login', {
+                replace: true,
+                state: { deletionSubmittedDueAt: '2027-01-08T00:00:00.000Z' },
+              }),
+          })
+        }
+      >
+        提交注销
+      </button>
+    </div>
+  )
+}
+
+function LoginStateProbe() {
+  const location = useLocation()
+  return (
+    <div>
+      <div>登录页</div>
+      <div data-testid="login-location">{location.pathname + location.search}</div>
+      <div data-testid="login-state">{JSON.stringify(location.state)}</div>
+    </div>
+  )
 }
 
 afterEach(() => {
@@ -205,5 +240,33 @@ describe('AuthProvider and route guards', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/login?next=%2Fsettings%3Ftab%3Daccount',
     )
+  })
+
+  it('navigates to the intentional login destination when clearing a session from a protected route', async () => {
+    installFetch({ me: testUser })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <AuthProvider>
+          <Routes>
+            <Route
+              path="/settings"
+              element={
+                <RequireAuth>
+                  <DeletionProbe />
+                </RequireAuth>
+              }
+            />
+            <Route path="/login" element={<LoginStateProbe />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('设置页')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '提交注销' }))
+    expect(await screen.findByText('登录页')).toBeInTheDocument()
+    expect(screen.getByTestId('login-location')).toHaveTextContent(/^\/login$/)
+    expect(screen.getByTestId('login-state')).toHaveTextContent('deletionSubmittedDueAt')
   })
 })

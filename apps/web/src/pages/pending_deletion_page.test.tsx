@@ -67,6 +67,9 @@ function renderPending() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authMock.logout.mockImplementation(async (options?: { beforeClear?: () => void }) => {
+    options?.beforeClear?.()
+  })
   apiMock.authApi.cancelAccountDeletion.mockResolvedValue(activeUser)
   apiMock.dataRightsApi.createExport.mockResolvedValue({
     id: 'job-export',

@@ -73,6 +73,9 @@ function renderShell() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authMock.logout.mockImplementation(async (options?: { beforeClear?: () => void }) => {
+    options?.beforeClear?.()
+  })
   window.localStorage.clear()
   delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.themePreference

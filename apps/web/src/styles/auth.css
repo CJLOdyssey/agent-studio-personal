@@ -18,7 +18,7 @@
 
 .auth-page .auth-muted {
   margin: 0;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 14px;
   text-align: center;
 }
@@ -85,7 +85,7 @@
 .auth-desc {
   margin: 0 14px 22px;
   text-align: center;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 13.5px;
   line-height: 1.75;
 }
@@ -93,7 +93,7 @@
 .auth-lead {
   margin: 0 4px 22px;
   text-align: center;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 13.5px;
   line-height: 1.75;
 }
@@ -134,7 +134,7 @@
 }
 
 .auth-input-wrap:focus-within {
-  border-color: #4d6bfe;
+  border-color: #3f5be8;
   background: #fff;
   box-shadow: 0 0 0 3px rgba(77, 107, 254, 0.1);
 }
@@ -160,7 +160,7 @@
 }
 
 .auth-input-wrap input:disabled {
-  color: #8b9099;
+  color: #5f6775;
   cursor: not-allowed;
 }
 
@@ -212,7 +212,7 @@
   padding: 0 13px 0 16px;
   border: 0;
   background: transparent;
-  color: #4d6bfe;
+  color: #3f5be8;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -270,7 +270,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 12.5px;
   line-height: 1.7;
   cursor: pointer;
@@ -281,7 +281,7 @@
   width: 15px;
   height: 15px;
   margin: 4px 0 0;
-  accent-color: #4d6bfe;
+  accent-color: #3f5be8;
 }
 
 .auth-consent a {
@@ -300,7 +300,7 @@
 
 .auth-consent-note {
   margin: 6px 2px 0 23px;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -314,7 +314,7 @@
 }
 
 .auth-page .auth-links-row a {
-  color: #4d6bfe;
+  color: #3f5be8;
   text-decoration: none;
 }
 
@@ -329,7 +329,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: #4d6bfe;
+  background: #4562f2;
   color: #fff;
   font: inherit;
   font-size: 16px;
@@ -343,11 +343,11 @@
 }
 
 .auth-primary:hover:not(:disabled) {
-  background: #3f5cf5;
+  background: #3954de;
 }
 
 .auth-primary:active:not(:disabled) {
-  background: #324fe0;
+  background: #2f48c8;
   transform: scale(0.995);
 }
 
@@ -362,13 +362,13 @@
   justify-content: center;
   gap: 12px;
   margin-top: 26px;
-  color: #8b9099;
+  color: #5f6775;
   font-size: 14px;
   text-align: center;
 }
 
 .auth-page .auth-alt-links a {
-  color: #8b9099;
+  color: #5f6775;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -383,7 +383,7 @@
   display: block;
   width: fit-content;
   margin: 22px auto 0;
-  color: #4d6bfe;
+  color: #3f5be8;
   font-size: 14.5px;
   text-align: center;
   text-decoration: none;

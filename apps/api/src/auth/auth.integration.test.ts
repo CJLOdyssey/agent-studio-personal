@@ -162,9 +162,12 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     return { verify, body, refreshToken, csrfToken, code }
   }
 
-  const deleteCooldown = async (email: string): Promise<void> => {
+  const emailRateScope = (hash: string, purpose = 'login'): string =>
+    purpose === 'login' ? hash : `${purpose}:${hash}`
+
+  const deleteCooldown = async (email: string, purpose = 'login'): Promise<void> => {
     const hash = hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
-    await redis.del(`auth:rl:cooldown:${hash}`)
+    await redis.del(`auth:rl:cooldown:${emailRateScope(hash, purpose)}`)
   }
 
   beforeAll(async () => {
@@ -196,9 +199,16 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
             `auth:code:clear_business:${hash}`,
             `auth:lock:clear_business:${hash}`,
             `auth:pwfail:acct:${hash}`,
-            `auth:rl:cooldown:${hash}`,
-            `auth:rl:email:hour:${hash}`,
-            `auth:rl:email:day:${hash}`,
+            ...['login', 'register', 'password_reset', 'account_delete', 'clear_business'].flatMap(
+              (purpose) => {
+                const scope = emailRateScope(hash, purpose)
+                return [
+                  `auth:rl:cooldown:${scope}`,
+                  `auth:rl:email:hour:${scope}`,
+                  `auth:rl:email:day:${scope}`,
+                ]
+              },
+            ),
           )
           .catch(() => undefined)
       }
@@ -300,6 +310,23 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     expect(bodyJson<ErrorBody>(whileLocked).error.details).toMatchObject({
       scope: 'verify_lock',
     })
+  })
+
+  it('scopes the 60s resend cooldown by verification purpose', async () => {
+    const email = nextEmail('purpose_cooldown')
+    const ip = nextIp()
+    const send = (purpose: string) =>
+      inject('POST', '/v1/auth/email/send', { payload: { email, purpose }, ip })
+
+    expect((await send('login')).statusCode).toBe(200)
+    const loginAgain = await send('login')
+    expect(loginAgain.statusCode).toBe(429)
+    expect(bodyJson<ErrorBody>(loginAgain).error.details?.['scope']).toBe('email_cooldown')
+
+    expect((await send('register')).statusCode).toBe(200)
+    const registerAgain = await send('register')
+    expect(registerAgain.statusCode).toBe(429)
+    expect(bodyJson<ErrorBody>(registerAgain).error.details?.['scope']).toBe('email_cooldown')
   })
 
   it('enforces 60s resend cooldown plus email hourly and daily send quotas', async () => {
@@ -695,7 +722,7 @@ describe.skipIf(!enabled)('M1-05 auth integration (PostgreSQL/Redis/Vault)', () 
     ip: string,
     accessToken?: string,
   ): Promise<string> => {
-    await deleteCooldown(email)
+    await deleteCooldown(email, purpose)
     const res =
       purpose === 'account_delete' || purpose === 'clear_business'
         ? await inject('POST', '/v1/me/email-code', {

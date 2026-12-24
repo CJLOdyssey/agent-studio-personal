@@ -139,7 +139,7 @@ async function codeFor(email) {
   for (let i = 0; i < 1_000_000; i += 1) {
     const candidate = String(i).padStart(6, '0')
     const digest = createHmac('sha256', env.EMAIL_HMAC_KEY)
-      .update(`email_code:${emailHashHex}:${candidate}`)
+      .update(`email_code:login:${emailHashHex}:${candidate}`)
       .digest('hex')
     if (digest === record.hash) return candidate
   }
@@ -1153,8 +1153,8 @@ async function runKeyboardTests(context) {
   const loginPage = await loginContext.newPage()
   attachErrorCollectors(loginPage)
   loginPage.setDefaultTimeout(20000)
-  await loginPage.goto(WEB + '/login', { waitUntil: 'networkidle' })
-  await loginPage.locator('#email').focus()
+  await loginPage.goto(WEB + '/login/code', { waitUntil: 'networkidle' })
+  await loginPage.locator('#code-login-email').focus()
   await loginPage.keyboard.type(loginEmail)
   const focusChecks = []
   const checkFocus = async (expectedId) => {
@@ -1172,22 +1172,27 @@ async function runKeyboardTests(context) {
     focusChecks.push({ expectedId, ...info })
     return info.id === expectedId && info.focusVisible && info.hasRing
   }
-  await loginPage.keyboard.press('Tab') // #code
-  await checkFocus('code')
+  await loginPage.keyboard.press('Tab') // #code-login-code
+  await checkFocus('code-login-code')
   await loginPage.keyboard.press('Tab') // send button
   const sendButtonFocused = await loginPage.evaluate(
-    () => document.activeElement?.textContent?.includes('获取验证码') ?? false,
+    () => document.activeElement?.textContent?.includes('发送验证码') ?? false,
   )
   await loginPage.keyboard.press('Enter')
   await loginPage.getByText(/验证码已发送至/).waitFor()
   const code = await codeFor(loginEmail)
-  await loginPage.keyboard.press('Shift+Tab') // back to #code
+  // The send button becomes disabled during its cooldown, so focus moves back to the code input explicitly.
+  await loginPage.locator('#code-login-code').focus()
   await loginPage.keyboard.type(code)
   await loginPage.keyboard.press('Tab') // checkbox (send button is disabled and skipped)
   const checkboxFocused = await loginPage.evaluate(
     () => document.activeElement?.getAttribute('type') === 'checkbox',
   )
   await loginPage.keyboard.press('Space')
+  // Consent label contains three legal links before the submit button.
+  await loginPage.keyboard.press('Tab') // 《用户协议》
+  await loginPage.keyboard.press('Tab') // 《隐私政策》
+  await loginPage.keyboard.press('Tab') // 《AI 生成内容说明》
   await loginPage.keyboard.press('Tab') // submit
   const submitFocused = await loginPage.evaluate(
     () => document.activeElement?.getAttribute('type') === 'submit',
@@ -1279,7 +1284,7 @@ async function main() {
   })
   const anonPage = await anonContext.newPage()
   attachErrorCollectors(anonPage)
-  await auditScenario(anonPage, { name: 'login', path: '/login', waitText: '登录你的工作台' })
+  await auditScenario(anonPage, { name: 'login', path: '/login', waitSelector: '#login-email' })
   await anonContext.close()
 
   const context = await browser.newContext({

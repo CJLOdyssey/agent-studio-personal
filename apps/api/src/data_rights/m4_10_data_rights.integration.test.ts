@@ -188,7 +188,7 @@ describe.skipIf(!enabled)(
       ip: string,
     ): Promise<string> => {
       const hash = hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
-      await redis.del(`auth:rl:cooldown:${hash}`)
+      await redis.del(`auth:rl:cooldown:clear_business:${hash}`)
       const res = await api(
         'POST',
         '/v1/me/email-code',

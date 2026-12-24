@@ -144,7 +144,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     accessToken: string,
   ): Promise<string> => {
     const hash = emailHashHex(email)
-    await redis.del(`auth:rl:cooldown:${hash}`)
+    await redis.del(`auth:rl:cooldown:account_delete:${hash}`)
     const sent = await inject('POST', '/v1/me/email-code', {
       payload: { purpose: 'account_delete' },
       ip,
