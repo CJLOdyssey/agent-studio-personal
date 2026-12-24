@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AuthProvider, RequireAuth } from './auth_context'
+import { AuthProvider, RequireAuth, RequirePendingDeletion } from './auth_context'
 import { ToastProvider } from './components/ui/toast'
 import { AppShell } from './components/layout/app_shell'
 import { LoginPage } from './pages/login_page'
+import { CodeLoginPage } from './pages/code_login_page'
+import { RegisterPage } from './pages/register_page'
+import { ResetPasswordPage } from './pages/reset_password_page'
+import { PendingDeletionPage } from './pages/pending_deletion_page'
+import { LegalPage } from './pages/legal_page'
 import { ModelsPage } from './features/models/models_page'
 import { KnowledgeListPage } from './features/knowledge/knowledge_list_page'
 import { KnowledgeDetailPage } from './features/knowledge/knowledge_detail_page'
@@ -43,6 +48,18 @@ export function App() {
           <ToastProvider>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/login/code" element={<CodeLoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/legal/:document" element={<LegalPage />} />
+              <Route
+                path="/account/pending-deletion"
+                element={
+                  <RequirePendingDeletion>
+                    <PendingDeletionPage />
+                  </RequirePendingDeletion>
+                }
+              />
               <Route
                 element={
                   <RequireAuth>

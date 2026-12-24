@@ -1,10 +1,27 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import type { AppConfig } from '@agentstudio/platform'
 
+export const AUTH_EMAIL_CODE_PURPOSES = ['login', 'register', 'password_reset'] as const
+export type AuthEmailCodePurpose = (typeof AUTH_EMAIL_CODE_PURPOSES)[number]
+
+export const STEP_UP_EMAIL_CODE_PURPOSES = ['account_delete', 'clear_business'] as const
+export type StepUpEmailCodePurpose = (typeof STEP_UP_EMAIL_CODE_PURPOSES)[number]
+
+export type VerificationPurpose = AuthEmailCodePurpose | StepUpEmailCodePurpose
+
+const MAIL_COPY: Record<VerificationPurpose, { subject: string; action: string }> = {
+  login: { subject: 'AgentStudio 登录验证码', action: '登录' },
+  register: { subject: 'AgentStudio 注册验证码', action: '注册账号' },
+  password_reset: { subject: 'AgentStudio 重置密码验证码', action: '重置登录密码' },
+  account_delete: { subject: 'AgentStudio 注销账号验证码', action: '确认注销账号' },
+  clear_business: { subject: 'AgentStudio 清空业务数据验证码', action: '确认清空业务数据' },
+}
+
 export interface VerificationMailInput {
   to: string
   code: string
   expiresInSeconds: number
+  purpose?: VerificationPurpose
 }
 
 export interface MailSendResult {
@@ -43,6 +60,7 @@ export class AliyunDirectMailProvider implements MailProvider {
 
   async sendVerificationCode(input: VerificationMailInput): Promise<MailSendResult> {
     const minutes = Math.max(1, Math.round(input.expiresInSeconds / 60))
+    const copy = MAIL_COPY[input.purpose ?? 'login']
     const params: Record<string, string> = {
       Format: 'JSON',
       Version: '2015-11-23',
@@ -57,10 +75,10 @@ export class AliyunDirectMailProvider implements MailProvider {
       ReplyToAddress: 'false',
       AddressType: '1',
       ToAddress: input.to,
-      Subject: 'AgentStudio 登录验证码',
+      Subject: copy.subject,
       FromAlias: this.config.MAIL_FROM_NAME,
-      TextBody: `你的 AgentStudio 登录验证码是 ${input.code}，${minutes} 分钟内有效。请勿转告他人；若非本人操作请忽略本邮件。`,
-      HtmlBody: `<p>你的 AgentStudio 登录验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:6px">${input.code}</p><p>${minutes} 分钟内有效。请勿转告他人；若非本人操作请忽略本邮件。</p>`,
+      TextBody: `你的 AgentStudio ${copy.action}验证码是 ${input.code}，${minutes} 分钟内有效。请勿转告他人；若非本人操作请忽略本邮件。`,
+      HtmlBody: `<p>你的 AgentStudio ${copy.action}验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:6px">${input.code}</p><p>${minutes} 分钟内有效。请勿转告他人；若非本人操作请忽略本邮件。</p>`,
     }
     const body = buildSignedQuery(params, this.config.ALIYUN_ACCESS_KEY_SECRET)
     const response = await fetch(this.endpoint, {
@@ -89,8 +107,10 @@ export class CaptureMailProvider implements MailProvider {
     return { messageId: `capture_${this.messages.length}`, provider: this.name }
   }
 
-  lastCodeFor(email: string): string | undefined {
-    const found = [...this.messages].reverse().find((m) => m.to === email)
+  lastCodeFor(email: string, purpose: VerificationPurpose = 'login'): string | undefined {
+    const found = [...this.messages]
+      .reverse()
+      .find((m) => m.to === email && (m.purpose ?? 'login') === purpose)
     return found?.code
   }
 }

@@ -529,6 +529,60 @@
   gap: var(--as-space-5);
 }
 
+.accountBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-5);
+}
+
+.accountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-5);
+  flex-wrap: wrap;
+}
+
+.accountEmail {
+  margin: var(--as-space-2) 0 0;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-md);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.accountEmailBox {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+}
+
+.legalLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--as-space-3) var(--as-space-5);
+  margin-top: var(--as-space-1);
+}
+
+.legalLink {
+  color: var(--as-color-accent);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legalLink:hover {
+  opacity: 0.85;
+}
+
 @media (max-width: 1024px) {
   .layout {
     grid-template-columns: 1fr;

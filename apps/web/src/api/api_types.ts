@@ -778,6 +778,7 @@ export interface operations {
     headers: {}
     body: {
   email: string
+  purpose?: "login" | "register" | "password_reset"
   captcha_token?: string
 }
     response: {
@@ -813,6 +814,104 @@ export interface operations {
   expires_in: number
   user: User
 }; '400': Error; '429': Error; default: Error }
+  }
+  'POST /auth/email/code-login': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  email: string
+  code: string
+  agree_terms: true
+  terms_version: string
+  privacy_version: string
+  ai_notice_version: string
+}
+    response: {
+  access_token: string
+  token_type: "bearer"
+  expires_in: number
+  user: User
+}
+    responses: { '200': {
+  access_token: string
+  token_type: "bearer"
+  expires_in: number
+  user: User
+}; '400': Error; '403': Error; '429': Error; default: Error }
+  }
+  'POST /auth/login': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  email: string
+  password: string
+  agree_terms: true
+  terms_version: string
+  privacy_version: string
+  ai_notice_version: string
+}
+    response: {
+  access_token: string
+  token_type: "bearer"
+  expires_in: number
+  user: User
+}
+    responses: { '200': {
+  access_token: string
+  token_type: "bearer"
+  expires_in: number
+  user: User
+}; '400': Error; '401': Error; '403': Error; '429': Error; default: Error }
+  }
+  'POST /auth/register': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  email: string
+  password: string
+  code: string
+  agree_terms: true
+  terms_version: string
+  privacy_version: string
+  ai_notice_version: string
+}
+    response: {
+  user: User
+}
+    responses: { '201': {
+  user: User
+}; '400': Error; '409': Error; '429': Error; default: Error }
+  }
+  'POST /auth/password/reset/verify': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  email: string
+  code: string
+}
+    response: {
+  reset_token: string
+  expires_in: number
+}
+    responses: { '200': {
+  reset_token: string
+  expires_in: number
+}; '400': Error; '429': Error; default: Error }
+  }
+  'POST /auth/password/reset/confirm': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  reset_token: string
+  new_password: string
+}
+    response: void
+    responses: { '204': void; '400': Error; default: Error }
   }
   'POST /auth/refresh': {
     path: {}
@@ -857,6 +956,22 @@ export interface operations {
     responses: { '202': {
   deletion_due_at: string
 }; '400': Error; '401': Error; '403': Error; default: Error }
+  }
+  'POST /me/email-code': {
+    path: {}
+    query: {}
+    headers: {}
+    body: {
+  purpose: "account_delete" | "clear_business"
+}
+    response: {
+  expires_in: number
+  retry_after: number
+}
+    responses: { '200': {
+  expires_in: number
+  retry_after: number
+}; '400': Error; '401': Error; '429': Error; default: Error }
   }
   'POST /me/cancel-deletion': {
     path: {}

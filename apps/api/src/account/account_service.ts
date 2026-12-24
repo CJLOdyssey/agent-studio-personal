@@ -95,7 +95,7 @@ export class AccountService {
       throw new AppError(409, 'CONFLICT', '账号已处于注销冷静期')
     }
     const email = await this.emailCipher.decrypt(precheck.email)
-    await this.auth.consumeEmailCode(email, code)
+    await this.auth.consumeEmailCode(email, code, 'account_delete')
 
     const result = await this.withUserContext(userId, async (client) => {
       const account = await this.loadAccountForUpdate(client, userId)

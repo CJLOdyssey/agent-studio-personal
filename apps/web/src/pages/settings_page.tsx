@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth_context'
-import { apiRequest } from '../auth_store'
+import { ApiError } from '../auth_store'
 import {
+  authApi,
   dataRightsApi,
   newIdempotencyKey,
   settingsApi,
@@ -12,12 +13,14 @@ import {
   type ExportCreateBody,
 } from '../api/endpoints'
 import { ShellPlaceholder } from '../components/layout/app_shell'
+import { LegalLink, useCodeCooldown } from '../components/auth_frame'
 import { ConfirmDialog } from '../components/ui/confirm_dialog'
 import { Modal } from '../components/ui/modal'
 import { useToast } from '../components/ui/toast'
 import { Icon } from '../components/ui/icon'
 import { errorMessage } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
+import { useLogoutFlow } from '../lib/logout'
 import { applyTheme, normalizeThemePreference, type ThemePreference } from '../lib/theme'
 import { cn } from '../lib/cn'
 import ui from '../components/ui/ui.module.css'
@@ -36,6 +39,7 @@ const SECTIONS = [
   { id: 'settings-assistant', label: '助手与记忆' },
   { id: 'settings-privacy', label: '隐私与数据' },
   { id: 'settings-data', label: '导出、导入与清理' },
+  { id: 'settings-account', label: '账号与帮助' },
 ] as const
 
 function Toggle({
@@ -199,9 +203,13 @@ function JobFeedback({ job, kind }: { job: DataJob | null; kind: 'export' | 'imp
 }
 
 export function SettingsPage() {
-  const { user } = useAuth()
+  const { user, clearSession } = useAuth()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { toast } = useToast()
+  const { loggingOut, handleLogout } = useLogoutFlow()
+  const { cooldown: deleteCooldown, startCooldown: startDeleteCooldown } = useCodeCooldown()
   const [savingKey, setSavingKey] = useState<string | null>(null)
   const [instructions, setInstructions] = useState('')
   const [memoryInput, setMemoryInput] = useState('')
@@ -219,14 +227,21 @@ export function SettingsPage() {
   const [importBusy, setImportBusy] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
-  const [clearEmail, setClearEmail] = useState('')
   const [clearCode, setClearCode] = useState('')
   const [clearConfirm, setClearConfirm] = useState('')
   const [clearError, setClearError] = useState<string | null>(null)
+  const [clearNotice, setClearNotice] = useState<string | null>(null)
   const [clearSending, setClearSending] = useState(false)
   const [clearBusy, setClearBusy] = useState(false)
   const [clearJob, setClearJob] = useState<DataJob | null>(null)
   const [cooldown, setCooldown] = useState(0)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteCode, setDeleteCode] = useState('')
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null)
+  const [deleteSending, setDeleteSending] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const query = useQuery({
     queryKey: ['settings', user?.id],
@@ -248,6 +263,14 @@ export function SettingsPage() {
     const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000)
     return () => window.clearInterval(timer)
   }, [cooldown])
+
+  useEffect(() => {
+    if (!settings || !location.hash) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target) return
+    const timer = window.setTimeout(() => target.scrollIntoView({ block: 'start' }), 0)
+    return () => window.clearTimeout(timer)
+  }, [location.hash, settings])
 
   const memoriesQuery = useQuery({
     queryKey: ['settings', 'memories', user?.id],
@@ -393,18 +416,18 @@ export function SettingsPage() {
   }
 
   const sendClearCode = async () => {
-    if (!clearEmail.trim() || clearSending || cooldown > 0) return
+    if (clearSending || cooldown > 0) return
     setClearSending(true)
     setClearError(null)
+    setClearNotice(null)
     try {
-      const response = await apiRequest<{ retry_after: number }>(
-        '/v1/auth/email/send',
-        { method: 'POST', body: JSON.stringify({ email: clearEmail.trim() }) },
-        { auth: false, retryOnUnauthorized: false },
-      )
+      const response = await authApi.sendMeCode('clear_business')
       setCooldown(response.retry_after ?? 60)
-      toast('如果邮箱与当前账号一致，验证码已发送')
+      setClearNotice(`验证码已发送至 ${user?.email_masked ?? '当前账号邮箱'}，5 分钟内有效`)
     } catch (err) {
+      if (err instanceof ApiError && err.status === 429 && err.retryAfterSeconds) {
+        setCooldown(err.retryAfterSeconds)
+      }
       setClearError(errorMessage(err))
     } finally {
       setClearSending(false)
@@ -435,14 +458,69 @@ export function SettingsPage() {
       }
       toast('业务数据已清空，账号与当前设置已保留')
       setClearOpen(false)
-      setClearEmail('')
       setClearCode('')
       setClearConfirm('')
+      setClearNotice(null)
       void queryClient.invalidateQueries()
     } catch (err) {
       setClearError(errorMessage(err))
     } finally {
       setClearBusy(false)
+    }
+  }
+
+  const openDeleteDialog = () => {
+    setDeleteCode('')
+    setDeleteConfirmChecked(false)
+    setDeleteError(null)
+    setDeleteNotice(null)
+    setDeleteOpen(true)
+  }
+
+  const sendDeleteCode = async () => {
+    if (deleteSending || deleteCooldown > 0) return
+    setDeleteSending(true)
+    setDeleteError(null)
+    setDeleteNotice(null)
+    try {
+      const response = await authApi.sendMeCode('account_delete')
+      startDeleteCooldown(response.retry_after ?? 60)
+      setDeleteNotice(`注销验证码已发送至 ${user?.email_masked ?? '当前账号邮箱'}，5 分钟内有效`)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429 && err.retryAfterSeconds) {
+        startDeleteCooldown(err.retryAfterSeconds)
+      }
+      setDeleteError(errorMessage(err, '验证码发送失败，请稍后重试'))
+    } finally {
+      setDeleteSending(false)
+    }
+  }
+
+  const handleRequestDeletion = async () => {
+    if (deleteBusy) return
+    if (!/^\d{6}$/.test(deleteCode.trim())) {
+      setDeleteError('请输入 6 位邮箱验证码')
+      return
+    }
+    if (!deleteConfirmChecked) {
+      setDeleteError('请先勾选确认已了解注销冷静期及数据删除范围')
+      return
+    }
+    setDeleteBusy(true)
+    setDeleteError(null)
+    try {
+      const result = await authApi.requestAccountDeletion(deleteCode.trim())
+      setDeleteOpen(false)
+      clearSession()
+      queryClient.clear()
+      navigate('/login', {
+        replace: true,
+        state: { deletionSubmittedDueAt: result.deletion_due_at },
+      })
+    } catch (err) {
+      setDeleteError(errorMessage(err, '提交注销申请失败，请稍后重试'))
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -453,7 +531,7 @@ export function SettingsPage() {
   return (
     <ShellPlaceholder
       title="系统设置"
-      description="管理外观、助手偏好、隐私保护与数据的导出、导入和清理"
+      description="管理外观、助手偏好、隐私保护、数据导出/导入与清理，以及账号与帮助"
     >
       <div className={styles.layout}>
         <aside className={styles.nav} aria-label="设置分组">
@@ -950,6 +1028,78 @@ export function SettingsPage() {
                   </div>
                 </div>
               </Card>
+
+              <Card
+                id="settings-account"
+                title="账号与帮助"
+                description="查看当前登录账号与协议入口，管理退出登录与账号注销"
+              >
+                <div className={styles.accountBlock}>
+                  <div className={styles.accountRow}>
+                    <div>
+                      <span className={styles.fieldLabel}>当前登录邮箱</span>
+                      <p className={styles.accountEmail}>{user?.email_masked ?? '当前账号'}</p>
+                    </div>
+                    <div className={styles.inlineActions}>
+                      <button
+                        type="button"
+                        className={cn(ui.btn, ui.btnSm)}
+                        disabled={loggingOut}
+                        onClick={() => void handleLogout()}
+                      >
+                        {loggingOut ? '退出中…' : '退出登录'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={styles.divider} />
+
+                  <div className={styles.fieldBlock}>
+                    <span className={styles.fieldLabel}>协议与隐私</span>
+                    <p className={styles.fieldHelp}>
+                      注册和登录即表示你已阅读并同意以下协议与说明，版本更新后会在登录时再次提示同意。
+                    </p>
+                    <div className={styles.legalLinks}>
+                      <LegalLink documentKey="terms" className={styles.legalLink} />
+                      <LegalLink documentKey="privacy" className={styles.legalLink} />
+                      <LegalLink documentKey="ai_notice" className={styles.legalLink} />
+                    </div>
+                  </div>
+
+                  <div className={styles.divider} />
+
+                  <div className={styles.fieldBlock}>
+                    <span className={styles.fieldLabel}>帮助与操作记录</span>
+                    <p className={styles.fieldHelp}>
+                      可在操作记录中查看登录、配置变更与资源操作，并按当前留存期筛选或导出脱敏 CSV。
+                    </p>
+                    <div className={styles.inlineActions}>
+                      <Link to="/settings/audit" className={cn(ui.btn, ui.btnOutline, ui.btnSm)}>
+                        查看操作记录
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className={styles.divider} />
+
+                  <div className={cn(styles.dataBlock, styles.dangerBlock)}>
+                    <h3 className={styles.dangerTitle}>注销账号</h3>
+                    <p className={styles.fieldHelp}>
+                      注销申请提交后账号进入 15
+                      天冷静期，期间可重新登录导出数据或撤销注销；冷静期届满后，账号及业务数据将被永久删除或匿名化。
+                    </p>
+                    <div className={styles.inlineActions}>
+                      <button
+                        type="button"
+                        className={cn(ui.btn, ui.btnDanger, ui.btnSm)}
+                        onClick={openDeleteDialog}
+                      >
+                        注销账号…
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </Card>
             </>
           )}
         </div>
@@ -1003,32 +1153,28 @@ export function SettingsPage() {
       >
         <div className={styles.clearForm}>
           <p className={styles.fieldHelp}>
-            请输入当前账号邮箱获取 6
+            请使用当前账号邮箱获取 6
             位验证码，并在下方输入“清空”确认。删除范围：对话、项目、待办、定时任务与运行历史、成果、智能体、资源、知识库与文档分块、长期记忆、通知、用量记录、上传文件；保留：账号、当前设置（含默认模型）、模型服务配置与审计记录。
           </p>
-          <label className={styles.fieldBlock} htmlFor="clear-email">
+          <div className={styles.fieldBlock}>
             <span className={styles.fieldLabel}>当前账号邮箱</span>
             <div className={styles.codeRow}>
-              <input
-                id="clear-email"
-                type="email"
-                className={styles.input}
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={clearEmail}
-                disabled={clearBusy}
-                onChange={(event) => setClearEmail(event.target.value)}
-              />
+              <span className={styles.accountEmailBox}>{user?.email_masked ?? '当前账号'}</span>
               <button
                 type="button"
                 className={cn(ui.btn, ui.btnSm)}
-                disabled={clearSending || cooldown > 0 || !clearEmail.trim()}
+                disabled={clearSending || cooldown > 0}
                 onClick={() => void sendClearCode()}
               >
                 {clearSending ? '发送中…' : cooldown > 0 ? `${cooldown}s 后重发` : '发送验证码'}
               </button>
             </div>
-          </label>
+            {clearNotice && (
+              <p className={styles.fieldHelp} role="status">
+                {clearNotice}
+              </p>
+            )}
+          </div>
           <label className={styles.fieldBlock} htmlFor="clear-code">
             <span className={styles.fieldLabel}>邮箱验证码</span>
             <input
@@ -1059,6 +1205,96 @@ export function SettingsPage() {
             </p>
           )}
           <JobFeedback job={clearJob} kind="clear" />
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteOpen}
+        title="注销账号"
+        description="提交后账号进入 15 天冷静期，期间将退出所有已登录设备。"
+        onClose={() => {
+          if (!deleteBusy) setDeleteOpen(false)
+        }}
+        busy={deleteBusy}
+        footer={
+          <>
+            <button
+              type="button"
+              className={cn(ui.btn, ui.btnGhost)}
+              disabled={deleteBusy}
+              onClick={() => setDeleteOpen(false)}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className={cn(ui.btn, ui.btnDanger)}
+              disabled={deleteBusy}
+              onClick={() => void handleRequestDeletion()}
+            >
+              {deleteBusy && <span className={ui.spinner} aria-hidden="true" />}
+              {deleteBusy ? '正在提交…' : '确认注销账号'}
+            </button>
+          </>
+        }
+      >
+        <div className={styles.clearForm}>
+          <p className={styles.fieldHelp}>
+            冷静期自提交起 15
+            天。冷静期内重新登录后可导出数据或撤销注销；届满后账号及业务数据（包括对话、项目、待办、定时任务、成果、智能体、资源、知识库、长期记忆、通知、上传文件、模型服务配置与工具/MCP
+            凭据）将被永久删除或匿名化，法律法规要求保留的审计记录及未过期备份按隐私政策处理。提交后所有设备将退出登录。
+          </p>
+          <div className={styles.fieldBlock}>
+            <span className={styles.fieldLabel}>当前账号邮箱</span>
+            <div className={styles.codeRow}>
+              <span className={styles.accountEmailBox}>{user?.email_masked ?? '当前账号'}</span>
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnSm)}
+                disabled={deleteSending || deleteCooldown > 0}
+                onClick={() => void sendDeleteCode()}
+              >
+                {deleteSending
+                  ? '发送中…'
+                  : deleteCooldown > 0
+                    ? `${deleteCooldown}s 后重发`
+                    : '发送验证码'}
+              </button>
+            </div>
+            {deleteNotice && (
+              <p className={styles.fieldHelp} role="status">
+                {deleteNotice}
+              </p>
+            )}
+          </div>
+          <label className={styles.fieldBlock} htmlFor="delete-code">
+            <span className={styles.fieldLabel}>注销验证码</span>
+            <input
+              id="delete-code"
+              inputMode="numeric"
+              maxLength={6}
+              className={styles.input}
+              placeholder="6 位数字验证码"
+              value={deleteCode}
+              disabled={deleteBusy}
+              onChange={(event) => setDeleteCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+          </label>
+          <label className={styles.checkLabel} htmlFor="delete-confirm">
+            <input
+              id="delete-confirm"
+              type="checkbox"
+              checked={deleteConfirmChecked}
+              disabled={deleteBusy}
+              onChange={(event) => setDeleteConfirmChecked(event.target.checked)}
+            />
+            <span>我已了解注销冷静期及数据删除范围，确认提交注销申请</span>
+          </label>
+          {deleteError && (
+            <p className={ui.formError} role="alert">
+              {deleteError}
+            </p>
+          )}
         </div>
       </Modal>
     </ShellPlaceholder>

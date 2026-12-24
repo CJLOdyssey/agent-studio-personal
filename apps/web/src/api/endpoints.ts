@@ -1,4 +1,4 @@
-import { apiRequest, apiRequestText } from '../auth_store'
+import { apiRequest, apiRequestText, type AuthUser } from '../auth_store'
 import type {
   components,
   McpOAuthStartResponse,
@@ -633,6 +633,105 @@ export const scheduledTasksApi = {
       `/v1/task-runs/${encodeURIComponent(runId)}/retry`,
       { idempotencyKey },
     ),
+}
+
+export type AuthCodePurpose = 'login' | 'register' | 'password_reset'
+export type StepUpPurpose = 'account_delete' | 'clear_business'
+
+export interface AuthSendCodeResponse {
+  expires_in: number
+  retry_after: number
+}
+
+export interface AuthLoginResponse {
+  access_token: string
+  token_type: 'bearer'
+  expires_in: number
+  user: AuthUser
+}
+
+export interface AuthAgreementFields {
+  agree_terms: true
+  terms_version: string
+  privacy_version: string
+  ai_notice_version: string
+}
+
+export interface AuthPasswordLoginBody extends AuthAgreementFields {
+  email: string
+  password: string
+}
+
+export interface AuthCodeLoginBody extends AuthAgreementFields {
+  email: string
+  code: string
+}
+
+export interface AuthRegisterBody extends AuthAgreementFields {
+  email: string
+  password: string
+  code: string
+}
+
+export interface PasswordResetVerifyResponse {
+  reset_token: string
+  expires_in: number
+}
+
+const publicAuthOptions = { auth: false, retryOnUnauthorized: false } as const
+
+export const authApi = {
+  sendCode: (body: { email: string; purpose?: AuthCodePurpose }) =>
+    apiRequest<AuthSendCodeResponse>(
+      '/v1/auth/email/send',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  sendMeCode: (purpose: StepUpPurpose) =>
+    apiRequest<AuthSendCodeResponse>('/v1/me/email-code', {
+      method: 'POST',
+      body: JSON.stringify({ purpose }),
+    }),
+  loginWithPassword: (body: AuthPasswordLoginBody) =>
+    apiRequest<AuthLoginResponse>(
+      '/v1/auth/login',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  codeLogin: (body: AuthCodeLoginBody) =>
+    apiRequest<AuthLoginResponse>(
+      '/v1/auth/email/code-login',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  register: (body: AuthRegisterBody) =>
+    apiRequest<{ user: AuthUser }>(
+      '/v1/auth/register',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  verifyPasswordResetCode: (body: { email: string; code: string }) =>
+    apiRequest<PasswordResetVerifyResponse>(
+      '/v1/auth/password/reset/verify',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  confirmPasswordReset: (body: { reset_token: string; new_password: string }) =>
+    apiRequest<void>(
+      '/v1/auth/password/reset/confirm',
+      { method: 'POST', body: JSON.stringify(body) },
+      publicAuthOptions,
+    ),
+  requestAccountDeletion: (code: string) =>
+    apiRequest<{ deletion_due_at: string }>('/v1/me', {
+      method: 'DELETE',
+      body: JSON.stringify({ code }),
+    }),
+  cancelAccountDeletion: () =>
+    apiRequest<AuthUser>('/v1/me/cancel-deletion', {
+      method: 'POST',
+      body: JSON.stringify({ confirm: true }),
+    }),
 }
 
 export const dataRightsApi = {

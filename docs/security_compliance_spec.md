@@ -8,7 +8,7 @@
 |---|---|---|
 | 用户模型 API Key | 前端泄露、日志泄露、数据库拖库、内存抓取 | 仅服务端加密存储、KMS 信封加密、永不回传、日志脱敏、最小解密范围、密钥轮换 |
 | 用户对话/文档/记忆 | 越权访问、提示词注入外泄、供应商跨境传输 | 强隔离（user_id + RLS）、对象归属校验、注入隔离与出站最小化、跨境单独同意 |
-| 账号与邮箱 | 撞库/邮件轰炸、枚举注册、会话劫持 | 验证码频控、防枚举统一文案、HttpOnly Cookie、短期访问令牌、会话轮换与吊销 |
+| 账号与邮箱 | 撞库/密码爆破、邮件轰炸、枚举注册、会话劫持 | 密码 `scrypt` 哈希存储与弱密码拦截、账号/IP 失败限流、验证码按用途隔离与频控、防枚举统一文案、HttpOnly Cookie、短期访问令牌、会话轮换与吊销 |
 | 供应商/工具/MCP 出站通道 | SSRF、DNS 重绑定、重定向绕过、凭据外带 | HTTPS + 公网 IP 校验 + 固定出口代理 + 逐跳校验 + 禁止内网段；凭据仅服务端注入；工具/MCP 每次调用前校验 |
 | 工具/MCP 凭据与 OAuth token | 前端泄露、日志泄露、数据库拖库、OAuth 重放/开放重定向 | `integration_credentials` AES-256-GCM 信封加密、永不回传、PKCE S256 + 一次性 state、固定回调、日志脱敏、删除撤销 |
 | 代码沙箱 | 沙箱逃逸、宿主/容器逃逸、算力滥用、密钥外带 | 独立 `tool-runner` + gVisor/Firecracker、无网络、非 root、只读根、seccomp、资源与并发上限、禁止普通共享 Docker |
@@ -22,7 +22,7 @@
 
 ## 2. 身份、访问与密钥
 
-- 账号体系见 D06：邮箱 + 邮箱验证码，无密码；访问令牌 15 分钟，刷新令牌 30 天滚动且轮换；刷新令牌哈希存储；检测重放吊销会话族；最多 5 会话。
+- 账号体系见 D06：邮箱 + 密码（注册/登录/找回，8–50 位弱密码拦截）与邮箱验证码（登录/自动注册）并行；密码仅存 `scrypt` 派生哈希（随机盐、参数与哈希），账号不存在/未设密码/密码错误统一 `401 INVALID_CREDENTIALS`，密码失败按账号 10 次 / IP 30 次（15 分钟窗口）限流；访问令牌 15 分钟，刷新令牌 30 天滚动且轮换；刷新令牌哈希存储；检测重放吊销会话族；最多 5 会话。验证码按 `login/register/password_reset/account_delete/clear_business` 用途隔离，错误用途不可校验；找回密码重置令牌仅存哈希、600 秒单次有效，确认后吊销全部既有会话；未登录认证页显式勾选《用户协议》《隐私政策》《AI 生成内容说明》三份协议。
 - 管理面：首发无用户数据管理后台；内部运维仅可通过受控堡垒机访问数据库/日志，双人审批并全程审计。若上线前新增管理后台，须独立域名、SSO+MFA、最小权限、操作留痕、不展示正文与密钥。
 - 数据库 RLS：所有业务表启用 `user_id = current_setting('app.user_id')::uuid`；迁移与后台任务以显式设置会话变量的角色执行；应用角色无 SUPERUSER/BYPASSRLS。
 - 服务账号与 CI：最小权限；生产部署密钥与运行时密钥分离；每 90 天轮换或人员变动即轮换；Git 历史与镜像中禁止出现任何真实密钥（用 secret scanning 门禁）。
@@ -30,9 +30,9 @@
 ## 3. 密码学与密钥管理
 
 - 传输：TLS 1.2+（优先 1.3），禁止明文 HTTP；内部服务间在不可信网络也需 TLS 或 mTLS；数据库/Redis/对象存储连接启用 TLS。
-- 静态加密：数据库卷加密 + 敏感字段应用层字段加密：供应商 API Key、工具/MCP API Key、MCP Client Secret、OAuth access/refresh token 使用 AES-256-GCM 信封加密（DEK 随机，KEK 在 KMS/Vault，密文格式 `{version, key_id, iv, ciphertext, tag}`）；邮箱加密存储（用于发送验证码时解密，界面仅脱敏展示）；`email_hash` 为 HMAC-SHA256 带服务端 pepper（pepper 在 KMS，不存库）。
+- 静态加密：数据库卷加密 + 敏感字段应用层字段加密：供应商 API Key、工具/MCP API Key、MCP Client Secret、OAuth access/refresh token 使用 AES-256-GCM 信封加密（DEK 随机，KEK 在 KMS/Vault，密文格式 `{version, key_id, iv, ciphertext, tag}`）；邮箱加密存储（用于发送验证码时解密，界面仅脱敏展示）；`email_hash` 为 HMAC-SHA256 带服务端 pepper（pepper 在 KMS，不存库）；密码仅存 `scrypt` 派生哈希（随机盐、参数与哈希），不落明文、不返回接口、不写入日志/审计/导出包。
 - 备份加密，恢复演练需验证可解密；密钥销毁流程可审计。
-- 禁止自研加密算法；随机数用 CSPRNG；验证码/刷新令牌哈希用 HMAC-SHA256 或强哈希。
+- 禁止自研加密算法；随机数用 CSPRNG；验证码/刷新令牌/找回密码重置令牌哈希用 HMAC-SHA256，密码使用 `scrypt` 派生哈希并带随机盐。
 
 ## 4. 出站与 SSRF 防护（模型 Base URL、工具、MCP、OAuth、OpenAPI 文档）
 
@@ -47,7 +47,7 @@
 ## 5. 应用与内容安全
 
 - **XSS**：前端规则见 D18；服务端只存原始 Markdown/纯文本，不做 HTML 拼接；任何历史导入功能不导入 HTML；导出 HTML 若未来支持必须净化。CSP 见 D10，禁 `unsafe-eval`。
-- **CSRF**：Cookie 仅用于 `/v1/auth/*`；这些接口校验 `Origin/Referer` 白名单 + 双提交 CSRF token；SameSite=Lax；其他 API 用 Authorization 头天然免疫。
+- **CSRF**：Cookie 仅用于 `/v1/auth/*`；这些接口校验 `Origin/Referer` 白名单 + 双提交 CSRF token；SameSite=Lax；其他 API 用 Authorization 头天然免疫。`/v1/auth/*` 状态变更接口均校验同源（`assertSameOrigin`）；仅 `POST /auth/refresh` 与 `POST /auth/logout` 使用 Cookie 并需 CSRF 双提交，Bearer 鉴权的 `/me/email-code`、`DELETE /me`、`POST /me/cancel-deletion` 不依赖 Cookie。
 - **注入**：全部 SQL 参数化；代码执行只在 gVisor `tool-runner` 中运行，不拼接进宿主/API shell，不使用 `eval`/动态 require 执行模型参数；HTTP 工具请求由服务端固定模板构造（模型不能改域名/方法/任意头）；日志防 CRLF 注入（结构化 JSON）；HTTP 头不写入用户输入。
 - **SSE 资源耗尽**：每用户并发流 ≤3、无工具单连接 300s / 含工具 600s 超时、心跳、断开即取消待确认工具并释放上游；反向代理连接数限制。
 - **限流**：邮件验证码、登录、对话、上传、导出、检索测试、工具调用均按用户/IP 限制（工具：120 次/小时/用户、同时 ≤2、单 MCP ≤60 次/分钟；其余阈值见 D06/D11/D09/D08），Redis 滑动窗口或令牌桶；超限返回 429 + `Retry-After`。

@@ -48,10 +48,12 @@
 | `status` | enum `active/disabled/pending_deletion/deleted`，默认 `active` | — |
 | `terms_version` / `privacy_version` / `ai_notice_version` | varchar(20) NULL | 最近同意版本 |
 | `agreed_at` | timestamptz NULL | 同意时间 |
+| `password_hash` | text NULL | 可选；`scrypt` 派生哈希（随机盐、参数与哈希），仅服务端校验使用，不返回接口/日志/导出 |
+| `password_updated_at` | timestamptz NULL | 最近一次设置或重置密码时间 |
 | `disabled_reason` | varchar(200) NULL | 仅 `disabled` |
 | `deletion_requested_at` / `deletion_due_at` | timestamptz NULL | 注销预约与到期 |
 | `last_login_at` | timestamptz NULL | — |
-| `failed_attempts` | smallint 默认 0 | 验证码暴力尝试计数（或存 Redis） |
+| `failed_attempts` | smallint 默认 0 | 历史验证码暴力尝试计数（现行计数与锁定主要存 Redis，按验证码用途隔离） |
 | `locked_until` | timestamptz NULL | — |
 
 ### 2.2 `auth_sessions`

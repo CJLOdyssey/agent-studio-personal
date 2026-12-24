@@ -493,7 +493,7 @@ export class DataRightsService {
   ): Promise<{ job_id: string }> {
     const parsed = businessClearBodySchema.safeParse(rawBody)
     if (!parsed.success) throw zodError(parsed.error)
-    await this.auth.verifyEmailCodeForUser(userId, parsed.data.code)
+    await this.auth.verifyEmailCodeForUser(userId, parsed.data.code, 'clear_business')
     let created = false
     const jobId = await this.withUserContext(userId, async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [

@@ -13,8 +13,9 @@ import {
   type EmailCipher,
 } from './email.js'
 import { signAccessToken, verifyAccessToken } from './jwt.js'
-import type { MailProvider } from './mail-provider.js'
+import type { MailProvider, StepUpEmailCodePurpose, VerificationPurpose } from './mail-provider.js'
 import type { AuditService } from '../audit/audit.service.js'
+import { hashPassword, passwordPolicyError, verifyPassword } from './password.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -25,6 +26,18 @@ export const RESEND_COOLDOWN_SECONDS = 60
 export const MAX_SESSIONS_PER_USER = 5
 export const MAX_CODE_ATTEMPTS = 5
 export const LOCK_SECONDS = 15 * 60
+export const RESET_TOKEN_TTL_SECONDS = 10 * 60
+export const MAX_PASSWORD_FAILURES_ACCOUNT = 10
+export const MAX_PASSWORD_FAILURES_IP = 30
+export const PASSWORD_FAILURE_WINDOW_SECONDS = 15 * 60
+
+const PASSWORD_FAILURE_LUA = `
+for i = 1, #KEYS do
+  local count = redis.call('INCR', KEYS[i])
+  if count == 1 then redis.call('EXPIRE', KEYS[i], tonumber(ARGV[1])) end
+end
+return 1
+`
 
 const SEND_QUOTA_LUA = `
 local cooldown = KEYS[1]
@@ -74,6 +87,7 @@ end
 interface UserRow {
   id: string
   email: string
+  password_hash: string | null
   status: 'active' | 'disabled' | 'pending_deletion' | 'deleted'
   terms_version: string | null
   privacy_version: string | null
@@ -119,7 +133,26 @@ export interface VerifySuccess {
 }
 
 const USER_COLUMNS =
-  'id, email, status, terms_version, privacy_version, ai_notice_version, deletion_due_at, created_at, last_login_at'
+  'id, email, password_hash, status, terms_version, privacy_version, ai_notice_version, deletion_due_at, created_at, last_login_at'
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === '23505'
+  )
+}
+
+function invalidCredentialsError(): AppError {
+  return new AppError(401, 'INVALID_CREDENTIALS', '邮箱或密码错误')
+}
+
+function resetTokenExpiredError(): AppError {
+  return new AppError(400, 'VALIDATION_ERROR', '重置链接已失效，请重新验证邮箱', [
+    { field: 'reset_token', reason: 'invalid_or_expired' },
+  ])
+}
 
 function hashToken(token: string): Buffer {
   return createHash('sha256').update(token, 'utf8').digest()
@@ -143,6 +176,7 @@ export class AuthService {
   private readonly mailProvider: MailProvider
   private readonly emailCipher: EmailCipher
   private readonly audit: AuditService
+  private dummyPasswordHash: Promise<string> | null = null
 
   constructor(deps: AuthServiceDeps) {
     this.config = deps.config
@@ -197,18 +231,66 @@ export class AuthService {
     }
   }
 
-  private codeHash(emailHashHex: string, code: string): string {
+  private codeHash(emailHashHex: string, purpose: VerificationPurpose, code: string): string {
     return createHmac('sha256', this.config.EMAIL_HMAC_KEY)
-      .update(`email_code:${emailHashHex}:${code}`, 'utf8')
+      .update(`email_code:${purpose}:${emailHashHex}:${code}`, 'utf8')
       .digest('hex')
+  }
+
+  /** Login keeps the legacy key layout so older clients and existing cleanup helpers stay valid. */
+  private codeKeys(
+    purpose: VerificationPurpose,
+    emailHashHex: string,
+  ): { codeKey: string; lockKey: string } {
+    if (purpose === 'login') {
+      return { codeKey: `auth:code:${emailHashHex}`, lockKey: `auth:lock:${emailHashHex}` }
+    }
+    return {
+      codeKey: `auth:code:${purpose}:${emailHashHex}`,
+      lockKey: `auth:lock:${purpose}:${emailHashHex}`,
+    }
+  }
+
+  private resetTokenKey(token: string): string {
+    return `auth:reset:${createHash('sha256').update(token, 'utf8').digest('hex')}`
+  }
+
+  private getDummyPasswordHash(): Promise<string> {
+    if (!this.dummyPasswordHash) {
+      this.dummyPasswordHash = hashPassword('agentstudio-dummy-password-not-used')
+    }
+    return this.dummyPasswordHash
+  }
+
+  private async findUserByEmailHash(emailHash: Buffer): Promise<UserRow | null> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.email_hash', $1, true)", [
+        emailHash.toString('hex'),
+      ])
+      const res = await client.query<UserRow>(
+        `SELECT ${USER_COLUMNS} FROM users WHERE email_hash = $1`,
+        [emailHash],
+      )
+      await client.query('COMMIT')
+      return res.rows[0] ?? null
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
   }
 
   async sendCode(input: {
     email: string
+    purpose?: VerificationPurpose
     ip?: string
     deviceFingerprint?: string
   }): Promise<{ expires_in: number; retry_after: number }> {
     const email = normalizeEmail(input.email)
+    const purpose = input.purpose ?? 'login'
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
     const emailHashHex = emailHash.toString('hex')
     const ipHashHex = hashValueHex(input.ip ?? 'unknown', this.config.EMAIL_HMAC_KEY, 'ip')
@@ -255,15 +337,28 @@ export class AuthService {
       )
     }
 
+    // Password reset must not reveal whether an email is registered: unknown/disabled addresses
+    // consume quota and receive the normal success shape without an email being sent.
+    if (purpose === 'password_reset') {
+      const candidate = await this.findUserByEmailHash(emailHash)
+      if (!candidate || candidate.status === 'disabled' || candidate.status === 'deleted') {
+        return { expires_in: CODE_TTL_SECONDS, retry_after: RESEND_COOLDOWN_SECONDS }
+      }
+    }
+
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    const codeKey = `auth:code:${emailHashHex}`
-    const record = JSON.stringify({ hash: this.codeHash(emailHashHex, code), attempts: 0 })
+    const { codeKey } = this.codeKeys(purpose, emailHashHex)
+    const record = JSON.stringify({
+      hash: this.codeHash(emailHashHex, purpose, code),
+      attempts: 0,
+    })
     await this.redis.set(codeKey, record, 'EX', CODE_TTL_SECONDS)
     try {
       await this.mailProvider.sendVerificationCode({
         to: email,
         code,
         expiresInSeconds: CODE_TTL_SECONDS,
+        purpose,
       })
     } catch (err) {
       await this.redis.del(codeKey, `auth:rl:cooldown:${emailHashHex}`)
@@ -274,14 +369,18 @@ export class AuthService {
       throw new AppError(502, 'PROVIDER_UNAVAILABLE', '邮件发送失败，请稍后重试')
     }
     this.logger.info(
-      { email_masked: maskEmail(email), provider: this.mailProvider.name },
+      { email_masked: maskEmail(email), purpose, provider: this.mailProvider.name },
       'verification code sent',
     )
     return { expires_in: CODE_TTL_SECONDS, retry_after: RESEND_COOLDOWN_SECONDS }
   }
 
-  /** Step-up verification for the currently authenticated user (must be active). */
-  async verifyEmailCodeForUser(userId: string, code: string): Promise<void> {
+  /** Sends a step-up code to the signed-in user's current email address (decrypted server-side). */
+  async sendCodeForUser(
+    userId: string,
+    purpose: StepUpEmailCodePurpose,
+    input: { ip?: string; deviceFingerprint?: string },
+  ): Promise<{ expires_in: number; retry_after: number }> {
     if (!UUID_RE.test(userId)) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
     const row = await this.withUserContext(userId, async (client) => {
       const res = await client.query<{ email: string; status: string }>(
@@ -294,16 +393,45 @@ export class AuthService {
       throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
     }
     const email = await this.emailCipher.decrypt(row.email)
-    await this.consumeEmailCode(email, code)
+    return this.sendCode({
+      email,
+      purpose,
+      ip: input.ip,
+      deviceFingerprint: input.deviceFingerprint,
+    })
   }
 
-  /** Validates and consumes a login/step-up email verification code via Redis Lua. */
-  async consumeEmailCode(rawEmail: string, code: string): Promise<void> {
+  /** Step-up verification for the currently authenticated user (must be active). */
+  async verifyEmailCodeForUser(
+    userId: string,
+    code: string,
+    purpose: StepUpEmailCodePurpose,
+  ): Promise<void> {
+    if (!UUID_RE.test(userId)) throw new AppError(401, 'UNAUTHENTICATED', '请先登录')
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ email: string; status: string }>(
+        'SELECT email, status FROM users WHERE id = $1',
+        [userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row || row.status !== 'active') {
+      throw new AppError(401, 'UNAUTHENTICATED', '登录状态已失效，请重新登录')
+    }
+    const email = await this.emailCipher.decrypt(row.email)
+    await this.consumeEmailCode(email, code, purpose)
+  }
+
+  /** Validates and consumes a purpose-scoped email verification code via Redis Lua. */
+  async consumeEmailCode(
+    rawEmail: string,
+    code: string,
+    purpose: VerificationPurpose = 'login',
+  ): Promise<void> {
     const email = normalizeEmail(rawEmail)
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
     const emailHashHex = emailHash.toString('hex')
-    const codeKey = `auth:code:${emailHashHex}`
-    const lockKey = `auth:lock:${emailHashHex}`
+    const { codeKey, lockKey } = this.codeKeys(purpose, emailHashHex)
 
     const lockTtl = await this.redis.ttl(lockKey)
     if (lockTtl > 0) {
@@ -316,7 +444,7 @@ export class AuthService {
       )
     }
 
-    const providedHash = this.codeHash(emailHashHex, code)
+    const providedHash = this.codeHash(emailHashHex, purpose, code)
     const result = (await this.redis.eval(
       VERIFY_CODE_LUA,
       2,
@@ -328,7 +456,7 @@ export class AuthService {
     const outcome = result[0]
     if (outcome === 'locked') {
       this.logger.warn(
-        { email_masked: maskEmail(email) },
+        { email_masked: maskEmail(email), purpose },
         'auth verify locked after repeated failures',
       )
       throw new AppError(
@@ -341,7 +469,7 @@ export class AuthService {
     }
     if (outcome !== 'ok') {
       this.logger.info(
-        { email_masked: maskEmail(email), outcome: 'invalid_or_expired' },
+        { email_masked: maskEmail(email), purpose, outcome: 'invalid_or_expired' },
         'auth verify rejected',
       )
       throw new AppError(400, 'VALIDATION_ERROR', '验证码错误或已过期', [
@@ -363,7 +491,7 @@ export class AuthService {
     const email = normalizeEmail(input.email)
     const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
     const emailHashHex = emailHash.toString('hex')
-    await this.consumeEmailCode(email, input.code)
+    await this.consumeEmailCode(email, input.code, 'login')
 
     const ciphertext = await this.emailCipher.encrypt(email)
     const client = await this.pool.connect()
@@ -409,7 +537,7 @@ export class AuthService {
         target: maskEmail(email),
         ip: input.ip,
         userAgent: input.userAgent,
-        metadata: { session_id: sessionId },
+        metadata: { session_id: sessionId, method: 'email_code' },
       })
       this.logger.info({ user_id: user.id, email_masked: maskEmail(email) }, 'auth login succeeded')
       return {
@@ -424,6 +552,298 @@ export class AuthService {
     } finally {
       client.release()
     }
+  }
+
+  /** Registers an email+password account and consumes a register-purpose code. No session is issued. */
+  async register(input: {
+    email: string
+    password: string
+    code: string
+    terms_version: string
+    privacy_version: string
+    ai_notice_version: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<AuthUser> {
+    const email = normalizeEmail(input.email)
+    const policyError = passwordPolicyError(input.password)
+    if (policyError) {
+      throw new AppError(400, 'VALIDATION_ERROR', policyError, [
+        { field: 'password', reason: 'policy' },
+      ])
+    }
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const emailHashHex = emailHash.toString('hex')
+    await this.consumeEmailCode(email, input.code, 'register')
+
+    const passwordHash = await hashPassword(input.password)
+    const ciphertext = await this.emailCipher.encrypt(email)
+    const client = await this.pool.connect()
+    let user: UserRow
+    try {
+      await client.query('BEGIN')
+      await client.query("SELECT set_config('app.email_hash', $1, true)", [emailHashHex])
+      const existing = await this.findUserByHashForUpdate(client, emailHash)
+      if (existing) {
+        throw new AppError(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱已注册，请直接登录')
+      }
+      user = await this.insertUser(client, {
+        email: ciphertext,
+        emailHash,
+        termsVersion: input.terms_version,
+        privacyVersion: input.privacy_version,
+        aiNoticeVersion: input.ai_notice_version,
+        passwordHash,
+        lastLogin: false,
+      })
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      if (isUniqueViolation(err)) {
+        throw new AppError(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱已注册，请直接登录')
+      }
+      throw err
+    } finally {
+      client.release()
+    }
+    await this.audit.log({
+      userId: user.id,
+      category: '账号',
+      action: 'register',
+      result: 'success',
+      requestId: input.requestId ?? 'internal',
+      target: maskEmail(email),
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { method: 'password' },
+    })
+    this.logger.info(
+      { user_id: user.id, email_masked: maskEmail(email) },
+      'auth registration succeeded',
+    )
+    return this.toAuthUser(user)
+  }
+
+  /** Password login. Missing account / missing password / wrong password share one 401 response. */
+  async loginWithPassword(input: {
+    email: string
+    password: string
+    terms_version: string
+    privacy_version: string
+    ai_notice_version: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<VerifySuccess> {
+    const email = normalizeEmail(input.email)
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const emailHashHex = emailHash.toString('hex')
+    const ipHashHex = hashValueHex(input.ip ?? 'unknown', this.config.EMAIL_HMAC_KEY, 'ip')
+    const accountFailKey = `auth:pwfail:acct:${emailHashHex}`
+    const ipFailKey = `auth:pwfail:ip:${ipHashHex}`
+    const failures = await this.redis.mget(accountFailKey, ipFailKey)
+    const accountFailures = Number(failures[0] ?? '0')
+    const ipFailures = Number(failures[1] ?? '0')
+    if (
+      accountFailures >= MAX_PASSWORD_FAILURES_ACCOUNT ||
+      ipFailures >= MAX_PASSWORD_FAILURES_IP
+    ) {
+      const ttls = await Promise.all([this.redis.ttl(accountFailKey), this.redis.ttl(ipFailKey)])
+      const retryAfter = Math.max(1, ...ttls.filter((ttl) => ttl > 0))
+      throw new AppError(
+        429,
+        'RATE_LIMITED',
+        '尝试次数过多，请稍后再试',
+        { retry_after: retryAfter, scope: 'password_failed' },
+        retryAfter,
+      )
+    }
+
+    const existing = await this.findUserByEmailHash(emailHash)
+    let passwordValid = false
+    if (!existing || !existing.password_hash) {
+      // Burn comparable CPU on missing/invalid accounts to reduce timing-based enumeration.
+      await verifyPassword(input.password, await this.getDummyPasswordHash())
+    } else {
+      passwordValid = await verifyPassword(input.password, existing.password_hash)
+    }
+    if (!existing || !passwordValid) {
+      await this.recordPasswordFailure(accountFailKey, ipFailKey)
+      this.logger.info(
+        { email_masked: maskEmail(email), outcome: 'invalid_credentials' },
+        'password login rejected',
+      )
+      throw invalidCredentialsError()
+    }
+    if (existing.status === 'disabled' || existing.status === 'deleted') {
+      throw new AppError(403, 'ACCOUNT_DISABLED', '账号已被停用')
+    }
+
+    const user = await this.withUserContext(existing.id, async (client) => {
+      await client.query("SELECT set_config('app.email_hash', $1, true)", [emailHashHex])
+      const locked = await this.findUserByHashForUpdate(client, emailHash)
+      if (!locked || locked.status === 'disabled' || locked.status === 'deleted') {
+        throw invalidCredentialsError()
+      }
+      if (locked.password_hash !== existing.password_hash) {
+        const stillValid = locked.password_hash
+          ? await verifyPassword(input.password, locked.password_hash)
+          : false
+        if (!stillValid) throw invalidCredentialsError()
+      }
+      await client.query("SELECT set_config('app.user_id', $1, true)", [locked.id])
+      const updated = await this.updateLoginProfile(client, locked.id, input)
+      const refreshToken = randomBytes(32).toString('base64url')
+      const sessionId = await this.createSession(client, {
+        userId: updated.id,
+        refreshToken,
+        ip: input.ip,
+        userAgent: input.userAgent,
+      })
+      return { updated, refreshToken, sessionId }
+    }).catch(async (err: unknown) => {
+      if (err instanceof AppError && err.code === 'INVALID_CREDENTIALS') {
+        await this.recordPasswordFailure(accountFailKey, ipFailKey)
+      }
+      throw err
+    })
+
+    await this.redis.del(accountFailKey)
+    const accessToken = signAccessToken(
+      { sub: user.updated.id, sid: user.sessionId },
+      this.config.JWT_SIGNING_KEY,
+      ACCESS_TOKEN_TTL_SECONDS,
+    )
+    await this.audit.log({
+      userId: user.updated.id,
+      category: '账号',
+      action: 'login',
+      result: 'success',
+      requestId: input.requestId ?? 'internal',
+      target: maskEmail(email),
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { session_id: user.sessionId, method: 'password' },
+    })
+    this.logger.info(
+      { user_id: user.updated.id, email_masked: maskEmail(email) },
+      'password login succeeded',
+    )
+    return {
+      access_token: accessToken,
+      refresh_token: user.refreshToken,
+      expires_in: ACCESS_TOKEN_TTL_SECONDS,
+      user: await this.toAuthUser(user.updated),
+    }
+  }
+
+  private async recordPasswordFailure(accountKey: string, ipKey: string): Promise<void> {
+    await this.redis.eval(
+      PASSWORD_FAILURE_LUA,
+      2,
+      accountKey,
+      ipKey,
+      String(PASSWORD_FAILURE_WINDOW_SECONDS),
+    )
+  }
+
+  /** Exchanges a valid password_reset code for a one-time 10-minute reset token. */
+  async verifyPasswordResetCode(input: {
+    email: string
+    code: string
+  }): Promise<{ reset_token: string; expires_in: number }> {
+    const email = normalizeEmail(input.email)
+    const emailHash = hashEmail(email, this.config.EMAIL_HMAC_KEY)
+    const user = await this.findUserByEmailHash(emailHash)
+    if (!user || user.status === 'disabled' || user.status === 'deleted') {
+      throw new AppError(400, 'VALIDATION_ERROR', '验证码错误或已过期', [
+        { field: 'code', reason: 'invalid_or_expired' },
+      ])
+    }
+    await this.consumeEmailCode(email, input.code, 'password_reset')
+    const token = randomBytes(32).toString('base64url')
+    await this.redis.set(
+      this.resetTokenKey(token),
+      JSON.stringify({ userId: user.id }),
+      'EX',
+      RESET_TOKEN_TTL_SECONDS,
+    )
+    return { reset_token: token, expires_in: RESET_TOKEN_TTL_SECONDS }
+  }
+
+  /** Sets a new password from a one-time reset token and revokes every session of that user. */
+  async resetPassword(input: {
+    reset_token: string
+    new_password: string
+    ip?: string
+    userAgent?: string
+    requestId?: string
+  }): Promise<void> {
+    const policyError = passwordPolicyError(input.new_password)
+    if (policyError) {
+      throw new AppError(400, 'VALIDATION_ERROR', policyError, [
+        { field: 'new_password', reason: 'policy' },
+      ])
+    }
+    const resetKey = this.resetTokenKey(input.reset_token)
+    const raw = (await this.redis.eval(
+      "local value = redis.call('GET', KEYS[1]); if value then redis.call('DEL', KEYS[1]) end; return value",
+      1,
+      resetKey,
+    )) as string | null
+    if (!raw) throw resetTokenExpiredError()
+    let userId: string
+    try {
+      const payload = JSON.parse(raw) as { userId?: unknown }
+      if (typeof payload.userId !== 'string' || !UUID_RE.test(payload.userId)) {
+        throw new Error('invalid reset payload')
+      }
+      userId = payload.userId
+    } catch {
+      throw resetTokenExpiredError()
+    }
+
+    const passwordHash = await hashPassword(input.new_password)
+    const row = await this.withUserContext(userId, async (client) => {
+      const found = await client.query<{ email: string; status: UserRow['status'] }>(
+        'SELECT email, status FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      )
+      const current = found.rows[0]
+      if (!current) return null
+      if (current.status === 'disabled' || current.status === 'deleted') {
+        throw new AppError(403, 'ACCOUNT_DISABLED', '账号已被停用')
+      }
+      await client.query(
+        `UPDATE users
+         SET password_hash = $2, password_updated_at = now(), updated_at = now()
+         WHERE id = $1`,
+        [userId, passwordHash],
+      )
+      await client.query(
+        `UPDATE auth_sessions SET revoked_at = now()
+         WHERE user_id = $1 AND revoked_at IS NULL`,
+        [userId],
+      )
+      return current
+    })
+    if (!row) throw resetTokenExpiredError()
+    const email = await this.emailCipher.decrypt(row.email)
+    await this.audit.log({
+      userId,
+      category: '账号',
+      action: 'password_reset_completed',
+      result: 'success',
+      requestId: input.requestId ?? 'internal',
+      target: maskEmail(email),
+      ip: input.ip,
+      userAgent: input.userAgent,
+    })
+    this.logger.info(
+      { user_id: userId, email_masked: maskEmail(email) },
+      'password reset completed',
+    )
   }
 
   private async findUserByHashForUpdate(
@@ -445,11 +865,18 @@ export class AuthService {
       termsVersion: string
       privacyVersion: string
       aiNoticeVersion: string
+      passwordHash?: string | null
+      lastLogin?: boolean
     },
   ): Promise<UserRow> {
     const res = await client.query<UserRow>(
-      `INSERT INTO users (email, email_hash, terms_version, privacy_version, ai_notice_version, agreed_at, last_login_at)
-       VALUES ($1, $2, $3, $4, $5, now(), now())
+      `INSERT INTO users
+         (email, email_hash, terms_version, privacy_version, ai_notice_version, agreed_at,
+          last_login_at, password_hash, password_updated_at)
+       VALUES ($1, $2, $3, $4, $5, now(),
+               CASE WHEN $7::boolean THEN now() ELSE NULL END,
+               $6,
+               CASE WHEN $6::text IS NOT NULL THEN now() ELSE NULL END)
        RETURNING ${USER_COLUMNS}`,
       [
         input.email,
@@ -457,6 +884,8 @@ export class AuthService {
         input.termsVersion,
         input.privacyVersion,
         input.aiNoticeVersion,
+        input.passwordHash ?? null,
+        input.lastLogin ?? true,
       ],
     )
     const row = res.rows[0]

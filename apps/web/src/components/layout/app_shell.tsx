@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
 import { chatApi, settingsApi, todosApi } from '../../api/endpoints'
 import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
+import { useLogoutFlow } from '../../lib/logout'
 import { cn } from '../../lib/cn'
 import { Icon, type IconName } from '../ui/icon'
 import styles from './app_shell.module.css'
@@ -89,18 +90,16 @@ function BrandLogo() {
 }
 
 export function AppShell() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const mainRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
+  const { loggingOut, handleLogout } = useLogoutFlow()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
 
   const settingsQuery = useQuery({
     queryKey: ['settings', user?.id],
@@ -200,18 +199,6 @@ export function AppShell() {
       }
       return next
     })
-  }
-
-  const handleLogout = async () => {
-    if (loggingOut) return
-    setLoggingOut(true)
-    try {
-      await logout()
-      queryClient.clear()
-      navigate('/login', { replace: true })
-    } finally {
-      setLoggingOut(false)
-    }
   }
 
   return (
@@ -334,6 +321,10 @@ export function AppShell() {
                 <NavLink to="/settings" role="menuitem" className={styles.popItem}>
                   <Icon name="settings" size={16} />
                   <span>系统设置</span>
+                </NavLink>
+                <NavLink to="/settings#settings-account" role="menuitem" className={styles.popItem}>
+                  <Icon name="info" size={16} />
+                  <span>账号与帮助</span>
                 </NavLink>
                 <div className={styles.popDivider} role="separator" />
                 <button

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { apiRequest, restoreSession, setAccessToken, type AuthUser } from './auth_store'
+import { ApiError, apiRequest, restoreSession, setAccessToken, type AuthUser } from './auth_store'
 
 interface AuthContextValue {
   status: 'loading' | 'authenticated' | 'anonymous'
   user: AuthUser | null
   completeLogin: (user: AuthUser) => void
+  clearSession: () => void
   logout: () => Promise<void>
 }
 
@@ -37,34 +38,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
+  const value = useMemo<AuthContextValue>(() => {
+    const clearSession = () => {
+      setAccessToken(null)
+      setUser(null)
+      setStatus('anonymous')
+    }
+    return {
       status,
       user,
       completeLogin: (nextUser) => {
         setUser(nextUser)
         setStatus('authenticated')
       },
+      clearSession,
       logout: async () => {
         try {
-          await apiRequest('/v1/auth/logout', { method: 'POST' })
-        } catch {
-          // Local state must still be cleared when the server session has already expired.
+          // Do not rotate the refresh cookie on logout: the backend also accepts a valid
+          // refresh cookie when the access token has already expired. A 401 from logout
+          // therefore means no active server session matched the access/refresh credentials.
+          await apiRequest<void>(
+            '/v1/auth/logout',
+            { method: 'POST' },
+            { retryOnUnauthorized: false },
+          )
+        } catch (err) {
+          // 401 means the server session is already gone, so local state may be cleared.
+          // Network errors, CSRF failures and 5xx must keep the local session intact so the
+          // user can retry instead of believing they signed out on a shared device.
+          if (!(err instanceof ApiError) || err.status !== 401) throw err
         }
-        setAccessToken(null)
-        setUser(null)
-        setStatus('anonymous')
+        clearSession()
       },
-    }),
-    [status, user],
-  )
+    }
+  }, [status, user])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-function LoadingScreen() {
+export function LoadingScreen() {
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-page-center">
       <p className="auth-muted" role="status">
         正在恢复登录状态…
       </p>
@@ -73,12 +87,27 @@ function LoadingScreen() {
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status } = useAuth()
+  const { status, user } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <LoadingScreen />
   if (status === 'anonymous') {
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
+  if (user?.status === 'pending_deletion') {
+    return <Navigate to="/account/pending-deletion" replace />
+  }
+  return <>{children}</>
+}
+
+export function RequirePendingDeletion({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth()
+  const location = useLocation()
+  if (status === 'loading') return <LoadingScreen />
+  if (status === 'anonymous') {
+    const next = `${location.pathname}${location.search}`
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
+  }
+  if (user?.status !== 'pending_deletion') return <Navigate to="/chat" replace />
   return <>{children}</>
 }

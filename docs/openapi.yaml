@@ -56,7 +56,8 @@ paths:
     post:
       tags:
         - Auth
-      summary: 发送登录验证码
+      summary: 发送邮箱验证码（按用途隔离）
+      description: purpose=login（默认）/register/password_reset 各自使用独立验证码与锁定键。password_reset 对未知或停用邮箱同样返回 200 且不发送邮件，避免账号枚举。
       security: []
       requestBody:
         required: true
@@ -73,12 +74,20 @@ paths:
                   format: email
                   maxLength: 254
                   description: 标准邮箱地址（去除首尾空白并转小写后校验，≤254 字符）
+                purpose:
+                  type: string
+                  enum:
+                    - login
+                    - register
+                    - password_reset
+                  default: login
+                  description: 验证码用途；缺省为 login
                 captcha_token:
                   type: string
-                  maxLength: 256
+                  maxLength: 8192
       responses:
         '200':
-          description: 已发送（不返回验证码）
+          description: 已发送或已受理（不返回验证码；password_reset 未知邮箱同样返回 200 但不发信）
           content:
             application/json:
               schema:
@@ -103,7 +112,7 @@ paths:
     post:
       tags:
         - Auth
-      summary: 校验验证码并登录/注册
+      summary: 校验验证码并登录/注册（兼容别名，规范路由为 /auth/email/code-login）
       security: []
       requestBody:
         required: true
@@ -171,6 +180,308 @@ paths:
           $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
+  /auth/email/code-login:
+    post:
+      tags:
+        - Auth
+      summary: 邮箱验证码登录或自动注册（规范路由）
+      description: 仅消费 purpose=login 的验证码；未注册邮箱在同意协议后自动创建账号。与 /auth/email/verify 兼容别名共用同一实现。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - code
+                - agree_terms
+                - terms_version
+                - privacy_version
+                - ai_notice_version
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+                agree_terms:
+                  type: boolean
+                  const: true
+                terms_version:
+                  type: string
+                privacy_version:
+                  type: string
+                ai_notice_version:
+                  type: string
+      responses:
+        '200':
+          description: 登录成功；Set-Cookie 下发 HttpOnly; Secure; SameSite=Lax 刷新令牌
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: refresh_token=<opaque>; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                  - user
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    const: bearer
+                  expires_in:
+                    type: integer
+                    example: 900
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: 邮箱密码登录
+      description: 密码长度 8–50 位且不裁剪空格；账号不存在、未设置密码或密码错误统一返回 401 INVALID_CREDENTIALS（文案“邮箱或密码错误”）。失败计数按账号与 IP 限流，超限返回 429 RATE_LIMITED。停用或已删除账号密码校验通过时返回 403 ACCOUNT_DISABLED。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - password
+                - agree_terms
+                - terms_version
+                - privacy_version
+                - ai_notice_version
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 50
+                  description: 8–50 位，不裁剪首尾空格；常见弱密码拒绝
+                agree_terms:
+                  type: boolean
+                  const: true
+                terms_version:
+                  type: string
+                privacy_version:
+                  type: string
+                ai_notice_version:
+                  type: string
+      responses:
+        '200':
+          description: 登录成功；Set-Cookie 下发 HttpOnly; Secure; SameSite=Lax 刷新令牌
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: refresh_token=<opaque>; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                  - user
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    const: bearer
+                  expires_in:
+                    type: integer
+                    example: 900
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: 邮箱密码注册（不自动登录）
+      description: 先校验密码策略（失败不消费验证码），再消费 purpose=register 验证码创建账号；成功返回 201 {user}，不设置刷新 Cookie。邮箱已注册返回 409 EMAIL_ALREADY_REGISTERED。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - password
+                - code
+                - agree_terms
+                - terms_version
+                - privacy_version
+                - ai_notice_version
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 50
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+                  pattern: ^[0-9]{6}$
+                agree_terms:
+                  type: boolean
+                  const: true
+                terms_version:
+                  type: string
+                privacy_version:
+                  type: string
+                ai_notice_version:
+                  type: string
+      responses:
+        '201':
+          description: 注册成功（不签发会话）
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: 邮箱已注册（EMAIL_ALREADY_REGISTERED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/password/reset/verify:
+    post:
+      tags:
+        - Auth
+      summary: 校验找回密码验证码并签发一次性重置令牌
+      description: 仅消费 purpose=password_reset 的验证码；查询账号不存在或 disabled/deleted 时返回 400 VALIDATION_ERROR（不泄露账号状态）。成功返回 32 字节随机 reset_token，服务端仅存哈希，600 秒内单次有效。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - code
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+      responses:
+        '200':
+          description: 验证通过，返回一次性重置令牌
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - reset_token
+                  - expires_in
+                properties:
+                  reset_token:
+                    type: string
+                  expires_in:
+                    type: integer
+                    example: 600
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/password/reset/confirm:
+    post:
+      tags:
+        - Auth
+      summary: 使用一次性重置令牌设置新密码
+      description: 先校验新密码策略（失败不消费 token），再原子消费 reset_token 并更新 password_hash；同时吊销该用户全部未吊销会话并记录审计 password_reset_completed。token 失效返回 400 VALIDATION_ERROR（重置链接已失效，请重新验证邮箱）。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reset_token
+                - new_password
+              properties:
+                reset_token:
+                  type: string
+                  maxLength: 200
+                new_password:
+                  type: string
+                  minLength: 8
+                  maxLength: 50
+      responses:
+        '204':
+          description: 密码已重置，全部会话已吊销
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Error'
   /auth/refresh:
     post:
       tags:
@@ -235,6 +546,7 @@ paths:
       tags:
         - Account
       summary: 申请注销账号（冷静期 15 天；立即吊销全部会话并清除刷新 Cookie）
+      description: code 必须为通过 POST /me/email-code（purpose=account_delete）发送到当前账号邮箱的 6 位验证码；不接受 login 或 clear_business 用途的验证码。冷静期内账号不能访问业务页面，重新登录后仅可导出数据、撤销注销或退出登录。
       requestBody:
         required: true
         content:
@@ -269,6 +581,52 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+  /me/email-code:
+    post:
+      tags:
+        - Auth
+      summary: 向当前登录账号邮箱发送二次验证验证码（按用途隔离）
+      description: 需要 Bearer 鉴权；服务端解密当前活跃用户邮箱后复用统一发送配额。purpose=account_delete 仅用于 DELETE /me；purpose=clear_business 仅用于 DELETE /data/business；不接受 login/register/password_reset。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - purpose
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                    - account_delete
+                    - clear_business
+      responses:
+        '200':
+          description: 已向当前账号邮箱发送验证码（不返回验证码）
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expires_in
+                  - retry_after
+                properties:
+                  expires_in:
+                    type: integer
+                    example: 300
+                  retry_after:
+                    type: integer
+                    example: 60
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
   /me/cancel-deletion:
@@ -516,7 +874,7 @@ paths:
       tags:
         - Settings
       summary: 清空业务数据（异步，保留账号、设置、模型服务配置与审计）
-      description: 需同时提供确认词“清空”和当前账号邮箱验证码；同一用户已有活跃 data_clear 任务时返回 409。删除对话、项目、待办、定时任务与运行历史、成果、智能体、资源、知识库与文档分块、长期记忆、通知、用量记录、上传文件等业务数据；为保持默认模型与设置有效，保留账号、user_settings、providers/models、会话、审计与清理任务，文件对象由维护 Worker 异步删除并写 data_cleared 审计。
+      description: 需同时提供确认词“清空”和当前账号邮箱验证码（必须通过 POST /me/email-code，purpose=clear_business 获取）；同一用户已有活跃 data_clear 任务时返回 409。删除对话、项目、待办、定时任务与运行历史、成果、智能体、资源、知识库与文档分块、长期记忆、通知、用量记录、上传文件等业务数据；为保持默认模型与设置有效，保留账号、user_settings、providers/models、会话、审计与清理任务，文件对象由维护 Worker 异步删除并写 data_cleared 审计。
       requestBody:
         required: true
         content:

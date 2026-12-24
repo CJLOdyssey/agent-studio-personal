@@ -128,13 +128,31 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
   const emailHashHex = (email: string): string =>
     hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
 
-  const sendCode = async (email: string, ip: string): Promise<string> => {
+  const sendLoginCode = async (email: string, ip: string): Promise<string> => {
     const hash = emailHashHex(email)
     await redis.del(`auth:rl:cooldown:${hash}`)
     const sent = await inject('POST', '/v1/auth/email/send', { payload: { email }, ip })
     expect(sent.statusCode).toBe(200)
-    const code = capture.lastCodeFor(email)
+    const code = capture.lastCodeFor(email, 'login')
     if (!code) throw new Error('captured verification code missing')
+    return code
+  }
+
+  const sendDeletionCode = async (
+    email: string,
+    ip: string,
+    accessToken: string,
+  ): Promise<string> => {
+    const hash = emailHashHex(email)
+    await redis.del(`auth:rl:cooldown:${hash}`)
+    const sent = await inject('POST', '/v1/me/email-code', {
+      payload: { purpose: 'account_delete' },
+      ip,
+      headers: { authorization: `Bearer ${accessToken}` },
+    })
+    expect(sent.statusCode).toBe(200)
+    const code = capture.lastCodeFor(email, 'account_delete')
+    if (!code) throw new Error('captured account_delete code missing')
     return code
   }
 
@@ -148,7 +166,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     refreshToken: string
     csrfToken: string
   }> => {
-    const code = await sendCode(email, ip)
+    const code = await sendLoginCode(email, ip)
     const verify = await inject('POST', '/v1/auth/email/verify', {
       payload: { email, code, ...TERMS },
       ip,
@@ -203,6 +221,8 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
           .del(
             `auth:code:${hash}`,
             `auth:lock:${hash}`,
+            `auth:code:account_delete:${hash}`,
+            `auth:lock:account_delete:${hash}`,
             `auth:rl:cooldown:${hash}`,
             `auth:rl:email:hour:${hash}`,
             `auth:rl:email:day:${hash}`,
@@ -258,7 +278,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     expect(createdMemory.statusCode).toBe(201)
     const memoryId = (createdMemory.json() as MemoryBody).id
 
-    const deleteCode = await sendCode(email, nextIp())
+    const deleteCode = await sendDeletionCode(email, nextIp(), login1.body.access_token)
     const deletionIp = nextIp()
     const deletion = await inject('DELETE', '/v1/me', {
       payload: { code: deleteCode },
@@ -503,7 +523,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
       (listAfterCancel.json() as { items: MemoryBody[] }).items.map((item) => item.id),
     ).toContain(memoryId)
 
-    const secondCode = await sendCode(email, nextIp())
+    const secondCode = await sendDeletionCode(email, nextIp(), refreshedAccess)
     const secondDeletion = await inject('DELETE', '/v1/me', {
       payload: { code: secondCode },
       ip: nextIp(),
@@ -572,7 +592,7 @@ describe.skipIf(!enabled)('M1-07 account deletion, cancellation and RLS integrat
     const email = nextEmail('wrong_code')
     const loginResult = await login(email, nextIp(), 'm107-wrong-code')
     const userId = loginResult.body.user.id
-    const code = await sendCode(email, nextIp())
+    const code = await sendDeletionCode(email, nextIp(), loginResult.body.access_token)
     const wrongCode = code === '000000' ? '111111' : '000000'
 
     const rejected = await inject('DELETE', '/v1/me', {

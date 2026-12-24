@@ -177,8 +177,31 @@ describe.skipIf(!enabled)(
       await redis.del(`auth:rl:cooldown:${hash}`)
       const res = await inject('POST', '/v1/auth/email/send', { payload: { email }, ip })
       expectStatus(res, 200)
-      const code = capture.lastCodeFor(email)
+      const code = capture.lastCodeFor(email, 'login')
       if (!code) throw new Error('captured verification code missing')
+      return code
+    }
+
+    const sendClearBusinessCode = async (
+      email: string,
+      token: string,
+      ip: string,
+    ): Promise<string> => {
+      const hash = hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
+      await redis.del(`auth:rl:cooldown:${hash}`)
+      const res = await api(
+        'POST',
+        '/v1/me/email-code',
+        token,
+        {
+          purpose: 'clear_business',
+        },
+        {},
+        ip,
+      )
+      expectStatus(res, 200)
+      const code = capture.lastCodeFor(email, 'clear_business')
+      if (!code) throw new Error('captured clear_business code missing')
       return code
     }
 
@@ -362,6 +385,8 @@ describe.skipIf(!enabled)(
             .del(
               `auth:code:${hash}`,
               `auth:lock:${hash}`,
+              `auth:code:clear_business:${hash}`,
+              `auth:lock:clear_business:${hash}`,
               `auth:rl:cooldown:${hash}`,
               `auth:rl:email:hour:${hash}`,
               `auth:rl:email:day:${hash}`,
@@ -1460,14 +1485,14 @@ describe.skipIf(!enabled)(
         confirmation: '清空',
       })
       expectStatus(missingCode, 400)
-      const code1 = await sendCode(email, ip)
+      const code1 = await sendClearBusinessCode(email, token, ip)
       const wrongCode = await api('DELETE', '/v1/data/business', token, {
         confirmation: '清空',
         code: code1 === '000000' ? '111111' : '000000',
       })
       expectStatus(wrongCode, 400)
 
-      const code2 = await sendCode(email, ip)
+      const code2 = await sendClearBusinessCode(email, token, ip)
       const accepted = await api('DELETE', '/v1/data/business', token, {
         confirmation: '清空',
         code: code2,
@@ -1481,7 +1506,7 @@ describe.skipIf(!enabled)(
         payload: Record<string, unknown>
       }>(`SELECT type, status, payload FROM async_jobs WHERE id = $1`, [clearJob.job_id])
       expect(queuedJob.rows[0]).toMatchObject({ type: 'data_clear', status: 'queued' })
-      const conflictCode = await sendCode(email, ip)
+      const conflictCode = await sendClearBusinessCode(email, token, ip)
       const second = await api('DELETE', '/v1/data/business', token, {
         confirmation: '清空',
         code: conflictCode,

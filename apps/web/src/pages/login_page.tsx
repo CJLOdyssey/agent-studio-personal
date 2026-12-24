@@ -1,229 +1,203 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
-import { ApiError, apiRequest, setAccessToken, type AuthUser } from '../auth_store'
-import { useAuth } from '../auth_context'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { LoadingScreen, useAuth } from '../auth_context'
+import { setAccessToken } from '../auth_store'
+import { authApi, type AuthLoginResponse } from '../api/endpoints'
+import {
+  AuthConsent,
+  AuthFrame,
+  AuthInput,
+  AuthMessage,
+  AuthView,
+  PasswordInput,
+} from '../components/auth_frame'
+import {
+  AUTH_LEGAL_VERSION,
+  authPathWithNext,
+  emailError,
+  maskEmailForNotice,
+  normalizeEmail,
+  passwordError,
+  postAuthDestination,
+  safeNext,
+} from '../lib/auth_config'
+import { errorMessage } from '../lib/errors'
+import { formatDateTime } from '../lib/format'
 
-const TERMS_VERSION = '2026-12-01'
-const PRIVACY_VERSION = '2026-12-01'
-const AI_NOTICE_VERSION = '2026-12-01'
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-interface SendResponse {
-  expires_in: number
-  retry_after: number
-}
-
-interface VerifyResponse {
-  access_token: string
-  token_type: 'bearer'
-  expires_in: number
-  user: AuthUser
-}
-
-function safeNext(raw: string | null): string {
-  if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/login')) return raw
-  return '/chat'
-}
-
-function formatRateLimit(err: ApiError): string {
-  const wait = err.retryAfterSeconds
-  if (err.status === 429) {
-    return wait ? `${err.message}（${wait} 秒后可重试）` : err.message
-  }
-  return err.message
+interface LoginLocationState {
+  registeredEmail?: string
+  resetPasswordEmail?: string
+  deletionSubmittedDueAt?: string
 }
 
 export function LoginPage() {
-  const { status, completeLogin } = useAuth()
+  const { status, user, completeLogin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const next = safeNext(new URLSearchParams(location.search).get('next'))
+  const locationState = (location.state ?? null) as LoginLocationState | null
 
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [email, setEmail] = useState(
+    () => locationState?.registeredEmail ?? locationState?.resetPasswordEmail ?? '',
+  )
+  const [password, setPassword] = useState('')
   const [agreeTerms, setAgreeTerms] = useState(false)
-  const [cooldown, setCooldown] = useState(0)
-  const [lockRemaining, setLockRemaining] = useState(0)
-  const [sending, setSending] = useState(false)
-  const [verifying, setVerifying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string
+    password?: string
+    consent?: string
+  }>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(() =>
+    locationState?.registeredEmail
+      ? '注册成功，请输入密码登录'
+      : locationState?.resetPasswordEmail
+        ? '密码已重置，请使用新密码登录'
+        : null,
+  )
+  const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => {
-    if (cooldown <= 0 && lockRemaining <= 0) return
-    const timer = window.setInterval(() => {
-      setCooldown((s) => (s > 0 ? s - 1 : 0))
-      setLockRemaining((s) => (s > 0 ? s - 1 : 0))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [cooldown > 0, lockRemaining > 0])
+  const deletionNotice = useMemo(() => {
+    const dueAt = locationState?.deletionSubmittedDueAt
+    if (!dueAt) return null
+    const formatted = formatDateTime(dueAt)
+    return `注销申请已提交，账号及数据将在 ${formatted} 后删除。冷静期内重新登录，可导出数据或撤销注销。`
+  }, [locationState?.deletionSubmittedDueAt])
 
-  if (status === 'authenticated') return <Navigate to={next} replace />
-
-  const normalizedEmail = email.trim().toLowerCase()
-  const emailValid = EMAIL_PATTERN.test(normalizedEmail) && normalizedEmail.length <= 254
-  const codeValid = /^\d{6}$/.test(code)
-
-  const handleSend = async () => {
-    setError(null)
-    setNotice(null)
-    if (!emailValid) {
-      setError('请输入正确的邮箱地址')
-      return
-    }
-    setSending(true)
-    try {
-      const result = await apiRequest<SendResponse>(
-        '/v1/auth/email/send',
-        { method: 'POST', body: JSON.stringify({ email: normalizedEmail }) },
-        { auth: false },
-      )
-      setCooldown(result.retry_after)
-      setNotice(
-        `验证码已发送至 ${normalizedEmail.replace(/^([^@])[^@]*(@.*)$/, '$1***$2')}，5 分钟内有效`,
-      )
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(formatRateLimit(err))
-        if (err.status === 429 && err.retryAfterSeconds && err.retryAfterSeconds <= 60) {
-          setCooldown(err.retryAfterSeconds)
-        }
-      } else {
-        setError('网络异常，请稍后重试')
-      }
-    } finally {
-      setSending(false)
-    }
+  if (status === 'loading') return <LoadingScreen />
+  if (status === 'authenticated') {
+    return <Navigate to={postAuthDestination(user, next)} replace />
   }
 
-  const handleVerify = async (event: FormEvent) => {
+  const clearFieldError = (key: 'email' | 'password' | 'consent') => {
+    setFieldErrors((current) => {
+      if (!current[key]) return current
+      const nextErrors = { ...current }
+      delete nextErrors[key]
+      return nextErrors
+    })
+  }
+
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    setError(null)
+    if (submitting) return
+    setFormError(null)
     setNotice(null)
-    if (!emailValid) {
-      setError('请输入正确的邮箱地址')
+    const normalizedEmail = normalizeEmail(email)
+    const errors: typeof fieldErrors = {}
+    const emailProblem = emailError(email)
+    if (emailProblem) errors.email = emailProblem
+    const passwordProblem = passwordError(password)
+    if (passwordProblem) errors.password = passwordProblem
+    if (!agreeTerms) errors.consent = '请先阅读并同意相关协议'
+    setFieldErrors(errors)
+    const firstError = Object.keys(errors)[0]
+    if (firstError) {
+      document
+        .getElementById(firstError === 'consent' ? 'login-consent' : `login-${firstError}`)
+        ?.focus()
       return
     }
-    if (!codeValid) {
-      setError('请输入 6 位数字验证码')
-      return
-    }
-    if (!agreeTerms) {
-      setError('请先阅读并同意《用户协议》《隐私政策》与《AI 生成内容说明》')
-      return
-    }
-    if (lockRemaining > 0) {
-      setError(`尝试次数过多，请 ${lockRemaining} 秒后再试`)
-      return
-    }
-    setVerifying(true)
+
+    setSubmitting(true)
     try {
-      const result = await apiRequest<VerifyResponse>(
-        '/v1/auth/email/verify',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            email: normalizedEmail,
-            code,
-            agree_terms: true,
-            terms_version: TERMS_VERSION,
-            privacy_version: PRIVACY_VERSION,
-            ai_notice_version: AI_NOTICE_VERSION,
-          }),
-        },
-        { auth: false },
-      )
+      const result: AuthLoginResponse = await authApi.loginWithPassword({
+        email: normalizedEmail,
+        password,
+        agree_terms: true,
+        terms_version: AUTH_LEGAL_VERSION,
+        privacy_version: AUTH_LEGAL_VERSION,
+        ai_notice_version: AUTH_LEGAL_VERSION,
+      })
       setAccessToken(result.access_token)
       completeLogin(result.user)
-      navigate(next, { replace: true })
+      navigate(postAuthDestination(result.user, next), { replace: true })
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(formatRateLimit(err))
-        if (err.status === 429 && err.retryAfterSeconds) setLockRemaining(err.retryAfterSeconds)
-      } else {
-        setError('网络异常，请稍后重试')
-      }
+      setFormError(errorMessage(err, '登录失败，请稍后重试'))
     } finally {
-      setVerifying(false)
+      setSubmitting(false)
     }
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card" aria-labelledby="login-title">
-        <div className="auth-brand">
-          <span className="auth-mark" aria-hidden="true">
-            A
-          </span>
-          <span>AgentStudio</span>
+    <AuthFrame>
+      {deletionNotice && (
+        <div className="auth-messages" style={{ marginTop: 0, marginBottom: 18 }}>
+          <p className="auth-notice" role="status">
+            {deletionNotice}
+          </p>
         </div>
-        <h1 id="login-title">登录你的工作台</h1>
-        <p className="auth-muted">使用邮箱验证码登录；首次登录需同意相关协议。</p>
-
-        <form className="auth-form" onSubmit={handleVerify} noValidate>
-          <label htmlFor="email">邮箱</label>
-          <input
-            id="email"
-            name="email"
+      )}
+      <AuthView>
+        <h1 className="auth-sr-only">登录 AgentStudio</h1>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <AuthInput
+            id="login-email"
+            value={email}
             type="email"
             inputMode="email"
             autoComplete="email"
             maxLength={254}
-            placeholder="name@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
+            placeholder="请输入邮箱地址"
+            ariaLabel="邮箱地址"
+            error={fieldErrors.email}
+            disabled={submitting}
+            onChange={(value) => {
+              setEmail(value)
+              clearFieldError('email')
+            }}
           />
 
-          <label htmlFor="code">验证码</label>
-          <div className="auth-code-row">
-            <input
-              id="code"
-              name="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="6 位数字"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              required
-            />
-            <button
-              type="button"
-              className="auth-secondary"
-              onClick={() => void handleSend()}
-              disabled={sending || cooldown > 0 || !emailValid}
-            >
-              {cooldown > 0 ? `${cooldown}s 后重发` : sending ? '发送中…' : '获取验证码'}
-            </button>
+          <PasswordInput
+            id="login-password"
+            value={password}
+            onChange={(value) => {
+              setPassword(value)
+              clearFieldError('password')
+            }}
+            placeholder="请输入密码"
+            ariaLabel="密码"
+            autoComplete="current-password"
+            error={fieldErrors.password}
+            disabled={submitting}
+          />
+
+          <AuthConsent
+            id="login-consent"
+            checked={agreeTerms}
+            disabled={submitting}
+            error={fieldErrors.consent}
+            onChange={(checked) => {
+              setAgreeTerms(checked)
+              clearFieldError('consent')
+            }}
+          />
+
+          <AuthMessage
+            error={formError}
+            notice={
+              notice
+                ? `${notice}${email ? `（${maskEmailForNotice(normalizeEmail(email))}）` : ''}`
+                : null
+            }
+          />
+
+          <div className="auth-links-row">
+            <Link to="/reset-password">忘记密码</Link>
+            <Link to={authPathWithNext('/register', next)}>立即注册</Link>
           </div>
 
-          <label className="auth-check">
-            <input
-              type="checkbox"
-              checked={agreeTerms}
-              onChange={(e) => setAgreeTerms(e.target.checked)}
-            />
-            <span>我已阅读并同意《用户协议》《隐私政策》与《AI 生成内容说明》</span>
-          </label>
-
-          {notice && (
-            <p className="auth-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p className="auth-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="auth-primary" disabled={verifying || lockRemaining > 0}>
-            {verifying ? '登录中…' : lockRemaining > 0 ? `${lockRemaining}s 后重试` : '登录'}
+          <button type="submit" className="auth-primary" disabled={submitting}>
+            {submitting ? '登录中…' : '登录'}
           </button>
+
+          <div className="auth-alt-links">
+            <Link to={authPathWithNext('/login/code', next)}>验证码登录</Link>
+            <span className="auth-alt-links-divider" aria-hidden="true" />
+            <Link to={authPathWithNext('/register', next)}>注册账号</Link>
+          </div>
         </form>
-      </section>
-    </main>
+      </AuthView>
+    </AuthFrame>
   )
 }

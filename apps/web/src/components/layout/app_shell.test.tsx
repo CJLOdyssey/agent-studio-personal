@@ -190,9 +190,30 @@ describe('AppShell', () => {
       'href',
       '/settings',
     )
+    expect(within(menu).getByRole('menuitem', { name: '账号与帮助' })).toHaveAttribute(
+      'href',
+      '/settings#settings-account',
+    )
 
     await user.click(within(menu).getByRole('menuitem', { name: '退出登录' }))
     await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('登录页路由')).toBeInTheDocument()
+  })
+
+  it('keeps the current page and shows an error toast when logout fails', async () => {
+    authMock.logout.mockRejectedValueOnce(new Error('network down'))
+    const user = userEvent.setup()
+    renderShell()
+
+    const userButton = await screen.findByRole('button', {
+      name: /t\*\*\*@example\.com已登录，打开用户菜单/,
+    })
+    await user.click(userButton)
+    await user.click(screen.getByRole('menuitem', { name: '退出登录' }))
+
+    await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('退出登录失败：请检查网络后重试')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '模型服务子页' })).toBeInTheDocument()
+    expect(screen.queryByText('登录页路由')).not.toBeInTheDocument()
   })
 })
