@@ -169,6 +169,24 @@ describe.skipIf(!enabled)(
       return code
     }
 
+    const sendDeletionCode = async (
+      email: string,
+      accessToken: string,
+      ip: string,
+    ): Promise<string> => {
+      const hash = hashEmail(email, runtime.config.EMAIL_HMAC_KEY).toString('hex')
+      await redis.del(`auth:rl:cooldown:account_delete:${hash}`)
+      const res = await inject('POST', '/v1/me/email-code', {
+        payload: { purpose: 'account_delete' },
+        ip,
+        headers: { authorization: `Bearer ${accessToken}` },
+      })
+      expectStatus(res, 200)
+      const code = capture.lastCodeFor(email, 'account_delete')
+      if (!code) throw new Error('captured account_delete code missing')
+      return code
+    }
+
     const login = async (
       email: string,
       ip: string,
@@ -868,7 +886,7 @@ describe.skipIf(!enabled)(
       // Pending deletion can export and read job status, but cannot import or read audit logs.
       const emailD = nextEmail('data-d')
       const userD = await login(emailD, nextIp())
-      const deleteCode = await sendCode(emailD, nextIp())
+      const deleteCode = await sendDeletionCode(emailD, userD.access_token, nextIp())
       const deletion = await inject('DELETE', '/v1/me', {
         payload: { code: deleteCode },
         ip: nextIp(),
