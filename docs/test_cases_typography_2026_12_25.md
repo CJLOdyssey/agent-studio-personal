@@ -183,7 +183,7 @@
 | D-08 | 移动端输入条 `.composerRight` 换行后被 `space-between` 推到下一行左端 | 新增容器层后缺少基准对齐 | `.composerRight { margin-left: auto }` | 移动端截图（`chat_mobile_light.png`） |
 | D-09 | `.composerTextarea` 由 17px 映射到 18px 偏大 | 字面值归并时取了大档 | 改回 `lg` 16px（同时满足移动端 ≥16px 防 iOS 聚焦缩放） | 用例 TC-TY-036/043 |
 
-历史证据缺陷已处置：`m3_09` 三张 `prototype_*_dark` 与同名 `light` 图字节相同（深色主题未生效即入库），已登记作废（`manifest.json` 的 `obsolete`，理由：原型采集脚本已不在版本库，无法在原始渲染前提下重采）；`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复同样作废，保留叙事清楚的一份。为防止复发，`visual_baseline_guard` 新增「未作废截图不得两张字节相同」断言；`feedback_ui` 与 `typography` 重复留档的浅色登录页也已改为只由 `typography` 组持有。
+历史证据缺陷已处置：`m3_09` 三张 `prototype_*_dark` 与同名 `light` 图字节相同（深色主题未生效即入库），先登记作废，随后补写采集脚本 `scripts/prototype_citations_capture.mjs` 重采为真深色图（深色 `rgb(20,21,24)`、与浅色字节不同、引用卡 3/3 与无证据 0/0 均自检通过），`m3_09` 已纳入基线范围；`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复同样作废，保留叙事清楚的一份。为防止复发，`visual_baseline_guard` 新增「未作废截图不得两张字节相同」断言；`feedback_ui` 与 `typography` 重复留档的浅色登录页也已改为只由 `typography` 组持有。
 
 ### 5.3 残余风险与未覆盖
 

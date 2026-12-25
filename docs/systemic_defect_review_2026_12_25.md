@@ -495,7 +495,13 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 1. `chat_desktop_light.png` 与 `login_desktop_light.png` 字节完全相同——脚本只等 350ms，认证恢复未完成时把登录页当对话页入库。已加页面身份断言（认证路由必须有 `form.auth-form`，其余路由禁止出现），不符即抛错拒收。
 2. 访问 `/login` 实际落到 `/chat`——桩对认证页也返回了 refresh token，前端判定已登录即跳转。认证路由改匿名桩（refresh 401）后，登录页截图 22 个文本节点、对话页 83 个，两者不再混淆。
 
-历史证据缺陷已闭环：`m3_09` 三张 `prototype_*_dark` 与同名 `light` 图字节相同（深色主题未生效即入库）、`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复，全部登记作废（`manifest.obsolete`，共 28 条），保留叙事清楚的一份。并发现在 `feedback_ui` 与 `typography` 两组重复留档的浅色登录页，已改为只由 `typography` 组持有，`feedback_ui` 采集脚本不再写同名文件。守卫新增「未作废截图不得两张字节相同」，把「同图异名」这类伪证据变成构建失败。
+历史证据缺陷已闭环：`m3_09` 三张 `prototype_*_dark` 曾与同名 `light` 图字节相同（深色主题未生效即入库），已补写可重跑脚本 `scripts/prototype_citations_capture.mjs`（注入两条演示会话、同滚动位置只换主题、采后自检深色字节必须与浅色不同且引用卡数量与场景一致）重采为真图，`m3_09` 纳入基线范围；`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复，登记作废（`manifest.obsolete`，共 25 条），保留叙事清楚的一份。并发现在 `feedback_ui` 与 `typography` 两组重复留档的浅色登录页，已改为只由 `typography` 组持有，`feedback_ui` 采集脚本不再写同名文件。守卫新增「未作废截图不得两张字节相同」，把「同图异名」这类伪证据变成构建失败。
+
+### 11.4.1 重采暴露的原型自身缺陷
+
+补采真深色图后看到一处此前被「假深色」掩盖的问题：原型（M3 阶段静态高保真稿）的引用卡容器 `.msg-sources` 在深色主题下仍是白底，卡内橙色标题与灰色片段的对比度不足。产品实现（`docs/visual_baselines/m3_09/production_citations_1440_dark.png`）同场景为深底浅字、可读，两者对照即能看出这是原型自身的主题缺口，不是产品缺陷。
+
+处理：原型是另一目录下的历史交付物，已冻结且不再迭代，故只如实登记、不修改原型文件；基线图保留原型真实渲染，避免为了「好看」把它 P 成深色——那会制造新的假证据。
 
 ### 11.5 残余风险
 

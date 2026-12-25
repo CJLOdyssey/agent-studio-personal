@@ -21,7 +21,14 @@ const REPO = resolve(import.meta.dirname, '..')
 const MANIFEST = join(REPO, 'docs/visual_baselines/manifest.json')
 
 /** 纳入签署范围的目录：只收当前仍在使用的基线集合 */
-const SCOPE = ['token_migration', 'feedback_system', 'release_smoke', 'feedback_ui', 'typography']
+const SCOPE = [
+  'token_migration',
+  'feedback_system',
+  'release_smoke',
+  'feedback_ui',
+  'typography',
+  'm3_09',
+]
 
 /** 已作废、不得再当 golden 的基线 */
 const OBSOLETE = [
@@ -49,24 +56,6 @@ const OBSOLETE = [
   {
     path: 'm2_08/audit_rename_modal_390.png',
     reason: '与 production_chat_rename_modal_390_light 字节相同，同一次渲染的重复命名',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_1440_dark.png',
-    reason:
-      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_390_dark.png',
-    reason:
-      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_no_evidence_1440_dark.png',
-    reason:
-      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
     marked_at: '2026-12-25',
   },
   // 2026-12-25 字体与文字色体系整改：字号基准 13->14px、文字层级合并、字体栈去掉 Geist。

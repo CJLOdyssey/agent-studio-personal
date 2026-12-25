@@ -6,9 +6,10 @@
     "feedback_system",
     "release_smoke",
     "feedback_ui",
-    "typography"
+    "typography",
+    "m3_09"
   ],
-  "generated_at": "2026-12-25T12:18:01.133Z",
+  "generated_at": "2026-12-25T14:06:54.594Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -369,6 +370,222 @@
       "signature_kind": "automated",
       "signed_by": "agent visual review",
       "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_1440_dark.png",
+      "sha256": "0dd7eee135721722f3e84b0097fa1110a91bd01848a87f5993ab00dd0eed5182",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_1440_light.png",
+      "sha256": "f7024e1ffcdbaece942f88c2936e5296dceea6abedb3dba2767ce48a83dfca88",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_390_light.png",
+      "sha256": "5ef2d68e602aa8d78eeadd418e6260ccfcbfb59d49c85795d6ebce3bd01fd692",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_1440_dark.png",
+      "sha256": "d97fc2bac4988e9dbbfea4ae13c5341a160aa2a926dfb440affafe3d5c38f16d",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_1440_light.png",
+      "sha256": "b95b9fa8457fedad9f54b3af0e4b38b510efe03a614d2cf6ef6be98631e7bb32",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_390_dark.png",
+      "sha256": "edc7483b4073d2bceffa9045b6917257603ecc9589c3abaad30622154a1ba74c",
+      "viewport": "390x844@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_390_light.png",
+      "sha256": "dced63f8522938b3bf880df803fa2a017d26ddb044a1e23d0255689e175372d2",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_1440_dark.png",
+      "sha256": "eeb1f822daa6837601c9972dbb4972cd25026939e2bae46cd0b490591808ff21",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_1440_light.png",
+      "sha256": "c9a5f0813497268610f90a229ca3ca25ffef5a9ec258ff344a11b9181ed5f2f1",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_390_light.png",
+      "sha256": "fa641f3ad33988ead62330009540c31ae97a9cb3b88304a474749d965e36b154",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citation_modal_1440_light.png",
+      "sha256": "cf0f6bd542ab43da7e41a2c448423c2fae83a14fa79d17db83e0cc351d7fc4eb",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_1440_dark.png",
+      "sha256": "10ed01cb36fcf825a5273d8c13a8b1120308d9302ce11a66e30e1c3325c788d8",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_1440_light.png",
+      "sha256": "b7dcfe1951ba154f71561e77f8c671de4db123754fec233249d8fd55e96d548d",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_390_dark.png",
+      "sha256": "b64954242b5c74bf0e6d24dc9b80d66d1b1d25a851207b601d9f247b3d095813",
+      "viewport": "390x844@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_390_light.png",
+      "sha256": "2f7b9d9bb2013a88d78a268a74c636f96ab4678cdb94440d2ca2f89d17e9ead5",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_1440_dark.png",
+      "sha256": "e04aae9594ce38a2db1e454826b10a5dbcf96e64f804c70fda6ddd47515fb591",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_1440_light.png",
+      "sha256": "6cd700dd90836fb4f7ad4d46ed79c77dba39ed8284e8aec7266ea7f4e4873764",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_390_light.png",
+      "sha256": "90176861e68920e6d3061761ed37a59d90f8eeec76ac96058848cbbbe69bce14",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     }
   ],
   "obsolete": [
@@ -395,21 +612,6 @@
     {
       "path": "m2_08/audit_rename_modal_390.png",
       "reason": "与 production_chat_rename_modal_390_light 字节相同，同一次渲染的重复命名",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_1440_dark.png",
-      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_390_dark.png",
-      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_no_evidence_1440_dark.png",
-      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
       "marked_at": "2026-12-25"
     },
     {
