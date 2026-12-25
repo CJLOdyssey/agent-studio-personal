@@ -1,0 +1,26 @@
+{
+  "login_375.png": {
+    "viewport": "375x812@2x",
+    "theme": "light"
+  },
+  "models_768.png": {
+    "viewport": "768x1024@2x",
+    "theme": "light"
+  },
+  "agents_768.png": {
+    "viewport": "768x1024@2x",
+    "theme": "light"
+  },
+  "models_1024.png": {
+    "viewport": "1024x768@2x",
+    "theme": "light"
+  },
+  "agents_1024.png": {
+    "viewport": "1024x768@2x",
+    "theme": "light"
+  },
+  "workspace_1280.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light"
+  }
+}

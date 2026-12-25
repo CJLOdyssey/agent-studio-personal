@@ -1,0 +1,93 @@
+[
+  {
+    "id": "login_375",
+    "url": "/login",
+    "viewport": {
+      "width": 375,
+      "height": 812
+    },
+    "touch": true,
+    "overflow": {
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  },
+  {
+    "id": "models_768",
+    "url": "/models",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  },
+  {
+    "id": "agents_768",
+    "url": "/agents",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  },
+  {
+    "id": "models_1024",
+    "url": "/models",
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "overflow": {
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  },
+  {
+    "id": "agents_1024",
+    "url": "/agents",
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "overflow": {
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  },
+  {
+    "id": "workspace_1280",
+    "url": "/workspace",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "horizontalOverflow": false,
+      "offenders": []
+    },
+    "errors": []
+  }
+]

@@ -167,6 +167,18 @@
     - `transition` / `animation` 的时长取 `--as-duration-fast|base|slow`，禁止字面 `0.15s` `220ms`；缓动取 `--as-ease-standard|decelerate`。
     - 无限循环动画分两类：装饰类（呼吸点、闪烁光标）必须在 `prefers-reduced-motion: reduce` 块内 `animation: none`；加载指示类（`spinner`）可保留，但要在守卫里登记为带理由的例外。
     - 回归断言见 `lib/motion_guard.test.ts`（字面时长 + 6 个循环动画的降级登记）。
+21. 断点只取 4 档，`max-width` 一律写「档位 − 1」：
+    - 宽度值只能来自 `layout.breakpoints`（480/768/1024/1280），或档位 −1（479/767/1023/1279）；`max-width` 不得等于档位本身，否则与 `min-width` 在边界像素双命中。
+    - 380/420/620/640/720/760/900/980/1080 这类零散值必须归位到最近档，不得新造。
+    - 回归断言见 `lib/layout_breakpoint_guard.test.ts`（档位来源、−1 规则、每档在用、唯一值数上限）。
+22. 图标只取 6 档，描边单点声明：
+    - `<Icon size={ICON_SIZE.md} />`，类型为 `IconSize` 联合类型，写任意数字编译即失败；同组图标（工具条、列表行、按钮内）必须同档。
+    - 描边只在 `components/ui/icon.tsx` 引用 `ICON_STROKE`，不得在调用点覆盖。
+    - 回归断言见 `lib/icon_size_guard.test.ts`（档位与令牌逐值一致、禁字面数字、描边单点在用）。
+23. 间距与圆角只取令牌，零字面像素：
+    - `padding` / `margin` / `gap` 只能用 `var(--as-space-*)`（16 档 4pt 刻度）；`border-radius` 只能取 7 档（4/8/10/12/16/20/full）或 `0` / `50%` / `inherit`；禁止把 spacing 令牌当圆角用。
+    - 流体边界（`clamp()` 等视口函数）不写在组件里，登记到 `layout.fluid` 并以 `var(--as-fluid-*)` 引用；`max(var(--as-space-*), env(safe-area-inset-*))` 作为安全区兜底允许内联。
+    - 回归断言见 `lib/spacing_mode_guard.test.ts`（外部刻度硬编码比对、字面 px 零容忍、流体边界令牌化、radius 档位与用途、令牌已定义、每档在用）。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -190,3 +202,6 @@
 - [ ] 横向滚动容器有 `role="region"`+`aria-label`+`tabIndex={0}`，且按真实 Tab 聚焦后截图能看到焦点环（见第 3 节第 19 条）
 - [ ] 动效时长取令牌，装饰类循环动画在 `prefers-reduced-motion` 下停止，或已在 `motion_guard` 登记为例外（见第 3 节第 20 条）
 - [ ] 业务页面走 `lazyRoute`，未把大依赖塞进入口 chunk；改动后跑 `pnpm run bundle:check`（见 `docs/performance_budget.md`）
+- [ ] 断点只出现 479/767/1023/1279（max）与 768/1280（min），无零散值（见第 3 节第 21 条）
+- [ ] 图标 `size` 用 `ICON_SIZE.*` 档位，无字面数字、无调用点覆盖描边（见第 3 节第 22 条）
+- [ ] `padding/margin/gap` 与 `border-radius` 无字面 px，流体边界走 `--as-fluid-*`（见第 3 节第 23 条）
