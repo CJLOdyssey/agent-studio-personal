@@ -1,0 +1,212 @@
+[
+  {
+    "id": "KB-TABLE-desktop_light",
+    "theme": {
+      "theme": "light",
+      "preference": "light",
+      "bodyBg": "rgb(247, 248, 250)"
+    },
+    "table": {
+      "label": "知识库文件列表",
+      "headers": 6,
+      "scopedHeaders": 6,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "知识库文件列表，可横向滚动",
+        "focusable": true
+      }
+    },
+    "scroll": {
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "overflows": false
+    },
+    "keyboardReach": {
+      "reachedAtTabStep": 6,
+      "label": "知识库文件列表，可横向滚动",
+      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "boxShadow": "none"
+    },
+    "chunksLoadedBeyondEntry": [
+      "index-CUVgtQJ5.js",
+      "rolldown-runtime-Dl_DZoUm.js",
+      "vendor-query-CBd7NK45.js",
+      "modal-ByqMCTVl.js",
+      "cn-hZG6twJP.js",
+      "errors-C9HsOGF3.js",
+      "idempotency-BYromBCR.js",
+      "knowledge_detail_page-DJmvwzxN.js",
+      "knowledge_utils-CB1uWlL0.js"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "KB-TABLE-desktop_dark",
+    "theme": {
+      "theme": "dark",
+      "preference": "dark",
+      "bodyBg": "rgb(30, 32, 37)"
+    },
+    "table": {
+      "label": "知识库文件列表",
+      "headers": 6,
+      "scopedHeaders": 6,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "知识库文件列表，可横向滚动",
+        "focusable": true
+      }
+    },
+    "scroll": {
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "overflows": false
+    },
+    "keyboardReach": {
+      "reachedAtTabStep": 6,
+      "label": "知识库文件列表，可横向滚动",
+      "focusIndicator": "solid 2px rgb(74, 130, 255)",
+      "boxShadow": "none"
+    },
+    "chunksLoadedBeyondEntry": [
+      "rolldown-runtime-Dl_DZoUm.js",
+      "index-CUVgtQJ5.js",
+      "errors-C9HsOGF3.js",
+      "vendor-query-CBd7NK45.js",
+      "cn-hZG6twJP.js",
+      "modal-ByqMCTVl.js",
+      "knowledge_utils-CB1uWlL0.js",
+      "idempotency-BYromBCR.js",
+      "knowledge_detail_page-DJmvwzxN.js"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "KB-TABLE-mobile_light",
+    "theme": {
+      "theme": "light",
+      "preference": "light",
+      "bodyBg": "rgb(247, 248, 250)"
+    },
+    "table": {
+      "label": "知识库文件列表",
+      "headers": 6,
+      "scopedHeaders": 6,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "知识库文件列表，可横向滚动",
+        "focusable": true
+      }
+    },
+    "scroll": {
+      "scrollWidth": 688,
+      "clientWidth": 338,
+      "overflows": true
+    },
+    "keyboardReach": {
+      "reachedAtTabStep": 6,
+      "label": "知识库文件列表，可横向滚动",
+      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "boxShadow": "none"
+    },
+    "chunksLoadedBeyondEntry": [
+      "rolldown-runtime-Dl_DZoUm.js",
+      "index-CUVgtQJ5.js",
+      "vendor-query-CBd7NK45.js",
+      "modal-ByqMCTVl.js",
+      "cn-hZG6twJP.js",
+      "errors-C9HsOGF3.js",
+      "knowledge_utils-CB1uWlL0.js",
+      "idempotency-BYromBCR.js",
+      "knowledge_detail_page-DJmvwzxN.js"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "MODELS-TABLE-desktop_light",
+    "table": {
+      "label": "模型列表",
+      "headers": 6,
+      "scopedHeaders": 6,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "模型列表，可横向滚动",
+        "focusable": true
+      }
+    },
+    "pageErrors": []
+  },
+  {
+    "id": "AUDIT-TABLE-desktop_light",
+    "theme": {
+      "theme": "light",
+      "preference": "light",
+      "bodyBg": "rgb(247, 248, 250)"
+    },
+    "table": {
+      "label": "操作记录",
+      "headers": 4,
+      "scopedHeaders": 4,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "操作记录，可横向滚动",
+        "focusable": true
+      }
+    },
+    "keyboardReach": {
+      "reachedAtTabStep": 7,
+      "label": "操作记录，可横向滚动",
+      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "boxShadow": "none"
+    },
+    "pageErrors": []
+  },
+  {
+    "id": "AUDIT-TABLE-desktop_dark",
+    "theme": {
+      "theme": "dark",
+      "preference": "dark",
+      "bodyBg": "rgb(30, 32, 37)"
+    },
+    "table": {
+      "label": "操作记录",
+      "headers": 4,
+      "scopedHeaders": 4,
+      "wrapper": {
+        "role": "region",
+        "tabIndex": "0",
+        "label": "操作记录，可横向滚动",
+        "focusable": true
+      }
+    },
+    "keyboardReach": {
+      "reachedAtTabStep": 7,
+      "label": "操作记录，可横向滚动",
+      "focusIndicator": "solid 2px rgb(74, 130, 255)",
+      "boxShadow": "none"
+    },
+    "pageErrors": []
+  },
+  {
+    "id": "LOGIN-ENTRY-desktop_light",
+    "routeChunks": [],
+    "loaded": [
+      "rolldown-runtime-Dl_DZoUm.js",
+      "index-CUVgtQJ5.js",
+      "vendor-query-CBd7NK45.js",
+      "errors-C9HsOGF3.js",
+      "cn-hZG6twJP.js",
+      "modal-ByqMCTVl.js"
+    ],
+    "businessChunksLeaked": [],
+    "pageErrors": []
+  }
+]

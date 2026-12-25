@@ -1,11 +1,12 @@
 {
   "meta": {
     "name": "agentstudio-personal-design-tokens",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "source": "personal_prototype.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
     "wcag_target": "AA",
     "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
     "changelog": [
+      "2026-12-25: focus 新增 color / color_dark，供内嵌 outline 使用——滚动容器外扩 box-shadow 会被祖先 overflow:hidden 裁剪，导致键盘焦点不可见",
       "2026-12-25: 新增 tone_{blue,green,amber,purple}_{soft,text} 与 overlay_scrim；dark_lg 改为覆盖 lg 而非重复声明",
       "2026-12-25: 文字色去掉与 muted 同值的 text_tertiary，新增 text_disabled / text_placeholder 专用档；warning_text 浅色 #b45309 -> #92400e（surface-pressed 4.03 -> 5.69）；字号删除重复档 xs(11) 与 md(14)，base 13 -> 14 对齐主字号；font_family_sans 去掉从不命中的 Geist",
       "2026-12-25: 可读文字三档上移一阶，使 placeholder 在全部 7 个表面（含 hover/pressed）达 AA：light secondary #4e5969 -> #48525f、muted #5c6877 -> #545f6e、placeholder #667085 -> #5a6574；dark placeholder #8b93a1 -> #98a0ae（surface-pressed 4.39 -> 5.16）。层级单调（primary 强于 secondary 强于 muted 强于 placeholder 强于 disabled）不变"
@@ -211,6 +212,8 @@
   "focus": {
     "ring": "0 0 0 2px #ffffff, 0 0 0 4px #3370ff",
     "ring_dark": "0 0 0 2px #141518, 0 0 0 4px #4a82ff",
-    "offset": "2px"
+    "offset": "2px",
+    "color": "#3370ff",
+    "color_dark": "#4a82ff"
   }
 }

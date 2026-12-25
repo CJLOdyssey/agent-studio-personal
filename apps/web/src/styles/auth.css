@@ -142,9 +142,9 @@
   border-radius: 999px;
   background: var(--auth-input-bg);
   transition:
-    border-color 0.16s ease,
-    background-color 0.16s ease,
-    box-shadow 0.16s ease;
+    border-color var(--as-duration-base) var(--as-ease-standard),
+    background-color var(--as-duration-base) var(--as-ease-standard),
+    box-shadow var(--as-duration-base) var(--as-ease-standard);
 }
 
 .auth-input-wrap:focus-within {
@@ -351,9 +351,9 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    transform 0.08s ease,
-    opacity 0.15s ease;
+    background-color var(--as-duration-base) var(--as-ease-standard),
+    transform var(--as-duration-fast) var(--as-ease-standard),
+    opacity var(--as-duration-base) var(--as-ease-standard);
 }
 
 .auth-primary:hover:not(:disabled) {

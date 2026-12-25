@@ -23,6 +23,8 @@ function colorBlock(theme) {
   lines.push(...shadowLines)
   lines.push(
     `  --as-focus-ring: ${theme === 'dark' ? tokens.focus.ring_dark : tokens.focus.ring};`,
+    // 内嵌 outline 用纯色：滚动容器的外扩 box-shadow 会被祖先 overflow:hidden 裁掉
+    `  --as-focus-color: ${theme === 'dark' ? tokens.focus.color_dark : tokens.focus.color};`,
     `  color-scheme: ${theme};`,
   )
   return lines.filter((line) => !line.includes('--as-shadow-dark_lg'))

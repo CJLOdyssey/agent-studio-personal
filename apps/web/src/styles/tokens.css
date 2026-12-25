@@ -52,6 +52,7 @@
   --as-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.14);
   --as-shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.20);
   --as-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #3370ff;
+  --as-focus-color: #3370ff;
   color-scheme: light;
 }
 
@@ -106,6 +107,7 @@
   --as-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
   --as-shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.20);
   --as-focus-ring: 0 0 0 2px #141518, 0 0 0 4px #4a82ff;
+  --as-focus-color: #4a82ff;
   color-scheme: dark;
 }
 

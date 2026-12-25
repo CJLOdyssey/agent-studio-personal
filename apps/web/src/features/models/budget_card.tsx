@@ -412,7 +412,9 @@ export function BudgetTopBanner({ onAdjust }: { onAdjust: () => void }) {
     queryFn: () => settingsApi.usageSummary(),
     enabled: Boolean(user),
   })
-  const status = query.data?.budget.status
+  // The summary payload always carries `budget`, but an older or partially failed response
+  // must not blank the whole shell through the error boundary, so the chain stays optional.
+  const status = query.data?.budget?.status
   if (!status || status === 'normal') return null
   const meta =
     status === 'warning'

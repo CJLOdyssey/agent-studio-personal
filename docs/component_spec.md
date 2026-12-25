@@ -151,6 +151,20 @@
     - 失败块独立成块：错误块的边框与底色已足够表达容器，不得再套一层状态容器（禁止「浅蓝容器里嵌红块」的双层边框）。
     - 实现基线：`pages/audit_page.tsx`（失败块独立于状态容器）、`features/usage/usage_page.tsx`（`exportJobFailed` 决定 role）、`pages/settings_page.tsx`（`JobFeedback`）。回归断言见 `features/usage/usage_page.test.tsx`「失败横幅即唯一 alert」。
 17. 字号只能取 2.8 的 7 档令牌（禁止字面 px 与 `em` 推导）；文字色只能取 2.8 的 5 档加实底反白；对比度必须在真实表面（含 `hover`/`pressed`，soft 底先合成到底色）上测量，不在令牌原始 RGB 上推理。
+18. 数据表格按表格语义实现，不伪装成网格：
+    - 每个 `<th>` 必须带 `scope="col"`（行表头用 `scope="row"`），禁止只靠视觉加粗表达表头。
+    - 每张 `<table>` 必须有可访问名称：`aria-label`（简单表）或 `aria-labelledby` 指向同区块标题（有 `h2` 时优先后者）。
+    - 表头列宽要给足，日文/长中文文件名允许换行但不许撑破表格。
+    - 实现基线：`features/knowledge/knowledge_detail_page.tsx`（文件列表）、`pages/audit_page.tsx`（操作记录）。
+    - 回归断言见 `lib/table_semantics_guard.test.ts`（含判别自检：裸 `<th>` 必须被标记）。
+19. 横向滚动的容器必须键盘可达，且焦点必须真的看得见：
+    - 容器加 `role="region"` + `aria-label="…，可横向滚动"` + `tabIndex={0}`；命名要让读屏用户知道这里能滚。
+    - 焦点指示用**内嵌** `outline` + 负 `outline-offset`，颜色取 `--as-focus-color`（深色为亮蓝）。禁止只靠外扩 `box-shadow`：祖先 `overflow: hidden` 会把它裁掉，此时 `getComputedStyle` 仍返回环值，只有截图能发现"焦点不可见"。
+    - 判定方式按真实 Tab 序列取证，不读属性回填：`scripts/external_standards_capture.mjs` 记录 `keyboardReach.reachedAtTabStep` 与 `focusIndicator`。
+20. 动效时长必须走令牌，装饰动画必须尊重减少动效偏好：
+    - `transition` / `animation` 的时长取 `--as-duration-fast|base|slow`，禁止字面 `0.15s` `220ms`；缓动取 `--as-ease-standard|decelerate`。
+    - 无限循环动画分两类：装饰类（呼吸点、闪烁光标）必须在 `prefers-reduced-motion: reduce` 块内 `animation: none`；加载指示类（`spinner`）可保留，但要在守卫里登记为带理由的例外。
+    - 回归断言见 `lib/motion_guard.test.ts`（字面时长 + 6 个循环动画的降级登记）。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -170,3 +184,7 @@
 - [ ] 无字面 `font-size` 与 `em` 字号，字号取 7 档令牌；文字色取 5 档令牌，`::placeholder` 用 `text-placeholder`（见 2.8）
 - [ ] 新增文字/底色组合有 `token_contrast_guard` 覆盖，且关系/禁用档断言在位（见 2.8）
 - [ ] 视觉基线在 `docs/visual_baselines/manifest.json` 里登记且 sha256 与磁盘一致；新增/重截图后跑 `generate_visual_manifest.mjs`，不得用未签署或已作废的截图当 golden
+- [ ] 数据表格每个 `<th>` 带 `scope`、每张表有 `aria-label`/`aria-labelledby`（见第 3 节第 18 条）
+- [ ] 横向滚动容器有 `role="region"`+`aria-label`+`tabIndex={0}`，且按真实 Tab 聚焦后截图能看到焦点环（见第 3 节第 19 条）
+- [ ] 动效时长取令牌，装饰类循环动画在 `prefers-reduced-motion` 下停止，或已在 `motion_guard` 登记为例外（见第 3 节第 20 条）
+- [ ] 业务页面走 `lazyRoute`，未把大依赖塞进入口 chunk；改动后跑 `pnpm run bundle:check`（见 `docs/performance_budget.md`）

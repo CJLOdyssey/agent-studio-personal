@@ -410,8 +410,13 @@ export function AuditPage() {
             </div>
           ) : (
             <>
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
+              <div
+                className={styles.tableScroll}
+                role="region"
+                aria-label="操作记录，可横向滚动"
+                tabIndex={0}
+              >
+                <table className={styles.table} aria-label="操作记录">
                   <thead>
                     <tr>
                       <th scope="col">时间</th>

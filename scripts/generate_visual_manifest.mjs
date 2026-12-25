@@ -28,6 +28,7 @@ const SCOPE = [
   'feedback_ui',
   'typography',
   'm3_09',
+  'external_standards',
 ]
 
 /** 已作废、不得再当 golden 的基线 */

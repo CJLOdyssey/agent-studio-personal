@@ -653,8 +653,13 @@ export function ModelsPage() {
                 )}
               </div>
             ) : (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
+              <div
+                className={styles.tableWrap}
+                role="region"
+                aria-label="模型列表，可横向滚动"
+                tabIndex={0}
+              >
+                <table className={styles.table} aria-label="模型列表">
                   <thead>
                     <tr>
                       <th scope="col">模型名称</th>

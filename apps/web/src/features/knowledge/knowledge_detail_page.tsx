@@ -564,16 +564,21 @@ export function KnowledgeDetailPage() {
                   </button>
                 </div>
               ) : (
-                <div className={styles.tableScroll}>
-                  <table className={styles.docTable}>
+                <div
+                  className={styles.tableScroll}
+                  role="region"
+                  aria-label="知识库文件列表，可横向滚动"
+                  tabIndex={0}
+                >
+                  <table className={styles.docTable} aria-label="知识库文件列表">
                     <thead>
                       <tr>
-                        <th>文档</th>
-                        <th>状态</th>
-                        <th>分段数</th>
-                        <th>字符数</th>
-                        <th>更新时间</th>
-                        <th>操作</th>
+                        <th scope="col">文档</th>
+                        <th scope="col">状态</th>
+                        <th scope="col">分段数</th>
+                        <th scope="col">字符数</th>
+                        <th scope="col">更新时间</th>
+                        <th scope="col">操作</th>
                       </tr>
                     </thead>
                     <tbody>
