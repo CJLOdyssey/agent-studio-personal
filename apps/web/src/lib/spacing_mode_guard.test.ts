@@ -20,6 +20,7 @@ const TOKENS = join(SRC_ROOT, '..', '..', '..', 'docs', 'design_tokens.json')
 interface Tokens {
   spacing: Record<string, string>
   radius: Record<string, string>
+  layout: { fluid?: Record<string, string> }
 }
 
 const tokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as Tokens
