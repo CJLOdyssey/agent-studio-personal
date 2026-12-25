@@ -89,3 +89,9 @@ browser-e2e:     SUMMARY {"scenarios":29,"viewport_checks":145,"overflow_failure
 - 代码侧、测试侧可在当前环境完成的工作已全部完成：新增 90 条高风险用例，全量 127 个 Vitest 文件在质量门禁与集成阶段完成验证，视觉/响应式/键盘/axe 审计通过，全部 8 条 lint warning 与两类 CI 失败/噪声已修复，最终提交 `83d640e` 的远程 CI 三 job 全绿。
 - 仍需人类动作的外部门禁：预发 PITR 演练、D14 人工盲评、buildx 镜像构建、真实 gVisor 沙箱全量用例、第三方 OAuth/Tavily/渗透/法务/合规、ECS 运维与生产部署审批。这些不属于可伪造通过的自动化测试项。
 - 本轮未合并 `main`、未部署生产、未修改远程仓库保护规则。
+
+## 7. 后续发布门禁产物
+
+- `docs/release_go_no_go_report.md`：发布候选 go/no-go 判定与 D24 逐域门禁状态（当前 `NO-GO`）。
+- `docs/release_external_blockers_register.md`：外部阻塞项、责任角色、最小人类输入与关闭判定证据。
+- `docs/test_quality_retrospective.md`：本轮测试质量度量、有效做法、不足与改进行动。
