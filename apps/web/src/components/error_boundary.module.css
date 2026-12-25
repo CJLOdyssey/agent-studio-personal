@@ -47,7 +47,7 @@
 
 .primary {
   border: 1px solid transparent;
-  background: var(--as-color-accent);
+  background: var(--as-color-accent-solid);
   color: var(--as-color-text-on-accent);
 }
 

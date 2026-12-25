@@ -158,7 +158,7 @@
   border-radius: var(--as-radius-lg);
   border-bottom-right-radius: var(--as-radius-sm);
   background: var(--as-color-accent-solid);
-  color: #fff;
+  color: var(--as-color-text-on-accent);
 }
 
 .userBubble p {
@@ -455,7 +455,7 @@
 
 .sendBtn {
   background: var(--as-color-accent-solid);
-  color: #fff;
+  color: var(--as-color-text-on-accent);
 }
 
 .sendBtn:disabled {
@@ -500,10 +500,10 @@
     border: 0;
     border-radius: var(--as-radius-full);
     background: var(--as-color-accent-solid);
-    color: #fff;
+    color: var(--as-color-text-on-accent);
     font-size: var(--as-font-size-sm);
     font-weight: var(--as-font-weight-medium);
-    box-shadow: var(--as-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18));
+    box-shadow: var(--as-shadow-lg);
     cursor: pointer;
   }
 
@@ -512,7 +512,7 @@
     inset: 0;
     z-index: calc(var(--as-z-sticky) + 2);
     display: block;
-    background: rgba(15, 23, 42, 0.36);
+    background: var(--as-color-overlay-scrim);
   }
 
   .panel {
@@ -523,7 +523,7 @@
     z-index: calc(var(--as-z-sticky) + 3);
     max-height: 82dvh;
     border-radius: var(--as-radius-xl) var(--as-radius-xl) 0 0;
-    box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.18);
+    box-shadow: var(--as-shadow-sheet);
     transform: translateY(105%);
     transition: transform var(--as-duration-slow) var(--as-ease-standard, ease);
   }

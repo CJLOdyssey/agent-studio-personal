@@ -329,7 +329,7 @@
 }
 
 .errorCard {
-  border-color: color-mix(in srgb, var(--as-color-danger) 35%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 35%, transparent);
   color: var(--as-color-danger-text);
 }
 

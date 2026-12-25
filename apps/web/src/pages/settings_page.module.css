@@ -489,7 +489,7 @@
   gap: var(--as-space-2);
   margin: var(--as-space-2) 0 0;
   padding: var(--as-space-4) var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-success, #16a34a) 35%, var(--as-color-border));
+  border: 1px solid color-mix(in srgb, var(--as-color-success) 35%, var(--as-color-border));
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
   color: var(--as-color-text-primary);
@@ -504,16 +504,16 @@
 .notice {
   padding: var(--as-space-2) var(--as-space-3);
   border-radius: var(--as-radius-sm);
-  background: color-mix(in srgb, var(--as-color-warning, #d97706) 12%, transparent);
+  background: color-mix(in srgb, var(--as-color-warning) 12%, transparent);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-sm);
 }
 
 .dangerBlock {
   padding: var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger) 35%, var(--as-color-border));
+  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 35%, var(--as-color-border));
   border-radius: var(--as-radius-lg);
-  background: color-mix(in srgb, var(--as-color-danger) 4%, var(--as-color-surface));
+  background: color-mix(in srgb, var(--as-color-danger-solid) 4%, var(--as-color-surface));
 }
 
 .dangerTitle {

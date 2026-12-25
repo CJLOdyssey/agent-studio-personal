@@ -89,14 +89,14 @@
 }
 
 .bannerError {
-  border-color: color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
 
 .bannerWarn {
-  border-color: color-mix(in srgb, var(--as-color-warning, #d97706) 30%, transparent);
-  background: var(--as-color-warning-soft, #fff7e6);
+  border-color: color-mix(in srgb, var(--as-color-warning) 30%, transparent);
+  background: var(--as-color-warning-soft);
   color: var(--as-color-text-primary);
 }
 
@@ -346,7 +346,7 @@
 }
 
 .saveStateError {
-  border-color: color-mix(in srgb, var(--as-color-danger) 35%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 35%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }

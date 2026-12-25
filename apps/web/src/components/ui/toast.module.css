@@ -31,7 +31,7 @@
 }
 
 .success {
-  border-color: color-mix(in srgb, var(--as-color-success) 35%, var(--as-color-border));
+  border-color: color-mix(in srgb, var(--as-color-success-solid) 35%, var(--as-color-border));
 }
 
 .success > svg {
@@ -39,7 +39,7 @@
 }
 
 .error {
-  border-color: color-mix(in srgb, var(--as-color-danger) 40%, var(--as-color-border));
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 40%, var(--as-color-border));
 }
 
 .error > svg {

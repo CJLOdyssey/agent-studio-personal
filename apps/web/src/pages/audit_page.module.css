@@ -212,8 +212,8 @@
 }
 
 .resultSuccess {
-  background: color-mix(in srgb, var(--as-color-success, #16a34a) 12%, transparent);
-  color: var(--as-color-success-text, #15803d);
+  background: color-mix(in srgb, var(--as-color-success) 12%, transparent);
+  color: var(--as-color-success-text);
 }
 
 .resultFailed {
@@ -222,7 +222,7 @@
 }
 
 .resultBlocked {
-  background: color-mix(in srgb, var(--as-color-warning, #d97706) 14%, transparent);
+  background: color-mix(in srgb, var(--as-color-warning) 14%, transparent);
   color: var(--as-color-text-primary);
 }
 

@@ -30,13 +30,13 @@
 }
 
 .bannerError {
-  border-color: color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
 
 .bannerSuccess {
-  border-color: color-mix(in srgb, var(--as-color-success) 28%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-success-solid) 28%, transparent);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
 }
@@ -381,19 +381,19 @@
 }
 
 .badgeGreen {
-  border-color: color-mix(in srgb, var(--as-color-success) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-success-solid) 25%, transparent);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
 }
 
 .badgeAmber {
-  border-color: color-mix(in srgb, var(--as-color-warning) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-warning-solid) 25%, transparent);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
 
 .badgeRed {
-  border-color: color-mix(in srgb, var(--as-color-danger) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 25%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
@@ -451,7 +451,7 @@
   flex-direction: column;
   gap: var(--as-space-3);
   padding: var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-warning) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-warning-solid) 28%, transparent);
   border-radius: var(--as-radius-md);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
@@ -468,7 +468,7 @@
   align-items: flex-start;
   gap: var(--as-space-3);
   padding: var(--as-space-4) var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   border-radius: var(--as-radius-md);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
@@ -1017,13 +1017,13 @@
 }
 
 .rerankBannerDone {
-  border-color: var(--as-color-success);
+  border-color: var(--as-color-success-solid);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
 }
 
 .rerankBannerFailed {
-  border-color: var(--as-color-warning);
+  border-color: var(--as-color-warning-solid);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
@@ -1139,7 +1139,7 @@
 
 .dangerZone {
   padding: var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   border-radius: var(--as-radius-md);
   background: var(--as-color-danger-soft);
 }
@@ -1237,7 +1237,7 @@
 }
 
 .queueItemRejected {
-  border-color: color-mix(in srgb, var(--as-color-danger) 30%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 30%, transparent);
   background: var(--as-color-danger-soft);
 }
 
@@ -1699,7 +1699,7 @@
   height: 18px;
   border-radius: 50%;
   background: var(--as-color-surface-card);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  box-shadow: var(--as-shadow-sm);
   transition: transform var(--as-duration-fast) var(--as-ease-standard);
 }
 

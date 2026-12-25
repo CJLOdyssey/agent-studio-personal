@@ -261,7 +261,7 @@
 }
 
 .auth-field.is-error .auth-input-wrap {
-  border-color: var(--auth-danger);
+  border-color: var(--auth-danger-text);
   background: var(--auth-danger-surface);
 }
 
@@ -271,7 +271,7 @@
 
 .auth-field-error {
   margin: 6px 12px 0;
-  color: var(--auth-danger);
+  color: var(--auth-danger-text);
   font-size: var(--as-font-size-sm);
   line-height: 1.45;
 }
@@ -486,41 +486,9 @@
   }
 }
 
-/* ---- 局部语义变量 ----------------------------------------------------------
-   浅色取值与改造前逐值一致（保持既有像素对齐）；深色映射到全局 --as-* 令牌，
-   因此本文件不再散落字面色。新增颜色必须走变量，否则令牌守卫会报红。 */
+/* 局部语义变量：只做「页面语义 → 全局令牌」的映射，不再持有任何字面色。
+   认证页按参考产品的版式与控件几何对齐，颜色一律沿用本产品设计令牌。 */
 :root {
-  --auth-page-bg: #fff;
-  --auth-text: #111827;
-  --auth-text-muted: #5f6775;
-  --auth-text-disabled: #a3a8b3;
-  --auth-placeholder: #5a6574;
-  --auth-icon: #111827;
-  --auth-border: #e5e7eb;
-  --auth-input-bg: #f7f8fa;
-  --auth-input-focus-bg: #fff;
-  --auth-ghost-hover: rgba(17, 24, 39, 0.05);
-  --auth-divider: #dfe2e8;
-  --auth-divider-strong: #cfd3da;
-  --auth-accent: #3f5be8;
-  --auth-accent-surface: #f4f6ff;
-  --auth-accent-border: rgba(77, 107, 254, 0.22);
-  --auth-accent-text: #2f45b8;
-  --auth-focus-outline: #4d6bfe;
-  --auth-focus-ring: rgba(77, 107, 254, 0.1);
-  --auth-solid: #4562f2;
-  --auth-solid-hover: #3954de;
-  --auth-solid-pressed: #2f48c8;
-  --auth-on-solid: #fff;
-  --auth-danger: #e5484d;
-  --auth-danger-surface: #fffafa;
-  --auth-danger-surface-strong: #fff5f5;
-  --auth-danger-border: rgba(229, 72, 77, 0.28);
-  --auth-danger-ring: rgba(229, 72, 77, 0.1);
-  --auth-danger-text: #b4232a;
-}
-
-:root[data-theme='dark'] {
   --auth-page-bg: var(--as-color-surface);
   --auth-text: var(--as-color-text-primary);
   --auth-text-muted: var(--as-color-text-secondary);
@@ -535,18 +503,17 @@
   --auth-divider-strong: var(--as-color-border-strong);
   --auth-accent: var(--as-color-accent);
   --auth-accent-surface: var(--as-color-accent-soft);
-  --auth-accent-border: rgba(125, 164, 255, 0.32);
+  --auth-accent-border: var(--as-color-accent-border);
   --auth-accent-text: var(--as-color-accent-hover);
-  --auth-focus-outline: var(--as-color-accent);
-  --auth-focus-ring: rgba(125, 164, 255, 0.22);
+  --auth-focus-outline: var(--as-focus-color);
+  --auth-focus-ring: var(--as-color-accent-border);
   --auth-solid: var(--as-color-accent-solid);
   --auth-solid-hover: var(--as-color-accent-solid-hover);
   --auth-solid-pressed: var(--as-color-accent-solid-pressed);
   --auth-on-solid: var(--as-color-text-on-accent);
-  --auth-danger: var(--as-color-danger);
   --auth-danger-surface: var(--as-color-danger-soft);
   --auth-danger-surface-strong: var(--as-color-danger-soft);
-  --auth-danger-border: rgba(255, 122, 122, 0.34);
-  --auth-danger-ring: rgba(255, 68, 68, 0.22);
+  --auth-danger-border: var(--as-color-danger-border);
+  --auth-danger-ring: var(--as-color-danger-border);
   --auth-danger-text: var(--as-color-danger-text);
 }

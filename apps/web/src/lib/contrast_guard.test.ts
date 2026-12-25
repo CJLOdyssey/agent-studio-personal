@@ -24,20 +24,25 @@ const tokens = tokenBlocks(tokensCss)
 
 function shellValues(path: string, theme: 'light' | 'dark'): Record<string, string> {
   const css = readFileSync(join(SRC_ROOT, path), 'utf8')
-  const pattern =
-    theme === 'light' ? /:root\s*\{([^}]*)\}/ : /:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/
-  const block = css.match(pattern)?.[1] ?? ''
-  return Object.fromEntries(
-    Array.from(block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi), (match) => [
-      match[1] ?? '',
-      (match[2] ?? '').trim(),
-    ]),
-  )
+  const lightBlock = css.match(/:root\s*\{([^}]*)\}/)?.[1] ?? ''
+  // The shells are pure mappings onto the token layer, so the light block holds the whole
+  // mapping and the theme switch happens inside the tokens. A shell that still ships its own
+  // dark overrides is read on top of the light block.
+  const darkBlock =
+    theme === 'dark' ? (css.match(/:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/)?.[1] ?? '') : ''
+  const parse = (block: string) =>
+    Object.fromEntries(
+      Array.from(block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi), (match) => [
+        match[1] ?? '',
+        (match[2] ?? '').trim(),
+      ]),
+    )
+  return { ...parse(lightBlock), ...parse(darkBlock) }
 }
 
 /** Resolves a shell value: local literal, rgba(), or var(--as-*) against the token layer. */
-function resolve(value: string, theme: 'light' | 'dark'): Rgba {
-  return resolveToken(value, tokens[theme])
+function resolve(value: string, theme: 'light' | 'dark', scope: Record<string, string> = {}): Rgba {
+  return resolveToken(value, { ...tokens[theme], ...scope })
 }
 
 interface Pair {
@@ -168,9 +173,9 @@ describe.each(['light', 'dark'] as const)('%s theme meets WCAG AA', (theme) => {
     expect(values[bg], `${file} ${bg}`).toBeDefined()
     // a soft surface is usually rgba(); flatten it onto the page surface before measuring,
     // otherwise the raw rgb of a 14%-alpha colour is used as if it were opaque
-    const pageBg = resolve(values[PAGE_BG[file] ?? ''] ?? '', theme)
-    const background = composite(resolve(values[bg] ?? '', theme), pageBg)
-    const foreground = composite(resolve(values[fg] ?? '', theme), background)
+    const pageBg = resolve(values[PAGE_BG[file] ?? ''] ?? '', theme, values)
+    const background = composite(resolve(values[bg] ?? '', theme, values), pageBg)
+    const foreground = composite(resolve(values[fg] ?? '', theme, values), background)
     const measured = contrast(foreground, background)
     const floor = large ? AA_LARGE : AA_NORMAL
     expect(

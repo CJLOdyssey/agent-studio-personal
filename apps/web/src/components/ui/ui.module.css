@@ -233,7 +233,7 @@
   align-items: flex-start;
   gap: var(--as-space-3);
   padding: var(--as-space-4) var(--as-space-5);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   border-radius: var(--as-radius-md);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);

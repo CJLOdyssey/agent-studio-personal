@@ -137,7 +137,7 @@
 }
 
 .exportBannerFailed {
-  border-color: color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
@@ -241,13 +241,13 @@
 }
 
 .budgetAlertWarn {
-  border: 1px solid color-mix(in srgb, var(--as-color-warning) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-warning-solid) 35%, transparent);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
 
 .budgetAlertDanger {
-  border: 1px solid color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 28%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }

@@ -198,19 +198,19 @@
 
 .badgeGreen,
 .badgeNormal {
-  border-color: color-mix(in srgb, var(--as-color-success) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-success-solid) 25%, transparent);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
 }
 
 .badgeWarn {
-  border-color: color-mix(in srgb, var(--as-color-warning) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-warning-solid) 25%, transparent);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
 
 .badgeDanger {
-  border-color: color-mix(in srgb, var(--as-color-danger) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 25%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
@@ -302,13 +302,13 @@
 }
 
 .budgetAlertWarn {
-  border-color: color-mix(in srgb, var(--as-color-warning) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-warning-solid) 25%, transparent);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
 
 .budgetAlertDanger {
-  border-color: color-mix(in srgb, var(--as-color-danger) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 25%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }
@@ -1124,13 +1124,13 @@
 }
 
 .inlineNoticeWarn {
-  border-color: color-mix(in srgb, var(--as-color-warning) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-warning-solid) 25%, transparent);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
 }
 
 .inlineNoticeSuccess {
-  border-color: color-mix(in srgb, var(--as-color-success) 25%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-success-solid) 25%, transparent);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
 }
@@ -1568,7 +1568,7 @@
   align-items: center;
   gap: var(--as-space-3);
   padding: var(--as-space-3) var(--as-space-4);
-  border: 1px solid color-mix(in srgb, var(--as-color-warning) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--as-color-warning-solid) 35%, transparent);
   border-radius: var(--as-radius-md);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
@@ -1586,7 +1586,7 @@
 }
 
 .topBudgetBannerDanger {
-  border-color: color-mix(in srgb, var(--as-color-danger) 30%, transparent);
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 30%, transparent);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
 }

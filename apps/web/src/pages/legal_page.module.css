@@ -102,18 +102,8 @@
   }
 }
 
-/* 局部语义变量：浅色保持改造前取值，深色映射全局令牌。 */
+/* 局部语义变量：只做「页面语义 → 全局令牌」的映射，主题切换由令牌层负责。 */
 :root {
-  --legal-page-bg: #fff;
-  --legal-text: #111827;
-  --legal-text-muted: #4b5563;
-  --legal-text-body: #374151;
-  --legal-text-faint: var(--as-color-text-muted);
-  --legal-border: #e5e7eb;
-  --legal-link: #3f5be8;
-}
-
-:root[data-theme='dark'] {
   --legal-page-bg: var(--as-color-surface);
   --legal-text: var(--as-color-text-primary);
   --legal-text-muted: var(--as-color-text-secondary);

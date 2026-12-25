@@ -181,71 +181,12 @@ describe('hardcoded colour ratchet', () => {
  *   --auth-placeholder     #9ca3af (2.50:1) -> #5a6574 (5.30:1 on the input surface)
  * Everything else stays byte-identical.
  */
-describe('tokenised shells keep their light palette', () => {
-  const EXPECTED: Record<string, Record<string, string>> = {
-    '/styles/auth.css': {
-      '--auth-page-bg': '#fff',
-      '--auth-text': '#111827',
-      '--auth-text-muted': '#5f6775',
-      '--auth-text-disabled': '#a3a8b3',
-      '--auth-placeholder': '#5a6574',
-      '--auth-border': '#e5e7eb',
-      '--auth-input-bg': '#f7f8fa',
-      '--auth-input-focus-bg': '#fff',
-      '--auth-ghost-hover': 'rgba(17, 24, 39, 0.05)',
-      '--auth-divider': '#dfe2e8',
-      '--auth-divider-strong': '#cfd3da',
-      '--auth-accent': '#3f5be8',
-      '--auth-accent-surface': '#f4f6ff',
-      '--auth-accent-border': 'rgba(77, 107, 254, 0.22)',
-      '--auth-accent-text': '#2f45b8',
-      '--auth-focus-outline': '#4d6bfe',
-      '--auth-focus-ring': 'rgba(77, 107, 254, 0.1)',
-      '--auth-solid': '#4562f2',
-      '--auth-solid-hover': '#3954de',
-      '--auth-solid-pressed': '#2f48c8',
-      '--auth-on-solid': '#fff',
-      '--auth-danger': '#e5484d',
-      '--auth-danger-surface': '#fffafa',
-      '--auth-danger-surface-strong': '#fff5f5',
-      '--auth-danger-border': 'rgba(229, 72, 77, 0.28)',
-      '--auth-danger-ring': 'rgba(229, 72, 77, 0.1)',
-      '--auth-danger-text': '#b4232a',
-    },
-    '/pages/legal_page.module.css': {
-      '--legal-page-bg': '#fff',
-      '--legal-text': '#111827',
-      '--legal-text-muted': '#4b5563',
-      '--legal-text-body': '#374151',
-      '--legal-text-faint': 'var(--as-color-text-muted)',
-      '--legal-border': '#e5e7eb',
-      '--legal-link': '#3f5be8',
-    },
-    '/pages/pending_deletion_page.module.css': {
-      '--pending-surface': '#fff',
-      '--pending-surface-muted': '#f7f8fa',
-      '--pending-surface-faint': '#f9fafb',
-      '--pending-text': '#111827',
-      '--pending-text-body': '#5b616e',
-      '--pending-text-faint': 'var(--as-color-text-muted)',
-      '--pending-border': '#e5e7eb',
-      '--pending-border-strong': '#d1d5db',
-      '--pending-border-focus': '#9ca3af',
-      '--pending-accent': '#3f5be8',
-      '--pending-accent-hover': '#3f5cf5',
-      '--pending-on-accent': '#fff',
-      '--pending-focus-outline': '#4d6bfe',
-      '--pending-danger-text': '#b4232a',
-      '--pending-warning-surface': '#fff4e5',
-      '--pending-warning-surface-soft': '#fffaf0',
-      '--pending-warning-border': '#ffe0b2',
-      '--pending-warning-text': '#a15c00',
-      '--pending-warning-text-strong': '#7a4b00',
-      '--pending-success-surface': '#f5fbf7',
-      '--pending-success-border': '#d7f0dd',
-      '--pending-success-text': '#1f4d2c',
-    },
-  }
+describe('tokenised shells stay pure mappings onto the token layer', () => {
+  const SHELLS = [
+    '/styles/auth.css',
+    '/pages/legal_page.module.css',
+    '/pages/pending_deletion_page.module.css',
+  ]
 
   /** Reads the first `:root { … }` (light) block of a stylesheet. */
   function lightDefinitionValues(css: string): Record<string, string> {
@@ -257,32 +198,29 @@ describe('tokenised shells keep their light palette', () => {
     return values
   }
 
-  it('keeps every light value identical to the pre-migration stylesheet', () => {
-    for (const [path, expected] of Object.entries(EXPECTED)) {
+  // The expectation used to be a hand-kept table of the pre-migration hex values, which made the
+  // guard argue for the old private palette: any page that moved onto the shared tokens failed.
+  // What actually matters is that no shell owns colour values of its own.
+  it('routes every shell variable through a global token', () => {
+    for (const path of SHELLS) {
       const sheet = sheets.find((item) => item.path === path)
       expect(sheet, path).toBeDefined()
-      const actual = lightDefinitionValues(sheet?.css ?? '')
-      const mismatched = Object.entries(expected).filter(([key, value]) => actual[key] !== value)
-      expect(
-        mismatched.map(
-          ([key, value]) => `${path} ${key}: expected ${value}, got ${actual[key] ?? '<missing>'}`,
-        ),
-      ).toEqual([])
+      const values = lightDefinitionValues(sheet?.css ?? '')
+      const keys = Object.keys(values)
+      expect(keys.length, `${path} declares no variables`).toBeGreaterThan(0)
+      const literal = Object.entries(values).filter(([, value]) => !value.startsWith('var(--as-'))
+      expect(literal.map(([key, value]) => `${path} ${key}: ${value}`)).toEqual([])
     }
   })
 
-  it('defines a dark counterpart for every light variable', () => {
-    for (const path of Object.keys(EXPECTED)) {
-      const sheet = sheets.find((item) => item.path === path)
-      const css = sheet?.css ?? ''
-      const darkBlock = css.match(/:root\[data-theme='dark'\]\s*\{([^}]*)\}/)
-      const dark = new Set(
-        Array.from((darkBlock?.[1] ?? '').matchAll(/(--[a-z0-9-]+)\s*:/gi), (m) => m[1] ?? ''),
-      )
-      // iterate the file's own light keys, not a hand-kept list, so a new variable cannot ship light-only
-      const light = Object.keys(lightDefinitionValues(css))
-      const missing = light.filter((key) => !dark.has(key))
-      expect(missing.map((key) => `${path} ${key}`)).toEqual([])
+  it('leaves theme switching to the token layer instead of per-page overrides', () => {
+    for (const path of SHELLS) {
+      const css = sheets.find((item) => item.path === path)?.css ?? ''
+      const overrides = Array.from(
+        css.matchAll(/:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/g),
+        (match) => match[1] ?? '',
+      ).flatMap((block) => Array.from(block.matchAll(/(--[a-z0-9-]+)\s*:/gi), (m) => m[1] ?? ''))
+      expect(overrides.map((key) => `${path} ${key}`)).toEqual([])
     }
   })
 })

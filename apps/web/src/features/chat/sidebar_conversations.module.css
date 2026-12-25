@@ -54,7 +54,7 @@
 }
 
 .error {
-  color: var(--as-color-danger);
+  color: var(--as-color-danger-text);
 }
 
 .textBtn {
@@ -223,7 +223,7 @@
 }
 
 .menuItemDanger {
-  color: var(--as-color-danger);
+  color: var(--as-color-danger-text);
 }
 .groupHead {
   display: flex;

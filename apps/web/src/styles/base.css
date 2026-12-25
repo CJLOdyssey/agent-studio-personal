@@ -118,7 +118,7 @@ a {
   padding: var(--as-space-4) var(--as-space-6);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-inverse);
-  color: var(--as-color-surface);
+  color: var(--as-color-text-inverse);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   transform: translateY(-200%);
