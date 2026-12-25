@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<title>AgentStudio 登录 / 注册 / 找回密码</title>
+<style>
+  :root {
+    --brand: #4d6bfe;
+    --brand-hover: #3f5cf5;
+    --brand-active: #324fe0;
+    --text: #111827;
+    --muted: #8b9099;
+    --placeholder: #9ca3af;
+    --field-bg: #f7f8fa;
+    --field-border: #e5e7eb;
+    --line: #dfe2e8;
+    --danger: #e5484d;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #fff;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { opacity: .86; }
+  [hidden] { display: none !important; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .auth-page {
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0 20px 40px;
+    background: #fff;
+  }
+
+  .auth-column {
+    width: 100%;
+    max-width: 396px;
+    padding-top: clamp(68px, 22vh, 210px);
+    padding-bottom: 36px;
+  }
+
+  .brand {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 46px;
+    line-height: 0;
+    user-select: none;
+  }
+
+  .brand-logo {
+    display: block;
+    width: auto;
+    height: 34px;
+    max-width: 100%;
+  }
+
+  .auth-view { animation: view-in .18s ease-out; }
+  @keyframes view-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .auth-view { animation: none; }
+  }
+
+  .view-title {
+    margin: 0 0 10px;
+    text-align: center;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--text);
+  }
+
+  .view-desc {
+    margin: 0 14px 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.75;
+  }
+
+  .view-lead {
+    margin: 0 4px 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.75;
+  }
+
+  .auth-form { display: flex; flex-direction: column; }
+  .field + .field { margin-top: 16px; }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 50px;
+    border: 1.5px solid var(--field-border);
+    border-radius: 999px;
+    background: var(--field-bg);
+    transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--brand);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(77, 107, 254, .10);
+  }
+
+  .input-wrap input {
+    width: 100%;
+    height: 100%;
+    padding: 0 20px;
+    border: 0;
+    outline: 0;
+    border-radius: inherit;
+    background: transparent;
+    font-size: 15px;
+    color: var(--text);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .input-wrap input::placeholder { color: var(--placeholder); opacity: 1; }
+
+  .input-wrap.has-eye input { padding-right: 52px; }
+  .input-wrap.has-action input { padding-right: 132px; }
+
+  .eye-btn {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #111827;
+  }
+  .eye-btn:hover { background: rgba(17, 24, 39, .05); }
+  .eye-btn:focus-visible,
+  .code-btn:focus-visible,
+  .primary-btn:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  .eye-btn svg { width: 21px; height: 21px; }
+  .eye-btn .icon-eye-off { display: none; }
+  .eye-btn[aria-pressed="true"] .icon-eye { display: none; }
+  .eye-btn[aria-pressed="true"] .icon-eye-off { display: block; }
+
+  .code-btn {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    transform: translateY(-50%);
+    height: 38px;
+    padding: 0 13px 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--brand);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .code-btn::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 1px;
+    height: 18px;
+    transform: translateY(-50%);
+    background: var(--line);
+  }
+  .code-btn:disabled { color: #a3a8b3; cursor: default; opacity: 1; }
+
+  .field.is-error .input-wrap {
+    border-color: var(--danger);
+    background: #fffafa;
+  }
+  .field.is-error .input-wrap:focus-within {
+    box-shadow: 0 0 0 3px rgba(229, 72, 77, .10);
+  }
+
+  .field-error {
+    margin: 6px 12px 0;
+    color: var(--danger);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .consent {
+    margin: 18px 2px 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .consent a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .links-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 2px 0;
+    font-size: 14px;
+  }
+  .links-row a { color: var(--brand); }
+
+  .primary-btn {
+    width: 100%;
+    height: 50px;
+    margin-top: 22px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    transition: background-color .15s ease, transform .08s ease;
+  }
+  .primary-btn:hover { background: var(--brand-hover); }
+  .primary-btn:active { background: var(--brand-active); transform: scale(.995); }
+
+  .alt-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+  }
+  .alt-links a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .alt-links .divider {
+    width: 1px;
+    height: 13px;
+    background: #cfd3da;
+  }
+
+  .back-link {
+    display: block;
+    width: fit-content;
+    margin: 22px auto 0;
+    color: var(--brand);
+    font-size: 14.5px;
+    text-align: center;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(36px, env(safe-area-inset-bottom));
+    z-index: 30;
+    max-width: calc(100vw - 40px);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(17, 24, 39, .88);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 380px) {
+    .auth-page { padding-left: 16px; padding-right: 16px; }
+    .brand { margin-bottom: 38px; }
+    .brand-logo { height: 31px; }
+    .input-wrap { height: 48px; }
+    .consent { font-size: 12px; }
+    .alt-links { gap: 9px; font-size: 13.5px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 图标：Phosphor 风格线性图标 -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <symbol id="icon-eye" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.6 12s3.4-6 9.4-6 9.4 6 9.4 6-3.4 6-9.4 6-9.4-6-9.4-6Z"/>
+      <circle cx="12" cy="12" r="2.6"/>
+    </g>
+  </symbol>
+  <symbol id="icon-eye-off" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3l18 18"/>
+      <path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c6 0 9.4 6 9.4 6a16.4 16.4 0 0 1-2.7 3.4"/>
+      <path d="M6.4 7.5A16.3 16.3 0 0 0 2.6 12s3.4 6 9.4 6c1.3 0 2.5-.3 3.6-.7"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+    </g>
+  </symbol>
+</svg>
+
+<main class="auth-page">
+  <div class="auth-column">
+    <a class="brand" href="#login" aria-label="AgentStudio 登录">
+      <img class="brand-logo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Poh3b2S7FoZZJoxP76Dcrk2In7d" alt="AgentStudio" />
+    </a>
+
+    <!-- ===== 视图：密码登录 ===== -->
+    <section class="auth-view" data-view="login" aria-labelledby="login-title">
+      <h1 id="login-title" class="sr-only">登录 AgentStudio</h1>
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="field">
+          <div class="input-wrap">
+            <input id="login-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="请输入邮箱地址" aria-label="邮箱地址" aria-describedby="login-email-error" />
+          </div>
+          <p class="field-error" id="login-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <div class="input-wrap has-eye">
+            <input id="login-password" type="password" autocomplete="current-password" maxlength="50" placeholder="请输入密码" aria-label="密码" aria-describedby="login-password-error" />
+            <button class="eye-btn" type="button" data-toggle-password="login-password" aria-label="显示密码" aria-pressed="false" title="显示密码">
+              <svg class="icon-eye" aria-hidden="true"><use href="#icon-eye"></use></svg>
+              <svg class="icon-eye-off" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+            </button>
+          </div>
+          <p class="field-error" id="login-password-error" hidden></p>
+        </div>
+
+        <p class="consent">注册登录即代表已阅读并同意我们的 <a href="#" data-demo-link="用户协议">用户协议</a> 与 <a href="#" data-demo-link="隐私政策">隐私政策</a></p>
+
+        <div class="links-row">
+          <a href="#reset">忘记密码</a>
+          <a href="#register">立即注册</a>
+        </div>
+
+        <button class="primary-btn" type="submit">登录</button>
+
+        <div class="alt-links">
+          <a href="#code-login">验证码登录</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== 视图：验证码登录 ===== -->
+    <section class="auth-view" data-view="code-login" aria-labelledby="code-login-title" hidden>
+      <h1 id="code-login-title" class="sr-only">邮箱验证码登录</h1>
+      <form id="code-login-form" class="auth-form" novalidate>
+        <div class="field">
+          <div class="input-wrap">
+            <input id="code-login-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="请输入邮箱地址" aria-label="邮箱地址" aria-describedby="code-login-email-error" />
+          </div>
+          <p class="field-error" id="code-login-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <div class="input-wrap has-action">
+            <input id="code-login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码" aria-label="验证码" aria-describedby="code-login-code-error" />
+            <button class="code-btn" type="button" data-send-code data-target="code-login-code" data-email="code-login-email">发送验证码</button>
+          </div>
+          <p class="field-error" id="code-login-code-error" hidden></p>
+        </div>
+
+        <p class="consent">注册登录即代表已阅读并同意我们的 <a href="#" data-demo-link="用户协议">用户协议</a> 与 <a href="#" data-demo-link="隐私政策">隐私政策</a>，未注册的邮箱将自动注册</p>
+
+        <button class="primary-btn" type="submit">登录</button>
+
+        <div class="alt-links">
+          <a href="#login">密码登录</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== 视图：注册 ===== -->
+    <section class="auth-view" data-view="register" aria-labelledby="register-title" hidden>
+      <h1 id="register-title" class="sr-only">注册 AgentStudio</h1>
+      <p class="view-lead">使用邮箱注册，只需一个 AgentStudio 账号，即可访问 AgentStudio 的所有服务。</p>
+      <form id="register-form" class="auth-form" novalidate>
+        <div class="field">
+          <div class="input-wrap">
+            <input id="register-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="请输入邮箱地址" aria-label="邮箱地址" aria-describedby="register-email-error" />
+          </div>
+          <p class="field-error" id="register-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <div class="input-wrap has-eye">
+            <input id="register-password" type="password" autocomplete="new-password" maxlength="50" placeholder="请输入密码" aria-label="密码" aria-describedby="register-password-error" />
+            <button class="eye-btn" type="button" data-toggle-password="register-password" aria-label="显示密码" aria-pressed="false" title="显示密码">
+              <svg class="icon-eye" aria-hidden="true"><use href="#icon-eye"></use></svg>
+              <svg class="icon-eye-off" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+            </button>
+          </div>
+          <p class="field-error" id="register-password-error" hidden></p>
+        </div>
+        <div class="field">
+          <div class="input-wrap has-eye">
+            <input id="register-confirm" type="password" autocomplete="new-password" maxlength="50" placeholder="请再次输入密码" aria-label="确认密码" aria-describedby="register-confirm-error" />
+            <button class="eye-btn" type="button" data-toggle-password="register-confirm" aria-label="显示密码" aria-pressed="false" title="显示密码">
+              <svg class="icon-eye" aria-hidden="true"><use href="#icon-eye"></use></svg>
+              <svg class="icon-eye-off" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+            </button>
+          </div>
+          <p class="field-error" id="register-confirm-error" hidden></p>
+        </div>
+        <div class="field">
+          <div class="input-wrap has-action">
+            <input id="register-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码" aria-label="验证码" aria-describedby="register-code-error" />
+            <button class="code-btn" type="button" data-send-code data-target="register-code" data-email="register-email">发送验证码</button>
+          </div>
+          <p class="field-error" id="register-code-error" hidden></p>
+        </div>
+
+        <p class="consent">注册即代表已阅读并同意我们的 <a href="#" data-demo-link="用户协议">用户协议</a> 与 <a href="#" data-demo-link="隐私政策">隐私政策</a></p>
+
+        <button class="primary-btn" type="submit">注册</button>
+        <a class="back-link" href="#login">返回登录</a>
+      </form>
+    </section>
+
+    <!-- ===== 视图：重置密码 ===== -->
+    <section class="auth-view" data-view="reset" aria-labelledby="reset-title" hidden>
+      <!-- 第一步：邮箱 + 验证码 -->
+      <div id="reset-step-1">
+        <h1 id="reset-title" class="view-title">重置登录密码</h1>
+        <p class="view-desc">请输入你注册的邮箱用于接收验证码，我们将为你重置密码。</p>
+        <form id="reset-step-1-form" class="auth-form" novalidate>
+          <div class="field">
+            <div class="input-wrap">
+              <input id="reset-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="请输入邮箱" aria-label="注册邮箱" aria-describedby="reset-email-error" />
+            </div>
+            <p class="field-error" id="reset-email-error" hidden></p>
+          </div>
+          <div class="field">
+            <div class="input-wrap has-action">
+              <input id="reset-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码" aria-label="验证码" aria-describedby="reset-code-error" />
+              <button class="code-btn" type="button" data-send-code data-target="reset-code" data-email="reset-email">发送验证码</button>
+            </div>
+            <p class="field-error" id="reset-code-error" hidden></p>
+          </div>
+          <button class="primary-btn" type="submit">下一步</button>
+          <a class="back-link" href="#login">返回登录</a>
+        </form>
+      </div>
+
+      <!-- 第二步：设置新密码 -->
+      <div id="reset-step-2" hidden>
+        <h1 class="view-title">设置新密码</h1>
+        <p class="view-desc">请为你的账号设置一个新的登录密码。</p>
+        <form id="reset-step-2-form" class="auth-form" novalidate>
+          <div class="field">
+            <div class="input-wrap has-eye">
+              <input id="reset-password" type="password" autocomplete="new-password" maxlength="50" placeholder="请输入新密码" aria-label="新密码" aria-describedby="reset-password-error" />
+              <button class="eye-btn" type="button" data-toggle-password="reset-password" aria-label="显示密码" aria-pressed="false" title="显示密码">
+                <svg class="icon-eye" aria-hidden="true"><use href="#icon-eye"></use></svg>
+                <svg class="icon-eye-off" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+              </button>
+            </div>
+            <p class="field-error" id="reset-password-error" hidden></p>
+          </div>
+          <div class="field">
+            <div class="input-wrap has-eye">
+              <input id="reset-confirm" type="password" autocomplete="new-password" maxlength="50" placeholder="请再次输入新密码" aria-label="确认新密码" aria-describedby="reset-confirm-error" />
+              <button class="eye-btn" type="button" data-toggle-password="reset-confirm" aria-label="显示密码" aria-pressed="false" title="显示密码">
+                <svg class="icon-eye" aria-hidden="true"><use href="#icon-eye"></use></svg>
+                <svg class="icon-eye-off" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+              </button>
+            </div>
+            <p class="field-error" id="reset-confirm-error" hidden></p>
+          </div>
+          <button class="primary-btn" type="submit">完成重置</button>
+          <a class="back-link" href="#login">返回登录</a>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var views = ['login', 'code-login', 'register', 'reset'];
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.classList.remove('is-visible');
+    }, 2600);
+  }
+
+  function getField(input) {
+    return input.closest('.field');
+  }
+
+  function setError(input, message) {
+    var field = getField(input);
+    var error = field ? field.querySelector('.field-error') : null;
+    if (!field || !error) return;
+    field.classList.add('is-error');
+    error.textContent = message;
+    error.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+  }
+
+  function clearError(input) {
+    var field = getField(input);
+    var error = field ? field.querySelector('.field-error') : null;
+    if (!field || !error) return;
+    field.classList.remove('is-error');
+    error.textContent = '';
+    error.hidden = true;
+    input.removeAttribute('aria-invalid');
+  }
+
+  function checkEmail(input) {
+    var value = input.value.trim();
+    if (!value) {
+      setError(input, '请输入邮箱地址');
+      return false;
+    }
+    if (!EMAIL_RE.test(value)) {
+      setError(input, '请输入有效的邮箱地址');
+      return false;
+    }
+    clearError(input);
+    return true;
+  }
+
+  function checkPassword(input, emptyMessage) {
+    var value = input.value;
+    if (!value) {
+      setError(input, emptyMessage);
+      return false;
+    }
+    if (value.length < 8 || value.length > 50) {
+      setError(input, '密码长度在 8 到 50 位之间');
+      return false;
+    }
+    clearError(input);
+    return true;
+  }
+
+  function checkConfirm(input, passwordInput) {
+    var value = input.value;
+    if (!value) {
+      setError(input, '请再次输入密码');
+      return false;
+    }
+    if (value !== passwordInput.value) {
+      setError(input, '两次输入的密码不一致');
+      return false;
+    }
+    clearError(input);
+    return true;
+  }
+
+  function checkCode(input) {
+    var value = input.value.trim();
+    if (!input.dataset.sent) {
+      setError(input, '请先获取验证码');
+      return false;
+    }
+    if (!value) {
+      setError(input, '请输入验证码');
+      return false;
+    }
+    if (!/^\d{6}$/.test(value)) {
+      setError(input, '请输入 6 位验证码');
+      return false;
+    }
+    clearError(input);
+    return true;
+  }
+
+  function resetSent(input) {
+    input.dataset.sent = '';
+  }
+
+  // 密码显隐
+  document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var input = document.getElementById(button.dataset.togglePassword);
+      if (!input) return;
+      var willShow = input.type === 'password';
+      input.type = willShow ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(willShow));
+      button.setAttribute('aria-label', willShow ? '隐藏密码' : '显示密码');
+      button.title = willShow ? '隐藏密码' : '显示密码';
+    });
+  });
+
+  // 发送验证码
+  document.querySelectorAll('[data-send-code]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var codeInput = document.getElementById(button.dataset.target);
+      var emailInput = document.getElementById(button.dataset.email);
+      if (!codeInput || !emailInput) return;
+      if (!checkEmail(emailInput)) {
+        emailInput.focus();
+        return;
+      }
+      codeInput.dataset.sent = 'true';
+      clearError(codeInput);
+      toast('验证码已发送至 ' + emailInput.value.trim() + '（预览：任意 6 位数字）');
+
+      var remaining = 60;
+      button.disabled = true;
+      button.textContent = remaining + 's 后重发';
+      var timer = window.setInterval(function () {
+        remaining -= 1;
+        if (remaining <= 0) {
+          window.clearInterval(timer);
+          button.disabled = false;
+          button.textContent = '发送验证码';
+        } else {
+          button.textContent = remaining + 's 后重发';
+        }
+      }, 1000);
+    });
+  });
+
+  // 输入时清除错误
+  document.querySelectorAll('input').forEach(function (input) {
+    input.addEventListener('input', function () {
+      if (input.classList.contains('code-input')) return;
+      clearError(input);
+    });
+  });
+
+  // 登录
+  document.getElementById('login-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var email = document.getElementById('login-email');
+    var password = document.getElementById('login-password');
+    var okEmail = checkEmail(email);
+    var okPassword = checkPassword(password, '请输入密码');
+    if (okEmail && okPassword) toast('登录成功（预览）');
+    if (!okEmail) email.focus();
+    else if (!okPassword) password.focus();
+  });
+
+  // 验证码登录
+  document.getElementById('code-login-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var email = document.getElementById('code-login-email');
+    var code = document.getElementById('code-login-code');
+    var okEmail = checkEmail(email);
+    var okCode = checkCode(code);
+    if (okEmail && okCode) toast('登录成功（预览）');
+    if (!okEmail) email.focus();
+    else if (!okCode) code.focus();
+  });
+
+  // 注册
+  document.getElementById('register-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var email = document.getElementById('register-email');
+    var password = document.getElementById('register-password');
+    var confirm = document.getElementById('register-confirm');
+    var code = document.getElementById('register-code');
+    var okEmail = checkEmail(email);
+    var okPassword = checkPassword(password, '请输入密码');
+    var okConfirm = checkConfirm(confirm, password);
+    var okCode = checkCode(code);
+    if (okEmail && okPassword && okConfirm && okCode) {
+      var registeredEmail = email.value.trim();
+      toast('注册成功（预览）');
+      window.setTimeout(function () {
+        document.getElementById('login-email').value = registeredEmail;
+        window.location.hash = '#login';
+      }, 700);
+    } else if (!okEmail) email.focus();
+    else if (!okPassword) password.focus();
+    else if (!okConfirm) confirm.focus();
+    else if (!okCode) code.focus();
+  });
+
+  // 重置密码：第一步
+  document.getElementById('reset-step-1-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var email = document.getElementById('reset-email');
+    var code = document.getElementById('reset-code');
+    var okEmail = checkEmail(email);
+    var okCode = checkCode(code);
+    if (okEmail && okCode) {
+      document.getElementById('reset-step-1').hidden = true;
+      document.getElementById('reset-step-2').hidden = false;
+      document.getElementById('reset-password').focus();
+    } else if (!okEmail) email.focus();
+    else if (!okCode) code.focus();
+  });
+
+  // 重置密码：第二步
+  document.getElementById('reset-step-2-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var password = document.getElementById('reset-password');
+    var confirm = document.getElementById('reset-confirm');
+    var okPassword = checkPassword(password, '请输入新密码');
+    var okConfirm = checkConfirm(confirm, password);
+    if (okPassword && okConfirm) {
+      toast('密码已重置（预览）');
+      window.setTimeout(function () {
+        window.location.hash = '#login';
+      }, 700);
+    } else if (!okPassword) password.focus();
+    else if (!okConfirm) confirm.focus();
+  });
+
+  // 协议与第三方登录占位
+  document.querySelectorAll('[data-demo-link]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      toast(link.dataset.demoLink + '为演示占位，未接入');
+    });
+  });
+
+  function showView() {
+    var name = (window.location.hash || '#login').slice(1);
+    if (views.indexOf(name) === -1) name = 'login';
+    document.querySelectorAll('.auth-view').forEach(function (view) {
+      view.hidden = view.dataset.view !== name;
+    });
+    if (name === 'reset') {
+      document.getElementById('reset-step-1').hidden = false;
+      document.getElementById('reset-step-2').hidden = true;
+      resetSent(document.getElementById('reset-code'));
+    }
+    if (name === 'login' || name === 'code-login' || name === 'register') {
+      document.querySelectorAll('.auth-view input').forEach(clearError);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  window.addEventListener('hashchange', showView);
+  showView();
+})();
+</script>
+</body>
+</html>

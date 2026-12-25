@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<title>AgentStudio 人类待办清单 · 检验台</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" />
+<style>
+  :root {
+    --bg: #f3efe5;
+    --surface: #fffdf7;
+    --surface-2: #f8f4ea;
+    --ink: #17211c;
+    --muted: #61675f;
+    --muted-2: #858b81;
+    --line: #dbd4c4;
+    --line-strong: #bdb4a2;
+    --green: #1c5946;
+    --green-deep: #123d31;
+    --green-soft: #e5f0ea;
+    --orange: #c4521f;
+    --orange-soft: #fae8dd;
+    --gold: #9b7116;
+    --gold-soft: #f6edcf;
+    --blue: #2b5d7b;
+    --blue-soft: #e6eff5;
+    --danger: #a53a29;
+    --danger-soft: #fae8e5;
+    --shadow: 0 12px 34px rgba(35, 29, 18, 0.07);
+    --shadow-soft: 0 4px 14px rgba(35, 29, 18, 0.05);
+    --radius: 18px;
+    --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+    background:
+      radial-gradient(circle at 8% 4%, rgba(28, 89, 70, 0.09), transparent 28rem),
+      radial-gradient(circle at 92% 14%, rgba(196, 82, 31, 0.08), transparent 24rem),
+      linear-gradient(180deg, #f7f3e9 0%, var(--bg) 38%, #efeadd 100%);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image:
+      linear-gradient(rgba(23, 33, 28, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(23, 33, 28, 0.035) 1px, transparent 1px);
+    background-size: 34px 34px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 65%);
+  }
+
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+
+  .page {
+    position: relative;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 26px 22px 56px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 2px 20px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--green-deep);
+    color: #f9f3df;
+    flex: 0 0 auto;
+    box-shadow: 0 4px 10px rgba(18, 61, 49, 0.22);
+  }
+
+  .brand-text {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .brand-text strong {
+    color: var(--ink);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .sync-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 247, 0.68);
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .sync-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgba(196, 82, 31, 0.12);
+  }
+
+  .ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  }
+
+  .ghost-btn:hover {
+    background: var(--surface);
+    border-color: var(--green);
+    transform: translateY(-1px);
+  }
+
+  .ghost-btn svg { width: 14px; height: 14px; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(270px, 0.68fr);
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 16px;
+  }
+
+  .hero-main {
+    position: relative;
+    overflow: hidden;
+    padding: 34px 36px 32px;
+    border: 1px solid rgba(23, 33, 28, 0.12);
+    border-radius: 24px;
+    background:
+      linear-gradient(135deg, rgba(255, 253, 247, 0.98) 0%, rgba(248, 243, 232, 0.96) 100%);
+    box-shadow: var(--shadow);
+  }
+
+  .hero-main::after {
+    content: "HUMAN GATE";
+    position: absolute;
+    right: -6px;
+    bottom: -18px;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 82px;
+    letter-spacing: 0.02em;
+    color: rgba(28, 89, 70, 0.055);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .hero h1 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    max-width: 720px;
+    font-family: var(--font-serif);
+    font-size: clamp(34px, 4.4vw, 54px);
+    font-weight: 900;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--green);
+  }
+
+  .hero-lead {
+    position: relative;
+    z-index: 1;
+    margin: 16px 0 0;
+    max-width: 660px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .hero-lead strong { color: var(--ink); font-weight: 600; }
+
+  .hero-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.5);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .hero-tag b { color: var(--ink); font-weight: 600; }
+
+  .progress-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 28px;
+    border-radius: 24px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 85% 0%, rgba(255, 255, 255, 0.12), transparent 16rem),
+      linear-gradient(150deg, #1b5745 0%, var(--green-deep) 58%, #0d2d25 100%);
+    color: #f7f1df;
+    box-shadow: 0 16px 36px rgba(18, 61, 49, 0.22);
+  }
+
+  .progress-panel::before {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 24px rgba(255, 255, 255, 0.035), 0 0 0 48px rgba(255, 255, 255, 0.025);
+  }
+
+  .progress-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .progress-label {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: rgba(247, 241, 223, 0.65);
+  }
+
+  .progress-title {
+    margin-top: 4px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .progress-ring {
+    --ratio: 0;
+    width: 92px;
+    height: 92px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(#f0b356 calc(var(--ratio) * 1%), rgba(255, 255, 255, 0.13) 0);
+    position: relative;
+  }
+
+  .progress-ring::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: var(--green-deep);
+  }
+
+  .ring-value {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-serif);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .ring-value small {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(247, 241, 223, 0.62);
+    letter-spacing: 0.04em;
+  }
+
+  .progress-note {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 12.5px;
+    color: rgba(247, 241, 223, 0.72);
+  }
+
+  .progress-bar {
+    position: relative;
+    z-index: 1;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    overflow: hidden;
+  }
+
+  .progress-bar span {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: #f0b356;
+    transition: width 0.35s ease;
+  }
+
+  .progress-foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: rgba(247, 241, 223, 0.68);
+  }
+
+  /* ---------- Stats ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat {
+    padding: 15px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 253, 247, 0.72);
+    backdrop-filter: blur(4px);
+  }
+
+  .stat-label {
+    font-size: 11.5px;
+    color: var(--muted-2);
+    letter-spacing: 0.04em;
+  }
+
+  .stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: 3px;
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .stat-value small {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .stat-value.accent { color: var(--orange); }
+
+  /* ---------- Notice ---------- */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 26px;
+    padding: 12px 15px;
+    border: 1px solid #e7cf9c;
+    border-radius: 13px;
+    background: linear-gradient(90deg, #fbf3df, #f8f0dc);
+    color: #5d4b24;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .notice svg {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+    color: var(--gold);
+  }
+
+  .notice strong { color: #3e321a; font-weight: 700; }
+
+  /* ---------- Section header / filters ---------- */
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .section-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 18px;
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 253, 247, 0.55);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: all 0.16s ease;
+  }
+
+  .filter-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+
+  .filter-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fbf5e7;
+  }
+
+  .filter-btn .count {
+    font-size: 11px;
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Task grid ---------- */
+  .task-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    align-items: start;
+  }
+
+  .task-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20px 20px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .task-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow);
+  }
+
+  .task-card.is-ready {
+    border-color: rgba(28, 89, 70, 0.36);
+    background:
+      linear-gradient(180deg, rgba(229, 240, 234, 0.44), transparent 82px),
+      var(--surface);
+  }
+
+  .task-card.is-ready::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 24px;
+    bottom: 24px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--green);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+
+  .task-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+  }
+
+  .pill-p0 { background: var(--orange-soft); color: var(--orange); }
+  .pill-p1 { background: var(--blue-soft); color: var(--blue); }
+  .pill-p2 { background: var(--gold-soft); color: var(--gold); }
+
+  .status-badge {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.66);
+    white-space: nowrap;
+  }
+
+  .status-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .status-badge.ready {
+    color: var(--green);
+    border-color: rgba(28, 89, 70, 0.28);
+    background: var(--green-soft);
+  }
+
+  .status-badge.ready::before { background: var(--green); }
+
+  .task-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .meta-chip b { color: var(--ink); font-weight: 600; }
+
+  .task-summary {
+    margin: 11px 0 14px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.68;
+  }
+
+  .todo-box {
+    padding: 12px 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(248, 244, 234, 0.66);
+  }
+
+  .todo-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted-2);
+    letter-spacing: 0.1em;
+  }
+
+  .todo-label::before {
+    content: "";
+    width: 12px;
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  .todo-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+  }
+
+  .todo-list li {
+    position: relative;
+    padding-left: 16px;
+    color: #40463f;
+    font-size: 12.5px;
+    line-height: 1.58;
+  }
+
+  .todo-list li::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 0.68em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--orange);
+    opacity: 0.8;
+  }
+
+  .task-note {
+    margin: 11px 0 0;
+    color: var(--muted-2);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+
+  .last-check {
+    min-width: 0;
+    color: var(--muted-2);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .last-check b {
+    display: block;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .verify-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 1px solid var(--green-deep);
+    border-radius: 10px;
+    background: var(--green-deep);
+    color: #fbf5e7;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 5px 12px rgba(18, 61, 49, 0.17);
+    transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .verify-btn:hover {
+    background: var(--green);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(18, 61, 49, 0.22);
+  }
+
+  .verify-btn:active { transform: translateY(0); }
+
+  .verify-btn svg { width: 14px; height: 14px; }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 36px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 253, 247, 0.45);
+    font-size: 13px;
+  }
+
+  /* ---------- Footer ---------- */
+  .page-footer {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--muted-2);
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+
+  .footer-block { max-width: 720px; }
+
+  .footer-block strong { color: var(--muted); font-weight: 600; }
+
+  .footer-solved {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .solved-chip {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(28, 89, 70, 0.07);
+    color: #4e6359;
+    font-size: 10.5px;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(14, 21, 18, 0.52);
+    backdrop-filter: blur(5px);
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: min(640px, 100%);
+    max-height: min(88vh, 820px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 28px 80px rgba(8, 18, 14, 0.3);
+    overflow: hidden;
+    animation: modalIn 0.2s ease-out;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #fffdf7, #fbf7ed);
+  }
+
+  .modal-head-text { min-width: 0; flex: 1; }
+
+  .modal-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 5px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .modal-close {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--muted);
+    transition: all 0.16s ease;
+  }
+
+  .modal-close:hover { color: var(--ink); border-color: var(--line-strong); background: #fff; }
+
+  .modal-body {
+    padding: 18px 22px 20px;
+    overflow-y: auto;
+  }
+
+  .modal-desc {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .modal-section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .modal-section-label span:last-child {
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted-2);
+  }
+
+  .check-list {
+    display: grid;
+    gap: 7px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fffefb;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .check-item:hover { border-color: var(--line-strong); background: #fff; }
+
+  .check-item:has(input:checked) {
+    border-color: rgba(28, 89, 70, 0.32);
+    background: rgba(229, 240, 234, 0.5);
+  }
+
+  .check-item input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    margin-top: 2px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 5px;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .check-item input::after {
+    content: "";
+    width: 8px;
+    height: 4px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translate(1px, -1px) scale(0);
+    transition: transform 0.15s ease;
+  }
+
+  .check-item input:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .check-item input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+
+  .check-item input:focus-visible {
+    outline: 2px solid rgba(28, 89, 70, 0.38);
+    outline-offset: 2px;
+  }
+
+  .check-text {
+    color: #343a34;
+    font-size: 12.8px;
+    line-height: 1.6;
+  }
+
+  .evidence-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .evidence-label span {
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted-2);
+  }
+
+  .evidence-input {
+    width: 100%;
+    min-height: 86px;
+    resize: vertical;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fffefb;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.6;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .evidence-input::placeholder { color: #9da196; }
+
+  .evidence-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(28, 89, 70, 0.1);
+  }
+
+  .result-box {
+    display: none;
+    margin-top: 14px;
+    padding: 11px 12px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+
+  .result-box.show { display: block; }
+
+  .result-box.error {
+    border: 1px solid #e9b9af;
+    background: var(--danger-soft);
+    color: #743024;
+  }
+
+  .result-box.success {
+    border: 1px solid #b8d6c7;
+    background: var(--green-soft);
+    color: #1c4b3c;
+  }
+
+  .result-title {
+    display: block;
+    margin-bottom: 3px;
+    font-weight: 700;
+  }
+
+  .result-box ul {
+    margin: 5px 0 0;
+    padding-left: 18px;
+  }
+
+  .result-box li { margin-top: 2px; }
+
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px 18px;
+    border-top: 1px solid var(--line);
+    background: #fbf7ed;
+  }
+
+  .modal-hint {
+    color: var(--muted-2);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .secondary-btn {
+    padding: 9px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .secondary-btn:hover { background: #fff; color: var(--ink); }
+
+  .primary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 15px;
+    border: 1px solid var(--green-deep);
+    border-radius: 10px;
+    background: var(--green-deep);
+    color: #fbf5e7;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .primary-btn:hover { background: var(--green); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    z-index: 80;
+    transform: translate(-50%, 14px);
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 10px 15px;
+    border-radius: 11px;
+    background: var(--ink);
+    color: #fbf5e7;
+    font-size: 12.5px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; }
+    .progress-panel { min-height: 220px; }
+    .task-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 600px) {
+    .page { padding: 16px 14px 42px; }
+    .topbar { align-items: flex-start; flex-wrap: wrap; }
+    .brand-text { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .hero-main { padding: 25px 22px 24px; border-radius: 20px; }
+    .hero-main::after { font-size: 58px; bottom: -11px; }
+    .hero h1 { font-size: 34px; }
+    .hero-lead { font-size: 14px; }
+    .progress-panel { padding: 22px; border-radius: 20px; }
+    .stats { gap: 8px; }
+    .stat { padding: 12px; }
+    .stat-value { font-size: 21px; }
+    .task-card { padding: 17px 16px 14px; }
+    .task-title { font-size: 19px; }
+    .section-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .modal-backdrop { padding: 10px; align-items: flex-end; }
+    .modal { max-height: 92vh; border-radius: 18px 18px 12px 12px; }
+    .modal-head, .modal-body, .modal-foot { padding-left: 17px; padding-right: 17px; }
+    .modal-foot { align-items: stretch; flex-direction: column; }
+    .modal-actions { justify-content: flex-end; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <!-- ===== 顶栏 ===== -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-2.8 8.2-7 10-4.2-1.8-7-5.4-7-10V6l7-3z"/><path d="M9.2 12.1l2 2 3.8-4"/></svg>
+        </span>
+        <div class="brand-text">
+          <strong>AgentStudio</strong>
+          <span>个人版 · 人类门禁检验台</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="sync-chip"><span class="sync-dot"></span>同步于 2026-12-24</span>
+        <button class="ghost-btn" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+          导出自查记录
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== 主视觉 ===== -->
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="hero-main">
+        <span class="eyebrow">当前需要你推进的事</span>
+        <h1 id="pageTitle">还有 <em>10 件</em>人类动作，<br />AI 才能继续往前走。</h1>
+        <p class="hero-lead">
+          项目已完成 <strong>61 / 75</strong> 个任务、<strong>56 / 58</strong> 条 AC，当前可领取的 AI 任务为 <strong>0</strong>。下面每一项都是人类阻塞项；点击每张卡片上的<strong>「检验」</strong>，核对材料是否已经备齐。
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">当前里程碑 <b>M5 全量验收与发布</b></span>
+          <span class="hero-tag">M5 进度 <b>2 / 16</b></span>
+          <span class="hero-tag">当前状态 <b>等待人类解除阻塞</b></span>
+        </div>
+      </div>
+
+      <aside class="progress-panel" aria-label="自查进度">
+        <div class="progress-head">
+          <div>
+            <div class="progress-label">LOCAL SELF-CHECK</div>
+            <div class="progress-title">材料备齐进度</div>
+          </div>
+          <div class="progress-ring" id="progressRing" style="--ratio: 0">
+            <div class="ring-value"><span id="progressCount">0</span>/10<small>项已备齐</small></div>
+          </div>
+        </div>
+        <div class="progress-bar"><span id="progressBar"></span></div>
+        <p class="progress-note" id="progressNote">还没有任务通过本地材料检验。建议先处理 3 项 P0 阻塞。</p>
+        <div class="progress-foot">
+          <span>仅保存在当前浏览器</span>
+          <span>检验 ≠ 真实验收</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===== 数据概览 ===== -->
+    <section class="stats" aria-label="项目关键数据">
+      <div class="stat">
+        <div class="stat-label">总任务</div>
+        <div class="stat-value">61<small>/ 75</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">验收标准 AC</div>
+        <div class="stat-value">56<small>/ 58</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">当前可领取</div>
+        <div class="stat-value accent">0<small>个 AI 任务</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">人类待办</div>
+        <div class="stat-value">10<small>项</small></div>
+      </div>
+    </section>
+
+    <div class="notice" role="note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
+      <div>
+        <strong>关于「检验」：</strong>本页是离线自查清单，检验按钮只检查你是否勾选了必要材料、是否填写了证据说明，并把结果记在当前浏览器本地。它<strong>不会执行真实环境恢复、不会验证证书或密钥、也不会替代法务签字与 Release Owner 的 go/no-go 批准</strong>；真实验收仍需由 AI 或责任人读取真实证据后完成。
+      </div>
+    </div>
+
+    <!-- ===== 任务区 ===== -->
+    <section aria-labelledby="taskListTitle">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="taskListTitle">人类待办清单</h2>
+          <p class="section-sub">按优先级排序：先解除 P0，再推进上线前 P1 与最终发布 P2。</p>
+        </div>
+      </div>
+
+      <div class="filters" role="group" aria-label="筛选任务">
+        <button class="filter-btn active" type="button" data-filter="all">全部 <span class="count" id="countAll">10</span></button>
+        <button class="filter-btn" type="button" data-filter="P0">P0 立即 <span class="count" id="countP0">3</span></button>
+        <button class="filter-btn" type="button" data-filter="P1">P1 上线前 <span class="count" id="countP1">6</span></button>
+        <button class="filter-btn" type="button" data-filter="P2">P2 发布批准 <span class="count" id="countP2">1</span></button>
+        <button class="filter-btn" type="button" data-filter="pending">待准备 <span class="count" id="countPending">10</span></button>
+        <button class="filter-btn" type="button" data-filter="ready">材料已备齐 <span class="count" id="countReady">0</span></button>
+      </div>
+
+      <div class="task-grid" id="taskGrid" aria-live="polite"></div>
+    </section>
+
+    <!-- ===== 页脚 ===== -->
+    <footer class="page-footer">
+      <div class="footer-block">
+        <strong>已解决 / 无需你操作：</strong>GitHub 私有仓库与 CI、模型测试 Key（2 家）、DirectMail 发信、gVisor 节点部署、依赖/镜像/secret/构建自动化扫描、本地 PITR 恢复演练、候选镜像 Trivy 扫描。
+        <div class="footer-solved" aria-hidden="true">
+          <span class="solved-chip">CI 三 job 全绿</span>
+          <span class="solved-chip">依赖 0 漏洞</span>
+          <span class="solved-chip">镜像 0 Critical/High</span>
+          <span class="solved-chip">secret 0 命中</span>
+          <span class="solved-chip">P0/P1 缺陷 0</span>
+        </div>
+      </div>
+      <div class="footer-block" style="text-align: right;">
+        数据来源：docs/execution_progress.md · docs/m5_04_release_gate_precheck_report.md · docs/m5_03_performance_baseline_report.md<br />
+        本页为人工自查工具，不构成验收证据或上线批准。
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===== 检验弹窗 ===== -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div class="modal-head-text">
+          <div class="modal-kicker" id="modalKicker"></div>
+          <h3 class="modal-title" id="modalTitle"></h3>
+        </div>
+        <button class="modal-close" id="modalClose" type="button" aria-label="关闭检验弹窗">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot">
+        <div class="modal-hint">检验结果仅留存在本浏览器<br />请将证据同步给 AI 执行真实验收</div>
+        <div class="modal-actions">
+          <button class="secondary-btn" id="modalCancel" type="button">取消</button>
+          <button class="primary-btn" id="modalVerify" type="button">
+            保存并检验
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ===== 数据：来自当前项目账本与 M5-03 / M5-04 报告 ===== */
+  const TASKS = [
+    {
+      id: "H-01",
+      priority: "P0",
+      title: "预发数据库恢复与对象存储版本化环境",
+      unlock: "M5-04 · AC-52 · 解锁 M5 后续",
+      category: "预发环境",
+      summary: "提供与生产同架构的预发环境，让 AI 真实执行 PostgreSQL 19 WAL/PITR 与对象存储版本化恢复演练，记录真实 RTO / RPO 与抽样一致性。",
+      todo: [
+        "可清空预发 PostgreSQL 19（WAL/PITR 或托管恢复目标）",
+        "对象存储版本化源桶 / 备份桶 / 恢复桶与最小权限",
+        "恢复验证实例、执行窗口与联系人",
+        "确认目标：RPO ≤ 15 分钟、RTO ≤ 4 小时"
+      ],
+      note: "本地隔离演练已通过，但 staging_evidence=false，不能替代预发验收。",
+      checks: [
+        "已提供可清空的预发 PostgreSQL 19 实例或托管恢复目标，并已开启 WAL 归档 / PITR",
+        "已提供对象存储源桶、版本化备份桶、恢复桶及最小权限凭据",
+        "凭据已放入未入库的安全位置，并告知 AI 可用的环境变量或密钥名称",
+        "已提供恢复验证实例、执行窗口与联系人",
+        "已确认验收目标：RPO ≤ 15 分钟、RTO ≤ 4 小时，允许清空验证实例"
+      ],
+      evidenceHint: "例如：环境名称 / 区域 / 工单号 / 恢复目标说明 / 执行窗口（不要填写密钥明文）"
+    },
+    {
+      id: "H-02",
+      priority: "P0",
+      title: "D14 全量黄金集与人工复核",
+      unlock: "M5-03 · D14 · RAG 评测",
+      category: "评测数据",
+      summary: "当前只有 3 KB / 6 篇 / 18 分段 / 9 题合成小样，人工复核 0 题。需要补齐正式黄金集，并安排人工标注、双人复核与 20% 人工盲评。",
+      todo: [
+        "3 类 KB、40–60 篇文档、300–500 分段、≥80 题",
+        "7 类题型最低分布全部达标",
+        "每题人工标注 + 双人复核字段",
+        "20% 人工盲评安排与评审记录"
+      ],
+      note: "当前就绪检查 ready=false，共 15 项缺口；不得用合成小样代替全量黄金集。",
+      checks: [
+        "黄金集包含 3 类 KB：product_manual / policy / data_table",
+        "文档 40–60 篇、分段 300–500 个、题目 ≥80 题",
+        "题型分布达标：单文档 20、多文档 15、表格数字 10、多轮追问 10、不可回答 15、注入 10、工具/MCP 10",
+        "每题包含人工标注与双人复核字段（不同 annotator / reviewer、approved、reviewed_at）",
+        "已安排 20% 题目人工盲评，并保留评审人名单或评审记录",
+        "已确认文件放置路径（GOLDEN_FIXTURE_PATH 可读），不包含真实用户敏感数据"
+      ],
+      evidenceHint: "例如：黄金集文件路径 / 版本号 / 复核人安排 / 盲评抽样方式（不要填写敏感数据原文）"
+    },
+    {
+      id: "H-03",
+      priority: "P0",
+      title: "D22 参考 4C8G 性能复测环境",
+      unlock: "M5-03 · D22 · 容量签署",
+      category: "性能环境",
+      summary: "10 分钟混合负载已在 2C4G 共享 VM 跑通，13/13 延迟预算通过；但还不是 D22 参考的 4C8G 独立部署，也未覆盖真实 KB 入库队列端到端。",
+      todo: [
+        "4C8G 独立部署，API / DB / Redis / 对象存储分离",
+        "可运行真实 Worker 入库队列与参考嵌入服务",
+        "600 秒混合负载执行窗口与测试配额"
+      ],
+      note: "在参考环境复测并签署前，当前基线不作为最终上线容量结论。",
+      checks: [
+        "已提供 4C8G 或更高规格的独立部署环境，API / 数据库 / Redis / 对象存储分离",
+        "环境可运行真实 Worker 入库队列与参考嵌入服务（非仅解析模块直调）",
+        "已提供外部模型 / 嵌入供应商测试配额或测试 Key（放入安全位置）",
+        "已确认 600 秒混合负载执行窗口，允许采集延迟、队列深度与监控指标",
+        "已确认复测结果可作为最终容量签署依据"
+      ],
+      evidenceHint: "例如：环境规格 / 部署拓扑 / 测试窗口 / 供应商配额情况（不要填写密钥）"
+    },
+    {
+      id: "H-04",
+      priority: "P1",
+      title: "可写 cgroup 的 Docker 构建与镜像 Registry",
+      unlock: "M5-07 / M5-11 · 原生构建与同 digest 部署",
+      category: "构建发布",
+      summary: "当前主机 /sys/fs/cgroup 只读，docker buildx 未原生执行；需要可写 cgroup 的构建环境或 CI Runner 与 Registry 推送权限，补齐 Dockerfile 原生构建验证。",
+      todo: [
+        "可写 cgroup 的 Docker buildx 环境或 CI Runner",
+        "Registry 地址、命名空间与推送权限",
+        "4 个镜像按同一 revision 构建并扫描 digest"
+      ],
+      note: "已有 Buildah + chroot 等价构建与 Trivy 0 漏洞证据，但不等价于原生 docker buildx 验证。",
+      checks: [
+        "已提供 /sys/fs/cgroup 可写的 Docker 构建环境或 CI Runner",
+        "已提供 Registry 地址、仓库命名空间与推送凭据（不写入仓库或聊天）",
+        "已确认 api、worker、tool-runner、web 四个镜像按同一 revision 构建",
+        "已确认可使用 Trivy 或 Registry 扫描复核镜像 digest 与漏洞结果",
+        "已提供构建执行窗口或自动触发方式"
+      ],
+      evidenceHint: "例如：Runner 名称 / Registry 项目路径 / 流水线编号 / 执行窗口（不要填写密码）"
+    },
+    {
+      id: "H-05",
+      priority: "P1",
+      title: "测试域名与 HTTPS 证书",
+      unlock: "预发 / 上线验收 · M5-07 起",
+      category: "网络域名",
+      summary: "提供可解析到预发 / 测试入口的域名、受信任 HTTPS 证书或自动签发权限，用于同源访问、Cookie / CSRF 与 SSE 验收。",
+      todo: [
+        "测试 / 预发域名已解析到目标入口",
+        "受信任 HTTPS 证书或 ACME 自动签发权限",
+        "回调地址、Cookie 域名与续期责任确认"
+      ],
+      note: "证书私钥不要出现在页面、聊天或仓库中。",
+      checks: [
+        "测试 / 预发域名已注册并解析到目标入口",
+        "已提供受信任 HTTPS 证书，或自动签发权限（如 ACME）",
+        "已确认回调地址、Cookie 域名与 SameSite 配置口径",
+        "已确认证书续期责任人与到期提醒方式"
+      ],
+      evidenceHint: "例如：域名 / DNS 与证书归属 / 签发方式 / 生效时间（不要填写私钥）"
+    },
+    {
+      id: "H-06",
+      priority: "P1",
+      title: "生产 KMS 与托管对象存储",
+      unlock: "上线前 · M5-07 / M5-11",
+      category: "生产凭据",
+      summary: "本地测试已使用 Vault dev + MinIO；生产上线前需要云 KMS / Vault 集群与托管对象存储（OSS / COS / S3）及最小权限凭据。",
+      todo: [
+        "生产 KMS / Vault 集群与密钥访问策略",
+        "托管对象存储桶、地域、版本化与生命周期策略",
+        "预发连通性验证与最小权限凭据"
+      ],
+      note: "凭据应放入未入库的安全位置，不在本页填写明文。",
+      checks: [
+        "已提供生产 KMS / Vault 集群地址、密钥命名与访问策略",
+        "已提供托管对象存储桶、地域、版本化 / 生命周期策略",
+        "凭据已放入安全位置并采用最小权限，不在页面或仓库出现明文",
+        "已完成预发连通性验证：加密写入、读取、预签名下载",
+        "已确认生产数据保留、删除与备份策略"
+      ],
+      evidenceHint: "例如：KMS / OSS 产品 / 地域 / 桶命名 / 策略或工单编号（不要填写密钥明文）"
+    },
+    {
+      id: "H-07",
+      priority: "P1",
+      title: "gVisor ECS 主机安全整改",
+      unlock: "上线前 · 生产安全",
+      category: "主机安全",
+      summary: "独立 gVisor ECS 已支撑沙箱验收；上线前需要完成历史凭据轮换、禁用密码登录、收紧 SSH / 安全组，并避免 tool-runner 9443 暴露公网。",
+      todo: [
+        "轮换历史曾暴露的 ECS 登录凭据",
+        "禁用 root / 密码登录，限制 SSH 来源",
+        "9443 不对公网开放，上线前私网直连"
+      ],
+      note: "本页与仓库均不记录新密码、私钥或服务器 IP。",
+      checks: [
+        "已轮换所有曾在聊天或历史记录中暴露的 ECS 登录凭据",
+        "已禁用 root / 密码登录，仅保留密钥登录并限制 SSH 来源 IP",
+        "已收紧安全组：9443 不对公网开放，仅保留必要端口",
+        "已确认上线前改为同地域私网直连或受控隧道",
+        "已完成整改复核并保留工单或截图记录"
+      ],
+      evidenceHint: "例如：整改工单号 / 安全组规则编号 / 复核时间 / 执行人（不要填写新凭据）"
+    },
+    {
+      id: "H-08",
+      priority: "P1",
+      title: "第三方真实凭据（Tavily / OAuth）",
+      unlock: "真实外部工具联调 · staging smoke",
+      category: "第三方服务",
+      summary: "公开联网检索与真实第三方 OAuth 联调需要真实凭据；如果某项不启用，需要给出书面范围说明，且不影响已声明的首发能力。",
+      todo: [
+        "真实 Tavily 公网 API Key（安全位置）",
+        "第三方 OAuth Client ID / Secret / 回调（如启用）",
+        "不启用项的书面范围说明与合规确认"
+      ],
+      note: "工具 / MCP 首发完整真实开放；不得用 mock 或演示连接替代真实凭据。",
+      checks: [
+        "已提供真实 Tavily 公网 API Key，并放入未入库的安全位置",
+        "如启用第三方 MCP OAuth：已提供 Client ID / Secret、回调地址与授权测试账号",
+        "如不启用真实 OAuth：已提供书面范围 / 降级说明，不影响已声明的首发能力",
+        "已完成第三方 ToS 与数据处理边界确认",
+        "已提供可联调的测试窗口或联系人"
+      ],
+      evidenceHint: "例如：第三方服务名称 / 应用或项目编号 / 回调地址 / 批准或豁免说明（不要填写密钥）"
+    },
+    {
+      id: "H-09",
+      priority: "P1",
+      title: "法务、合规与渗透测试材料",
+      unlock: "M5-09 · 上线合规门禁",
+      category: "法务合规",
+      summary: "上线前需要法务 / 安全提供书面结论，包括隐私政策、用户协议、AI 生成内容标识、备案、数据出境、供应商合同与渗透测试报告。",
+      todo: [
+        "隐私政策、用户协议、AI 生成内容标识",
+        "备案 / 算法备案（如适用）与数据出境评估",
+        "供应商合同、渗透测试报告、书面签字"
+      ],
+      note: "未取得法务与安全书面结论前，不得公开上线。",
+      checks: [
+        "隐私政策、用户协议、AI 生成内容标识文案已确认可发布",
+        "已完成 ICP / 公安 / 算法等备案（如适用），并提供备案号或受理凭证",
+        "已完成数据出境、供应商合同 / DPA、第三方 SDK / 模型合规评估",
+        "已提供正式渗透测试报告，Critical / High 问题已闭环或有书面接受结论",
+        "已提供法务 / 安全书面签字或批准记录"
+      ],
+      evidenceHint: "例如：文档版本 / 备案号 / 报告编号 / 签字人或批准时间（不要上传敏感原文）"
+    },
+    {
+      id: "H-10",
+      priority: "P2",
+      title: "发布 Go / No-Go 与生产操作批准",
+      unlock: "M5-13～M5-16 · 最终发布",
+      category: "发布决策",
+      summary: "待所有阻塞项闭环后，由 Release Owner / 项目负责人确认上线检查单并给出 go / no-go 批准；AI 不能代签。",
+      todo: [
+        "P0 / P1 全部闭环并附真实验收证据",
+        "上线检查单、监控告警与回滚 Runbook",
+        "发布窗口、回滚负责人、on-call 与书面批准"
+      ],
+      note: "存在任何 blocked 项时不得上线。",
+      checks: [
+        "所有 P0 / P1 阻塞项已闭环，并具备真实验收证据",
+        "已完成上线检查单：性能、备份恢复、安全、合规、监控告警",
+        "已确认生产发布窗口、回滚负责人和 on-call 值守安排",
+        "已准备回滚 Runbook 并完成一次演练或桌面推演",
+        "Release Owner / 项目负责人已给出书面 go 批准"
+      ],
+      evidenceHint: "例如：批准人角色 / 批准时间 / 发布窗口 / 上线检查单链接（不要填写密钥）"
+    }
+  ];
+
+  const STORAGE_KEY = "agentstudio_human_gate_v1";
+  const PRIORITY_LABEL = { P0: "P0 立即", P1: "P1 上线前", P2: "P2 发布批准" };
+
+  let memoryState = {};
+  let state = loadState();
+  let activeFilter = "all";
+  let currentTaskId = null;
+  let lastFocused = null;
+  let toastTimer = null;
+
+  /* ===== 本地状态 ===== */
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (err) {
+      return memoryState;
+    }
+  }
+
+  function saveState() {
+    memoryState = state;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      /* 隐私模式或 file:// 禁写时降级为内存状态 */
+    }
+  }
+
+  function getTaskState(id) {
+    const s = state[id];
+    if (!s || typeof s !== "object") return { checked: [], evidence: "", passed: false, verifiedAt: null };
+    return {
+      checked: Array.isArray(s.checked) ? s.checked : [],
+      evidence: typeof s.evidence === "string" ? s.evidence : "",
+      passed: Boolean(s.passed),
+      verifiedAt: typeof s.verifiedAt === "string" ? s.verifiedAt : null
+    };
+  }
+
+  function isTaskReady(task) {
+    const s = getTaskState(task.id);
+    if (!s.passed) return false;
+    return task.checks.every((_, i) => Boolean(s.checked[i])) && s.evidence.trim().length >= 8;
+  }
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(d);
+  }
+
+  /* ===== 渲染 ===== */
+  function renderStats() {
+    const total = TASKS.length;
+    const ready = TASKS.filter(isTaskReady).length;
+    const pending = total - ready;
+    const ratio = total ? Math.round((ready / total) * 100) : 0;
+
+    document.getElementById("progressCount").textContent = String(ready);
+    document.getElementById("progressRing").style.setProperty("--ratio", String(ratio));
+    document.getElementById("progressBar").style.width = ratio + "%";
+    document.getElementById("countPending").textContent = String(pending);
+    document.getElementById("countReady").textContent = String(ready);
+
+    const note = document.getElementById("progressNote");
+    if (ready === 0) {
+      note.textContent = "还没有任务通过本地材料检验。建议先处理 3 项 P0 阻塞。";
+    } else if (ready < total) {
+      note.textContent = "已有 " + ready + " 项材料备齐，仍有 " + pending + " 项待补充；通过后请把证据同步给 AI 执行真实验收。";
+    } else {
+      note.textContent = "10 项材料均已备齐，等待真实验收、法务签字与 Release Owner 书面批准。";
+    }
+
+    document.getElementById("countAll").textContent = String(total);
+    document.getElementById("countP0").textContent = String(TASKS.filter(t => t.priority === "P0").length);
+    document.getElementById("countP1").textContent = String(TASKS.filter(t => t.priority === "P1").length);
+    document.getElementById("countP2").textContent = String(TASKS.filter(t => t.priority === "P2").length);
+  }
+
+  function cardTemplate(task) {
+    const ready = isTaskReady(task);
+    const s = getTaskState(task.id);
+    const priorityClass = "pill-" + task.priority.toLowerCase();
+    const checkedCount = task.checks.reduce((n, _, i) => n + (s.checked[i] ? 1 : 0), 0);
+    const lastCheckHtml = s.verifiedAt
+      ? "<b>" + (ready ? "材料已备齐" : "未通过") + "</b>上次检验 " + escapeHtml(formatTime(s.verifiedAt)) + " · " + checkedCount + "/" + task.checks.length + " 项"
+      : "<b>尚未检验</b>点击右侧按钮核对材料";
+
+    return (
+      '<article class="task-card' + (ready ? " is-ready" : "") + '" data-task-id="' + escapeHtml(task.id) + '">' +
+        '<div class="card-top">' +
+          '<span class="task-id">' + escapeHtml(task.id) + '</span>' +
+          '<span class="pill ' + priorityClass + '">' + escapeHtml(PRIORITY_LABEL[task.priority]) + '</span>' +
+          '<span class="status-badge' + (ready ? " ready" : "") + '">' + (ready ? "材料已备齐" : "待准备") + '</span>' +
+        '</div>' +
+        '<h3 class="task-title">' + escapeHtml(task.title) + '</h3>' +
+        '<div class="task-meta">' +
+          '<span class="meta-chip"><b>解锁</b> ' + escapeHtml(task.unlock) + '</span>' +
+          '<span class="meta-chip"><b>类型</b> ' + escapeHtml(task.category) + '</span>' +
+        '</div>' +
+        '<p class="task-summary">' + escapeHtml(task.summary) + '</p>' +
+        '<div class="todo-box">' +
+          '<div class="todo-label">最小动作</div>' +
+          '<ul class="todo-list">' + task.todo.map(item => '<li>' + escapeHtml(item) + '</li>').join("") + '</ul>' +
+        '</div>' +
+        '<p class="task-note">' + escapeHtml(task.note) + '</p>' +
+        '<div class="card-foot">' +
+          '<div class="last-check">' + lastCheckHtml + '</div>' +
+          '<button class="verify-btn" type="button" data-verify="' + escapeHtml(task.id) + '" aria-haspopup="dialog">' +
+            '检验' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function filteredTasks() {
+    return TASKS.filter(task => {
+      if (activeFilter === "all") return true;
+      if (activeFilter === "pending") return !isTaskReady(task);
+      if (activeFilter === "ready") return isTaskReady(task);
+      return task.priority === activeFilter;
+    });
+  }
+
+  function renderTasks() {
+    const grid = document.getElementById("taskGrid");
+    const list = filteredTasks();
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty-state">当前筛选条件下没有任务。切换其他筛选项查看完整清单。</div>';
+      return;
+    }
+    grid.innerHTML = list.map(cardTemplate).join("");
+  }
+
+  function renderAll() {
+    renderStats();
+    renderTasks();
+  }
+
+  /* ===== 筛选 ===== */
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.filter || "all";
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderTasks();
+    });
+  });
+
+  /* ===== 弹窗 ===== */
+  const backdrop = document.getElementById("modalBackdrop");
+  const modalBody = document.getElementById("modalBody");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalKicker = document.getElementById("modalKicker");
+  const modalVerify = document.getElementById("modalVerify");
+
+  function openModal(taskId) {
+    const task = TASKS.find(t => t.id === taskId);
+    if (!task) return;
+    currentTaskId = taskId;
+    lastFocused = document.activeElement;
+    const s = getTaskState(taskId);
+    const checkedSet = new Set(s.checked.map((v, i) => v ? i : -1).filter(i => i >= 0));
+
+    modalTitle.textContent = task.title;
+    modalKicker.innerHTML =
+      '<span class="task-id">' + escapeHtml(task.id) + '</span>' +
+      '<span class="pill ' + "pill-" + task.priority.toLowerCase() + '">' + escapeHtml(PRIORITY_LABEL[task.priority]) + '</span>' +
+      '<span class="meta-chip"><b>解锁</b> ' + escapeHtml(task.unlock) + '</span>';
+
+    modalBody.innerHTML =
+      '<p class="modal-desc">' + escapeHtml(task.summary) + '</p>' +
+      '<div class="modal-section-label"><span>逐项确认材料</span><span id="checkProgress">0/' + task.checks.length + ' 已勾选</span></div>' +
+      '<ul class="check-list" id="modalCheckList">' +
+        task.checks.map((check, index) =>
+          '<li><label class="check-item">' +
+            '<input type="checkbox" data-check-index="' + index + '"' + (checkedSet.has(index) ? " checked" : "") + ' />' +
+            '<span class="check-text">' + escapeHtml(check) + '</span>' +
+          '</label></li>'
+        ).join("") +
+      '</ul>' +
+      '<label class="evidence-label" for="evidenceInput">证据 / 环境说明 <span>（必填，至少 8 个字符；不要填写密钥、密码或私钥）</span></label>' +
+      '<textarea class="evidence-input" id="evidenceInput" maxlength="1200" placeholder="' + escapeHtml(task.evidenceHint) + '"></textarea>' +
+      '<div class="result-box" id="resultBox" role="status" aria-live="polite"></div>';
+
+    const textarea = document.getElementById("evidenceInput");
+    textarea.value = s.evidence || "";
+
+    if (s.passed && isTaskReady(task)) {
+      showResult("success", "上次检验：材料已备齐", "记录于 " + formatTime(s.verifiedAt) + "。本页仅作本地自查留痕，仍需把证据交给 AI 执行真实验收。");
+    }
+
+    modalBody.querySelectorAll('input[type="checkbox"]').forEach(input => {
+      input.addEventListener("change", updateCheckProgress);
+    });
+    updateCheckProgress();
+
+    modalVerify.innerHTML = '保存并检验<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+
+    backdrop.classList.add("open");
+    backdrop.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    window.setTimeout(() => {
+      const first = modalBody.querySelector('input[type="checkbox"]');
+      if (first) first.focus();
+    }, 30);
+  }
+
+  function updateCheckProgress() {
+    const inputs = Array.from(modalBody.querySelectorAll('input[data-check-index]'));
+    const checked = inputs.filter(i => i.checked).length;
+    const el = document.getElementById("checkProgress");
+    if (el) el.textContent = checked + "/" + inputs.length + " 已勾选";
+  }
+
+  function showResult(type, title, detail, missingItems) {
+    const box = document.getElementById("resultBox");
+    if (!box) return;
+    box.className = "result-box show " + type;
+    const listHtml = missingItems && missingItems.length
+      ? "<ul>" + missingItems.map(item => "<li>" + escapeHtml(item) + "</li>").join("") + "</ul>"
+      : "";
+    box.innerHTML =
+      '<span class="result-title">' + escapeHtml(title) + '</span>' +
+      '<span>' + escapeHtml(detail) + '</span>' +
+      listHtml;
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    currentTaskId = null;
+    if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+  }
+
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", event => {
+    if (event.target === backdrop) closeModal();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+    if (event.key === "Tab" && backdrop.classList.contains("open")) {
+      const focusable = Array.from(backdrop.querySelectorAll('button, input, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.disabled && el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  modalVerify.addEventListener("click", () => {
+    if (!currentTaskId) return;
+    const task = TASKS.find(t => t.id === currentTaskId);
+    if (!task) return;
+
+    const inputs = Array.from(modalBody.querySelectorAll('input[data-check-index]'));
+    const checked = inputs.map(i => Boolean(i.checked));
+    const evidence = document.getElementById("evidenceInput").value.trim();
+    const missing = [];
+    let missingCheckCount = 0;
+
+    inputs.forEach((input, index) => {
+      if (!input.checked) {
+        missingCheckCount += 1;
+        missing.push("未确认：" + task.checks[index]);
+      }
+    });
+    if (evidence.length < 8) {
+      missing.push("未填写有效证据说明（至少 8 个字符）");
+    }
+
+    if (missing.length > 0) {
+      state[task.id] = {
+        checked,
+        evidence,
+        passed: false,
+        verifiedAt: new Date().toISOString()
+      };
+      saveState();
+      renderAll();
+      showResult(
+        "error",
+        "检验未通过：还差 " + missing.length + " 项",
+        "已保存当前草稿。补齐以下内容后重新点击「保存并检验」。",
+        missing
+      );
+      showToast(task.id + " 未通过：还缺 " + missing.length + " 项材料");
+      return;
+    }
+
+    state[task.id] = {
+      checked,
+      evidence,
+      passed: true,
+      verifiedAt: new Date().toISOString()
+    };
+    saveState();
+    renderAll();
+    showResult(
+      "success",
+      "检验通过：材料已备齐，待真实验收",
+      "已记录 " + formatTime(state[task.id].verifiedAt) + "。本页只确认清单与证据说明已填写，不会替代真实环境演练、法务签字或 Release Owner 批准；请把证据同步给 AI 继续验收。"
+    );
+    modalVerify.innerHTML = '重新检验<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+    showToast(task.id + " 材料已备齐（本地记录），等待真实验收");
+  });
+
+  /* ===== 卡片按钮委托 ===== */
+  document.getElementById("taskGrid").addEventListener("click", event => {
+    const btn = event.target.closest("[data-verify]");
+    if (!btn) return;
+    openModal(btn.dataset.verify);
+  });
+
+  /* ===== Toast ===== */
+  function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
+  }
+
+  /* ===== 导出 ===== */
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const payload = {
+      schema: "agentstudio.human_gate_self_check.v1",
+      exported_at: new Date().toISOString(),
+      disclaimer: "本文件仅记录本地清单自查结果，不构成真实验收证据、法务结论或上线批准。",
+      summary: {
+        total: TASKS.length,
+        ready: TASKS.filter(isTaskReady).length
+      },
+      tasks: TASKS.map(task => {
+        const s = getTaskState(task.id);
+        return {
+          id: task.id,
+          title: task.title,
+          priority: task.priority,
+          ready: isTaskReady(task),
+          checked_count: s.checked.filter(Boolean).length,
+          total_checks: task.checks.length,
+          checked_items: task.checks.filter((_, i) => Boolean(s.checked[i])),
+          evidence: s.evidence,
+          verified_at: s.verifiedAt
+        };
+      })
+    };
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "agentstudio_human_gate_self_check.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast("已导出自查记录 JSON");
+    } catch (err) {
+      showToast("当前浏览器不支持导出，请手动记录检验结果");
+    }
+  });
+
+  /* ===== 初始化 ===== */
+  renderAll();
+})();
+</script>
+</body>
+</html>
