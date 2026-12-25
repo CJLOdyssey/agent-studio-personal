@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  OutboundRequestError,
-  OutboundUrlError,
-  type SafeRequestOptions,
-} from '@agentstudio/platform'
+import { OutboundRequestError, type SafeRequestOptions } from '@agentstudio/platform'
 import { AppError } from '../errors.js'
 import type { ToolDefinition } from '../resources/integration_resources.js'
 import {

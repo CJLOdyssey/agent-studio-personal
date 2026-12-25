@@ -29,11 +29,18 @@ export type ResourceFieldResult =
 export type ResourceDescriptionResult =
   { ok: true; value: string | null } | { ok: false; issue: ResourceValidationIssue }
 
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
 const RESOURCE_TYPES = ['skill', 'prompt', 'tool', 'mcp'] as const
 
 function charLength(value: string): number {
   return Array.from(value).length
+}
+
+function hasControlChar(value: string): boolean {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
 }
 
 export function validateResourceName(raw: string): ResourceFieldResult {
@@ -54,7 +61,7 @@ export function validateResourceName(raw: string): ResourceFieldResult {
       },
     }
   }
-  if (CONTROL_CHAR_RE.test(value)) {
+  if (hasControlChar(value)) {
     return {
       ok: false,
       issue: { field: 'name', reason: 'invalid_chars', message: '名称不能包含控制字符' },

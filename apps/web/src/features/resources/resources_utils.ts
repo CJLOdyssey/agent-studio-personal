@@ -106,10 +106,16 @@ export interface ResourceFormErrors {
   content?: string
 }
 
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
-
 function charLength(value: string): number {
   return Array.from(value).length
+}
+
+function hasControlChar(value: string): boolean {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
 }
 
 export function validateResourceForm(
@@ -122,7 +128,7 @@ export function validateResourceForm(
     errors.name = '请输入资源名称'
   } else if (charLength(name) > RESOURCE_NAME_MAX_CHARS) {
     errors.name = `名称不能超过 ${RESOURCE_NAME_MAX_CHARS} 个字符`
-  } else if (CONTROL_CHAR_RE.test(name)) {
+  } else if (hasControlChar(name)) {
     errors.name = '名称不能包含控制字符'
   }
 

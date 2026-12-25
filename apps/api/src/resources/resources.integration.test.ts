@@ -98,7 +98,6 @@ describe.skipIf(!enabled)(
     let tokenA = ''
     let tokenB = ''
     let userAId = ''
-    let userBId = ''
 
     const nextEmail = (tag: string): string => {
       seq += 1
@@ -201,7 +200,6 @@ describe.skipIf(!enabled)(
       tokenA = a.accessToken
       userAId = a.userId
       tokenB = b.accessToken
-      userBId = b.userId
     }, 60_000)
 
     afterAll(async () => {
