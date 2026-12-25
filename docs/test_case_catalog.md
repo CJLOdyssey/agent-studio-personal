@@ -1908,11 +1908,11 @@
 | 项目 | 类型 | 处理 | 结果 |
 |---|---|---|---|
 | 测试用例直接覆盖缺口 | 测试质量 | 新增 14 文件 / 90 条边界、安全、契约、前端纯逻辑用例 | 本地定向 90/90 通过；远程 CI 全量通过 |
-| API/Web/Worker oxlint 8 条 warning | 代码质量 | 移除未使用导入/类型/变量；控制字符正则改为 code point 扫描；worker 主机前缀正则改为 `startsWith`（均保持原语义） | API/Web/Worker/contracts/platform/tool-runner lint 均为 0 warning / 0 error |
-| M5-02 键盘发送用例偶发超时 | 测试稳定性 | 发送前等待发送按钮可用（模型元数据就绪）；增加超时诊断信息；登录子路由预期 401 采集过滤补齐 | 远程 CI 复跑通过；29 场景 / 145 视口 / axe 0 serious |
+| API/Web/Worker oxlint 8 条 warning | 代码质量 | 移除未使用导入/类型/变量；控制字符正则改为 code point 扫描；worker 主机前缀正则改为 `startsWith`（均保持原语义；提交 `693e1a4`、`83d640e`） | 六包/应用 lint 均为 0 warning / 0 error；最终 CI run `51698940357` 通过 |
+| M5-02 键盘发送用例偶发超时 / 认证子路由预期 401 噪声 | 测试稳定性 | 发送前等待发送按钮可用（模型元数据就绪）；增加超时诊断信息；登录子路由预期 401 采集过滤补齐（提交 `6b61176`、`83d640e`） | 最终 CI run `51698940357`：29 场景 / 145 视口 / axe 0 serious / console_errors 0 / http_failures 0 |
 | 24 个 axe moderate | 无障碍治理项 | 已在 M5-02 报告登记为不阻断项；本轮未伪造为已修复，需在具备浏览器环境时补详情并按严重度治理 | 保持登记 |
 | 预发 PITR / D14 / buildx / 外部合规 | 外部门禁 | 无环境与授权条件，保持 blocked，不用 mock 或假通过替代 | 保持 blocked |
 
 ## 9. 执行报告
 
-本轮实际执行命令、定向测试明细、远程 CI run 链接与结果见 `docs/full_test_execution_report.md`。
+本轮实际执行命令、定向测试明细、远程 CI run 链接与结果见 `docs/full_test_execution_report.md`（最终 CI run `51698940357`，提交 `83d640e`，三 job 全绿）。
