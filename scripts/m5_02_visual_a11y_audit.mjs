@@ -721,6 +721,13 @@ async function setTheme(page, theme) {
 }
 
 function attachErrorCollectors(page) {
+  const isAuthPath = (path) =>
+    path === '/login' ||
+    path.startsWith('/login/') ||
+    path === '/register' ||
+    path.startsWith('/register/') ||
+    path === '/reset-password' ||
+    path.startsWith('/reset-password/')
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return
     let pagePath = ''
@@ -728,7 +735,7 @@ function attachErrorCollectors(page) {
       pagePath = new URL(page.url()).pathname
     } catch {}
     const text = msg.text()
-    if (pagePath === '/login' && /status of 401/.test(text)) return
+    if (isAuthPath(pagePath) && /status of 401/.test(text)) return
     results.console_errors.push({ url: page.url(), text: text.slice(0, 300) })
   })
   page.on('pageerror', (err) => {
@@ -746,7 +753,7 @@ function attachErrorCollectors(page) {
     try {
       pagePath = new URL(page.url()).pathname
     } catch {}
-    if (pagePath === '/login' && url.pathname === '/v1/auth/refresh' && res.status() === 401) return
+    if (isAuthPath(pagePath) && url.pathname === '/v1/auth/refresh' && res.status() === 401) return
     results.http_failures.push({
       url: page.url(),
       status: res.status(),

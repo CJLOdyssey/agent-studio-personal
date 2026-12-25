@@ -9,8 +9,8 @@
 
 | 层级 | 资产 | 数量 | 执行位置 |
 |---|---|---:|---|
-| 单元 / 组件 / 契约 | Vitest 测试文件与用例 | 127 个文件 / 714 条用例 | 本地定向；远程 CI `quality-gate` 全量 |
-| 真实依赖集成 | PostgreSQL 19 + pgvector + Redis + MinIO + Vault | 34 个文件 / 186 条用例 | 远程 CI `integration-tests`（2 个沙箱文件需 gVisor 节点） |
+| 单元 / 组件 / 契约 | Vitest 文件与用例 | 90 个文件 / 536 条（523 条静态命名 + 13 条 `it.each` 实例） | 本地定向；远程 CI `quality-gate` 全量，536 passed |
+| 真实依赖集成 | PostgreSQL 19 + pgvector + Redis + MinIO + Vault | 37 个文件 / 194 条（191 条静态命名 + 3 条条件实例） | 远程 CI `integration-tests` 执行真实依赖集成；2 个沙箱文件的 3 条 full-run 条件用例需真实 gVisor 节点 |
 | 浏览器 E2E | Playwright 脚本断言 | 11 个脚本 / 360 条检查 | 4 个在远程 CI `browser-e2e`；其余有历史执行证据，环境依赖见第 6 节 |
 | 视觉 / 无障碍 | M5-02 视觉与 axe 审计 | 29 场景 × 5 视口 = 145 次检查 | 远程 CI `browser-e2e`；报告 `docs/m5_02_visual_a11y_audit_report.md` |
 | 外部 / 人工门禁 | 预发 PITR、D14 人工黄金集、Docker buildx、外部渗透/法务/运营 | 见第 7 节 | 不可用自动化伪造，保持 `blocked` |
@@ -36,7 +36,7 @@
 |---|---:|---|---|---|
 | M01 契约与数据格式 | 21 | 契约/格式、负向/边界、安全/权限、并发/幂等/恢复、性能/容量 | 5 文件：21 单元/组件，0 集成 | — |
 | M02 平台基础设施与安全 | 42 | 功能/主流程、负向/边界、安全/权限、并发/幂等/恢复、性能/容量、审计/可观测 | 6 文件：42 单元/组件，0 集成 | — |
-| M03 认证、会话、账号与数据权利 | 39 | 真实依赖集成、并发/幂等/恢复、负向/边界、安全/权限、性能/容量、审计/可观测 | 7 文件：21 单元/组件，18 集成 | — |
+| M03 认证、会话、账号与数据权利 | 39 | 真实依赖集成、并发/幂等/恢复、负向/边界、安全/权限、性能/容量、审计/可观测 | 7 文件：17 单元/组件，22 集成 | — |
 | M04 模型供应商与凭据 | 41 | 真实依赖集成、安全/权限、功能/主流程、负向/边界、并发/幂等/恢复、性能/容量、契约/格式、UI/展示 | 9 文件：34 单元/组件，7 集成 | — |
 | M05 对话、SSE、附件与安全过滤 | 103 | 负向/边界、并发/幂等/恢复、安全/权限、契约/格式、真实依赖集成、性能/容量、功能/主流程、审计/可观测、UI/展示 | 14 文件：60 单元/组件，43 集成 | — |
 | M06 项目、待办、定时任务与成果 | 51 | 功能/主流程、负向/边界、真实依赖集成、安全/权限、审计/可观测、并发/幂等/恢复 | 8 文件：24 单元/组件，27 集成 | — |
@@ -44,10 +44,12 @@
 | M08 智能体、资源、工具、MCP 与沙箱 | 105 | 功能/主流程、负向/边界、安全/权限、并发/幂等/恢复、真实依赖集成、审计/可观测、契约/格式、性能/容量 | 15 文件：68 单元/组件，37 集成 | — |
 | M09 设置、用量、预算、审计与通知 | 25 | 负向/边界、审计/可观测、安全/权限、真实依赖集成、功能/主流程、性能/容量 | 5 文件：22 单元/组件，3 集成 | — |
 | M10 API 平台基础、错误与可观测性 | 6 | 功能/主流程、负向/边界、并发/幂等/恢复、真实依赖集成、契约/格式 | 2 文件：4 单元/组件，2 集成 | — |
-| M11 Worker 异步任务 | 46 | 真实依赖集成、审计/可观测、安全/权限、负向/边界、并发/幂等/恢复、功能/主流程、性能/容量 | 10 文件：32 单元/组件，14 集成 | — |
+| M11 Worker 异步任务 | 46 | 真实依赖集成、审计/可观测、安全/权限、负向/边界、并发/幂等/恢复、功能/主流程、性能/容量 | 10 文件：31 单元/组件，15 集成 | — |
 | M12 Tool Runner 沙箱执行器 | 13 | 功能/主流程、负向/边界、安全/权限、并发/幂等/恢复 | 4 文件：13 单元/组件，0 集成 | 需真实 gVisor/沙箱节点，2 个集成文件不在托管 CI |
 | M13 Web 前端 | 170 | 安全/权限、UI/展示、负向/边界、并发/幂等/恢复、UI/交互、审计/可观测、性能/容量、契约/格式 | 31 文件：170 单元/组件，0 集成 | — |
 
+> 上述模块计数按 714 条静态命名用例汇总；M04 另有 13 条 `it.each` 实例、M08 另有 3 条沙箱 full-run 条件实例，明细见 §5.14，合计 730 条运行用例。
+>
 > 维度由文件名与用例标题关键词自动标注，便于筛选；一条用例可覆盖多个维度，因此维度合计大于用例总数。
 
 ## 4. 本轮新增测试用例
@@ -71,7 +73,7 @@
 
 本轮新增 14 个文件 / 90 条用例；未新增依赖、未改动业务契约。详细命令与结果见 `docs/full_test_execution_report.md`。
 
-## 5. 自动化单元 / 组件 / 契约 / 集成用例全量索引
+## 5. 自动化单元 / 组件 / 契约 / 集成用例静态命名索引（714 条）
 
 ### M01 契约与数据格式（21 条）
 
@@ -197,7 +199,7 @@
 
 ### M03 认证、会话、账号与数据权利（39 条）
 
-#### `apps/api/src/account/account_deletion_integration.test.ts`（2 条，单元，已自动化 · CI quality-gate）
+#### `apps/api/src/account/account_deletion_integration.test.ts`（2 条，集成，已自动化 · CI integration-tests）
 
 | ID | 用例名称 | 维度 |
 |---|---|---|
@@ -255,7 +257,7 @@
 | TC-0095 | uses a fresh random salt for each hash | 安全/权限 |
 | TC-0096 | fails closed on malformed stored hashes | 负向/边界、安全/权限 |
 
-#### `apps/api/src/data_rights/data_rights_integration.test.ts`（2 条，单元，已自动化 · CI quality-gate）
+#### `apps/api/src/data_rights/data_rights_integration.test.ts`（2 条，集成，已自动化 · CI integration-tests）
 
 | ID | 用例名称 | 维度 |
 |---|---|---|
@@ -990,7 +992,7 @@
 
 ### M11 Worker 异步任务（46 条）
 
-#### `apps/worker/src/account_deletion_integration.test.ts`（1 条，单元，已自动化 · CI quality-gate）
+#### `apps/worker/src/account_deletion_integration.test.ts`（1 条，集成，已自动化 · CI integration-tests）
 
 | ID | 用例名称 | 维度 |
 |---|---|---|
@@ -1448,6 +1450,27 @@
 | TC-0713 | shows masked email and legal links, and requests a clear_business code without asking for email | UI/交互、UI/展示 |
 | TC-0714 | submits account deletion with an account_delete code, clears local state, and shows the login notice state | UI/交互、UI/展示、审计/可观测 |
 
+### 5.14 参数化与条件实例（16 条，补齐 730 条运行用例）
+
+| 来源文件 | 实例 | 执行条件/状态 |
+|---|---|---|
+| `apps/api/src/models/provider_adapter.test.ts` | `deepseek adapter verifies credentials, lists models and tests chat/embedding/rerank` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `qwen adapter verifies credentials, lists models and tests chat/embedding/rerank` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 400 to VALIDATION_ERROR without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 401 to PROVIDER_AUTH_FAILED without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 403 to PROVIDER_AUTH_FAILED without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 404 to MODEL_UNAVAILABLE without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 408 to PROVIDER_TIMEOUT without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 422 to VALIDATION_ERROR without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 429 to PROVIDER_RATE_LIMITED without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 500 to PROVIDER_UNAVAILABLE without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 502 to PROVIDER_UNAVAILABLE without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 503 to PROVIDER_UNAVAILABLE without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/models/provider_adapter.test.ts` | `maps HTTP 504 to PROVIDER_TIMEOUT without leaking credentials` | `it.each`，CI quality-gate 通过 |
+| `apps/api/src/tools/sandbox_security.integration.test.ts` | `enforces the 60-second timeout and returns exit 124 with timed_out` | `it.skipIf(!runFull)`，需真实 gVisor 节点 |
+| `apps/api/src/tools/sandbox_security.integration.test.ts` | `rejects an overlapping run with 429 SANDBOX_BUSY and accepts a later run` | `it.skipIf(expectMaxConcurrency !== 1)`，需真实单并发沙箱节点 |
+| `apps/api/src/tools/tool_runner.integration.test.ts` | `maps a real 60-second sandbox timeout to SANDBOX_TIMEOUT` | `it.skipIf(TOOL_RUNNER_E2E_FULL !== "1")`，需真实 gVisor 节点 |
+
 ## 6. 真实浏览器 E2E 与视觉 / 无障碍审计
 
 | 脚本 | 检查数 | 当前 CI | 历史证据 | 依赖与说明 |
@@ -1884,8 +1907,9 @@
 
 | 项目 | 类型 | 处理 | 结果 |
 |---|---|---|---|
-| 测试用例直接覆盖缺口 | 测试质量 | 新增 14 文件 / 90 条边界、安全、契约、前端纯逻辑用例 | 本地定向通过；待 CI 全量复验 |
-| API/Web oxlint 5 条 warning | 代码质量 | 移除未使用导入/类型/变量；控制字符正则改为 code point 扫描（保留原语义） | 两包 lint：0 warning / 0 error |
+| 测试用例直接覆盖缺口 | 测试质量 | 新增 14 文件 / 90 条边界、安全、契约、前端纯逻辑用例 | 本地定向 90/90 通过；远程 CI 全量通过 |
+| API/Web/Worker oxlint 8 条 warning | 代码质量 | 移除未使用导入/类型/变量；控制字符正则改为 code point 扫描；worker 主机前缀正则改为 `startsWith`（均保持原语义） | API/Web/Worker/contracts/platform/tool-runner lint 均为 0 warning / 0 error |
+| M5-02 键盘发送用例偶发超时 | 测试稳定性 | 发送前等待发送按钮可用（模型元数据就绪）；增加超时诊断信息；登录子路由预期 401 采集过滤补齐 | 远程 CI 复跑通过；29 场景 / 145 视口 / axe 0 serious |
 | 24 个 axe moderate | 无障碍治理项 | 已在 M5-02 报告登记为不阻断项；本轮未伪造为已修复，需在具备浏览器环境时补详情并按严重度治理 | 保持登记 |
 | 预发 PITR / D14 / buildx / 外部合规 | 外部门禁 | 无环境与授权条件，保持 blocked，不用 mock 或假通过替代 | 保持 blocked |
 
