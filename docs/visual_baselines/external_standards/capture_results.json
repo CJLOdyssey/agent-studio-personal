@@ -25,19 +25,19 @@
     "keyboardReach": {
       "reachedAtTabStep": 6,
       "label": "知识库文件列表，可横向滚动",
-      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "focusIndicator": "solid 2px rgb(33, 86, 208)",
       "boxShadow": "none"
     },
     "chunksLoadedBeyondEntry": [
-      "index-CUVgtQJ5.js",
       "rolldown-runtime-Dl_DZoUm.js",
+      "index-C7bVt3wK.js",
       "vendor-query-CBd7NK45.js",
-      "modal-ByqMCTVl.js",
       "cn-hZG6twJP.js",
+      "modal-ByuWR8LV.js",
       "errors-C9HsOGF3.js",
       "idempotency-BYromBCR.js",
-      "knowledge_detail_page-DJmvwzxN.js",
-      "knowledge_utils-CB1uWlL0.js"
+      "knowledge_utils-Cakn9zQM.js",
+      "knowledge_detail_page-DLwjEK7_.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -73,14 +73,14 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-CUVgtQJ5.js",
-      "errors-C9HsOGF3.js",
+      "index-C7bVt3wK.js",
       "vendor-query-CBd7NK45.js",
+      "errors-C9HsOGF3.js",
+      "modal-ByuWR8LV.js",
       "cn-hZG6twJP.js",
-      "modal-ByqMCTVl.js",
-      "knowledge_utils-CB1uWlL0.js",
+      "knowledge_utils-Cakn9zQM.js",
       "idempotency-BYromBCR.js",
-      "knowledge_detail_page-DJmvwzxN.js"
+      "knowledge_detail_page-DLwjEK7_.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -111,19 +111,19 @@
     "keyboardReach": {
       "reachedAtTabStep": 6,
       "label": "知识库文件列表，可横向滚动",
-      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "focusIndicator": "solid 2px rgb(33, 86, 208)",
       "boxShadow": "none"
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-CUVgtQJ5.js",
-      "vendor-query-CBd7NK45.js",
-      "modal-ByqMCTVl.js",
+      "index-C7bVt3wK.js",
       "cn-hZG6twJP.js",
+      "vendor-query-CBd7NK45.js",
       "errors-C9HsOGF3.js",
-      "knowledge_utils-CB1uWlL0.js",
+      "modal-ByuWR8LV.js",
       "idempotency-BYromBCR.js",
-      "knowledge_detail_page-DJmvwzxN.js"
+      "knowledge_utils-Cakn9zQM.js",
+      "knowledge_detail_page-DLwjEK7_.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -164,7 +164,7 @@
     "keyboardReach": {
       "reachedAtTabStep": 7,
       "label": "操作记录，可横向滚动",
-      "focusIndicator": "solid 2px rgb(51, 112, 255)",
+      "focusIndicator": "solid 2px rgb(33, 86, 208)",
       "boxShadow": "none"
     },
     "pageErrors": []
@@ -200,11 +200,11 @@
     "routeChunks": [],
     "loaded": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-CUVgtQJ5.js",
+      "index-C7bVt3wK.js",
       "vendor-query-CBd7NK45.js",
-      "errors-C9HsOGF3.js",
       "cn-hZG6twJP.js",
-      "modal-ByqMCTVl.js"
+      "modal-ByuWR8LV.js",
+      "errors-C9HsOGF3.js"
     ],
     "businessChunksLeaked": [],
     "pageErrors": []

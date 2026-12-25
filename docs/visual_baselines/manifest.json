@@ -8,13 +8,14 @@
     "feedback_ui",
     "typography",
     "m3_09",
-    "external_standards"
+    "external_standards",
+    "token_scale"
   ],
-  "generated_at": "2026-12-25T14:59:29.605Z",
+  "generated_at": "2026-12-25T16:13:06.724Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
-      "sha256": "47fdb2ae260a8b64087894c7994499da6b5e0a5859b8d6d86a924b648edad55a",
+      "sha256": "b555cc1bdf9c872a6eb421acf6468aff8638c64095eed64f918df32c8104a08a",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -38,7 +39,7 @@
     },
     {
       "path": "feedback_ui/login_desktop_dark.png",
-      "sha256": "fdfb1f0e494ef25e68e6266da7ad129bc8d0b1571d0b7eacd1d17203e0b06bb3",
+      "sha256": "8dd507a9b483904bedca462b7d09a0aba181baf3c02df2e093f4cb9b923a9ff7",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -50,7 +51,7 @@
     },
     {
       "path": "feedback_ui/logout_toast_desktop_light.png",
-      "sha256": "2a4b6e236b4ce4cf9fb01d24655df5441d1bc134e366bd050c406bfa12b37ff2",
+      "sha256": "939b79d1bef3c39d79f4b50dbadd35391ecac2ab53d043df419eec9beaa6b74d",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -62,7 +63,7 @@
     },
     {
       "path": "feedback_ui/settings_export_failed_desktop_light.png",
-      "sha256": "744dd90375f2ae3baeb9d3c0d2b51966801c7219a1473a4c836fb0fbbb081515",
+      "sha256": "59ec3c1ee8ce0ec6f4aa5fa50bee5c6aa2a3acbe624c40ca52f846097d0948ac",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -74,7 +75,7 @@
     },
     {
       "path": "feedback_ui/settings_export_retry_desktop_light.png",
-      "sha256": "d88242f71945e341812929044a1a7dd3278bef21598dd7c81788abcb55185fad",
+      "sha256": "6c06b618cfac93e81a2269e1bfa3f259c5421076630e930748da353a801b11ba",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -86,7 +87,7 @@
     },
     {
       "path": "feedback_ui/settings_theme_from_account_desktop_dark.png",
-      "sha256": "5ad3d02f3107329c9fc383db3856674281d0eca5882675e7c88def4054058d27",
+      "sha256": "7e3b6b9fdddc36d69ea2b798078a4f616c4a6bbc2073ab6a368a38386d6b8d97",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -98,7 +99,7 @@
     },
     {
       "path": "feedback_ui/toast_error_desktop_light.png",
-      "sha256": "9b2f209865fc34d72814f84d8ec21b04954bdf3412d8c9544abdff0916f8fe6f",
+      "sha256": "e31494f2ef7d531968cd6959b0cebed7de1c4f9ee7068678ef121444fe23b8cd",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -110,7 +111,7 @@
     },
     {
       "path": "feedback_ui/toast_esc_desktop_light.png",
-      "sha256": "e663f89ef8b37784ed2a3fa7b65f584af006820b83941157aace4620026b71ba",
+      "sha256": "3319641c6516e612196adf584debf1cc82a3c28433fedc507502ac4716a744bb",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -122,7 +123,7 @@
     },
     {
       "path": "feedback_ui/toast_mobile_light.png",
-      "sha256": "da240f9ec513358a037decd7ac4a276a7b2ccde7f875b4ad198d244c0d4a5649",
+      "sha256": "907223863c4900642b38ef9f0f4ef5f6b12217180c88f25f8e46e7490c1f2b87",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -134,7 +135,7 @@
     },
     {
       "path": "feedback_ui/toast_stack_desktop_light.png",
-      "sha256": "cd72eb97e7549ba07046e10f6566e8dcfbc7669d69588b4dbdc75d4fbdea221c",
+      "sha256": "2b6974418a71a8eac03390863a9d57ea03604d34265cae1fd07c83bcb7379c4a",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -146,7 +147,7 @@
     },
     {
       "path": "feedback_ui/toast_success_desktop_dark.png",
-      "sha256": "5e10124d338485bcb93975f6e84a922d77b44e712a98f208ac05857a5cd7a93c",
+      "sha256": "d17a5d29278432d5a8d90e041b087d67a82b4f6c7a6983c8728d37e53dd8e076",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -158,7 +159,7 @@
     },
     {
       "path": "feedback_ui/toast_success_desktop_light.png",
-      "sha256": "ab079c9fc97a8c7aac56e2b715923c81b46862b294c50f162c1068e572823ae3",
+      "sha256": "310acfd20056583a24582c354e1c6d32fdc2da769cf127b823cd7ec899f20a36",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -170,7 +171,7 @@
     },
     {
       "path": "feedback_ui/usage_export_failed_desktop_dark.png",
-      "sha256": "a96d06bd9d31357da228bf27f031c8528409bb84eca1be0c2ae59acaf0699ce8",
+      "sha256": "7f0d8305f33ea858eac4a8697d5b037caa2e1152c4caf52a34ed081d90a3cd5b",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -182,7 +183,7 @@
     },
     {
       "path": "typography/chat_desktop_dark.png",
-      "sha256": "23cbb03d74b7eac45aa55029ba5fbe953a476cab93b1f44394232593ce7e284c",
+      "sha256": "b2d566e882f0938dd395fe77975f1d1ff968e10bf351236bce28f77a55b1b6bf",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -194,7 +195,7 @@
     },
     {
       "path": "typography/chat_desktop_light.png",
-      "sha256": "0936c24109644f3588e234765eff1b9d4490eff9bb8132d30f2958bb6eb7d837",
+      "sha256": "25c6a5af11f5db8c4cc59ba0920e92f65edd1605b96c0de58c6d74fa3ed8e57f",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -206,7 +207,7 @@
     },
     {
       "path": "typography/chat_mobile_light.png",
-      "sha256": "00b31815d3218eae4b8d6487d8fec3741679f54fe508d76eec3dc579329b45d8",
+      "sha256": "c675f6cc67f2dc956ae6406f196be90d0fb0322ce866fa20e6bb3701e8fb3ef9",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -218,7 +219,7 @@
     },
     {
       "path": "typography/chat_thread_desktop_light.png",
-      "sha256": "eaab2db4f266a4b6229c28b4a9c8695dff64baa0cd19d4dc73b7c4e813e64968",
+      "sha256": "1b39330d8bb92e78f4a790f55bbcd511c430018332887671082f4c4c25b29548",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -230,7 +231,7 @@
     },
     {
       "path": "typography/legal_desktop_light.png",
-      "sha256": "636aacdc1f65f7cb12d6ac65c0b9d4cbf400cb1f64ed6a94b36fbb288ad04a07",
+      "sha256": "35aa165cbbbb1517b6286b54e359b2ae820c763df58b4e4da547cca1d187afbd",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -242,7 +243,7 @@
     },
     {
       "path": "typography/login_desktop_light.png",
-      "sha256": "dadcd6303695325b8dfc7450da3818b5becd68c59e4446250d84730d2729890f",
+      "sha256": "e13aa867c4e1bb8c770c0c0486a00587509fe9392613a123becd6cee479eea13",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -254,7 +255,7 @@
     },
     {
       "path": "typography/login_mobile_light.png",
-      "sha256": "45ad8ca44a4177980b975513c722fcbe18f88c666bc5774f341fdd613ba050df",
+      "sha256": "a34e1d05303188bef875f9f71f353d31af09a8b66a7d95f2271c9935ae0339f1",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -266,7 +267,7 @@
     },
     {
       "path": "typography/pending_desktop_dark.png",
-      "sha256": "476160f847c5924f0bfbc5c1917312fad260823f5952db46c8147f0bffeaef4f",
+      "sha256": "ec7a26c17d46e1c85146c50b09924be0fa97f20a5cd2757b574dc6b94d16bcb6",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -278,7 +279,7 @@
     },
     {
       "path": "typography/pending_desktop_light.png",
-      "sha256": "468d7473948db67ea2dd489e18d9bad13f670debf64e44d74f4878f874658bbe",
+      "sha256": "36eb457e904119108dbf76500b327955d003ba41747a03a9ac20cf24bb03aa98",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -290,7 +291,7 @@
     },
     {
       "path": "typography/pending_mobile_light.png",
-      "sha256": "934243581de9b83430ae8f4d852c1b5b57bc3cccb4e14023e5f03dbd2bd4ffde",
+      "sha256": "b1195e4554bb7fa754486ac51365a449872566c9614744904cc6b24915d1755a",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -302,7 +303,7 @@
     },
     {
       "path": "typography/settings_desktop_light.png",
-      "sha256": "bd4c6e1bb6666fef016de2c0bfa11f0b374fa75da9c79a66272130640a488040",
+      "sha256": "3b7b092ddb31b542ee12b2b8c9b1bb7cf88a312d39aca0766f80c7aeba43f99a",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -314,7 +315,7 @@
     },
     {
       "path": "typography/type_spec_desktop_dark.png",
-      "sha256": "5bbdd6a7987a35d21215302baff03caa657bcd086f2d0323eca40704170175dc",
+      "sha256": "548c1d88cd6ee5514db66eff17fe2ff36434d1a39333e35c280cbab267c10f38",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -326,7 +327,7 @@
     },
     {
       "path": "typography/type_spec_desktop_light.png",
-      "sha256": "a2a77b031a04b07d9c2e24e4999bb39a816026f81a67b28dee62f164e806f1d2",
+      "sha256": "a2791e6b406b57c79a5a7d1ae73ac6b1e3e7f48000ff3686ef97b0db116fa94c",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -338,7 +339,7 @@
     },
     {
       "path": "typography/usage_desktop_light.png",
-      "sha256": "ab5f8c8695f71cdb8656a5a3aed562dc236ab52672d071f79d4813e3f51684b9",
+      "sha256": "a1b442e60335fa37c7a07ea4a35ed77f55f66c4d59834f91acf2bba0434b7d47",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -350,7 +351,7 @@
     },
     {
       "path": "typography/workspace_desktop_dark.png",
-      "sha256": "4edf2a55afb9a4c455ee4f056e190c4e0e797cb7b8f77f725d3c8281726bfefa",
+      "sha256": "4c1ab1ccdfe55e4531409a4b53ab6ed952294c74b04df418810332dfd2987c9e",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -362,224 +363,8 @@
     },
     {
       "path": "typography/workspace_desktop_light.png",
-      "sha256": "040d4154674d330433bdbf79f29c3fe8a4a4edbff153a87a769fc74bf4c468ab",
+      "sha256": "3c0b527d997917c32f5f038700f24102f4b7667f81c5d6038a073ab53b5ce81e",
       "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citation_detail_1440_dark.png",
-      "sha256": "0dd7eee135721722f3e84b0097fa1110a91bd01848a87f5993ab00dd0eed5182",
-      "viewport": "1440x900@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citation_detail_1440_light.png",
-      "sha256": "f7024e1ffcdbaece942f88c2936e5296dceea6abedb3dba2767ce48a83dfca88",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citation_detail_390_light.png",
-      "sha256": "5ef2d68e602aa8d78eeadd418e6260ccfcbfb59d49c85795d6ebce3bd01fd692",
-      "viewport": "390x844@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citations_1440_dark.png",
-      "sha256": "d97fc2bac4988e9dbbfea4ae13c5341a160aa2a926dfb440affafe3d5c38f16d",
-      "viewport": "1440x900@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citations_1440_light.png",
-      "sha256": "b95b9fa8457fedad9f54b3af0e4b38b510efe03a614d2cf6ef6be98631e7bb32",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citations_390_dark.png",
-      "sha256": "edc7483b4073d2bceffa9045b6917257603ecc9589c3abaad30622154a1ba74c",
-      "viewport": "390x844@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_citations_390_light.png",
-      "sha256": "dced63f8522938b3bf880df803fa2a017d26ddb044a1e23d0255689e175372d2",
-      "viewport": "390x844@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_no_evidence_1440_dark.png",
-      "sha256": "eeb1f822daa6837601c9972dbb4972cd25026939e2bae46cd0b490591808ff21",
-      "viewport": "1440x900@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_no_evidence_1440_light.png",
-      "sha256": "c9a5f0813497268610f90a229ca3ca25ffef5a9ec258ff344a11b9181ed5f2f1",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/production_no_evidence_390_light.png",
-      "sha256": "fa641f3ad33988ead62330009540c31ae97a9cb3b88304a474749d965e36b154",
-      "viewport": "390x844@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citation_modal_1440_light.png",
-      "sha256": "cf0f6bd542ab43da7e41a2c448423c2fae83a14fa79d17db83e0cc351d7fc4eb",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_1440_dark.png",
-      "sha256": "10ed01cb36fcf825a5273d8c13a8b1120308d9302ce11a66e30e1c3325c788d8",
-      "viewport": "1440x900@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_1440_light.png",
-      "sha256": "b7dcfe1951ba154f71561e77f8c671de4db123754fec233249d8fd55e96d548d",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_390_dark.png",
-      "sha256": "b64954242b5c74bf0e6d24dc9b80d66d1b1d25a851207b601d9f247b3d095813",
-      "viewport": "390x844@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_citations_390_light.png",
-      "sha256": "2f7b9d9bb2013a88d78a268a74c636f96ab4678cdb94440d2ca2f89d17e9ead5",
-      "viewport": "390x844@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_no_evidence_1440_dark.png",
-      "sha256": "e04aae9594ce38a2db1e454826b10a5dbcf96e64f804c70fda6ddd47515fb591",
-      "viewport": "1440x900@2x",
-      "theme": "dark",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_no_evidence_1440_light.png",
-      "sha256": "6cd700dd90836fb4f7ad4d46ed79c77dba39ed8284e8aec7266ea7f4e4873764",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
-      "path": "m3_09/prototype_no_evidence_390_light.png",
-      "sha256": "90176861e68920e6d3061761ed37a59d90f8eeec76ac96058848cbbbe69bce14",
-      "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
@@ -590,7 +375,7 @@
     },
     {
       "path": "external_standards/audit_table_desktop_dark.png",
-      "sha256": "79d9aeee920125e8724d3b9c238f635f2c732d5bfbd1b7840c639a019c2674cc",
+      "sha256": "348b1c0a5f3a8afe843c6007bd080e028c159d90810246a44b046d0b25c7058e",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -602,7 +387,7 @@
     },
     {
       "path": "external_standards/audit_table_desktop_dark_keyboard_focus.png",
-      "sha256": "e28cc47004fb18151ddfcc6ddbd6060b95159315ce5000a847a8c1b88123c656",
+      "sha256": "1de18a29e45d5299b19b6de30332fa1d425af5f68d59afef2a083ce83bd9251e",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -614,7 +399,7 @@
     },
     {
       "path": "external_standards/audit_table_desktop_light.png",
-      "sha256": "7046200c5b6ea45548f6043419d6fc909ad9bcaadf36ad98a7b26aac3c5d2e2d",
+      "sha256": "e3f0cdd3f9daca7d20b71eefe74b58a881d50d68774c8f4c1c3c11ad2aff2577",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -626,7 +411,7 @@
     },
     {
       "path": "external_standards/audit_table_desktop_light_keyboard_focus.png",
-      "sha256": "0d7cf0dd0aae8c1e5bfbd7bd02f507f1f6d45bd759ec1479a7511340feca06b0",
+      "sha256": "efbff1741beb1f1b77dfad14173cefac303f63c79ab76ffa29698e4fade4c83f",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -638,7 +423,7 @@
     },
     {
       "path": "external_standards/kb_table_desktop_dark.png",
-      "sha256": "1c678810e8bbc29721ac25c568afd4d41e67a1c51d615092b3d2f5c191df24a7",
+      "sha256": "9e5c117479e01ca63370cc6bec92f367dda53f07561c95c8eca1da96b6908a1f",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -650,7 +435,7 @@
     },
     {
       "path": "external_standards/kb_table_desktop_dark_keyboard_focus.png",
-      "sha256": "380d136ddf9e0d20da911f8d29d11c8864cfdbeea603a25268d509b53de8205e",
+      "sha256": "bb6cb9bc8539de2427232877650c42f0f2e740b3e30cfa968603beecc9b73f44",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -662,7 +447,7 @@
     },
     {
       "path": "external_standards/kb_table_desktop_light.png",
-      "sha256": "40468040552efb858b9084ba9a527d8c504d140a82f23549d09e3b37356f8e6c",
+      "sha256": "f4575c74e34c3a36d4957e1be3cc6299670d24a56108842b3d3274a138f77736",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -674,7 +459,7 @@
     },
     {
       "path": "external_standards/kb_table_desktop_light_keyboard_focus.png",
-      "sha256": "150baa9c2caa2e26f5b5dc16832b07cb12fbf829453006759ac2e73e8a20e8db",
+      "sha256": "82d72029b0aeddf9aab2c1e08b25915686622e729cf5ba2bdd2de7851cb184c4",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -686,7 +471,7 @@
     },
     {
       "path": "external_standards/kb_table_mobile_light.png",
-      "sha256": "b8242258edab1a91970f4193666de7d96c378e013a2ad81dc6d53bea85bdab0e",
+      "sha256": "0158c1471c832f716327c02aaca381e4efcb96a06f6ae3eb972c571b8e154eba",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -698,7 +483,7 @@
     },
     {
       "path": "external_standards/kb_table_mobile_light_keyboard_focus.png",
-      "sha256": "e724e0a8689ce76098c58c6f6170e02b6dca3fde5fcd5680374928203300352c",
+      "sha256": "d9a9e21f6bbf092c4dc74ed7e80753494f2996cbc0ba4befa56c34148b83473a",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -710,9 +495,105 @@
     },
     {
       "path": "external_standards/models_table_desktop_light.png",
-      "sha256": "e703e6c71ab4baad0a83fef6f55807e9c420e018c7e285c40a8c4e38c5a90e23",
+      "sha256": "e5ef087ea6af9935edacb628d9d2d34bf8aebe041e7793434694470e279b9291",
       "viewport": "1440x900@2x",
       "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/login_error_desktop_dark.png",
+      "sha256": "248ffbc7174b0f85b62597def6626bd6c9f873aa406fe3c609f8da9ad53d9abb",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/login_error_desktop_light.png",
+      "sha256": "b481c52d1e14c5354f21019fa417cb17cdcf4b8326ea160b2d980d11c40fbeb6",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/login_mobile_dark.png",
+      "sha256": "7dba278a1d96ab7604fd3144e99a06e2e5bef296f2ab099714d3f5ef1f3ee01f",
+      "viewport": "390x844@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/models_desktop_dark.png",
+      "sha256": "38d3570eed28838263fc4e1837521ecdf383994cfadfa79bf936eb6024ea88a6",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/models_desktop_light.png",
+      "sha256": "3e28aea5c48717b770db5866ffc1375d15531d03db020891a5ae79ee3c07f3bd",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/pending_deletion_desktop_dark.png",
+      "sha256": "1113710be0989e73a52357d7e972f4d502f72887e2cd5bcc9322216436eeb392",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/pending_deletion_desktop_light.png",
+      "sha256": "c03a86f65ac861bcab6083ca3d91ee49f5b1bdefa714b0db61fe18ec7c192ac0",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "token_scale/register_desktop_dark.png",
+      "sha256": "9b52fed3ddb4e18b3b0da94f1aec6cfc37ac7ac4e4ea389efb62d43cfd5efaaf",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
@@ -845,6 +726,96 @@
     {
       "path": "release_smoke/login_mobile_light.png",
       "reason": "字号基准 13->14px 后未重采：发布冒烟需在预发环境按当前构建重出",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_1440_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citation_detail_390_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_1440_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_390_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_citations_390_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_1440_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/production_no_evidence_390_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citation_modal_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_1440_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_390_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_390_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_1440_dark.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_1440_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_390_light.png",
+      "reason": "采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组",
       "marked_at": "2026-12-25"
     }
   ],

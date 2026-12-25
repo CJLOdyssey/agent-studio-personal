@@ -134,10 +134,12 @@
 7. 工具确认卡片的倒计时使用 `role="timer"` 但不逐秒抢读屏焦点；状态变化通过 `aria-live="polite"` 播报“等待确认/已执行/已拒绝/已超时”；按钮在提交后禁用且焦点留在卡片内；风险等级必须有文字标识，不仅靠颜色。
 8. 空态与错误态必须区分：空态给下一步入口；错误态给重试/修复路径。
 9. 同一次失败只出现一个载体（见 2.7），主错误文案不出现请求编号/追踪 ID。
-10. 颜色只走令牌，且令牌分两层：
-    - 业务页面优先直接用全局 `--as-*` 令牌。
-    - 需要独立视觉的页面（认证页、协议页、注销冷静期页）允许定义页内变量（`--auth-*` / `--legal-*` / `--pending-*`），但必须同时提供 `:root`（浅色）与 `:root[data-theme='dark']`（深色）两套定义，键集完全同构，且规则体内不得出现任何字面色。
-    - 页内变量由 `lib/design_token_guard.test.ts` 强制：三页规则体字面色必须为 0；浅色值逐键冻结为迁移前字面值；每个浅色键必须有深色对应键。
+10. 颜色只走令牌，且令牌分三层（原始色阶 → 语义别名 → 组件）：
+    - `docs/design_tokens.json` 的 `palette` 是唯一原始色阶（blue/green/amber/red/purple/neutral/slate × 50…1000 十二档，亮度严格单向）；`color` 是语义别名，值必须是 `@族.档` 或 `@族.档@alpha`，除中性遮罩 `overlay_scrim` 外不得出现字面色。
+    - 业务页面直接用全局 `--as-*` 令牌。需要独立视觉的页面（认证页、协议页、注销冷静期页）允许定义页内变量（`--auth-*` / `--legal-*` / `--pending-*`），但值只能是 `var(--as-*)` 映射，**不再自带浅/深两套色值**；主题切换由令牌层负责，页面不得再写 `:root[data-theme='dark']` 覆盖块。
+    - `color:` 只允许文字语义令牌（`text-primary/secondary/muted/placeholder/disabled/on-accent/inverse` 与 `accent`、`*-text`）；状态色分四态使用：文字用 `*-text`、实底与指示点/条用 `*-solid`、浅底用 `*-soft`、描边与焦点环用 `*-border`。把 `*-solid` 当文字色（如 `#ff4444` 白底 3.41:1）或把 `surface` 当文字色都是错的。
+    - 禁止 `var(--as-color-x, #hex)` 带字面色 fallback：令牌名笔误时会静默渲染成另一个颜色。
+    - 规范细节与依据见 `docs/color_system_spec.md`；回归断言见 `lib/palette_scale_guard.test.ts`（12 档齐全、亮度单向、语义层无字面、两主题同构、四态齐全、全站无字面色、`color:` 白名单，另含 4 条判别力探针）。
 11. 品牌位图在深色主题下必须可读，且默认走「双资源」而非滤镜：浅色用 `agentstudio_logo.png`，深色用 `agentstudio_logo_dark.png`，两图同时渲染、装饰性那张 `alt="" aria-hidden="true"`，CSS 按 `[data-theme='dark']` 切换 `display`。禁止再用 `filter: invert(1) hue-rotate(180deg)` 兜底（会把字标蓝色一起反转并产生锯齿）。新增品牌物料必须同时产出浅/深两版。
 12. 文字与背景对比度必须达 WCAG 2.1 AA：正文/小字 ≥4.5:1，大字号（≥24px 或 ≥18.66px 加粗）≥3:1；禁用态与纯装饰图标不受此约束。半透明底色（soft 面）测对比度时必须先叠到页面底色再算，不能拿 rgba 的原始 RGB 当实底。
 13. 实底按钮必须用 `accent-solid` 系列做背景、`text-on-accent` 做文字；`accent` 只用于链接/强调文字。把浅色 `accent` 当按钮底色会让白字对比度掉到 2.4:1。
