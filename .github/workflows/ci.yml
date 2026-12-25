@@ -40,6 +40,9 @@ jobs:
       - name: Build workspace packages and apps
         run: pnpm run build
 
+      - name: Frontend bundle budget
+        run: pnpm run bundle:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

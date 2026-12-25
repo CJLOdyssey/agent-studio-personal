@@ -28,7 +28,8 @@
     "scheduler:start": "pnpm --filter @agentstudio/worker scheduler",
     "scheduled:worker:start": "pnpm --filter @agentstudio/worker scheduled:worker",
     "scan:release": "node scripts/release_artifact_scan.mjs",
-    "drill:restore": "node scripts/backup_restore_drill.mjs"
+    "drill:restore": "node scripts/backup_restore_drill.mjs",
+    "bundle:check": "node scripts/check_bundle_budget.mjs"
   },
   "devDependencies": {
     "@types/node": "26",
