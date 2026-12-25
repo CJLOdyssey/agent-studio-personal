@@ -1279,12 +1279,31 @@ async function runKeyboardTests(context) {
     undefined,
     { timeout: 10_000 },
   )
+  // 只断言「曾渲染」而不是「此刻还在」：流结束后前端会用服务端消息列表刷新，
+  // 而这条 SSE 是纯 UI 桩、不落库，刷新会把乐观气泡换回历史消息。用例要证明的是
+  // 「Enter 触发发送并渲染流式回复」，不是「桩消息被持久化」，所以用 MutationObserver
+  // 记录渲染瞬间，避免与列表刷新顺序耦合（曾在 CI 上因此单点失败一次）。
+  const replyProbe = '已完成键盘发送验收。'
+  await sendPage.evaluate((probe) => {
+    window.__keyboardReplySeen = document.body.innerText.includes(probe)
+    if (window.__keyboardReplySeen) return
+    const observer = new MutationObserver(() => {
+      if (document.body.innerText.includes(probe)) {
+        window.__keyboardReplySeen = true
+        observer.disconnect()
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+  }, replyProbe)
   await sendPage.keyboard.press('Enter')
   try {
-    await sendPage.getByText('已完成键盘发送验收。').waitFor({ timeout: 15000 })
+    await sendPage.waitForFunction(() => window.__keyboardReplySeen === true, undefined, {
+      timeout: 15000,
+    })
   } catch (error) {
     const diagnostics = await sendPage.evaluate(() => ({
       path: location.pathname,
+      replySeen: window.__keyboardReplySeen === true,
       bodyText: document.body.innerText.slice(0, 800),
       composerValue: document.querySelector('textarea')?.value ?? null,
       alerts: Array.from(document.querySelectorAll('[role="alert"]')).map(
