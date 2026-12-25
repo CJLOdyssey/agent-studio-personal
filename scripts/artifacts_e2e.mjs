@@ -173,7 +173,9 @@ async function loginFresh(email) {
 
 async function openArtifactMore(dialog) {
   await dialog.getByRole('button', { name: '更多', exact: true }).click()
-  const menu = dialog.getByRole('menu', { name: '成果更多操作' })
+  // 浮层渲染到 body 并取视口坐标，不再是被对话框包裹的 DOM 后代；菜单项后续可被正常点击，
+  // 这同时证明菜单画在对话框之上（被遮罩覆盖时 Playwright 会以 pointer-events 拦截失败）。
+  const menu = dialog.page().getByRole('menu', { name: '成果更多操作' })
   await menu.waitFor()
   return menu
 }
@@ -400,7 +402,7 @@ async function main() {
     'restore_creates_v3',
     moreV3Items.includes('版本历史（3）') &&
       (await previewV3.getByText('v3', { exact: true }).count()) >= 1 &&
-      (await previewV3.getByRole('menu', { name: '成果更多操作' }).count()) === 0,
+      (await page.getByRole('menu', { name: '成果更多操作' }).count()) === 0,
     await previewV3.innerText(),
   )
   const versionsAfterRestore = await apiCall(
