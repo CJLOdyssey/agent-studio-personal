@@ -12,6 +12,7 @@ import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './agents.module.css'
 import { CreateAgentModal } from './create_agent_modal'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 function agentIcon(agent: Agent): string {
   return agent.icon?.trim() || Array.from(agent.name.trim())[0] || '智'
@@ -76,7 +77,7 @@ export function AgentsListPage() {
           className={cn(ui.btn, ui.btnPrimary)}
           onClick={() => setCreateOpen(true)}
         >
-          <Icon name="plus" size={16} />
+          <Icon name="plus" size={ICON_SIZE.md} />
           新建智能体
         </button>
       }
@@ -85,7 +86,7 @@ export function AgentsListPage() {
         <div className={styles.listToolbar}>
           <label className={styles.searchBox}>
             <span className={styles.srOnly}>搜索智能体</span>
-            <Icon name="search" size={16} className={styles.searchIcon} />
+            <Icon name="search" size={ICON_SIZE.md} className={styles.searchIcon} />
             <input
               type="search"
               className={cn(ui.input, styles.searchInput)}
@@ -101,7 +102,7 @@ export function AgentsListPage() {
                 aria-label="清除搜索关键词"
                 onClick={() => setSearch('')}
               >
-                <Icon name="x" size={14} />
+                <Icon name="x" size={ICON_SIZE.sm} />
               </button>
             )}
           </label>
@@ -135,7 +136,7 @@ export function AgentsListPage() {
         ) : agents.length === 0 ? (
           <div className={styles.stateCard}>
             <div className={styles.stateIcon} aria-hidden="true">
-              <Icon name="agents" size={26} />
+              <Icon name="agents" size={ICON_SIZE.xl} />
             </div>
             <h2 className={styles.stateTitle}>还没有智能体</h2>
             <p className={styles.stateText}>
@@ -146,14 +147,14 @@ export function AgentsListPage() {
               className={cn(ui.btn, ui.btnPrimary)}
               onClick={() => setCreateOpen(true)}
             >
-              <Icon name="plus" size={16} />
+              <Icon name="plus" size={ICON_SIZE.md} />
               新建智能体
             </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className={styles.stateCard}>
             <div className={styles.stateIcon} aria-hidden="true">
-              <Icon name="search" size={24} />
+              <Icon name="search" size={ICON_SIZE.xl} />
             </div>
             <h2 className={styles.stateTitle}>没有找到匹配的智能体</h2>
             <p className={styles.stateText}>尝试换一个关键词，或清空搜索条件。</p>
@@ -186,18 +187,18 @@ export function AgentsListPage() {
                   </p>
                   <div className={styles.agentTags}>
                     <span className={styles.agentTag}>
-                      <Icon name="models" size={13} />
+                      <Icon name="models" size={ICON_SIZE.sm} />
                       {modelLabel(agent.model_id)}
                     </span>
                     <span className={styles.agentTag}>
-                      <Icon name="knowledge" size={13} />
+                      <Icon name="knowledge" size={ICON_SIZE.sm} />
                       知识库 {agent.kb_ids?.length ?? 0}
                     </span>
                   </div>
                 </Link>
                 <div className={styles.agentCardFooter}>
                   <Link to={`/agents/${agent.id}`} className={cn(ui.btn, ui.btnSm, ui.btnOutline)}>
-                    <Icon name="edit" size={14} />
+                    <Icon name="edit" size={ICON_SIZE.sm} />
                     配置
                   </Link>
                   <button
@@ -205,7 +206,7 @@ export function AgentsListPage() {
                     className={cn(ui.btn, ui.btnSm, ui.btnDangerLink)}
                     onClick={() => setDeleteTarget(agent)}
                   >
-                    <Icon name="trash" size={14} />
+                    <Icon name="trash" size={ICON_SIZE.sm} />
                     删除
                   </button>
                 </div>

@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
 import { ENABLED_VENDORS, VENDOR_LABELS, type VendorOption, MODEL_TYPE_LABELS } from './constants'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ProviderWizardProps {
   providers: Provider[]
@@ -210,7 +211,7 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
                 aria-current={state === 'active' ? 'step' : undefined}
               >
                 <span className={styles.stepNum}>
-                  {state === 'done' ? <Icon name="check" size={13} /> : item.id}
+                  {state === 'done' ? <Icon name="check" size={ICON_SIZE.sm} /> : item.id}
                 </span>
                 <span>{item.label}</span>
               </li>
@@ -529,7 +530,7 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
             </div>
 
             <p className={styles.verifyNote}>
-              <Icon name="info" size={15} />
+              <Icon name="info" size={ICON_SIZE.md} />
               <span>
                 「校验并保存」会携带该密钥向供应商发起一次真实请求：校验失败时不保存供应商；「仅保存不校验」会直接保存并标记为待验证，稍后可在供应商卡片测试连接。
               </span>
@@ -539,7 +540,7 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
 
         {generalError && (
           <div className={ui.formError} role="alert" aria-live="assertive">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{generalError}</span>
           </div>
         )}

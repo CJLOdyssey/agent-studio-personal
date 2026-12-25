@@ -21,6 +21,7 @@ import { formatDateTime, formatNumber, formatPercent, formatTokenCount } from '.
 import ui from '../../components/ui/ui.module.css'
 import { BudgetCard } from '../models/budget_card'
 import styles from './usage_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 const RANGE_OPTIONS: Array<{ value: UsageRange; label: string; desc: string }> = [
   { value: 'month', label: '本月', desc: '按本月自然月汇总 Token 消耗' },
@@ -267,7 +268,7 @@ export function UsagePage() {
             className={cn(ui.btn, ui.btnOutline, ui.btnSm)}
             onClick={() => setBudgetOpen(true)}
           >
-            <Icon name="chart" size={16} />
+            <Icon name="chart" size={ICON_SIZE.md} />
             设置预算
           </button>
           <button
@@ -283,7 +284,7 @@ export function UsagePage() {
     >
       <div className={styles.stack}>
         <div className={styles.notice}>
-          <Icon name="info" size={16} />
+          <Icon name="info" size={ICON_SIZE.md} />
           <span>
             用量口径：记录主页对话、智能体试运行、定时任务与知识库处理中的模型调用；Token
             优先采用供应商返回值，缺失时按文本估算并标注；费用按已配置的估算单价计算，不代表供应商真实账单。
@@ -355,7 +356,7 @@ export function UsagePage() {
         {/* 单通道：创建任务失败（还没有 job）走行内错误；任务已有状态时一律由下面的横幅承载 */}
         {exportError && !exportJob && (
           <div className={ui.formError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{exportError}</span>
             <button
               type="button"
@@ -421,7 +422,7 @@ export function UsagePage() {
         ) : summaryQuery.isError ? (
           <div className={styles.stateCard} role="alert">
             <span className={styles.stateIcon} aria-hidden="true">
-              <Icon name="alert" size={22} />
+              <Icon name="alert" size={ICON_SIZE.xl} />
             </span>
             <h2>用量统计加载失败</h2>
             <p>{errorMessage(summaryQuery.error)}</p>
@@ -484,7 +485,7 @@ export function UsagePage() {
                 )}
                 role={budgetStatus === 'exceeded_hard' ? 'alert' : 'status'}
               >
-                <Icon name="alert" size={16} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>
                   {budgetStatus === 'warning'
                     ? `本月 Token 预算已使用 ${formatPercent(budget.ratio)}，达到 80% 提醒阈值，请留意用量或调整预算。`
@@ -625,7 +626,7 @@ export function UsagePage() {
                         <tr>
                           <td colSpan={5} className={styles.emptyCell}>
                             <div className={styles.emptyIcon} aria-hidden="true">
-                              <Icon name="chart" size={20} />
+                              <Icon name="chart" size={ICON_SIZE.lg} />
                             </div>
                             <div className={styles.emptyTitle}>当前筛选暂无用量</div>
                             <p className={styles.emptyDesc}>
@@ -711,7 +712,7 @@ export function UsagePage() {
                           <tr>
                             <td colSpan={6} className={styles.emptyCell}>
                               <div className={styles.emptyIcon} aria-hidden="true">
-                                <Icon name="chart" size={20} />
+                                <Icon name="chart" size={ICON_SIZE.lg} />
                               </div>
                               <div className={styles.emptyTitle}>当前筛选暂无调用记录</div>
                               <p className={styles.emptyDesc}>

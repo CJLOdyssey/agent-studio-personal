@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
 import { providerDisplayName } from './constants'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ProviderKeyModalProps {
   provider: Provider
@@ -182,7 +183,7 @@ export function ProviderKeyModal({ provider, onClose, onSaved }: ProviderKeyModa
 
         {invalid && (
           <div className={cn(styles.inlineNotice, styles.inlineNoticeWarn)} role="status">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>
               当前密钥未通过供应商校验
               {provider.last_error_code ? `（${provider.last_error_code}）` : ''}。 请填写新的 API
@@ -193,7 +194,7 @@ export function ProviderKeyModal({ provider, onClose, onSaved }: ProviderKeyModa
 
         {provider.key_status === 'disabled' && (
           <div className={cn(styles.inlineNotice, styles.inlineNoticeWarn)} role="status">
-            <Icon name="info" size={16} />
+            <Icon name="info" size={ICON_SIZE.md} />
             <span>
               该供应商密钥已停用，其下模型不可调用；停用期间可能已清理默认模型或智能体引用。
             </span>
@@ -300,14 +301,14 @@ export function ProviderKeyModal({ provider, onClose, onSaved }: ProviderKeyModa
             )}
             role={verifyResult.ok ? 'status' : 'alert'}
           >
-            <Icon name={verifyResult.ok ? 'check' : 'alert'} size={16} />
+            <Icon name={verifyResult.ok ? 'check' : 'alert'} size={ICON_SIZE.md} />
             <span>{verifyResult.text}</span>
           </div>
         )}
 
         {localError && (
           <div className={ui.formError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{localError}</span>
           </div>
         )}

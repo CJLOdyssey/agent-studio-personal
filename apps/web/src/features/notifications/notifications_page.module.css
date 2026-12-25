@@ -10,15 +10,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
-  padding: var(--as-space-5) var(--as-space-6);
+  gap: var(--as-space-8);
+  padding: var(--as-space-12) var(--as-space-16);
   border-bottom: 1px solid var(--as-color-border-subtle);
 }
 
 .filters {
   display: flex;
   align-items: center;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -29,7 +29,7 @@
 
 .filterBtn {
   flex-shrink: 0;
-  padding: 6px 12px;
+  padding: var(--as-space-6) var(--as-space-12);
   border: 1px solid transparent;
   border-radius: var(--as-radius-full);
   background: transparent;
@@ -72,9 +72,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--as-space-6);
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--as-space-12);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-card);
@@ -112,9 +112,9 @@
 .item {
   display: flex;
   align-items: flex-start;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   width: 100%;
-  padding: var(--as-space-5) var(--as-space-6);
+  padding: var(--as-space-12) var(--as-space-16);
   border: 0;
   background: transparent;
   color: inherit;
@@ -177,7 +177,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--as-space-4);
   min-width: 0;
 }
 
@@ -185,7 +185,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--as-space-8);
 }
 
 .itemTitle {
@@ -204,7 +204,7 @@
 }
 
 .typeLabel {
-  padding: 1px 7px;
+  padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-muted);
@@ -222,14 +222,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--as-space-8);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .deletedChip {
-  padding: 1px 7px;
+  padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-secondary);
@@ -255,8 +255,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--as-space-3);
-  padding: 56px var(--as-space-6);
+  gap: var(--as-space-6);
+  padding: var(--as-space-56) var(--as-space-16);
   color: var(--as-color-text-secondary);
   text-align: center;
 }
@@ -290,29 +290,29 @@
 .loadMoreWrap {
   display: flex;
   justify-content: center;
-  padding: var(--as-space-5);
+  padding: var(--as-space-12);
   border-top: 1px solid var(--as-color-border-subtle);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .toolbar {
     flex-direction: column;
     align-items: stretch;
-    padding: var(--as-space-4);
+    padding: var(--as-space-8);
   }
 
   .filters {
-    margin-inline: calc(-1 * var(--as-space-1));
-    padding-inline: var(--as-space-1);
+    margin-inline: calc(-1 * var(--as-space-2));
+    padding-inline: var(--as-space-2);
   }
 
   .summary {
-    padding-inline: 2px;
+    padding-inline: var(--as-space-2);
   }
 
   .item {
-    gap: var(--as-space-3);
-    padding: var(--as-space-4);
+    gap: var(--as-space-6);
+    padding: var(--as-space-8);
   }
 
   .typeIcon {

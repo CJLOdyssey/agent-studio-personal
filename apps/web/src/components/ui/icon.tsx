@@ -1,5 +1,7 @@
 import type { SVGProps } from 'react'
 
+import { ICON_SIZE, ICON_STROKE, type IconSize } from '../../lib/icon_size'
+
 export type IconName =
   | 'workspace'
   | 'agents'
@@ -198,10 +200,10 @@ const PATHS: Record<IconName, React.ReactNode> = {
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName
-  size?: number
+  size?: IconSize
 }
 
-export function Icon({ name, size = 18, ...rest }: IconProps) {
+export function Icon({ name, size = ICON_SIZE.md, ...rest }: IconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -210,7 +212,7 @@ export function Icon({ name, size = 18, ...rest }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth={ICON_STROKE}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

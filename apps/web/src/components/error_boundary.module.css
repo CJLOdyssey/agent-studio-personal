@@ -2,13 +2,13 @@
   display: grid;
   place-items: center;
   min-height: 100vh;
-  padding: var(--as-space-8);
+  padding: var(--as-space-24);
   background: var(--as-color-surface);
 }
 
 .card {
   width: min(460px, 100%);
-  padding: var(--as-space-9);
+  padding: var(--as-space-32);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-card);
@@ -16,14 +16,14 @@
 }
 
 .title {
-  margin: 0 0 var(--as-space-4);
+  margin: 0 0 var(--as-space-8);
   font-size: var(--as-font-size-xl);
   line-height: var(--as-line-height-snug);
   color: var(--as-color-text-primary);
 }
 
 .desc {
-  margin: 0 0 var(--as-space-6);
+  margin: 0 0 var(--as-space-16);
   font-size: var(--as-font-size-base);
   line-height: var(--as-line-height-relaxed);
   color: var(--as-color-text-secondary);
@@ -32,14 +32,14 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-4);
-  margin-bottom: var(--as-space-5);
+  gap: var(--as-space-8);
+  margin-bottom: var(--as-space-12);
 }
 
 .primary,
 .secondary {
   min-height: 36px;
-  padding: 0 var(--as-space-6);
+  padding: 0 var(--as-space-16);
   border-radius: var(--as-radius-md);
   font-size: var(--as-font-size-base);
   cursor: pointer;

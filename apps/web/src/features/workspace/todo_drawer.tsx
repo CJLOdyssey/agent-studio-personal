@@ -14,6 +14,7 @@ import {
   dueMeta,
   shortDateLabel,
 } from './workspace_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface TodoDrawerProps {
   todo: TodoItem
@@ -136,7 +137,7 @@ export function TodoDrawer({
             onClick={onClose}
             disabled={busy}
           >
-            <Icon name="x" size={18} />
+            <Icon name="x" size={ICON_SIZE.md} />
           </button>
         </header>
         <div className={styles.drawerBody}>

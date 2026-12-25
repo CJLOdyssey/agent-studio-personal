@@ -1,19 +1,19 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--as-space-20);
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--as-space-8);
 }
 
 .badge {
   align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: var(--as-space-4) var(--as-space-8);
+  border-radius: var(--as-radius-full);
   background: var(--pending-warning-surface);
   color: var(--pending-warning-text);
   font-size: var(--as-font-size-sm);
@@ -43,16 +43,16 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--as-space-12);
 }
 
 .summaryItem {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: var(--as-space-4);
+  padding: var(--as-space-12) var(--as-space-16);
   border: 1px solid var(--pending-border);
-  border-radius: 14px;
+  border-radius: var(--as-radius-lg);
   background: var(--pending-surface-muted);
 }
 
@@ -69,9 +69,9 @@
 
 .notice {
   margin: 0;
-  padding: 12px 14px;
+  padding: var(--as-space-12) var(--as-space-12);
   border: 1px solid var(--pending-warning-border);
-  border-radius: 12px;
+  border-radius: var(--as-radius-lg);
   background: var(--pending-warning-surface-soft);
   color: var(--pending-warning-text-strong);
   font-size: var(--as-font-size-base);
@@ -81,17 +81,17 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--as-space-16);
 }
 
 .card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 18px;
+  gap: var(--as-space-8);
+  padding: var(--as-space-16);
   border: 1px solid var(--pending-border);
-  border-radius: 16px;
+  border-radius: var(--as-radius-xl);
   background: var(--pending-surface);
 }
 
@@ -112,7 +112,7 @@
 .checkLabel {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--as-space-8);
   color: var(--pending-text-body);
   font-size: var(--as-font-size-base);
   line-height: 1.55;
@@ -123,15 +123,15 @@
   flex: none;
   width: 15px;
   height: 15px;
-  margin: 2px 0 0;
+  margin: var(--as-space-2) 0 0;
   accent-color: var(--pending-accent);
 }
 
 .primaryBtn,
 .secondaryBtn {
   min-height: 42px;
-  padding: 0 18px;
-  border-radius: 999px;
+  padding: 0 var(--as-space-16);
+  border-radius: var(--as-radius-full);
   font: inherit;
   font-size: var(--as-font-size-base);
   font-weight: 500;
@@ -179,7 +179,7 @@
 .jobPending {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--as-space-8);
   margin: 0;
   color: var(--pending-text-body);
   font-size: var(--as-font-size-base);
@@ -196,12 +196,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--as-space-8);
   width: 100%;
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--as-space-8) var(--as-space-12);
   border: 1px solid var(--pending-success-border);
-  border-radius: 12px;
+  border-radius: var(--as-radius-lg);
   background: var(--pending-success-surface);
   color: var(--pending-success-text);
   font-size: var(--as-font-size-base);
@@ -222,10 +222,10 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-top: var(--as-space-4);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .cards,
   .summary {
     grid-template-columns: 1fr;

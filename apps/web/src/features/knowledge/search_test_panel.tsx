@@ -11,6 +11,7 @@ import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { formatNumber } from '../../lib/format'
 import { kbErrorText, searchModeLabel } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface SearchTestPanelProps {
   kb: KnowledgeBase
@@ -114,7 +115,7 @@ export function SearchTestPanel({
     <div className={styles.searchPanel}>
       {reindexing && (
         <div className={styles.banner} role="status">
-          <Icon name="refresh" size={16} />
+          <Icon name="refresh" size={ICON_SIZE.md} />
           <span>知识库正在重建索引，重建完成前无法执行搜索测试。</span>
         </div>
       )}
@@ -151,7 +152,7 @@ export function SearchTestPanel({
                 type="button"
                 className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
                 onClick={onRetryConfig}
-                style={{ marginLeft: 'var(--as-space-2)' }}
+                style={{ marginLeft: 'var(--as-space-4)' }}
               >
                 重新读取
               </button>
@@ -161,7 +162,7 @@ export function SearchTestPanel({
                 type="button"
                 className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
                 onClick={onOpenConfig}
-                style={{ marginLeft: 'var(--as-space-3)' }}
+                style={{ marginLeft: 'var(--as-space-6)' }}
               >
                 搜索配置
               </button>
@@ -180,7 +181,7 @@ export function SearchTestPanel({
 
       {error && (
         <div className={styles.bannerError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>{error}</span>
         </div>
       )}
@@ -210,7 +211,7 @@ export function SearchTestPanel({
                       ? 'info'
                       : 'check'
                 }
-                size={16}
+                size={ICON_SIZE.md}
               />
               <span>{rerankStatusText(result.rerank)}</span>
             </div>

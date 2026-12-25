@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn'
 import { formatDateTime } from '../../lib/format'
 import { isApiError } from '../../lib/errors'
 import styles from './notifications_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type NotificationFilter = 'all' | 'unread' | 'success' | 'info' | 'warning' | 'danger'
 
@@ -172,7 +173,7 @@ export function NotificationsPage() {
           onClick={() => void handleMarkAllRead()}
           disabled={pendingAction !== null || unreadCount === 0}
         >
-          <Icon name="check" size={15} />
+          <Icon name="check" size={ICON_SIZE.md} />
           {pendingAction === 'all' ? '处理中…' : '全部标为已读'}
         </button>
       }
@@ -214,7 +215,7 @@ export function NotificationsPage() {
               className={styles.retryBtn}
               onClick={() => void notificationsQuery.refetch()}
             >
-              <Icon name="refresh" size={14} />
+              <Icon name="refresh" size={ICON_SIZE.sm} />
               重试
             </button>
           </div>
@@ -223,7 +224,7 @@ export function NotificationsPage() {
         {!notificationsQuery.isLoading && !notificationsQuery.isError && items.length === 0 && (
           <div className={styles.empty} role="status">
             <span className={styles.emptyIcon} aria-hidden="true">
-              <Icon name="bell" size={24} />
+              <Icon name="bell" size={ICON_SIZE.xl} />
             </span>
             <h2>{EMPTY_COPY[filter].title}</h2>
             <p>{EMPTY_COPY[filter].description}</p>
@@ -252,7 +253,7 @@ export function NotificationsPage() {
                   >
                     <span className="sr-only">{unread ? '未读消息：' : ''}</span>
                     <span className={cn(styles.typeIcon, meta.className)} aria-hidden="true">
-                      <Icon name={meta.icon} size={17} />
+                      <Icon name={meta.icon} size={ICON_SIZE.md} />
                     </span>
                     <span className={styles.itemMain}>
                       <span className={styles.itemHead}>

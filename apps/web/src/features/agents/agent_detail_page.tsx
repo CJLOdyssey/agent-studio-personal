@@ -35,6 +35,7 @@ import {
   validateAgentSystemPromptLocal,
   type AgentDraft,
 } from './agents_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 const AUTOSAVE_DELAY_MS = 420
 
@@ -323,7 +324,7 @@ export function AgentDetailPage() {
       actions={
         <div className={styles.headerActions}>
           <Link to="/agents" className={cn(ui.btn, ui.btnGhost, ui.btnSm)}>
-            <Icon name="arrow-left" size={15} />
+            <Icon name="arrow-left" size={ICON_SIZE.md} />
             返回列表
           </Link>
           <button
@@ -386,7 +387,7 @@ export function AgentDetailPage() {
               aria-label="关闭参数提示"
               onClick={() => setWarnings([])}
             >
-              <Icon name="x" size={15} />
+              <Icon name="x" size={ICON_SIZE.md} />
             </button>
           </div>
         )}
@@ -789,7 +790,7 @@ export function AgentDetailPage() {
                               }))
                             }
                           >
-                            <Icon name="x" size={13} />
+                            <Icon name="x" size={ICON_SIZE.sm} />
                           </button>
                         </span>
                       ))}
@@ -1066,7 +1067,7 @@ export function AgentDetailPage() {
                 className={cn(ui.btn, ui.btnSm, ui.btnDangerLink)}
                 onClick={() => setDeleteOpen(true)}
               >
-                <Icon name="trash" size={14} />
+                <Icon name="trash" size={ICON_SIZE.sm} />
                 删除智能体
               </button>
             </div>

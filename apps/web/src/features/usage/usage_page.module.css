@@ -1,22 +1,22 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   min-width: 0;
 }
 
 .headActions {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   flex-wrap: wrap;
 }
 
 .notice {
   display: flex;
   align-items: flex-start;
-  gap: var(--as-space-4);
-  padding: var(--as-space-5) var(--as-space-6);
+  gap: var(--as-space-8);
+  padding: var(--as-space-12) var(--as-space-16);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-raised);
@@ -27,7 +27,7 @@
 
 .notice > svg {
   flex: none;
-  margin-top: var(--as-space-1);
+  margin-top: var(--as-space-2);
   color: var(--as-color-accent);
 }
 
@@ -35,16 +35,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-wrap: wrap;
 }
 
 .segmented {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-1);
+  gap: var(--as-space-2);
   flex: none;
-  padding: var(--as-space-1);
+  padding: var(--as-space-2);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-hover);
@@ -52,7 +52,7 @@
 
 .segBtn {
   height: var(--as-control-height-sm);
-  padding: 0 var(--as-space-5);
+  padding: 0 var(--as-space-12);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -80,7 +80,7 @@
 .filters {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   flex-wrap: wrap;
   margin-left: auto;
 }
@@ -95,7 +95,7 @@
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(-1 * var(--as-space-hairline));
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -106,7 +106,7 @@
   min-width: 140px;
   max-width: 220px;
   height: var(--as-control-height-md);
-  padding: 0 var(--as-space-8) 0 var(--as-space-5);
+  padding: 0 var(--as-space-24) 0 var(--as-space-12);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-card);
@@ -125,9 +125,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-wrap: wrap;
-  padding: var(--as-space-5) var(--as-space-6);
+  padding: var(--as-space-12) var(--as-space-16);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-accent-soft);
@@ -146,8 +146,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--as-space-5);
-  padding: var(--as-space-11) var(--as-space-8);
+  gap: var(--as-space-12);
+  padding: var(--as-space-48) var(--as-space-24);
   border: 1px dashed var(--as-color-border);
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
@@ -172,8 +172,8 @@
 .stateIcon {
   display: inline-grid;
   place-items: center;
-  width: var(--as-space-11);
-  height: var(--as-space-11);
+  width: var(--as-space-48);
+  height: var(--as-space-48);
   border-radius: var(--as-radius-full);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
@@ -182,13 +182,13 @@
 .kpiGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
 }
 
 .kpiCard,
 .card {
   min-width: 0;
-  padding: var(--as-space-6) var(--as-space-7);
+  padding: var(--as-space-16) var(--as-space-20);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-card);
@@ -199,7 +199,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -211,7 +211,7 @@
 }
 
 .kpiValue {
-  margin-top: var(--as-space-3);
+  margin-top: var(--as-space-6);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-4xl);
   font-weight: var(--as-font-weight-bold);
@@ -220,7 +220,7 @@
 }
 
 .kpiSub {
-  margin-top: var(--as-space-3);
+  margin-top: var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-snug);
@@ -229,8 +229,8 @@
 .budgetAlert {
   display: flex;
   align-items: center;
-  gap: var(--as-space-5);
-  padding: var(--as-space-5) var(--as-space-6);
+  gap: var(--as-space-12);
+  padding: var(--as-space-12) var(--as-space-16);
   border-radius: var(--as-radius-md);
   font-size: var(--as-font-size-base);
   line-height: var(--as-line-height-snug);
@@ -268,7 +268,7 @@
 .dashGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   align-items: stretch;
 }
 
@@ -280,8 +280,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-5);
-  margin-bottom: var(--as-space-3);
+  gap: var(--as-space-12);
+  margin-bottom: var(--as-space-6);
 }
 
 .cardTitle {
@@ -293,7 +293,7 @@
 }
 
 .cardDesc {
-  margin: var(--as-space-1) 0 0;
+  margin: var(--as-space-2) 0 0;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-snug);
@@ -302,29 +302,29 @@
 .legend {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   flex: none;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
 
 .legendDot {
-  width: var(--as-space-4);
-  height: var(--as-space-4);
+  width: var(--as-space-8);
+  height: var(--as-space-8);
   border-radius: var(--as-radius-full);
   background: var(--as-color-accent-solid);
 }
 
 .chart {
-  margin-top: var(--as-space-5);
+  margin-top: var(--as-space-12);
 }
 
 .chartBars {
   display: flex;
   align-items: stretch;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   height: 156px;
-  padding: var(--as-space-3) 0 var(--as-space-1);
+  padding: var(--as-space-6) 0 var(--as-space-2);
   border-bottom: 1px solid var(--as-color-border-subtle);
 }
 
@@ -342,7 +342,7 @@
   width: 100%;
   max-width: 22px;
   min-height: 2px;
-  border-radius: var(--as-radius-xs) var(--as-radius-xs) var(--as-space-1) var(--as-space-1);
+  border-radius: var(--as-radius-xs) var(--as-radius-xs) 0 0;
   background: color-mix(in srgb, var(--as-color-accent) 72%, var(--as-color-surface-card));
 }
 
@@ -353,8 +353,8 @@
 .chartAxis {
   display: flex;
   justify-content: space-between;
-  gap: var(--as-space-4);
-  margin-top: var(--as-space-3);
+  gap: var(--as-space-8);
+  margin-top: var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
@@ -365,7 +365,7 @@
   align-items: center;
   justify-content: center;
   min-height: 171px;
-  margin-top: var(--as-space-5);
+  margin-top: var(--as-space-12);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
@@ -385,17 +385,17 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-wrap: wrap;
-  padding: var(--as-space-6) var(--as-space-7) var(--as-space-5);
+  padding: var(--as-space-16) var(--as-space-20) var(--as-space-12);
 }
 
 .tableTabs {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-1);
+  gap: var(--as-space-2);
   flex: none;
-  padding: var(--as-space-1);
+  padding: var(--as-space-2);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-hover);
@@ -403,7 +403,7 @@
 
 .tableTab {
   height: var(--as-control-height-sm);
-  padding: 0 var(--as-space-5);
+  padding: 0 var(--as-space-12);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -428,7 +428,7 @@
 }
 
 .table th {
-  padding: var(--as-space-5) var(--as-space-7);
+  padding: var(--as-space-12) var(--as-space-20);
   border-top: 1px solid var(--as-color-border-subtle);
   border-bottom: 1px solid var(--as-color-border-subtle);
   background: var(--as-color-surface-raised);
@@ -440,7 +440,7 @@
 }
 
 .table td {
-  padding: var(--as-space-5) var(--as-space-7);
+  padding: var(--as-space-12) var(--as-space-20);
   border-bottom: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-secondary);
   line-height: var(--as-line-height-snug);
@@ -460,7 +460,7 @@
 .tokenCell {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-1);
+  gap: var(--as-space-2);
 }
 
 .tokenCell strong {
@@ -477,7 +477,7 @@
 .share {
   display: flex;
   align-items: center;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   font-variant-numeric: tabular-nums;
 }
 
@@ -499,11 +499,11 @@
 }
 
 .estBadge {
-  margin-left: var(--as-space-3);
+  margin-left: var(--as-space-6);
 }
 
 .emptyCell {
-  padding: var(--as-space-9) var(--as-space-6) var(--as-space-10) !important;
+  padding: var(--as-space-32) var(--as-space-16) var(--as-space-40) !important;
   text-align: center;
 }
 
@@ -512,7 +512,7 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  margin: 0 auto var(--as-space-4);
+  margin: 0 auto var(--as-space-8);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
@@ -526,7 +526,7 @@
 
 .emptyDesc {
   max-width: 440px;
-  margin: var(--as-space-2) auto 0;
+  margin: var(--as-space-4) auto 0;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
@@ -536,8 +536,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--as-space-5);
-  padding: var(--as-space-10) var(--as-space-6);
+  gap: var(--as-space-12);
+  padding: var(--as-space-40) var(--as-space-16);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -546,9 +546,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-wrap: wrap;
-  padding: var(--as-space-5) var(--as-space-7);
+  padding: var(--as-space-12) var(--as-space-20);
   border-top: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
@@ -561,13 +561,13 @@
   text-align: right;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .dashGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .headActions {
     width: 100%;
   }
@@ -577,12 +577,12 @@
   }
 
   .notice {
-    padding: var(--as-space-5);
+    padding: var(--as-space-12);
   }
 
   .toolbar {
     align-items: stretch;
-    gap: var(--as-space-4);
+    gap: var(--as-space-8);
   }
 
   .segmented {
@@ -591,7 +591,7 @@
 
   .segBtn {
     flex: 1 1 0;
-    padding: 0 var(--as-space-1);
+    padding: 0 var(--as-space-2);
   }
 
   .filters {
@@ -610,15 +610,15 @@
 
   .kpiGrid {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--as-space-4);
+    gap: var(--as-space-8);
   }
 
   .kpiCard {
-    padding: var(--as-space-5) var(--as-space-6);
+    padding: var(--as-space-12) var(--as-space-16);
   }
 
   .kpiValue {
-    margin-top: var(--as-space-3);
+    margin-top: var(--as-space-6);
     font-size: var(--as-font-size-3xl);
   }
 
@@ -628,11 +628,11 @@
 
   .chartBars {
     height: 136px;
-    gap: var(--as-space-1);
+    gap: var(--as-space-2);
   }
 
   .tableHead {
-    padding: var(--as-space-5) var(--as-space-5) var(--as-space-4);
+    padding: var(--as-space-12) var(--as-space-12) var(--as-space-8);
   }
 
   .tableTabs {
@@ -656,7 +656,7 @@
   }
 
   .table tbody tr {
-    padding: var(--as-space-5) var(--as-space-6);
+    padding: var(--as-space-12) var(--as-space-16);
     border-bottom: 1px solid var(--as-color-border-subtle);
   }
 
@@ -668,8 +668,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--as-space-6);
-    padding: var(--as-space-2) 0;
+    gap: var(--as-space-16);
+    padding: var(--as-space-4) 0;
     border: none;
     text-align: right;
   }
@@ -684,7 +684,7 @@
 
   .table tbody td.emptyCell {
     display: block;
-    padding: var(--as-space-7) var(--as-space-3) var(--as-space-8) !important;
+    padding: var(--as-space-20) var(--as-space-6) var(--as-space-24) !important;
     text-align: center;
   }
 
@@ -707,7 +707,7 @@
   }
 
   .tableFoot {
-    padding: var(--as-space-5) var(--as-space-5);
+    padding: var(--as-space-12) var(--as-space-12);
   }
 
   .budgetFoot {

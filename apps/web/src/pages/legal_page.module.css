@@ -1,6 +1,6 @@
 .page {
   min-height: 100dvh;
-  padding: 48px 20px 64px;
+  padding: var(--as-space-48) var(--as-space-20) var(--as-space-64);
   background: var(--legal-page-bg);
   color: var(--legal-text);
 }
@@ -14,7 +14,7 @@
   display: block;
   width: auto;
   height: 30px;
-  margin-bottom: 28px;
+  margin-bottom: var(--as-space-28);
 }
 
 /* 同 auth.css：深色主题切换到独立字标资源，避免滤镜在边缘产生毛刺。 */
@@ -31,44 +31,44 @@
 }
 
 .title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--as-space-8);
   font-size: var(--as-font-size-3xl);
   font-weight: 600;
 }
 
 .meta {
-  margin: 0 0 18px;
+  margin: 0 0 var(--as-space-16);
   color: var(--legal-text-faint);
   font-size: var(--as-font-size-base);
 }
 
 .summary {
-  margin: 0 0 24px;
+  margin: 0 0 var(--as-space-24);
   color: var(--legal-text-muted);
   font-size: var(--as-font-size-base);
   line-height: 1.75;
 }
 
 .section {
-  margin-top: 22px;
+  margin-top: var(--as-space-20);
 }
 
 .heading {
-  margin: 0 0 8px;
+  margin: 0 0 var(--as-space-8);
   font-size: var(--as-font-size-xl);
   font-weight: 600;
 }
 
 .paragraph {
-  margin: 0 0 10px;
+  margin: 0 0 var(--as-space-8);
   color: var(--legal-text-body);
   font-size: var(--as-font-size-base);
   line-height: 1.85;
 }
 
 .disclaimer {
-  margin: 28px 0 0;
-  padding-top: 16px;
+  margin: var(--as-space-28) 0 0;
+  padding-top: var(--as-space-16);
   border-top: 1px solid var(--legal-border);
   color: var(--legal-text-faint);
   font-size: var(--as-font-size-sm);
@@ -78,8 +78,8 @@
 .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 18px;
-  margin-top: 24px;
+  gap: var(--as-space-8) var(--as-space-16);
+  margin-top: var(--as-space-24);
   font-size: var(--as-font-size-base);
 }
 
@@ -92,9 +92,9 @@
   text-decoration: underline;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 479px) {
   .page {
-    padding: 28px 16px 48px;
+    padding: var(--as-space-28) var(--as-space-16) var(--as-space-48);
   }
 
   .title {

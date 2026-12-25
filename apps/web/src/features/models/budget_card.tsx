@@ -11,6 +11,7 @@ import { formatDateTime, formatNumber } from '../../lib/format'
 import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 const STATUS_META = {
   normal: { label: '预算正常', tone: styles.badgeNormal },
@@ -57,7 +58,7 @@ export function BudgetCard({
     return (
       <section className={styles.budgetCard} aria-label="本月预算">
         <div className={ui.formError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>预算信息加载失败：{errorMessage(query.error)}</span>
           <button
             type="button"
@@ -142,13 +143,13 @@ export function BudgetCard({
             </div>
             {status === 'warning' && (
               <p className={cn(styles.budgetAlert, styles.budgetAlertWarn)} role="status">
-                <Icon name="info" size={16} />
+                <Icon name="info" size={ICON_SIZE.md} />
                 <span>本月 Token 预算已使用超过 80%，请留意用量或调整预算。</span>
               </p>
             )}
             {status === 'exceeded_soft' && (
               <p className={cn(styles.budgetAlert, styles.budgetAlertWarn)} role="status">
-                <Icon name="alert" size={16} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>
                   本月 Token 预算已超出；当前未开启硬限制，仍可继续调用模型，建议调整预算。
                 </span>
@@ -156,7 +157,7 @@ export function BudgetCard({
             )}
             {status === 'exceeded_hard' && (
               <p className={cn(styles.budgetAlert, styles.budgetAlertDanger)} role="alert">
-                <Icon name="alert" size={16} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>
                   本月 Token
                   预算已用完且开启硬限制，新的模型调用已暂停。可提高预算或关闭硬限制后继续使用。
@@ -356,7 +357,7 @@ function BudgetModal({
 
           {error && (
             <div className={ui.formError} role="alert">
-              <Icon name="alert" size={16} />
+              <Icon name="alert" size={ICON_SIZE.md} />
               <span>{error}</span>
             </div>
           )}
@@ -439,7 +440,7 @@ export function BudgetTopBanner({ onAdjust }: { onAdjust: () => void }) {
       className={cn(styles.topBudgetBanner, meta.danger && styles.topBudgetBannerDanger)}
       role={meta.danger ? 'alert' : 'status'}
     >
-      <Icon name="alert" size={16} />
+      <Icon name="alert" size={ICON_SIZE.md} />
       <span>
         <strong>{meta.label}</strong>：{meta.message}
       </span>

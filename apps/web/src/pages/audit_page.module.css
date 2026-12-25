@@ -1,19 +1,19 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
 }
 
 .headActions {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   flex-wrap: wrap;
 }
 
 .retentionNote {
   margin: 0;
-  padding: var(--as-space-4) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-12);
   border: 1px solid color-mix(in srgb, var(--as-color-accent) 30%, var(--as-color-border));
   border-radius: var(--as-radius-lg);
   background: color-mix(in srgb, var(--as-color-accent) 5%, var(--as-color-surface-card));
@@ -26,8 +26,8 @@
   display: grid;
   grid-template-columns: 180px 200px minmax(0, 1fr);
   align-items: end;
-  gap: var(--as-space-5);
-  padding: var(--as-space-6);
+  gap: var(--as-space-12);
+  padding: var(--as-space-16);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
@@ -36,7 +36,7 @@
 .filterField {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   min-width: 0;
 }
 
@@ -50,7 +50,7 @@
 .select {
   width: 100%;
   min-height: 42px;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface);
@@ -68,7 +68,7 @@
 .searchForm {
   display: flex;
   align-items: flex-end;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   min-width: 0;
 }
 
@@ -79,17 +79,17 @@
 .searchActions {
   display: flex;
   align-items: center;
-  gap: var(--as-space-2);
-  padding-bottom: 1px;
+  gap: var(--as-space-4);
+  padding-bottom: var(--as-space-hairline);
 }
 
 .exportBanner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   flex-wrap: wrap;
-  padding: var(--as-space-4) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-12);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-card);
@@ -104,7 +104,7 @@
 .exportPending {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
 }
 
 .muted {
@@ -131,7 +131,7 @@
 }
 
 .table th {
-  padding: var(--as-space-4) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-12);
   border-bottom: 1px solid var(--as-color-border-subtle);
   background: var(--as-color-surface);
   color: var(--as-color-text-muted);
@@ -142,7 +142,7 @@
 }
 
 .table td {
-  padding: var(--as-space-4) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-12);
   border-bottom: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-primary);
   vertical-align: top;
@@ -167,7 +167,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
 }
 
 .actionName {
@@ -175,7 +175,7 @@
 }
 
 .categoryChip {
-  padding: 2px 8px;
+  padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-full);
   background: var(--as-color-accent-soft);
   color: var(--as-color-accent);
@@ -191,7 +191,7 @@
 .targetCell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--as-space-2);
   max-width: 360px;
   word-break: break-word;
 }
@@ -204,7 +204,7 @@
 .resultChip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-full);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-semibold);
@@ -230,8 +230,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--as-space-4);
-  padding: var(--as-space-11) var(--as-space-8);
+  gap: var(--as-space-8);
+  padding: var(--as-space-48) var(--as-space-24);
   color: var(--as-color-text-muted);
   text-align: center;
 }
@@ -262,11 +262,11 @@
 .loadMoreWrap {
   display: flex;
   justify-content: center;
-  padding: var(--as-space-5);
+  padding: var(--as-space-12);
   border-top: 1px solid var(--as-color-border-subtle);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .filters {
     grid-template-columns: 1fr 1fr;
   }
@@ -279,7 +279,7 @@
 @media (max-width: 767px) {
   .filters {
     grid-template-columns: 1fr;
-    padding: var(--as-space-5);
+    padding: var(--as-space-12);
   }
 
   .searchForm {
@@ -293,7 +293,7 @@
 
   .table th,
   .table td {
-    padding: var(--as-space-3) var(--as-space-4);
+    padding: var(--as-space-6) var(--as-space-8);
   }
 
   .targetCell {

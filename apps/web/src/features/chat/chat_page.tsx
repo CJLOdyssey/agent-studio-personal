@@ -18,6 +18,7 @@ import { useAttachments } from './attachments'
 import { LiveExchangeItem, ServerMessageItem } from './message_item'
 import { useChatStream } from './use_chat_stream'
 import styles from './chat_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -201,7 +202,7 @@ export function ChatPage() {
           <div className={styles.homeInner}>
             <div className={styles.homeText}>
               <span className={styles.homeLogo} aria-hidden="true">
-                <Icon name="spark" size={32} />
+                <Icon name="spark" size={ICON_SIZE.xxl} />
               </span>
               <h1 id="chat-home-title" className={styles.greeting}>
                 {greeting()}
@@ -220,7 +221,7 @@ export function ChatPage() {
               >
                 <Icon
                   name={projectArchived || projectContextQuery.isError ? 'alert' : 'folder'}
-                  size={16}
+                  size={ICON_SIZE.md}
                 />
                 <span>
                   {projectContextQuery.isLoading
@@ -243,7 +244,7 @@ export function ChatPage() {
             {noModels && (
               <div className={styles.modelBanner} role="status">
                 <div className={styles.modelBannerText}>
-                  <Icon name="info" size={16} />
+                  <Icon name="info" size={ICON_SIZE.md} />
                   <span>还没有可用的对话模型。请先在「模型服务」添加供应商并启用对话模型。</span>
                 </div>
                 <button
@@ -304,7 +305,7 @@ export function ChatPage() {
           </h1>
           {conversationMissing ? (
             <div className={styles.stateBox} role="alert">
-              <Icon name="alert" size={22} />
+              <Icon name="alert" size={ICON_SIZE.xl} />
               <h2>无法打开该对话</h2>
               <p>{errorMessage(conversationQuery.error, '对话不存在或已被删除')}</p>
               <button type="button" className={styles.bannerBtn} onClick={() => navigate('/chat')}>
@@ -366,7 +367,7 @@ export function ChatPage() {
               {noModels && (
                 <div className={cn(styles.modelBanner, styles.modelBannerThread)} role="status">
                   <div className={styles.modelBannerText}>
-                    <Icon name="info" size={16} />
+                    <Icon name="info" size={ICON_SIZE.md} />
                     <span>当前没有可用的对话模型，请先启用模型或更换其他模型。</span>
                   </div>
                   <button

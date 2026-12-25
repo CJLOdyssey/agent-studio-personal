@@ -40,6 +40,7 @@ import {
   shortDateLabel,
   todoErrorText,
 } from './workspace_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type WorkspaceTab = 'tasks' | 'projects' | 'scheduled' | 'artifacts'
 type TodoView = 'list' | 'board' | 'calendar'
@@ -486,7 +487,7 @@ export function WorkspacePage() {
   const headerActions =
     activeTab === 'tasks' ? (
       <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={() => openCreateModal()}>
-        <Icon name="plus" size={16} />
+        <Icon name="plus" size={ICON_SIZE.md} />
         <span>新建待办任务</span>
       </button>
     ) : activeTab === 'scheduled' ? (
@@ -495,7 +496,7 @@ export function WorkspacePage() {
         className={cn(ui.btn, ui.btnPrimary)}
         onClick={() => setScheduledCreateSignal((value) => value + 1)}
       >
-        <Icon name="plus" size={16} />
+        <Icon name="plus" size={ICON_SIZE.md} />
         <span>新建定时任务</span>
       </button>
     ) : (
@@ -508,7 +509,7 @@ export function WorkspacePage() {
           className={cn(ui.btn, ui.btnPrimary)}
           onClick={() => setArtifactCreateSignal((value) => value + 1)}
         >
-          <Icon name="plus" size={16} />
+          <Icon name="plus" size={ICON_SIZE.md} />
           <span>新建成果</span>
         </button>
       </>
@@ -597,7 +598,7 @@ export function WorkspacePage() {
             <div className={styles.summaryGrid}>
               <section className={styles.summaryCard} aria-label="未完成待办任务摘要">
                 <div className={styles.summaryLabel}>
-                  <Icon name="list" size={14} />
+                  <Icon name="list" size={ICON_SIZE.sm} />
                   未完成待办任务
                 </div>
                 <div className={styles.summaryValue}>
@@ -610,7 +611,7 @@ export function WorkspacePage() {
               </section>
               <section className={styles.summaryCard} aria-label="今天需要关注摘要">
                 <div className={styles.summaryLabel}>
-                  <Icon name="clock" size={14} />
+                  <Icon name="clock" size={ICON_SIZE.sm} />
                   今天需要关注
                 </div>
                 <div className={styles.summaryValue}>
@@ -705,7 +706,7 @@ export function WorkspacePage() {
               </div>
               <span className={styles.toolbarSpacer} />
               <label className={styles.search}>
-                <Icon name="search" size={14} />
+                <Icon name="search" size={ICON_SIZE.sm} />
                 <input
                   type="search"
                   value={search}
@@ -757,7 +758,7 @@ export function WorkspacePage() {
               </div>
             ) : tasksError ? (
               <div className={styles.errorCard} role="alert">
-                <Icon name="alert" size={18} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>{todoErrorText(tasksErrorDetail, '待办任务加载失败，请稍后重试')}</span>
                 <button
                   type="button"
@@ -812,7 +813,7 @@ export function WorkspacePage() {
                         disabled={busy}
                         onClick={() => void toggleDone(todo)}
                       >
-                        {done && <Icon name="check" size={12} />}
+                        {done && <Icon name="check" size={ICON_SIZE.xs} />}
                       </button>
                       <button
                         type="button"
@@ -840,18 +841,18 @@ export function WorkspacePage() {
                               due.tone && styles[`due_${due.tone}`],
                             )}
                           >
-                            <Icon name="calendar" size={12} />
+                            <Icon name="calendar" size={ICON_SIZE.xs} />
                             <span>{due.text}</span>
                           </span>
                           {project && (
                             <span className={styles.metaChip}>
-                              <Icon name="folder" size={12} />
+                              <Icon name="folder" size={ICON_SIZE.xs} />
                               <span>{project.name}</span>
                             </span>
                           )}
                           {subtasks.length > 0 && (
                             <span className={styles.metaChip}>
-                              <Icon name="list" size={12} />
+                              <Icon name="list" size={ICON_SIZE.xs} />
                               <span>
                                 子任务 {doneSubs}/{subtasks.length}
                               </span>
@@ -873,7 +874,7 @@ export function WorkspacePage() {
                           disabled={busy}
                           onClick={() => openEditModal(todo)}
                         >
-                          <Icon name="edit" size={15} />
+                          <Icon name="edit" size={ICON_SIZE.md} />
                         </button>
                         <button
                           type="button"
@@ -883,7 +884,7 @@ export function WorkspacePage() {
                           disabled={busy}
                           onClick={() => setDeleteTarget(todo)}
                         >
-                          <Icon name="trash" size={15} />
+                          <Icon name="trash" size={ICON_SIZE.md} />
                         </button>
                       </div>
                     </div>
@@ -1044,7 +1045,7 @@ export function WorkspacePage() {
                     className={cn(ui.btn, ui.btnSm)}
                     onClick={() => openCreateModal({ dueDate: today })}
                   >
-                    <Icon name="plus" size={14} />
+                    <Icon name="plus" size={ICON_SIZE.sm} />
                     <span>新建待办任务</span>
                   </button>
                 </div>
@@ -1191,7 +1192,7 @@ export function WorkspacePage() {
           <>
             <div className={styles.toolbar}>
               <label className={styles.search}>
-                <Icon name="search" size={14} />
+                <Icon name="search" size={ICON_SIZE.sm} />
                 <input
                   type="search"
                   value={projectSearch}
@@ -1232,7 +1233,7 @@ export function WorkspacePage() {
               </div>
             ) : projectsQuery.isError ? (
               <div className={styles.errorCard} role="alert">
-                <Icon name="alert" size={18} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>{todoErrorText(projectsQuery.error, '项目加载失败，请稍后重试')}</span>
                 <button
                   type="button"

@@ -79,7 +79,7 @@ a {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(-1 * var(--as-space-hairline));
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -92,7 +92,7 @@ a {
   align-items: center;
   justify-content: center;
   min-height: 60vh;
-  padding: var(--as-space-8);
+  padding: var(--as-space-24);
 }
 
 .route-fallback-mark {
@@ -112,10 +112,10 @@ a {
 
 .skip-link {
   position: fixed;
-  top: var(--as-space-4);
-  left: var(--as-space-4);
+  top: var(--as-space-8);
+  left: var(--as-space-8);
   z-index: var(--as-z-toast);
-  padding: var(--as-space-4) var(--as-space-6);
+  padding: var(--as-space-8) var(--as-space-16);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-inverse);
   color: var(--as-color-text-inverse);

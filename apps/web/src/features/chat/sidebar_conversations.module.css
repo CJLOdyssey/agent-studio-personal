@@ -2,20 +2,20 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-top: var(--as-space-6);
+  margin-top: var(--as-space-16);
 }
 
 .searchWrap {
   position: relative;
-  padding: var(--as-space-2) var(--as-space-2) 0;
+  padding: var(--as-space-4) var(--as-space-4) 0;
 }
 
 .searchIcon {
   position: absolute;
   top: 50%;
-  left: calc(var(--as-space-2) + 10px);
+  left: calc(var(--as-space-4) + 10px);
   display: inline-flex;
-  margin-top: 4px;
+  margin-top: var(--as-space-4);
   color: var(--as-color-text-muted);
   pointer-events: none;
 }
@@ -23,7 +23,7 @@
 .searchInput {
   width: 100%;
   height: 34px;
-  padding: 0 10px 0 30px;
+  padding: 0 var(--as-space-8) 0 var(--as-space-32);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-card);
@@ -38,7 +38,7 @@
 }
 
 .groupLabel {
-  padding: var(--as-space-5) var(--as-space-4) var(--as-space-2);
+  padding: var(--as-space-12) var(--as-space-8) var(--as-space-4);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
@@ -48,7 +48,7 @@
 .hint,
 .error {
   margin: 0;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -58,7 +58,7 @@
 }
 
 .textBtn {
-  margin-left: var(--as-space-2);
+  margin-left: var(--as-space-4);
   border: 0;
   background: transparent;
   color: var(--as-color-accent);
@@ -69,7 +69,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--as-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -106,7 +106,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   color: inherit;
   text-decoration: none;
 }
@@ -114,7 +114,7 @@
 .titleRow {
   display: flex;
   align-items: center;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   min-width: 0;
 }
 
@@ -133,8 +133,8 @@
 }
 
 .sub {
-  margin-top: 2px;
-  padding-left: 29px;
+  margin-top: var(--as-space-2);
+  padding-left: var(--as-space-28);
   overflow: hidden;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
@@ -146,7 +146,7 @@
 .actions {
   position: relative;
   flex: none;
-  padding-right: var(--as-space-2);
+  padding-right: var(--as-space-4);
 }
 
 .moreBtn {
@@ -196,7 +196,7 @@
   display: flex;
   flex-direction: column;
   min-width: 128px;
-  padding: var(--as-space-1);
+  padding: var(--as-space-2);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-card);
@@ -206,8 +206,8 @@
 .menuItem {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
-  padding: var(--as-space-3) var(--as-space-4);
+  gap: var(--as-space-6);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-xs);
   background: transparent;
@@ -229,8 +229,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-3);
-  padding: 0 var(--as-space-2) 0 0;
+  gap: var(--as-space-6);
+  padding: 0 var(--as-space-4) 0 0;
 }
 
 .viewAllBtn {
@@ -250,13 +250,13 @@
 }
 
 .allSearchWrap {
-  margin-bottom: var(--as-space-4);
+  margin-bottom: var(--as-space-8);
 }
 
 .allList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--as-space-4);
   margin: 0;
   padding: 0;
   max-height: 52vh;
@@ -267,8 +267,8 @@
 .allItem {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 9px 10px;
+  gap: var(--as-space-2);
+  padding: var(--as-space-8) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-sm);
   color: inherit;

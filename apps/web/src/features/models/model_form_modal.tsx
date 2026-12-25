@@ -16,6 +16,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
 import { MODEL_TYPE_LABELS, providerDisplayName, typeBadgeTone } from './constants'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ModelFormModalProps {
   mode: 'create' | 'edit'
@@ -277,7 +278,7 @@ export function ModelFormModal({
             )}
             {remoteMutation.isError && !remoteMutation.isPending && (
               <div className={cn(styles.inlineNotice, styles.inlineNoticeWarn)} role="alert">
-                <Icon name="alert" size={16} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>获取模型列表失败：{errorMessage(remoteMutation.error)}</span>
                 <button
                   type="button"
@@ -568,7 +569,7 @@ export function ModelFormModal({
 
         {generalError && (
           <div className={ui.formError} role="alert" aria-live="assertive">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{generalError}</span>
           </div>
         )}

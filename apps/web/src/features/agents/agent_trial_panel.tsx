@@ -14,6 +14,7 @@ import {
   type TrialToolSummary,
   type TrialUsage,
 } from './use_agent_trial'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return '—'
@@ -28,7 +29,7 @@ function formatTokens(usage: TrialUsage): string {
 function ExchangeError({ error, onRetry }: { error: TrialError; onRetry?: () => void }) {
   return (
     <div className={styles.errorBox} role="alert">
-      <Icon name="alert" size={15} />
+      <Icon name="alert" size={ICON_SIZE.md} />
       <span>{error.retryable ? `${error.message}。可重试本次试用。` : error.message}</span>
       {onRetry && (
         <button type="button" className={styles.retryBtn} onClick={onRetry}>
@@ -68,7 +69,7 @@ function AssistantBody({
     <>
       <div className={styles.assistantMeta}>
         <span className={styles.assistantAvatar} aria-hidden="true">
-          <Icon name="spark" size={14} />
+          <Icon name="spark" size={ICON_SIZE.sm} />
         </span>
         <span>{modelName ?? '真实模型'}</span>
         {status === 'done' && durationMs !== null && <span>耗时 {formatDuration(durationMs)}</span>}
@@ -185,7 +186,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
         aria-expanded={mobileOpen}
         aria-controls="agent-trial-panel"
       >
-        <Icon name="spark" size={16} />
+        <Icon name="spark" size={ICON_SIZE.md} />
         试运行
       </button>
       {mobileOpen && (
@@ -200,7 +201,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
         <header className={styles.head}>
           <div className={styles.headTitle}>
             <span className={styles.headIcon} aria-hidden="true">
-              <Icon name="spark" size={16} />
+              <Icon name="spark" size={ICON_SIZE.md} />
             </span>
             <div>
               <h2>试运行</h2>
@@ -222,7 +223,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
               aria-label="关闭试运行面板"
               onClick={() => setMobileOpen(false)}
             >
-              <Icon name="x" size={16} />
+              <Icon name="x" size={ICON_SIZE.md} />
             </button>
           </div>
         </header>
@@ -235,7 +236,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
           {items.length === 0 && !live && !submitError && (
             <div className={styles.empty}>
               <span className={styles.emptyIcon} aria-hidden="true">
-                <Icon name="spark" size={20} />
+                <Icon name="spark" size={ICON_SIZE.lg} />
               </span>
               <b>试试 {agentName || '这个智能体'}</b>
               <p>输入一条消息，验证真实模型输出、知识库引用、耗时与 Token 用量。</p>
@@ -289,7 +290,7 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
           <div className={styles.submitError} role="alert">
             <span>{submitError.message}</span>
             <button type="button" onClick={clearSubmitError} aria-label="关闭错误提示">
-              <Icon name="x" size={13} />
+              <Icon name="x" size={ICON_SIZE.sm} />
             </button>
           </div>
         )}
@@ -315,12 +316,12 @@ export function AgentTrialPanel({ agentId, agentName }: { agentId: string; agent
             <span className={styles.counter}>{Array.from(input).length}/20000</span>
             {streaming ? (
               <button type="button" className={styles.stopBtn} onClick={stop}>
-                <Icon name="stop" size={14} />
+                <Icon name="stop" size={ICON_SIZE.sm} />
                 停止
               </button>
             ) : (
               <button type="submit" className={styles.sendBtn} disabled={!input.trim() || clearing}>
-                <Icon name="send" size={14} />
+                <Icon name="send" size={ICON_SIZE.sm} />
                 发送
               </button>
             )}

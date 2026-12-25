@@ -18,6 +18,7 @@ import { formatDateTime } from '../lib/format'
 import { cn } from '../lib/cn'
 import ui from '../components/ui/ui.module.css'
 import styles from './audit_page.module.css'
+import { ICON_SIZE } from '../lib/icon_size'
 
 type AuditRange = NonNullable<AuditListQuery['range']>
 
@@ -316,7 +317,7 @@ export function AuditPage() {
 
         {exportError && (
           <p className={ui.formError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{exportError}</span>
           </p>
         )}
@@ -324,7 +325,7 @@ export function AuditPage() {
             套两层会出现「浅蓝容器里嵌红块」的双层边框（docs/component_spec.md 第 3 节第 16 条）。 */}
         {exportJob && (exportJob.status === 'failed' || exportJob.status === 'canceled') && (
           <div className={cn(ui.formError, styles.exportFailed)} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>
               {exportJob.status === 'canceled'
                 ? '导出已取消，可重新发起'
@@ -390,7 +391,7 @@ export function AuditPage() {
             </div>
           ) : auditQuery.isError ? (
             <div className={styles.stateBox} role="alert">
-              <Icon name="alert" size={24} />
+              <Icon name="alert" size={ICON_SIZE.xl} />
               <p>{errorMessage(auditQuery.error)}</p>
               <button
                 type="button"
@@ -403,7 +404,7 @@ export function AuditPage() {
           ) : items.length === 0 ? (
             <div className={styles.stateBox} role="status">
               <span className={styles.emptyIcon} aria-hidden="true">
-                <Icon name="settings" size={24} />
+                <Icon name="settings" size={ICON_SIZE.xl} />
               </span>
               <h2>没有符合条件的操作记录</h2>
               <p>尝试调整时间范围、类别或关键词；新的登录、配置变更与资源操作会自动记录在这里。</p>

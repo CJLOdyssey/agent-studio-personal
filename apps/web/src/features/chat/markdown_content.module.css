@@ -14,7 +14,7 @@
 }
 
 .markdown p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--as-space-8);
 }
 
 .markdown h1,
@@ -23,7 +23,7 @@
 .markdown h4,
 .markdown h5,
 .markdown h6 {
-  margin: 12px 0 8px;
+  margin: var(--as-space-12) 0 var(--as-space-8);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -42,12 +42,12 @@
 
 .markdown ul,
 .markdown ol {
-  margin: 0 0 8px 20px;
+  margin: 0 0 var(--as-space-8) var(--as-space-20);
   padding: 0;
 }
 
 .markdown li {
-  margin: 2px 0;
+  margin: var(--as-space-2) 0;
 }
 
 .markdown li > p {
@@ -55,19 +55,19 @@
 }
 
 .markdown code {
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: var(--as-space-hairline) var(--as-space-4);
+  border-radius: var(--as-radius-xs);
   background: var(--as-color-surface-hover);
   font-family: var(--as-font-mono);
   font-size: var(--as-font-size-sm);
 }
 
 .markdown pre {
-  margin: 8px 0;
-  padding: 10px 12px;
+  margin: var(--as-space-8) 0;
+  padding: var(--as-space-8) var(--as-space-12);
   overflow-x: auto;
   border: 1px solid var(--as-color-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-raised);
 }
 
@@ -78,8 +78,8 @@
 }
 
 .markdown blockquote {
-  margin: 6px 0;
-  padding-left: 10px;
+  margin: var(--as-space-6) 0;
+  padding-left: var(--as-space-8);
   border-left: 3px solid var(--as-color-border-strong);
   color: var(--as-color-text-secondary);
 }
@@ -92,7 +92,7 @@
 .markdown table {
   display: block;
   max-width: 100%;
-  margin: 8px 0;
+  margin: var(--as-space-8) 0;
   overflow-x: auto;
   border-collapse: collapse;
   font-size: var(--as-font-size-sm);
@@ -100,7 +100,7 @@
 
 .markdown th,
 .markdown td {
-  padding: 6px 10px;
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   text-align: left;
 }
@@ -111,7 +111,7 @@
 }
 
 .markdown hr {
-  margin: 12px 0;
+  margin: var(--as-space-12) 0;
   border: 0;
   border-top: 1px solid var(--as-color-border-subtle);
 }

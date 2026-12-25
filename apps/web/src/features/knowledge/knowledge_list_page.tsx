@@ -20,6 +20,7 @@ import {
   saveKbCreateDraft,
   type KbCreateDraft,
 } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type KbSort = 'updated_at:desc' | 'updated_at:asc' | 'created_at:desc'
 
@@ -183,7 +184,7 @@ export function KnowledgeListPage() {
     items.length === 0 && !filteredEmpty && !kbQuery.isLoading && activeFolder !== null
   const createButton = (
     <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-      <Icon name="plus" size={16} />
+      <Icon name="plus" size={ICON_SIZE.md} />
       新建知识库
     </button>
   )
@@ -206,7 +207,7 @@ export function KnowledgeListPage() {
                     className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
                     onClick={() => setFolderDialog({ mode: 'edit', folder: activeFolderObject })}
                   >
-                    <Icon name="edit" size={14} />
+                    <Icon name="edit" size={ICON_SIZE.sm} />
                     编辑文件夹
                   </button>
                   <button
@@ -214,7 +215,7 @@ export function KnowledgeListPage() {
                     className={cn(ui.btn, ui.btnSm, ui.btnDangerLink)}
                     onClick={() => setDeleteFolderTarget(activeFolderObject)}
                   >
-                    <Icon name="trash" size={14} />
+                    <Icon name="trash" size={ICON_SIZE.sm} />
                     删除文件夹
                   </button>
                 </>
@@ -224,7 +225,7 @@ export function KnowledgeListPage() {
                 className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
                 onClick={() => setFolderDialog({ mode: 'create' })}
               >
-                <Icon name="plus" size={14} />
+                <Icon name="plus" size={ICON_SIZE.sm} />
                 新建文件夹
               </button>
             </div>
@@ -286,7 +287,7 @@ export function KnowledgeListPage() {
 
         <div className={styles.toolbar}>
           <div className={styles.searchBox}>
-            <Icon name="search" size={15} className={styles.searchIcon} />
+            <Icon name="search" size={ICON_SIZE.md} className={styles.searchIcon} />
             <input
               type="search"
               className={cn(ui.input, styles.searchInput)}
@@ -302,7 +303,7 @@ export function KnowledgeListPage() {
                 aria-label="清空搜索"
                 onClick={() => setQ('')}
               >
-                <Icon name="x" size={14} />
+                <Icon name="x" size={ICON_SIZE.sm} />
               </button>
             )}
           </div>
@@ -331,7 +332,7 @@ export function KnowledgeListPage() {
         ) : kbQuery.isError ? (
           <div className={styles.stateCard} role="alert">
             <span className={styles.stateIcon} aria-hidden="true">
-              <Icon name="alert" size={22} />
+              <Icon name="alert" size={ICON_SIZE.xl} />
             </span>
             <h2>知识库加载失败</h2>
             <p>{kbErrorText(kbQuery.error, '请检查网络后重试')}</p>
@@ -348,7 +349,7 @@ export function KnowledgeListPage() {
         ) : items.length === 0 ? (
           <div className={styles.stateCard}>
             <span className={styles.stateIcon} aria-hidden="true">
-              <Icon name={filteredEmpty ? 'search' : 'knowledge'} size={22} />
+              <Icon name={filteredEmpty ? 'search' : 'knowledge'} size={ICON_SIZE.xl} />
             </span>
             <h2>
               {filteredEmpty
@@ -385,13 +386,13 @@ export function KnowledgeListPage() {
                     查看全部知识库
                   </button>
                   <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-                    <Icon name="plus" size={15} />
+                    <Icon name="plus" size={ICON_SIZE.md} />
                     新建知识库
                   </button>
                 </>
               ) : (
                 <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-                  <Icon name="plus" size={15} />
+                  <Icon name="plus" size={ICON_SIZE.md} />
                   新建知识库
                 </button>
               )}

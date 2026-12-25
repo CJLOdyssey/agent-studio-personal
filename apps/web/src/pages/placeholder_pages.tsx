@@ -2,13 +2,14 @@ import { Link } from 'react-router'
 import { ShellPlaceholder } from '../components/layout/app_shell'
 import { Icon } from '../components/ui/icon'
 import styles from './placeholder.module.css'
+import { ICON_SIZE } from '../lib/icon_size'
 
 export function ChatPlaceholder() {
   return (
     <ShellPlaceholder title="对话" description="可以直接提问，也可以从项目或定时任务开始">
       <section className={styles.emptyCard} aria-label="对话功能状态">
         <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="chat" size={26} />
+          <Icon name="chat" size={ICON_SIZE.xl} />
         </span>
         <h2>对话功能暂未开放</h2>
         <p>请先完成模型服务配置，再返回对话页使用真实模型。</p>
@@ -25,7 +26,7 @@ export function WorkspacePlaceholder() {
     <ShellPlaceholder title="我的工作" description="待办、项目、定时任务与成果将在此统一管理">
       <section className={styles.emptyCard}>
         <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="workspace" size={24} />
+          <Icon name="workspace" size={ICON_SIZE.xl} />
         </span>
         <h2>工作台暂未开放</h2>
         <p>待办、项目、定时任务与成果管理尚未开放，此入口暂无可用内容。</p>
@@ -39,7 +40,7 @@ export function AgentsPlaceholder() {
     <ShellPlaceholder title="我的智能体" description="创建并配置可复用的个人智能体">
       <section className={styles.emptyCard}>
         <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="agents" size={24} />
+          <Icon name="agents" size={ICON_SIZE.xl} />
         </span>
         <h2>智能体管理暂未开放</h2>
         <p>当前暂无可用智能体，暂未开放智能体创建、配置与真实工具绑定。</p>
@@ -53,7 +54,7 @@ export function ResourcesPlaceholder() {
     <ShellPlaceholder title="资源库" description="统一管理工具、外部服务、技能与提示词">
       <section className={styles.emptyCard}>
         <span className={styles.emptyIcon} aria-hidden="true">
-          <Icon name="resources" size={24} />
+          <Icon name="resources" size={ICON_SIZE.xl} />
         </span>
         <h2>资源库暂未开放</h2>
         <p>工具、外部服务、技能与提示词资源管理暂未开放，不提供模拟连接或预置演示资源。</p>
@@ -68,7 +69,7 @@ export function AuditPlaceholder() {
       <ShellPlaceholder title="操作记录" description="记录登录、配置变更与资源操作">
         <section className={styles.emptyCard}>
           <span className={styles.emptyIcon} aria-hidden="true">
-            <Icon name="settings" size={24} />
+            <Icon name="settings" size={ICON_SIZE.xl} />
           </span>
           <h2>操作记录暂未开放</h2>
           <p>审计日志已按留存策略记录，界面查询暂未开放。</p>

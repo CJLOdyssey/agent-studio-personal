@@ -24,6 +24,7 @@ import {
   modelName,
   searchModeLabel,
 } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type DetailTab = 'files' | 'search' | 'settings'
 
@@ -272,7 +273,7 @@ export function KnowledgeDetailPage() {
       <div className={styles.page}>
         <div className={styles.stateCard} role="alert">
           <span className={styles.stateIcon} aria-hidden="true">
-            <Icon name="alert" size={22} />
+            <Icon name="alert" size={ICON_SIZE.xl} />
           </span>
           <h2>知识库加载失败</h2>
           <p>{kbErrorText(kbQuery.error, '知识库不存在或已被删除')}</p>
@@ -315,7 +316,7 @@ export function KnowledgeDetailPage() {
     <div className={styles.page}>
       <div className={styles.detailHeader}>
         <button type="button" className={styles.backLink} onClick={() => navigate('/knowledge')}>
-          <Icon name="arrow-left" size={15} />
+          <Icon name="arrow-left" size={ICON_SIZE.md} />
           返回知识库
         </button>
         <div className={styles.detailHero}>
@@ -346,7 +347,7 @@ export function KnowledgeDetailPage() {
               disabled={uploadDisabled}
               title={uploadDisabled ? '知识库正在重建索引，完成后再上传文档' : undefined}
             >
-              <Icon name="plus" size={16} />
+              <Icon name="plus" size={ICON_SIZE.md} />
               上传文档
             </button>
           </div>
@@ -383,7 +384,7 @@ export function KnowledgeDetailPage() {
 
       {jobFailed && (
         <div className={styles.bannerError} role="alert" data-testid="kb-reindex-error">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <div className={styles.bannerBody}>
             <span className={styles.bannerTitle}>重建索引失败</span>
             <span>
@@ -417,7 +418,7 @@ export function KnowledgeDetailPage() {
 
       {isReindexing && jobQuery.isError && (
         <div className={styles.bannerError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <div className={styles.bannerBody}>
             <span>暂无法获取重建任务详情：{kbErrorText(jobQuery.error, '查询任务失败')}</span>
             <div className={styles.bannerActions}>
@@ -435,7 +436,7 @@ export function KnowledgeDetailPage() {
 
       {reindexActionError && (
         <div className={styles.bannerError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>重新提交重建任务失败：{reindexActionError}</span>
         </div>
       )}
@@ -478,7 +479,7 @@ export function KnowledgeDetailPage() {
                 </h2>
                 <div className={styles.toolbar}>
                   <div className={styles.searchBox}>
-                    <Icon name="search" size={15} className={styles.searchIcon} />
+                    <Icon name="search" size={ICON_SIZE.md} className={styles.searchIcon} />
                     <input
                       type="search"
                       className={cn(ui.input, styles.searchInput)}
@@ -504,7 +505,7 @@ export function KnowledgeDetailPage() {
 
               {docActionError && (
                 <div className={styles.bannerError} role="alert">
-                  <Icon name="alert" size={16} />
+                  <Icon name="alert" size={ICON_SIZE.md} />
                   <span>{docActionError}</span>
                 </div>
               )}
@@ -516,7 +517,7 @@ export function KnowledgeDetailPage() {
                 </div>
               ) : docsQuery.isError ? (
                 <div className={styles.bannerError} role="alert">
-                  <Icon name="alert" size={16} />
+                  <Icon name="alert" size={ICON_SIZE.md} />
                   <div className={styles.bannerBody}>
                     <span>加载文件列表失败：{kbErrorText(docsQuery.error, '请稍后重试')}</span>
                     <div className={styles.bannerActions}>
@@ -533,7 +534,7 @@ export function KnowledgeDetailPage() {
               ) : docs.length === 0 ? (
                 <div className={styles.emptyDocs}>
                   <span className={styles.stateIcon} aria-hidden="true">
-                    <Icon name="file" size={20} />
+                    <Icon name="file" size={ICON_SIZE.lg} />
                   </span>
                   <b>还没有文件</b>
                   <span>
@@ -547,7 +548,7 @@ export function KnowledgeDetailPage() {
                     onClick={() => setUploadOpen(true)}
                     disabled={uploadDisabled}
                   >
-                    <Icon name="plus" size={15} />
+                    <Icon name="plus" size={ICON_SIZE.md} />
                     上传文档
                   </button>
                 </div>
@@ -590,7 +591,7 @@ export function KnowledgeDetailPage() {
                             <td>
                               <div className={styles.docNameCell}>
                                 <span className={styles.docIcon} aria-hidden="true">
-                                  <Icon name="file" size={14} />
+                                  <Icon name="file" size={ICON_SIZE.sm} />
                                 </span>
                                 <div>
                                   <button
@@ -822,7 +823,7 @@ export function KnowledgeDetailPage() {
                       <Link
                         to="/models?type=embedding&from=kb-settings"
                         className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                        style={{ marginLeft: 'var(--as-space-4)' }}
+                        style={{ marginLeft: 'var(--as-space-8)' }}
                       >
                         去模型服务添加
                       </Link>
@@ -889,7 +890,7 @@ export function KnowledgeDetailPage() {
                     </div>
                   ) : searchConfigQuery.isError ? (
                     <div className={styles.bannerError} role="alert">
-                      <Icon name="alert" size={16} />
+                      <Icon name="alert" size={ICON_SIZE.md} />
                       <div className={styles.bannerBody}>
                         <span>
                           搜索配置读取失败：{kbErrorText(searchConfigQuery.error, '请稍后重试')}
@@ -948,7 +949,7 @@ export function KnowledgeDetailPage() {
                       className={cn(ui.btn, ui.btnDanger)}
                       onClick={() => setDeleteKbOpen(true)}
                     >
-                      <Icon name="trash" size={15} />
+                      <Icon name="trash" size={ICON_SIZE.md} />
                       删除知识库
                     </button>
                   </div>
@@ -1054,7 +1055,7 @@ export function KnowledgeDetailPage() {
           onClose={() => setConfirmEmbedding(false)}
           onConfirm={handleConfirmReindex}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--as-space-4)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--as-space-8)' }}>
             <p style={{ margin: 0 }}>
               将嵌入模型从「{modelName(models, kb.embedding_model_id)}」更换为「
               {modelName(models, targetEmbedding)}」。

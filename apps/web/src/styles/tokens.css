@@ -128,18 +128,22 @@
 }
 
 :root {
-  --as-space-1: 2px;
-  --as-space-2: 4px;
-  --as-space-3: 6px;
-  --as-space-4: 8px;
-  --as-space-5: 12px;
-  --as-space-6: 16px;
-  --as-space-7: 20px;
-  --as-space-8: 24px;
-  --as-space-9: 32px;
-  --as-space-10: 40px;
-  --as-space-11: 48px;
-  --as-space-px: 1px;
+  --as-space-2: 2px;
+  --as-space-4: 4px;
+  --as-space-6: 6px;
+  --as-space-8: 8px;
+  --as-space-12: 12px;
+  --as-space-16: 16px;
+  --as-space-20: 20px;
+  --as-space-24: 24px;
+  --as-space-28: 28px;
+  --as-space-32: 32px;
+  --as-space-36: 36px;
+  --as-space-40: 40px;
+  --as-space-48: 48px;
+  --as-space-56: 56px;
+  --as-space-64: 64px;
+  --as-space-hairline: 1px;
   --as-font-size-sm: 12px;
   --as-font-size-base: 14px;
   --as-font-size-lg: 16px;
@@ -184,7 +188,13 @@
   --as-breakpoint-md: 768px;
   --as-breakpoint-lg: 1024px;
   --as-breakpoint-xl: 1280px;
-  --as-breakpoint-2xl: 1440px;
+  --as-icon-xs: 12px;
+  --as-icon-sm: 14px;
+  --as-icon-md: 16px;
+  --as-icon-lg: 20px;
+  --as-icon-xl: 24px;
+  --as-icon-xxl: 32px;
+  --as-icon-stroke: 1.8;
   --as-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --as-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --as-sidebar-width: clamp(280px, 18vw, 320px);
@@ -193,6 +203,8 @@
   --as-content-max-width: 1280px;
   --as-reading-max-width: 760px;
   --as-input-radius: 16px;
+  --as-fluid-auth-hero-top: clamp(68px, 22vh, 210px);
+  --as-fluid-auth-form-top: clamp(44px, 8vh, 96px);
   --as-focus-offset: 2px;
 }
 

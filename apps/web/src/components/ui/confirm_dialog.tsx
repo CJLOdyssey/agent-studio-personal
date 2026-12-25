@@ -79,7 +79,7 @@ export function ConfirmDialog({
       <div className="confirm-content">
         <div>{children}</div>
         {error && (
-          <p className={styles.formError} role="alert" style={{ marginTop: 'var(--as-space-5)' }}>
+          <p className={styles.formError} role="alert" style={{ marginTop: 'var(--as-space-12)' }}>
             {error}
           </p>
         )}

@@ -34,6 +34,7 @@ import {
   typeBadgeTone,
   vendorLabel,
 } from './constants'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type ModelTypeFilter = 'all' | Model['type']
 
@@ -342,7 +343,7 @@ export function ModelsPage() {
       onClick={() => setWizardOpen(true)}
       disabled={loading}
     >
-      <Icon name="plus" size={16} />
+      <Icon name="plus" size={ICON_SIZE.md} />
       添加供应商
     </button>
   )
@@ -376,7 +377,7 @@ export function ModelsPage() {
 
       {backgroundError && !loading && (
         <div className={cn(ui.formError, styles.inlineBanner)} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>刷新模型服务数据失败：{errorMessage(backgroundError)}</span>
           <button type="button" className={cn(ui.btn, ui.btnSm, ui.btnGhost)} onClick={refetchCore}>
             重试
@@ -436,7 +437,7 @@ export function ModelsPage() {
       ) : fatalError ? (
         <div className={styles.stateCard} role="alert">
           <span className={styles.stateIcon} aria-hidden="true">
-            <Icon name="alert" size={22} />
+            <Icon name="alert" size={ICON_SIZE.xl} />
           </span>
           <h2>模型服务加载失败</h2>
           <p>{errorMessage(fatalError)}</p>
@@ -490,7 +491,7 @@ export function ModelsPage() {
                 className={cn(ui.btn, ui.btnPrimary, ui.btnSm)}
                 onClick={() => openModelCreate(selectedFilterProvider)}
               >
-                <Icon name="plus" size={15} />
+                <Icon name="plus" size={ICON_SIZE.md} />
                 添加模型
               </button>
             </div>
@@ -498,7 +499,7 @@ export function ModelsPage() {
             <div className={styles.toolbar}>
               <div className={styles.searchBox}>
                 <span className={styles.searchIcon} aria-hidden="true">
-                  <Icon name="search" size={16} />
+                  <Icon name="search" size={ICON_SIZE.md} />
                 </span>
                 <label className="sr-only" htmlFor="model-search">
                   搜索模型或供应商
@@ -518,7 +519,7 @@ export function ModelsPage() {
                     aria-label="清空搜索关键词"
                     onClick={() => updateParams({ q: null })}
                   >
-                    <Icon name="x" size={14} />
+                    <Icon name="x" size={ICON_SIZE.sm} />
                   </button>
                 )}
               </div>
@@ -548,7 +549,7 @@ export function ModelsPage() {
                   aria-label={`移除供应商筛选 ${providerDisplayName(selectedFilterProvider)}`}
                 >
                   供应商：{providerDisplayName(selectedFilterProvider)}
-                  <Icon name="x" size={13} />
+                  <Icon name="x" size={ICON_SIZE.sm} />
                 </button>
               )}
 
@@ -560,7 +561,7 @@ export function ModelsPage() {
             {models.length === 0 ? (
               <div className={styles.emptyState}>
                 <span className={styles.stateIcon} aria-hidden="true">
-                  <Icon name="models" size={22} />
+                  <Icon name="models" size={ICON_SIZE.xl} />
                 </span>
                 {providers.length === 0 ? (
                   <>
@@ -583,7 +584,7 @@ export function ModelsPage() {
                       className={cn(ui.btn, ui.btnPrimary)}
                       onClick={() => openModelCreate()}
                     >
-                      <Icon name="plus" size={15} />
+                      <Icon name="plus" size={ICON_SIZE.md} />
                       添加模型
                     </button>
                   </>
@@ -592,7 +593,7 @@ export function ModelsPage() {
             ) : filteredModels.length === 0 ? (
               <div className={styles.emptyState}>
                 <span className={styles.stateIcon} aria-hidden="true">
-                  <Icon name="search" size={22} />
+                  <Icon name="search" size={ICON_SIZE.xl} />
                 </span>
                 {q.trim() && !providerFilter && typeFilter === 'all' ? (
                   <>
@@ -621,7 +622,7 @@ export function ModelsPage() {
                       className={cn(ui.btn, ui.btnPrimary)}
                       onClick={() => openModelCreate(selectedFilterProvider)}
                     >
-                      <Icon name="plus" size={15} />
+                      <Icon name="plus" size={ICON_SIZE.md} />
                       添加模型
                     </button>
                   </>
@@ -634,7 +635,7 @@ export function ModelsPage() {
                       className={cn(ui.btn, ui.btnPrimary)}
                       onClick={() => openModelCreate(selectedFilterProvider)}
                     >
-                      <Icon name="plus" size={15} />
+                      <Icon name="plus" size={ICON_SIZE.md} />
                       添加模型
                     </button>
                   </>
@@ -773,7 +774,7 @@ export function ModelsPage() {
             {providers.length === 0 ? (
               <div className={styles.emptyState}>
                 <span className={styles.stateIcon} aria-hidden="true">
-                  <Icon name="models" size={22} />
+                  <Icon name="models" size={ICON_SIZE.xl} />
                 </span>
                 <h3>还没有供应商</h3>
                 <p>还没有供应商，点击右上角「添加供应商」开始配置</p>
@@ -782,7 +783,7 @@ export function ModelsPage() {
                   className={cn(ui.btn, ui.btnPrimary)}
                   onClick={() => setWizardOpen(true)}
                 >
-                  <Icon name="plus" size={15} />
+                  <Icon name="plus" size={ICON_SIZE.md} />
                   添加供应商
                 </button>
               </div>
@@ -1071,7 +1072,7 @@ function DefaultModelCard({
   return (
     <section className={styles.defaultCard} aria-labelledby="default-model-title">
       <span className={styles.defaultIcon} aria-hidden="true">
-        <Icon name="spark" size={20} />
+        <Icon name="spark" size={ICON_SIZE.lg} />
       </span>
       <div className={styles.defaultInfo}>
         <h2 id="default-model-title">默认对话模型</h2>

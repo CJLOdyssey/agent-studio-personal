@@ -28,6 +28,7 @@ import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
 import { newIdempotencyKey } from './workspace_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ScheduledTabProps {
   projects: Project[]
@@ -274,7 +275,7 @@ export function ScheduledTab({
         </div>
       ) : tasksQuery.isError ? (
         <div className={styles.errorCard} role="alert">
-          <Icon name="alert" size={18} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>{errorText(tasksQuery.error, '定时任务加载失败，请稍后重试')}</span>
           <button
             type="button"
@@ -289,7 +290,7 @@ export function ScheduledTab({
           <b>还没有定时任务</b>
           <span>创建定时任务后，系统会按预设时间自动运行并生成对话与成果。</span>
           <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-            <Icon name="plus" size={16} />
+            <Icon name="plus" size={ICON_SIZE.md} />
             新建定时任务
           </button>
         </div>
@@ -313,7 +314,7 @@ export function ScheduledTab({
                 <div className={styles.scheduleHead}>
                   <div className={styles.scheduleTitleWrap}>
                     <span className={styles.scheduleIcon}>
-                      <Icon name="clock" size={17} />
+                      <Icon name="clock" size={ICON_SIZE.md} />
                     </span>
                     <div>
                       <h2>{task.name}</h2>
@@ -446,7 +447,7 @@ export function ScheduledTab({
             </div>
           ) : runsQuery.isError ? (
             <div className={styles.errorCard} role="alert">
-              <Icon name="alert" size={18} />
+              <Icon name="alert" size={ICON_SIZE.md} />
               <span>{errorText(runsQuery.error, '运行历史加载失败')}</span>
               <button
                 type="button"

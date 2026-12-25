@@ -19,6 +19,7 @@ import { isApiError } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 const PROJECT_TODO_STATUS: Record<string, string> = {
   todo: '待处理',
@@ -306,7 +307,7 @@ export function ProjectDetailPage() {
       <div className={styles.page}>
         <ShellPlaceholder title="项目详情" description="无法打开该项目。">
           <div className={styles.errorCard} role="alert">
-            <Icon name="alert" size={18} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{projectErrorText(projectQuery.error, '项目不存在或已删除')}</span>
             <button
               type="button"
@@ -340,7 +341,7 @@ export function ProjectDetailPage() {
               className={cn(ui.btn)}
               onClick={() => navigate('/workspace?tab=projects')}
             >
-              <Icon name="arrow-left" size={15} />
+              <Icon name="arrow-left" size={ICON_SIZE.md} />
               返回项目
             </button>
             <button type="button" className={cn(ui.btn)} onClick={openEdit}>
@@ -353,7 +354,7 @@ export function ProjectDetailPage() {
               title={disabledHint}
               onClick={openInChat}
             >
-              <Icon name="chat" size={15} />
+              <Icon name="chat" size={ICON_SIZE.md} />
               在此项目中对话
             </button>
           </>
@@ -361,7 +362,7 @@ export function ProjectDetailPage() {
       >
         {archived && (
           <div className={styles.archiveNotice} role="status">
-            <Icon name="info" size={17} />
+            <Icon name="info" size={ICON_SIZE.md} />
             <div>
               <b>项目已归档</b>
               <p>
@@ -374,7 +375,7 @@ export function ProjectDetailPage() {
         <div className={styles.summaryGrid}>
           <section className={styles.summaryCard} aria-label="项目未完成待办摘要">
             <div className={styles.summaryLabel}>
-              <Icon name="list" size={14} />
+              <Icon name="list" size={ICON_SIZE.sm} />
               未完成待办任务
             </div>
             <div className={styles.summaryValue}>
@@ -387,7 +388,7 @@ export function ProjectDetailPage() {
           </section>
           <section className={styles.summaryCard} aria-label="项目上下文摘要">
             <div className={styles.summaryLabel}>
-              <Icon name="folder" size={14} />
+              <Icon name="folder" size={ICON_SIZE.sm} />
               项目上下文
             </div>
             <div className={styles.summaryValue}>
@@ -411,7 +412,7 @@ export function ProjectDetailPage() {
               navigate(`/workspace?tab=tasks&create=todo&project=${encodeURIComponent(project.id)}`)
             }
           >
-            <Icon name="plus" size={14} />
+            <Icon name="plus" size={ICON_SIZE.sm} />
             新建待办任务
           </button>
           <button
@@ -426,7 +427,7 @@ export function ProjectDetailPage() {
               )
             }
           >
-            <Icon name="plus" size={14} />
+            <Icon name="plus" size={ICON_SIZE.sm} />
             新建定时任务
           </button>
           <span className={styles.toolbarSpacer} />
@@ -443,7 +444,7 @@ export function ProjectDetailPage() {
             className={cn(ui.btn, ui.btnSm, ui.btnDangerLink)}
             onClick={() => setDeleteOpen(true)}
           >
-            <Icon name="trash" size={14} />
+            <Icon name="trash" size={ICON_SIZE.sm} />
             删除项目
           </button>
         </div>

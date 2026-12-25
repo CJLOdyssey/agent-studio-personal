@@ -25,6 +25,7 @@ import { applyTheme, normalizeThemePreference, type ThemePreference } from '../l
 import { cn } from '../lib/cn'
 import ui from '../components/ui/ui.module.css'
 import styles from './settings_page.module.css'
+import { ICON_SIZE } from '../lib/icon_size'
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; description: string }> = [
   { value: 'light', label: '浅色', description: '始终使用明亮界面' },
@@ -132,7 +133,7 @@ function JobFeedback({
   if (job.status === 'failed' || job.status === 'canceled') {
     return (
       <div className={ui.formError} role="alert">
-        <Icon name="alert" size={16} />
+        <Icon name="alert" size={ICON_SIZE.md} />
         <span>
           {kind === 'export' ? '导出失败' : kind === 'import' ? '导入失败' : '清空失败'}：
           {job.error_message ?? job.error_code ?? '请稍后重试'}
@@ -569,7 +570,7 @@ export function SettingsPage() {
           )}
           {query.isError && (
             <div className={ui.formError} role="alert">
-              <Icon name="alert" size={16} />
+              <Icon name="alert" size={ICON_SIZE.md} />
               <span>{errorMessage(query.error)}</span>
               <button
                 type="button"
@@ -623,7 +624,7 @@ export function SettingsPage() {
                         <span className={styles.themeDesc}>{option.description}</span>
                         {selected && (
                           <span className={styles.themeCheck} aria-hidden="true">
-                            <Icon name="check" size={14} />
+                            <Icon name="check" size={ICON_SIZE.sm} />
                           </span>
                         )}
                       </button>

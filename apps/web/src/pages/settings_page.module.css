@@ -1,5 +1,5 @@
 .card {
-  padding: var(--as-space-8);
+  padding: var(--as-space-24);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
@@ -10,8 +10,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-5);
-  margin-bottom: var(--as-space-6);
+  gap: var(--as-space-12);
+  margin-bottom: var(--as-space-16);
 }
 
 .cardTitle {
@@ -22,7 +22,7 @@
 }
 
 .cardDesc {
-  margin: var(--as-space-2) 0 0;
+  margin: var(--as-space-4) 0 0;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
@@ -31,7 +31,7 @@
 .saving {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -39,8 +39,8 @@
 .loading {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
-  padding: var(--as-space-7);
+  gap: var(--as-space-8);
+  padding: var(--as-space-20);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-base);
 }
@@ -48,7 +48,7 @@
 .themeGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
 }
 
 .themeOption {
@@ -56,8 +56,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--as-space-2);
-  padding: var(--as-space-5);
+  gap: var(--as-space-4);
+  padding: var(--as-space-12);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
@@ -80,7 +80,7 @@
   display: flex;
   width: 100%;
   height: 72px;
-  margin-bottom: var(--as-space-3);
+  margin-bottom: var(--as-space-6);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-sm);
   overflow: hidden;
@@ -96,8 +96,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--as-space-3);
-  padding: var(--as-space-4);
+  gap: var(--as-space-6);
+  padding: var(--as-space-8);
   background: var(--as-color-surface);
 }
 
@@ -127,8 +127,8 @@
 
 .themeCheck {
   position: absolute;
-  top: var(--as-space-4);
-  right: var(--as-space-4);
+  top: var(--as-space-8);
+  right: var(--as-space-8);
   display: inline-grid;
   place-items: center;
   width: 22px;
@@ -139,7 +139,7 @@
 }
 
 .savedHint {
-  margin: var(--as-space-5) 0 0;
+  margin: var(--as-space-12) 0 0;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -148,13 +148,13 @@
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   align-items: start;
-  gap: var(--as-space-7);
+  gap: var(--as-space-20);
 }
 
 .nav {
   position: sticky;
-  top: var(--as-space-5);
-  padding: var(--as-space-5);
+  top: var(--as-space-12);
+  padding: var(--as-space-12);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
@@ -163,14 +163,14 @@
 .navList {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--as-space-2);
 }
 
 .navLink {
   display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 var(--as-space-4);
+  padding: 0 var(--as-space-8);
   border-radius: var(--as-radius-md);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
@@ -184,8 +184,8 @@
 }
 
 .navNote {
-  margin: var(--as-space-5) 0 0;
-  padding-top: var(--as-space-4);
+  margin: var(--as-space-12) 0 0;
+  padding-top: var(--as-space-8);
   border-top: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
@@ -195,14 +195,14 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-6);
+  gap: var(--as-space-16);
   min-width: 0;
 }
 
 .fieldBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   min-width: 0;
 }
 
@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
 }
 
 .fieldLabel {
@@ -237,7 +237,7 @@
 .select {
   width: 100%;
   min-height: 42px;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface);
@@ -263,13 +263,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--as-space-3);
-  margin-top: var(--as-space-2);
+  gap: var(--as-space-6);
+  margin-top: var(--as-space-4);
 }
 
 .divider {
   height: 1px;
-  margin: var(--as-space-6) 0;
+  margin: var(--as-space-16) 0;
   background: var(--as-color-border-subtle);
 }
 
@@ -277,25 +277,25 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-6);
+  gap: var(--as-space-16);
 }
 
 .subTitle {
-  margin: 0 0 var(--as-space-2);
+  margin: 0 0 var(--as-space-4);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
 .toggleRow .subTitle {
-  margin-bottom: var(--as-space-2);
+  margin-bottom: var(--as-space-4);
 }
 
 .switchWrap {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   min-height: 36px;
   cursor: pointer;
   font-size: var(--as-font-size-sm);
@@ -315,7 +315,7 @@
   display: inline-flex;
   width: 40px;
   height: 24px;
-  padding: 2px;
+  padding: var(--as-space-2);
   border-radius: var(--as-radius-full);
   background: var(--as-color-border-strong);
   transition: background var(--as-duration-fast) var(--as-ease-standard);
@@ -354,9 +354,9 @@
 .memoryBox {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-4);
-  margin-top: var(--as-space-5);
-  padding: var(--as-space-5);
+  gap: var(--as-space-8);
+  margin-top: var(--as-space-12);
+  padding: var(--as-space-12);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
@@ -371,7 +371,7 @@
 .memoryList {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -381,8 +381,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
-  padding: var(--as-space-3) var(--as-space-4);
+  gap: var(--as-space-8);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-card);
@@ -393,7 +393,7 @@
 
 .emptyNote {
   margin: 0;
-  padding: var(--as-space-4);
+  padding: var(--as-space-8);
   border: 1px dashed var(--as-color-border);
   border-radius: var(--as-radius-md);
   color: var(--as-color-text-muted);
@@ -406,7 +406,7 @@
 .importRow {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
 }
 
 .memoryForm .input,
@@ -419,8 +419,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: var(--as-space-6);
-  margin-top: var(--as-space-5);
+  gap: var(--as-space-16);
+  margin-top: var(--as-space-12);
 }
 
 .settingsGrid:first-of-type {
@@ -428,33 +428,33 @@
 }
 
 .previewText {
-  margin: 0 0 var(--as-space-2);
+  margin: 0 0 var(--as-space-4);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
 }
 
 .previewText strong {
   color: var(--as-color-text-primary);
-  margin: 0 2px;
+  margin: 0 var(--as-space-2);
 }
 
 .dataBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
 }
 
 .checkRow {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3);
-  margin: var(--as-space-2) 0;
+  gap: var(--as-space-6);
+  margin: var(--as-space-4) 0;
 }
 
 .checkLabel {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-sm);
   cursor: pointer;
@@ -476,8 +476,8 @@
 .jobPending {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
-  margin: var(--as-space-2) 0 0;
+  gap: var(--as-space-6);
+  margin: var(--as-space-4) 0 0;
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
 }
@@ -486,9 +486,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--as-space-2);
-  margin: var(--as-space-2) 0 0;
-  padding: var(--as-space-4) var(--as-space-5);
+  gap: var(--as-space-4);
+  margin: var(--as-space-4) 0 0;
+  padding: var(--as-space-8) var(--as-space-12);
   border: 1px solid color-mix(in srgb, var(--as-color-success) 35%, var(--as-color-border));
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
@@ -502,7 +502,7 @@
 }
 
 .notice {
-  padding: var(--as-space-2) var(--as-space-3);
+  padding: var(--as-space-4) var(--as-space-6);
   border-radius: var(--as-radius-sm);
   background: color-mix(in srgb, var(--as-color-warning) 12%, transparent);
   color: var(--as-color-text-primary);
@@ -510,7 +510,7 @@
 }
 
 .dangerBlock {
-  padding: var(--as-space-5);
+  padding: var(--as-space-12);
   border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 35%, var(--as-color-border));
   border-radius: var(--as-radius-lg);
   background: color-mix(in srgb, var(--as-color-danger-solid) 4%, var(--as-color-surface));
@@ -526,25 +526,25 @@
 .clearForm {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
 }
 
 .accountBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
 }
 
 .accountRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-wrap: wrap;
 }
 
 .accountEmail {
-  margin: var(--as-space-2) 0 0;
+  margin: var(--as-space-4) 0 0;
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
@@ -556,7 +556,7 @@
   display: flex;
   align-items: center;
   min-height: 42px;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface);
@@ -567,8 +567,8 @@
 .legalLinks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--as-space-3) var(--as-space-5);
-  margin-top: var(--as-space-1);
+  gap: var(--as-space-6) var(--as-space-12);
+  margin-top: var(--as-space-2);
 }
 
 .legalLink {
@@ -583,7 +583,7 @@
   opacity: 0.85;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .layout {
     grid-template-columns: 1fr;
   }
@@ -595,7 +595,7 @@
   .navList {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: var(--as-space-2);
+    gap: var(--as-space-4);
   }
 
   .navNote {
@@ -605,7 +605,7 @@
 
 @media (max-width: 767px) {
   .card {
-    padding: var(--as-space-6);
+    padding: var(--as-space-16);
   }
 
   .themeGrid,
@@ -619,7 +619,7 @@
 
   .toggleRow {
     flex-direction: column;
-    gap: var(--as-space-4);
+    gap: var(--as-space-8);
   }
 
   .memoryForm,

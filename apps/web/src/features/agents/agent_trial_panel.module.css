@@ -13,14 +13,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-3);
-  padding: var(--as-space-5) var(--as-space-5) var(--as-space-3);
+  gap: var(--as-space-6);
+  padding: var(--as-space-12) var(--as-space-12) var(--as-space-6);
 }
 
 .headTitle {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   min-width: 0;
 }
 
@@ -44,7 +44,7 @@
 }
 
 .headTitle p {
-  margin: 2px 0 0;
+  margin: var(--as-space-2) 0 0;
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: 1.4;
@@ -53,12 +53,12 @@
 .headActions {
   display: flex;
   align-items: center;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   flex-shrink: 0;
 }
 
 .clearBtn {
-  padding: 4px 9px;
+  padding: var(--as-space-4) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-md);
   background: transparent;
@@ -92,7 +92,7 @@
 
 .notice {
   margin: 0;
-  padding: 0 var(--as-space-5) var(--as-space-3);
+  padding: 0 var(--as-space-12) var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: 1.55;
@@ -101,10 +101,10 @@
 .messages {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   min-height: 180px;
   max-height: min(46dvh, 520px);
-  padding: var(--as-space-4) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-12);
   overflow-y: auto;
   border-top: 1px solid var(--as-color-border-subtle);
   border-bottom: 1px solid var(--as-color-border-subtle);
@@ -117,8 +117,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--as-space-2);
-  padding: var(--as-space-6) var(--as-space-3);
+  gap: var(--as-space-4);
+  padding: var(--as-space-16) var(--as-space-6);
   text-align: center;
 }
 
@@ -148,13 +148,13 @@
 .exchange {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
 }
 
 .userBubble {
   align-self: flex-end;
   max-width: 90%;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   border-radius: var(--as-radius-lg);
   border-bottom-right-radius: var(--as-radius-sm);
   background: var(--as-color-accent-solid);
@@ -172,9 +172,9 @@
 .assistantBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   min-width: 0;
-  padding: var(--as-space-4);
+  padding: var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-card);
@@ -184,7 +184,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -217,22 +217,22 @@
 }
 
 .runSteps ol {
-  margin: 6px 0 0;
-  padding-left: 20px;
+  margin: var(--as-space-6) 0 0;
+  padding-left: var(--as-space-20);
   line-height: 1.65;
 }
 
 .generating {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--as-space-8);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
 }
 
 .dots {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--as-space-4);
 }
 
 .dots span {
@@ -289,8 +289,8 @@
 .submitError {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: var(--as-space-3) var(--as-space-4);
+  gap: var(--as-space-8);
+  padding: var(--as-space-6) var(--as-space-8);
   border-radius: var(--as-radius-md);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
@@ -300,7 +300,7 @@
 
 .submitError {
   justify-content: space-between;
-  margin: var(--as-space-3) var(--as-space-4) 0;
+  margin: var(--as-space-6) var(--as-space-8) 0;
 }
 
 .submitError button {
@@ -332,7 +332,7 @@
 }
 
 .toolSummary {
-  padding: var(--as-space-3);
+  padding: var(--as-space-6);
   border: 1px dashed var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface);
@@ -340,7 +340,7 @@
 }
 
 .toolSummary h4 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--as-space-6);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-semibold);
@@ -349,7 +349,7 @@
 .toolSummary ul {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--as-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -359,7 +359,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--as-space-6);
   color: var(--as-color-text-secondary);
 }
 
@@ -369,7 +369,7 @@
 }
 
 .toolChip {
-  padding: 1px 6px;
+  padding: var(--as-space-hairline) var(--as-space-6);
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
 }
@@ -394,8 +394,8 @@
 .composer {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
-  padding: var(--as-space-4) var(--as-space-5) var(--as-space-5);
+  gap: var(--as-space-4);
+  padding: var(--as-space-8) var(--as-space-12) var(--as-space-12);
 }
 
 .textarea {
@@ -403,7 +403,7 @@
   min-height: 76px;
   max-height: 180px;
   resize: vertical;
-  padding: var(--as-space-3) var(--as-space-4);
+  padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-card);
@@ -429,7 +429,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
 }
 
 .counter {
@@ -443,9 +443,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--as-space-6);
   min-height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--as-space-12);
   border: 0;
   border-radius: var(--as-radius-md);
   font-size: var(--as-font-size-sm);
@@ -486,7 +486,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1279px) {
   .fab {
     position: fixed;
     right: 16px;
@@ -494,9 +494,9 @@
     z-index: calc(var(--as-z-sticky) + 1);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--as-space-6);
     min-height: 42px;
-    padding: 0 16px;
+    padding: 0 var(--as-space-16);
     border: 0;
     border-radius: var(--as-radius-full);
     background: var(--as-color-accent-solid);
@@ -545,7 +545,7 @@
 .retryBtn {
   margin-left: auto;
   flex-shrink: 0;
-  padding: 2px 9px;
+  padding: var(--as-space-2) var(--as-space-8);
   border: 1px solid currentColor;
   border-radius: var(--as-radius-md);
   background: transparent;

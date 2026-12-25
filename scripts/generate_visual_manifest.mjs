@@ -14,7 +14,7 @@
  *   node scripts/sign_visual_baseline.mjs --as "张三"  # 人工签署（见该脚本）
  */
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
@@ -30,6 +30,7 @@ const SCOPE = [
   'm3_09',
   'external_standards',
   'token_scale',
+  'layout_breakpoints',
 ]
 
 /** 已作废、不得再当 golden 的基线 */
@@ -272,9 +273,26 @@ function pngs(relDir) {
   return out
 }
 
+const metaCache = new Map()
+
+/** 目录内 meta.json 可显式声明 viewport/theme，优先于文件名推断 */
+function readDirMeta(relPath) {
+  const dir = relPath.slice(0, relPath.lastIndexOf('/'))
+  if (!dir) return null
+  if (!metaCache.has(dir)) {
+    const file = resolve(REPO, 'docs/visual_baselines', dir, 'meta.json')
+    metaCache.set(dir, existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null)
+  }
+  return metaCache.get(dir)
+}
+
 /** 从文件名推断采集元信息：*_1440_*.png / *_390_*.png / *_desktop_*.png / *_mobile_*.png */
 function infer(relPath) {
   const name = relPath.split('/').at(-1) ?? ''
+  const declared = readDirMeta(relPath)?.[name]
+  if (declared?.viewport && declared?.theme) {
+    return { viewport: declared.viewport, theme: declared.theme }
+  }
   const viewport = name.includes('1440')
     ? '1440x900@2x'
     : name.includes('390')

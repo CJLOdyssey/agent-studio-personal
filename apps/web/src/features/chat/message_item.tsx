@@ -7,6 +7,7 @@ import { CitationList } from './citation_list'
 import { formatRunStepLabel } from './chat_format'
 import type { LiveAttachment, LiveExchange, LiveToolCall } from './use_chat_stream'
 import styles from './chat_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -17,7 +18,7 @@ function formatBytes(bytes: number): string {
 function AssistantAvatar() {
   return (
     <span className={styles.assistantAvatar} aria-hidden="true">
-      <Icon name="spark" size={16} />
+      <Icon name="spark" size={ICON_SIZE.md} />
     </span>
   )
 }
@@ -28,7 +29,7 @@ function UserAttachmentList({ attachments }: { attachments: LiveAttachment[] }) 
     <ul className={styles.msgAttachments} aria-label="消息附件">
       {attachments.map((attachment, index) => (
         <li key={`${attachment.name}-${index}`} className={styles.msgAttachment}>
-          <Icon name="file" size={13} />
+          <Icon name="file" size={ICON_SIZE.sm} />
           <span className={styles.msgAttachmentName} title={attachment.name}>
             {attachment.name}
           </span>
@@ -295,7 +296,7 @@ export function ServerMessageItem({
         {failed && (
           <div className={styles.msgError} role="alert">
             <div className={styles.msgErrorText}>
-              <Icon name="alert" size={15} />
+              <Icon name="alert" size={ICON_SIZE.md} />
               <span>生成失败，消息未完成。可重试此次回复。</span>
             </div>
             <button
@@ -304,7 +305,7 @@ export function ServerMessageItem({
               onClick={() => onRetry(message)}
               disabled={retryDisabled}
             >
-              <Icon name="refresh" size={14} />
+              <Icon name="refresh" size={ICON_SIZE.sm} />
               重试
             </button>
           </div>
@@ -385,7 +386,7 @@ export function LiveExchangeItem({
           {live.status === 'failed' && live.error && (
             <div className={styles.msgError} role="alert">
               <div className={styles.msgErrorText}>
-                <Icon name="alert" size={15} />
+                <Icon name="alert" size={ICON_SIZE.md} />
                 <span>
                   {live.error.message}
                   {live.error.retryable ? '。可重试此次回复，或在输入框重新发送。' : ''}
@@ -398,7 +399,7 @@ export function LiveExchangeItem({
                   onClick={onRetry}
                   disabled={retryDisabled}
                 >
-                  <Icon name="refresh" size={14} />
+                  <Icon name="refresh" size={ICON_SIZE.sm} />
                   重试
                 </button>
               )}

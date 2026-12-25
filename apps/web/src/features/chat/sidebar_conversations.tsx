@@ -10,6 +10,7 @@ import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import uiStyles from '../../components/ui/ui.module.css'
 import styles from './sidebar_conversations.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 function relativeTime(value: string | null): string {
   if (!value) return ''
@@ -136,7 +137,7 @@ export function SidebarConversations({
     <section className={styles.section} aria-label="最近对话">
       <div className={styles.searchWrap}>
         <span className={styles.searchIcon} aria-hidden="true">
-          <Icon name="search" size={14} />
+          <Icon name="search" size={ICON_SIZE.sm} />
         </span>
         <input
           type="search"
@@ -190,7 +191,7 @@ export function SidebarConversations({
                   title={conversation.title}
                 >
                   <span className={styles.titleRow}>
-                    <Icon name="chat" size={13} />
+                    <Icon name="chat" size={ICON_SIZE.sm} />
                     <span className={styles.title}>{conversation.title || '未命名对话'}</span>
                   </span>
                   <span className={styles.sub}>
@@ -212,7 +213,7 @@ export function SidebarConversations({
                     aria-expanded={menuId === conversation.id}
                     onClick={() => setMenuId(menuId === conversation.id ? null : conversation.id)}
                   >
-                    <Icon name="more" size={14} />
+                    <Icon name="more" size={ICON_SIZE.sm} />
                   </button>
                   {menuId === conversation.id && (
                     <div className={styles.menu} role="menu">
@@ -222,7 +223,7 @@ export function SidebarConversations({
                         className={styles.menuItem}
                         onClick={() => openRename(conversation)}
                       >
-                        <Icon name="edit" size={14} />
+                        <Icon name="edit" size={ICON_SIZE.sm} />
                         重命名
                       </button>
                       <button
@@ -235,7 +236,7 @@ export function SidebarConversations({
                           setDeleteTarget(conversation)
                         }}
                       >
-                        <Icon name="trash" size={14} />
+                        <Icon name="trash" size={ICON_SIZE.sm} />
                         删除
                       </button>
                     </div>
@@ -292,7 +293,7 @@ export function SidebarConversations({
                   onClick={() => setAllOpen(false)}
                 >
                   <span className={styles.titleRow}>
-                    <Icon name="chat" size={13} />
+                    <Icon name="chat" size={ICON_SIZE.sm} />
                     <span className={styles.title}>{conversation.title || '未命名对话'}</span>
                   </span>
                   <span className={styles.sub}>

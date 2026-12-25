@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { kbErrorText } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface FolderDialogProps {
   folder?: KBFolder | null
@@ -160,7 +161,7 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
 
         {generalError && (
           <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{generalError}</span>
           </div>
         )}

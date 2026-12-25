@@ -27,6 +27,7 @@ import {
   type ResourceTabKey,
   type ResourceType,
 } from './resources_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type SupportedResource = ResourceItem & { type: ResourceType }
 
@@ -254,7 +255,7 @@ export function ResourcesPage() {
     <div className={styles.headerActions}>
       <label className={styles.searchBox}>
         <span className={styles.srOnly}>搜索{activeTab.label}</span>
-        <Icon name="search" size={16} className={styles.searchIcon} />
+        <Icon name="search" size={ICON_SIZE.md} className={styles.searchIcon} />
         <input
           type="search"
           className={cn(ui.input, styles.searchInput)}
@@ -273,7 +274,7 @@ export function ResourcesPage() {
             aria-label="清除搜索关键词"
             onClick={clearSearch}
           >
-            <Icon name="x" size={14} />
+            <Icon name="x" size={ICON_SIZE.sm} />
           </button>
         )}
       </label>
@@ -288,7 +289,7 @@ export function ResourcesPage() {
         </button>
       )}
       <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-        <Icon name="plus" size={16} />
+        <Icon name="plus" size={ICON_SIZE.md} />
         新建{activeTab.singular}
       </button>
     </div>
@@ -374,19 +375,19 @@ export function ResourcesPage() {
           ) : activeResources.length === 0 ? (
             <div className={styles.stateCard}>
               <div className={styles.stateIcon} aria-hidden="true">
-                <Icon name="resources" size={26} />
+                <Icon name="resources" size={ICON_SIZE.xl} />
               </div>
               <h2 className={styles.stateTitle}>{activeTab.emptyTitle}</h2>
               <p className={styles.stateText}>{activeTab.emptyDescription}</p>
               <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-                <Icon name="plus" size={16} />
+                <Icon name="plus" size={ICON_SIZE.md} />
                 新建{activeTab.singular}
               </button>
             </div>
           ) : filtered.length === 0 ? (
             <div className={styles.stateCard}>
               <div className={styles.stateIcon} aria-hidden="true">
-                <Icon name="search" size={24} />
+                <Icon name="search" size={ICON_SIZE.xl} />
               </div>
               <h2 className={styles.stateTitle}>没有找到匹配的{activeTab.label}</h2>
               <p className={styles.stateText}>尝试换一个关键词，或清空搜索条件。</p>
@@ -485,7 +486,7 @@ export function ResourcesPage() {
                               )}
                               aria-hidden="true"
                             >
-                              {selected && <Icon name="check" size={13} />}
+                              {selected && <Icon name="check" size={ICON_SIZE.sm} />}
                             </span>
                           ) : resource.type === 'mcp' ? (
                             <span

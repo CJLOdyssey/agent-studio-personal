@@ -22,6 +22,7 @@ import {
   supportsVision,
   type KbCreateDraft,
 } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface CreateKbModalProps {
   models: Model[]
@@ -223,7 +224,7 @@ export function CreateKbModal({
       <form id={`${ids}-form`} className={styles.form} onSubmit={handleSubmit} noValidate>
         {modelsError && (
           <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <div className={styles.bannerBody}>
               <span>加载模型服务失败：{modelsError}</span>
               {onRetryModels && (
@@ -459,7 +460,7 @@ export function CreateKbModal({
 
         {generalError && (
           <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{generalError}</span>
           </div>
         )}

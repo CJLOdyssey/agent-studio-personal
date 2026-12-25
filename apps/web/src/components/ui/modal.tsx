@@ -4,6 +4,7 @@ import { Icon } from './icon'
 import { cn } from '../../lib/cn'
 import styles from './ui.module.css'
 import modalStyles from './modal.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ModalProps {
   open: boolean
@@ -126,7 +127,7 @@ export function Modal({
             onClick={onClose}
             disabled={busy}
           >
-            <Icon name="x" size={18} />
+            <Icon name="x" size={ICON_SIZE.md} />
           </button>
         </header>
         <div className={modalStyles.body}>{children}</div>

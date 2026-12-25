@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { formatBytes, kbErrorText } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ChunkPreviewModalProps {
   document: KbDocument
@@ -96,7 +97,7 @@ export function ChunkPreviewModal({ document, onClose }: ChunkPreviewModalProps)
         </div>
       ) : error && chunks.length === 0 ? (
         <div className={styles.bannerError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <div className={styles.bannerBody}>
             <span>{error}</span>
             <div className={styles.bannerActions}>
@@ -137,7 +138,7 @@ export function ChunkPreviewModal({ document, onClose }: ChunkPreviewModalProps)
           })}
           {error && (
             <div className={styles.bannerError} role="alert">
-              <Icon name="alert" size={16} />
+              <Icon name="alert" size={ICON_SIZE.md} />
               <span>{error}</span>
             </div>
           )}

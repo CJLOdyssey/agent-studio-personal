@@ -19,6 +19,7 @@ import { revealFormFeedbackOnNextFrame } from '../../lib/form_feedback'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ArtifactsTabProps {
   projects: Project[]
@@ -240,7 +241,7 @@ export function ArtifactsTab({
         </div>
       ) : listQuery.isError ? (
         <div className={styles.errorCard} role="alert">
-          <Icon name="alert" size={18} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>{artifactErrorText(listQuery.error, '成果加载失败，请稍后重试')}</span>
           <button
             type="button"
@@ -263,7 +264,7 @@ export function ArtifactsTab({
               className={cn(ui.btn, ui.btnPrimary)}
               onClick={() => setEditor({ key: Date.now(), artifact: null })}
             >
-              <Icon name="plus" size={16} />
+              <Icon name="plus" size={ICON_SIZE.md} />
               <span>新建成果</span>
             </button>
             <button type="button" className={cn(ui.btn)} onClick={() => navigate('/chat')}>
@@ -275,7 +276,7 @@ export function ArtifactsTab({
         <>
           <div className={styles.toolbar}>
             <label className={styles.search}>
-              <Icon name="search" size={14} />
+              <Icon name="search" size={ICON_SIZE.sm} />
               <input
                 type="search"
                 value={search}
@@ -323,7 +324,7 @@ export function ArtifactsTab({
                   <span className="sr-only">预览成果 </span>
                   <span className={styles.artifactCardTop}>
                     <span className={styles.artifactIcon}>
-                      <Icon name="file" size={18} />
+                      <Icon name="file" size={ICON_SIZE.md} />
                     </span>
                     <span className={styles.artifactCardHeading}>
                       <span className={styles.artifactName}>{artifact.name}</span>
@@ -818,7 +819,7 @@ function ArtifactPreviewModal({
         </div>
       ) : detailQuery.isError || !artifact ? (
         <div className={styles.errorCard} role="alert">
-          <Icon name="alert" size={18} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>{artifactErrorText(detailQuery.error, '成果加载失败，请稍后重试')}</span>
           {!(isApiError(detailQuery.error) && detailQuery.error.status === 404) && (
             <button
@@ -876,7 +877,7 @@ function ArtifactPreviewModal({
             )}
           </div>
           <div className={styles.artifactNotice}>
-            <Icon name="info" size={15} />
+            <Icon name="info" size={ICON_SIZE.md} />
             <span>
               此成果可能包含 AI 生成或辅助编辑的内容；下载文件会附带不可见的 AI
               生成内容隐式标识元数据。
@@ -933,7 +934,7 @@ function ArtifactHistoryModal({
         </div>
       ) : versionsQuery.isError ? (
         <div className={styles.errorCard} role="alert">
-          <Icon name="alert" size={18} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <span>{artifactErrorText(versionsQuery.error, '版本历史加载失败，请稍后重试')}</span>
           <button
             type="button"

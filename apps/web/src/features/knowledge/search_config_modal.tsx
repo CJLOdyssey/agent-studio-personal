@@ -14,6 +14,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { isUsableModel, kbErrorText } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type ConfigTab = 'searchMode' | 'limit' | 'queryExtension'
 
@@ -424,7 +425,7 @@ export function SearchConfigModal({
                         <Link
                           to="/models?type=rerank&from=kb-search-config"
                           className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                          style={{ marginLeft: 'var(--as-space-3)' }}
+                          style={{ marginLeft: 'var(--as-space-6)' }}
                         >
                           去模型服务添加
                         </Link>
@@ -716,7 +717,7 @@ export function SearchConfigModal({
                         <Link
                           to="/models?type=chat&from=kb-search-config"
                           className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                          style={{ marginLeft: 'var(--as-space-3)' }}
+                          style={{ marginLeft: 'var(--as-space-6)' }}
                         >
                           去模型服务添加
                         </Link>
@@ -752,7 +753,7 @@ export function SearchConfigModal({
 
         {error && (
           <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{error}</span>
           </div>
         )}

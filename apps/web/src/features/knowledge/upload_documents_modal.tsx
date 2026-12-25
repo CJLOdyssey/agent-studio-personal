@@ -7,6 +7,7 @@ import { newIdempotencyKey } from '../../lib/idempotency'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { KB_ACCEPT_ATTR, formatBytes, kbErrorText, validateKbFile } from './knowledge_utils'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface UploadDocumentsModalProps {
   kbId: string
@@ -322,7 +323,7 @@ export function UploadDocumentsModal({
           onDragLeave={() => setDragHot(false)}
           onDrop={handleDrop}
         >
-          <Icon name="file" size={24} />
+          <Icon name="file" size={ICON_SIZE.xl} />
           <b>点击选择文件，或将文件拖到此处</b>
           <span className={styles.dropzoneHint}>
             支持 .txt、.md、.docx、.csv、.xlsx、.pdf、.html、.pptx；单个文件不超过 500 MB
@@ -344,7 +345,7 @@ export function UploadDocumentsModal({
 
         {rejected.length > 0 && (
           <div className={styles.bannerError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <div className={styles.bannerBody}>
               <span className={styles.bannerTitle}>已拒绝 {rejected.length} 个文件（未上传）</span>
               <ul className={styles.resultList}>
@@ -362,7 +363,7 @@ export function UploadDocumentsModal({
           <div className={styles.queue} aria-label="上传文件列表">
             {items.map((item) => (
               <div key={item.id} className={styles.queueItem} data-status={item.status}>
-                <Icon name="file" size={18} />
+                <Icon name="file" size={ICON_SIZE.md} />
                 <div className={styles.queueMain}>
                   <div className={styles.queueTop}>
                     <span className={styles.queueName} title={item.name}>
@@ -470,7 +471,7 @@ export function UploadDocumentsModal({
 
         {formError && (
           <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={16} />
+            <Icon name="alert" size={ICON_SIZE.md} />
             <span>{formError}</span>
           </div>
         )}

@@ -32,7 +32,7 @@
 
 .sidebarCollapsed .sideHead {
   justify-content: center;
-  padding-inline: var(--as-space-4);
+  padding-inline: var(--as-space-8);
 }
 
 .sidebarCollapsed .brand {
@@ -40,7 +40,7 @@
 }
 
 .sidebarCollapsed .newChatWrap {
-  padding-inline: var(--as-space-4);
+  padding-inline: var(--as-space-8);
 }
 
 .sidebarCollapsed .newChatBtn {
@@ -51,7 +51,7 @@
 
 .sidebarCollapsed .sideScroll,
 .sidebarCollapsed .sideBottom {
-  padding-inline: var(--as-space-4);
+  padding-inline: var(--as-space-8);
 }
 
 .sidebarCollapsed .navItem {
@@ -61,7 +61,7 @@
 
 .sidebarCollapsed .userBtn {
   justify-content: center;
-  padding: var(--as-space-4) 0;
+  padding: var(--as-space-8) 0;
 }
 
 .sidebarCollapsed .userBtn > svg {
@@ -76,15 +76,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   flex-shrink: 0;
-  padding: var(--as-space-5) var(--as-space-6);
+  padding: var(--as-space-12) var(--as-space-16);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   min-width: 0;
 }
 
@@ -130,17 +130,17 @@
 
 .newChatWrap {
   flex-shrink: 0;
-  padding: 0 var(--as-space-6);
+  padding: 0 var(--as-space-16);
 }
 
 .newChatBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   width: 100%;
   height: 40px;
-  padding: 0 var(--as-space-6);
+  padding: 0 var(--as-space-16);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-card);
@@ -169,7 +169,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: var(--as-space-7) var(--as-space-6) var(--as-space-4);
+  padding: var(--as-space-20) var(--as-space-16) var(--as-space-8);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -177,7 +177,7 @@
 .navList {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--as-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -186,10 +186,10 @@
 .navItem {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   width: 100%;
   height: 36px;
-  padding: 0 var(--as-space-4);
+  padding: 0 var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -232,7 +232,7 @@
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 var(--as-space-4);
   border-radius: var(--as-radius-full);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
@@ -243,23 +243,23 @@
 .sideBottom {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-2);
+  gap: var(--as-space-4);
   flex-shrink: 0;
-  padding: var(--as-space-4) var(--as-space-6) var(--as-space-5);
+  padding: var(--as-space-8) var(--as-space-16) var(--as-space-12);
 }
 
 .userArea {
   position: relative;
-  margin-top: var(--as-space-2);
+  margin-top: var(--as-space-4);
 }
 
 .userBtn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   width: 100%;
-  padding: var(--as-space-5);
+  padding: var(--as-space-12);
   border: 1px solid transparent;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -275,7 +275,7 @@
 .userLeft {
   display: flex;
   align-items: center;
-  gap: var(--as-space-5);
+  gap: var(--as-space-12);
   min-width: 0;
 }
 
@@ -316,8 +316,8 @@
 .userStatus {
   display: flex;
   align-items: center;
-  gap: var(--as-space-2);
-  margin-top: 2px;
+  gap: var(--as-space-4);
+  margin-top: var(--as-space-2);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
 }
@@ -331,14 +331,14 @@
 
 .userPop {
   position: absolute;
-  bottom: calc(100% + var(--as-space-4));
+  bottom: calc(100% + var(--as-space-8));
   right: 0;
   left: 0;
   z-index: var(--as-z-dropdown);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--as-space-2);
+  gap: var(--as-space-2);
+  padding: var(--as-space-4);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-card);
@@ -348,9 +348,9 @@
 .popItem {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   width: 100%;
-  padding: var(--as-space-4) var(--as-space-4);
+  padding: var(--as-space-8) var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-xs);
   background: transparent;
@@ -366,7 +366,7 @@
 
 .popDivider {
   height: 1px;
-  margin: var(--as-space-2) 0;
+  margin: var(--as-space-4) 0;
   background: var(--as-color-border);
 }
 
@@ -385,10 +385,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--as-space-6);
+  gap: var(--as-space-16);
   height: var(--as-topbar-height);
   flex-shrink: 0;
-  padding: 0 var(--as-space-8);
+  padding: 0 var(--as-space-24);
   border-bottom: 1px solid var(--as-color-border-subtle);
   background: var(--as-color-surface);
 }
@@ -396,7 +396,7 @@
 .topbarLeft {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
   min-width: 0;
 }
 
@@ -421,7 +421,7 @@
 .headerTitle {
   display: flex;
   align-items: center;
-  gap: var(--as-space-3);
+  gap: var(--as-space-6);
   overflow: hidden;
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-base);
@@ -442,7 +442,7 @@
 .headerRight {
   display: flex;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
 }
 
 .main {
@@ -471,15 +471,15 @@
   width: 100%;
   max-width: var(--as-content-max-width);
   margin: 0 auto;
-  padding: var(--as-space-4) var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-24) var(--as-space-40);
 }
 
 .pageHead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--as-space-6);
-  margin-bottom: var(--as-space-7);
+  gap: var(--as-space-16);
+  margin-bottom: var(--as-space-20);
 }
 
 .pageTitle {
@@ -491,7 +491,7 @@
 }
 
 .pageDesc {
-  margin-top: var(--as-space-3);
+  margin-top: var(--as-space-6);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-base);
   line-height: var(--as-line-height-normal);
@@ -501,17 +501,17 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--as-space-4);
+  gap: var(--as-space-8);
 }
 
 .placeholder {
-  padding-bottom: var(--as-space-8);
+  padding-bottom: var(--as-space-24);
 }
 
 @media (min-width: 1280px) {
   .content {
-    padding-right: var(--as-space-9);
-    padding-left: var(--as-space-9);
+    padding-right: var(--as-space-32);
+    padding-left: var(--as-space-32);
   }
 }
 
@@ -551,32 +551,32 @@
 
   .sidebarCollapsed .newChatWrap,
   .newChatWrap {
-    padding-inline: var(--as-space-6);
+    padding-inline: var(--as-space-16);
   }
 
   .sidebarCollapsed .newChatBtn {
     width: 100%;
     margin: 0;
-    padding: 0 var(--as-space-6);
+    padding: 0 var(--as-space-16);
   }
 
   .sidebarCollapsed .sideScroll,
   .sideScroll,
   .sidebarCollapsed .sideBottom,
   .sideBottom {
-    padding-inline: var(--as-space-6);
+    padding-inline: var(--as-space-16);
   }
 
   .sidebarCollapsed .navItem,
   .navItem {
     justify-content: flex-start;
-    padding: 0 var(--as-space-4);
+    padding: 0 var(--as-space-8);
   }
 
   .sidebarCollapsed .userBtn,
   .userBtn {
     justify-content: space-between;
-    padding: var(--as-space-5);
+    padding: var(--as-space-12);
   }
 
   .sidebarCollapsed .userBtn > svg {
@@ -602,26 +602,26 @@
   }
 
   .topbar {
-    padding: 0 var(--as-space-7);
+    padding: 0 var(--as-space-20);
   }
 
   .content {
-    padding: var(--as-space-4) var(--as-space-7) var(--as-space-9);
+    padding: var(--as-space-8) var(--as-space-20) var(--as-space-32);
   }
 }
 
 @media (max-width: 767px) {
   .topbar {
     height: 52px;
-    padding: 0 var(--as-space-5);
+    padding: 0 var(--as-space-12);
   }
 
   .content {
-    padding: var(--as-space-4) var(--as-space-6) var(--as-space-9);
+    padding: var(--as-space-8) var(--as-space-16) var(--as-space-32);
   }
 
   .sideHead {
-    padding: var(--as-space-5) var(--as-space-6);
+    padding: var(--as-space-12) var(--as-space-16);
   }
 
   .newChatBtn,
@@ -633,14 +633,14 @@
 
   .pageHead {
     flex-direction: column;
-    gap: var(--as-space-5);
+    gap: var(--as-space-12);
   }
 }
 
 @media (max-width: 479px) {
   .content {
-    padding-right: var(--as-space-5);
-    padding-left: var(--as-space-5);
+    padding-right: var(--as-space-12);
+    padding-left: var(--as-space-12);
   }
 }
 

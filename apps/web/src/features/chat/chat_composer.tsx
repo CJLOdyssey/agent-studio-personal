@@ -10,6 +10,7 @@ import {
   type useAttachments,
 } from './attachments'
 import styles from './chat_page.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 const ACCEPT =
   '.txt,.md,.markdown,.json,.csv,.tsv,.log,.js,.jsx,.ts,.tsx,.py,.java,.go,.html,.htm,.css,.xml,.yaml,.yml,text/*'
@@ -90,7 +91,7 @@ export function ChatComposer({
     <div className={cn(styles.composerWrap, variant === 'thread' && styles.threadComposer)}>
       {submitError && (
         <div className={styles.inlineError} role="alert">
-          <Icon name="alert" size={16} />
+          <Icon name="alert" size={ICON_SIZE.md} />
           <div className={styles.inlineErrorBody}>
             <span>{errorMessage(submitError, submitError.message)}</span>
             {submitError.code === 'MODEL_UNAVAILABLE' && onConfigureModels && (
@@ -133,7 +134,7 @@ export function ChatComposer({
             aria-label="关闭错误提示"
             onClick={onDismissError}
           >
-            <Icon name="x" size={14} />
+            <Icon name="x" size={ICON_SIZE.sm} />
           </button>
         </div>
       )}
@@ -150,7 +151,7 @@ export function ChatComposer({
                       item.status === 'error' && styles.attachmentChipError,
                     )}
                   >
-                    <Icon name="file" size={14} />
+                    <Icon name="file" size={ICON_SIZE.sm} />
                     <span className={styles.attachmentMeta}>
                       <span className={styles.attachmentName} title={item.name}>
                         {item.name}
@@ -182,7 +183,7 @@ export function ChatComposer({
                       onClick={() => attachments.remove(item.localId)}
                       disabled={isStreaming}
                     >
-                      <Icon name="x" size={13} />
+                      <Icon name="x" size={ICON_SIZE.sm} />
                     </button>
                   </li>
                 ))}
@@ -238,7 +239,7 @@ export function ChatComposer({
               onClick={() => fileInputRef.current?.click()}
               disabled={isStreaming}
             >
-              <Icon name="paperclip" size={17} />
+              <Icon name="paperclip" size={ICON_SIZE.md} />
             </button>
             <label className={styles.modelSelectWrap}>
               <span className={styles.srOnly}>选择模型</span>
@@ -257,7 +258,7 @@ export function ChatComposer({
                   </option>
                 ))}
               </select>
-              <Icon name="chevron-down" size={12} />
+              <Icon name="chevron-down" size={ICON_SIZE.xs} />
             </label>
             {agentName ? (
               <span className={styles.agentChip} title={`当前智能体：${agentName}`}>
@@ -281,7 +282,7 @@ export function ChatComposer({
                     </option>
                   ))}
                 </select>
-                <Icon name="chevron-down" size={12} />
+                <Icon name="chevron-down" size={ICON_SIZE.xs} />
               </label>
             ) : null}
           </div>
@@ -291,7 +292,7 @@ export function ChatComposer({
             </span>
             {isStreaming ? (
               <button type="button" className={styles.stopBtn} onClick={onStop}>
-                <Icon name="stop" size={14} />
+                <Icon name="stop" size={ICON_SIZE.sm} />
                 停止
               </button>
             ) : (
@@ -301,7 +302,7 @@ export function ChatComposer({
                 disabled={sendDisabled}
                 onClick={onSend}
               >
-                <Icon name="send" size={14} />
+                <Icon name="send" size={ICON_SIZE.sm} />
                 发送
               </button>
             )}

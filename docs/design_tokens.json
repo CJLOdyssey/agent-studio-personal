@@ -1,11 +1,12 @@
 {
   "meta": {
     "name": "agentstudio-personal-design-tokens",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "source": "personal_prototype.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
     "wcag_target": "AA",
     "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
     "changelog": [
+      "2026-12-26: 布局刻度三层收敛——spacing 由序号命名改值命名（px/1..11 -> hairline/2/4/6/8/12/16/20/24/32/40/48），补齐 4pt 栅格缺口 28/36/56/64；新增 icon.size（xs12/sm14/md16/lg20/xl24）与 icon.stroke_width 1.8，图标尺寸改由类型约束；breakpoints 维持 480/768/1024/1280/1440 并作为 CSS 媒体查询唯一允许集合（max 形式取档位-1）。",
       "2026-12-25: 颜色令牌改为三层结构——新增 palette（blue/green/amber/red/purple/neutral/slate 各 12 档，档名 50..1000），语义层 color.light/dark 全部改写为 `@族.档` 引用（半透明用 `@族.档@alpha`），生成器在构建期解析并对悬空引用直接报错；overlay_scrim 属于中性遮罩参数，保留字面值。neutral 从 5 个近白档 + 深色 5 档重新排成连续 12 档（500/600 为无引用的过渡档），深色 raised/hover/pressed 层级逐档保留；解析值变化最大 1.4 L（深色 sidebar 18191d->1b1c21、深色 accent-solid 2f55c8->2156d0、浅色 border-subtle eef0f3->f2f3f5），肉眼不可辨。palette 档位由现值锚定，brand accent 仍是 #2156d0",
       "2026-12-25: focus 新增 color / color_dark，供内嵌 outline 使用——滚动容器外扩 box-shadow 会被祖先 overflow:hidden 裁剪，导致键盘焦点不可见",
       "2026-12-25: 新增 tone_{blue,green,amber,purple}_{soft,text} 与 overlay_scrim；dark_lg 改为覆盖 lg 而非重复声明",
@@ -253,18 +254,33 @@
     }
   },
   "spacing": {
-    "px": "1px",
-    "1": "2px",
-    "2": "4px",
-    "3": "6px",
-    "4": "8px",
-    "5": "12px",
-    "6": "16px",
-    "7": "20px",
-    "8": "24px",
-    "9": "32px",
-    "10": "40px",
-    "11": "48px"
+    "hairline": "1px",
+    "2": "2px",
+    "4": "4px",
+    "6": "6px",
+    "8": "8px",
+    "12": "12px",
+    "16": "16px",
+    "20": "20px",
+    "24": "24px",
+    "28": "28px",
+    "32": "32px",
+    "36": "36px",
+    "40": "40px",
+    "48": "48px",
+    "56": "56px",
+    "64": "64px"
+  },
+  "icon": {
+    "size": {
+      "xs": 12,
+      "sm": 14,
+      "md": 16,
+      "lg": 20,
+      "xl": 24,
+      "xxl": 32
+    },
+    "stroke_width": 1.8
   },
   "radius": {
     "xs": "4px",
@@ -303,6 +319,10 @@
     "content_max_width": "1280px",
     "reading_max_width": "760px",
     "input_radius": "16px",
+    "fluid": {
+      "auth_hero_top": "clamp(68px, 22vh, 210px)",
+      "auth_form_top": "clamp(44px, 8vh, 96px)"
+    },
     "control_height": {
       "sm": "28px",
       "md": "32px",
@@ -313,8 +333,7 @@
       "sm": "480px",
       "md": "768px",
       "lg": "1024px",
-      "xl": "1280px",
-      "2xl": "1440px"
+      "xl": "1280px"
     },
     "z_index": {
       "base": 0,

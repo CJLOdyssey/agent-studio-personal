@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom'
 import { Icon } from './icon'
 import styles from './toast.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 type ToastTone = 'success' | 'error' | 'info'
 
@@ -89,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   name={
                     item.tone === 'success' ? 'check' : item.tone === 'error' ? 'alert' : 'info'
                   }
-                  size={16}
+                  size={ICON_SIZE.md}
                 />
                 <span className={styles.message}>{item.message}</span>
                 <button
@@ -98,7 +99,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   aria-label="关闭提示"
                   onClick={() => dismiss(item.id)}
                 >
-                  <Icon name="x" size={14} />
+                  <Icon name="x" size={ICON_SIZE.sm} />
                 </button>
               </div>
             ))}

@@ -101,6 +101,9 @@ const zIndex = Object.entries(tokens.layout.z_index).map(
 const breakpoints = Object.entries(tokens.layout.breakpoints).map(
   ([key, value]) => `  --as-breakpoint-${key}: ${value};`,
 )
+const iconSize = Object.entries(tokens.icon.size).map(
+  ([key, value]) => `  --as-icon-${key}: ${value}px;`,
+)
 
 function block(selector, lines) {
   return `${selector} {\n${lines.join('\n')}\n}`
@@ -133,6 +136,8 @@ ${[
   ...controlHeight,
   ...zIndex,
   ...breakpoints,
+  ...iconSize,
+  `  --as-icon-stroke: ${tokens.icon.stroke_width};`,
   `  --as-font-sans: ${tokens.typography.font_family_sans};`,
   `  --as-font-mono: ${tokens.typography.font_family_mono};`,
   `  --as-sidebar-width: ${tokens.layout.sidebar_width};`,
@@ -141,6 +146,9 @@ ${[
   `  --as-content-max-width: ${tokens.layout.content_max_width};`,
   `  --as-reading-max-width: ${tokens.layout.reading_max_width};`,
   `  --as-input-radius: ${tokens.layout.input_radius};`,
+  ...Object.entries(tokens.layout.fluid ?? {}).map(
+    ([key, value]) => `  --as-fluid-${key.replaceAll('_', '-')}: ${value};`,
+  ),
   `  --as-focus-offset: ${tokens.focus.offset};`,
 ].join('\n')}
 }

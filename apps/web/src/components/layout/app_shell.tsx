@@ -9,6 +9,7 @@ import { useLogoutFlow } from '../../lib/logout'
 import { cn } from '../../lib/cn'
 import { Icon, type IconName } from '../ui/icon'
 import styles from './app_shell.module.css'
+import { ICON_SIZE } from '../../lib/icon_size'
 
 interface NavItem {
   to: string
@@ -241,13 +242,13 @@ export function AppShell() {
             aria-pressed={collapsed}
             onClick={toggleCollapsed}
           >
-            <Icon name="panel" size={19} />
+            <Icon name="panel" size={ICON_SIZE.lg} />
           </button>
         </div>
 
         <div className={styles.newChatWrap}>
           <NavLink to="/chat" className={styles.newChatBtn} title="新建对话" aria-label="新建对话">
-            <Icon name="chat" size={16} />
+            <Icon name="chat" size={ICON_SIZE.md} />
             <span className={styles.newChatLabel}>新建对话</span>
           </NavLink>
         </div>
@@ -269,7 +270,7 @@ export function AppShell() {
                       aria-current={active ? 'page' : undefined}
                       className={cn(styles.navItem, active && styles.navItemActive)}
                     >
-                      <Icon name={item.icon} size={16} />
+                      <Icon name={item.icon} size={ICON_SIZE.md} />
                       <span className={styles.navLabel}>{item.label}</span>
                       {item.to === '/workspace' && openTodoCount > 0 && (
                         <>
@@ -301,7 +302,7 @@ export function AppShell() {
               location.pathname.startsWith('/notifications') && styles.navItemActive,
             )}
           >
-            <Icon name="bell" size={16} />
+            <Icon name="bell" size={ICON_SIZE.md} />
             <span className={styles.navLabel}>消息中心</span>
             {unread > 0 && (
               <>
@@ -315,15 +316,15 @@ export function AppShell() {
             {menuOpen && (
               <div className={styles.userPop} role="menu" aria-label="用户菜单">
                 <NavLink to="/usage" role="menuitem" className={styles.popItem}>
-                  <Icon name="chart" size={16} />
+                  <Icon name="chart" size={ICON_SIZE.md} />
                   <span>用量统计</span>
                 </NavLink>
                 <NavLink to="/settings" role="menuitem" className={styles.popItem}>
-                  <Icon name="settings" size={16} />
+                  <Icon name="settings" size={ICON_SIZE.md} />
                   <span>系统设置</span>
                 </NavLink>
                 <NavLink to="/settings#settings-account" role="menuitem" className={styles.popItem}>
-                  <Icon name="info" size={16} />
+                  <Icon name="info" size={ICON_SIZE.md} />
                   <span>账号与帮助</span>
                 </NavLink>
                 <div className={styles.popDivider} role="separator" />
@@ -334,7 +335,7 @@ export function AppShell() {
                   onClick={() => void handleLogout()}
                   disabled={loggingOut}
                 >
-                  <Icon name="logout" size={16} />
+                  <Icon name="logout" size={ICON_SIZE.md} />
                   <span>{loggingOut ? '退出中…' : '退出登录'}</span>
                 </button>
               </div>
@@ -361,7 +362,7 @@ export function AppShell() {
                   </span>
                 </span>
               </span>
-              <Icon name="chevron-down" size={16} />
+              <Icon name="chevron-down" size={ICON_SIZE.md} />
               <span className="sr-only">，打开用户菜单</span>
             </button>
           </div>
@@ -380,7 +381,7 @@ export function AppShell() {
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
             >
-              <Icon name="menu" size={20} />
+              <Icon name="menu" size={ICON_SIZE.lg} />
             </button>
             <div className={styles.headerTitle}>
               {meta.parent && (
