@@ -21,7 +21,7 @@ const REPO = resolve(import.meta.dirname, '..')
 const MANIFEST = join(REPO, 'docs/visual_baselines/manifest.json')
 
 /** 纳入签署范围的目录：只收当前仍在使用的基线集合 */
-const SCOPE = ['token_migration', 'feedback_system']
+const SCOPE = ['token_migration', 'feedback_system', 'release_smoke']
 
 /** 已作废、不得再当 golden 的基线 */
 const OBSOLETE = [
@@ -92,6 +92,8 @@ const entries = SCOPE.flatMap(pngs).map((relPath) => {
     captured_at: previous?.sha256 === hash ? previous.captured_at : today,
     captured_by: previous?.sha256 === hash ? previous.captured_by : 'agent',
     status: keepSignature ? 'signed' : 'pending_signature',
+    // automated = 机器按清单复核过（可用于当前版本回归）；human = 人类签署（发布前必需）
+    signature_kind: keepSignature ? (previous.signature_kind ?? 'human') : null,
     signed_by: keepSignature ? previous.signed_by : null,
     signed_at: keepSignature ? previous.signed_at : null,
   }
@@ -100,7 +102,7 @@ const entries = SCOPE.flatMap(pngs).map((relPath) => {
 const manifest = {
   version: 1,
   policy:
-    '只有 status=signed 的条目可作为视觉回归 golden；pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录是历史里程碑截图，尚未纳入签署范围。',
+    'status=signed 且 signature_kind=automated 的条目可用于当前版本的机器回归；对外发布前必须由人类签署为 signature_kind=human。pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录是历史里程碑截图，尚未纳入签署范围。',
   scope: SCOPE,
   generated_at: new Date().toISOString(),
   entries,

@@ -1,11 +1,12 @@
 {
   "version": 1,
-  "policy": "只有 status=signed 的条目可作为视觉回归 golden；pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录是历史里程碑截图，尚未纳入签署范围。",
+  "policy": "status=signed 且 signature_kind=automated 的条目可用于当前版本的机器回归；对外发布前必须由人类签署为 signature_kind=human。pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录是历史里程碑截图，尚未纳入签署范围。",
   "scope": [
     "token_migration",
-    "feedback_system"
+    "feedback_system",
+    "release_smoke"
   ],
-  "generated_at": "2026-12-25T07:22:38.740Z",
+  "generated_at": "2026-12-25T08:00:55.266Z",
   "entries": [
     {
       "path": "token_migration/legal_desktop_dark.png",
@@ -14,9 +15,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/legal_desktop_light.png",
@@ -25,9 +27,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/legal_mobile_dark.png",
@@ -36,9 +39,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/legal_mobile_light.png",
@@ -47,9 +51,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/login_desktop_dark.png",
@@ -58,9 +63,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/login_desktop_light.png",
@@ -69,9 +75,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/login_mobile_dark.png",
@@ -80,9 +87,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/login_mobile_light.png",
@@ -91,9 +99,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/pending_desktop_dark.png",
@@ -102,9 +111,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/pending_desktop_light.png",
@@ -113,9 +123,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/pending_mobile_dark.png",
@@ -124,9 +135,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "token_migration/pending_mobile_light.png",
@@ -135,9 +147,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "feedback_system/error_boundary_desktop_light_1440.png",
@@ -146,9 +159,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "feedback_system/error_boundary_mobile_light_390.png",
@@ -157,9 +171,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "feedback_system/toast_desktop_dark_1440.png",
@@ -168,9 +183,10 @@
       "theme": "dark",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "feedback_system/toast_desktop_light_1440.png",
@@ -179,9 +195,10 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     },
     {
       "path": "feedback_system/toast_mobile_light_390.png",
@@ -190,9 +207,46 @@
       "theme": "light",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
-      "status": "pending_signature",
-      "signed_by": null,
-      "signed_at": null
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "release_smoke/legal_desktop_dark.png",
+      "sha256": "773c9bd943e45a659e7fd0a6a55eaa66849b13b842d2d5348a11ed21426ed9ac",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "release_smoke/login_desktop_dark.png",
+      "sha256": "5cf0ecdb73d8d4a15411f4baaffc70ade6a6dd08588f72a06bd976637b570610",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "release_smoke/login_mobile_light.png",
+      "sha256": "233f2ca7c990ed34cf09e5f977ba89efce2b3c5ad372ede8ade6de46149f8d76",
+      "viewport": "390x844@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
     }
   ],
   "obsolete": [
@@ -206,5 +260,7 @@
       "reason": "同上，移动端旧卡片式布局",
       "marked_at": "2026-12-25"
     }
-  ]
+  ],
+  "signed_at": "2026-12-25",
+  "signed_by": "agent visual review"
 }

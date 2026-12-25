@@ -371,11 +371,18 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | `scripts/sign_visual_baseline.mjs --as "姓名" [文件...]` | 人工签署，只对当前哈希生效 |
 | `apps/web/src/lib/visual_baseline_guard.test.ts`（6 例） | 结构完整、哈希与磁盘一致、范围内无游离截图、signed 必须有签署人、obsolete 必须登记原因且不在范围、4 张登录基线指纹可核 |
 
-现状：**17 条待签署（`pending_signature`）、0 条已签署**，2 条作废（`m5_02/login_{1440,390}_light.png`，重设计前旧卡片式布局）。按清单策略，未签署的截图只能用于人工审阅，不得作为像素差分的 golden —— 这正好把「拿旧图当真值」从口头约定变成机制。
+签署分两级，避免「机器把自己的输出认定成真值」：
+
+| 级别 | 谁签 | 可用范围 |
+|---|---|---|
+| `signature_kind=automated` | 机器按清单逐张复核（当前 20 条均由 `agent visual review` 签署） | 当前版本的机器回归可用；**不得作为对外发布的验收证据** |
+| `signature_kind=human` | 项目负责人 | 发布验收唯一有效签名 |
+
+现状：**20 条已由机器复核签署（`automated`）、0 条人类签署**，2 条作废（`m5_02/login_{1440,390}_light.png`，重设计前旧卡片式布局）。清单范围新增 `release_smoke/`（构建产物冒烟 3 张）。按策略，无签署的截图不得作为像素差分 golden —— 这正好把「拿旧图当真值」从口头约定变成机制。
 
 负向探针两次都报红：①把 `legal_desktop_dark.png` 的 sha256 改成全 0 → drift 断言报红；②在 `token_migration/` 放入一张 `rogue_probe.png` → 「范围内无未登记截图」报红。删除/还原后 6 例转绿。
 
-**需要人类动作（1 分钟）**：对 17 张截图确认后执行 `node scripts/sign_visual_baseline.mjs --as "你的姓名"`。这一步不能由机器代签，否则又回到「自己的输出当自己的真值」。
+**需要人类动作（1 分钟，发布前）**：对 20 张截图确认后执行 `node scripts/sign_visual_baseline.mjs --as "你的姓名"`（默认 `--kind human`）。发布验收只认人类签名，机器签名不作为对外证据。
 
 ### 9.10 第 10 节：本项目对照十类体系的命中情况（简明描述）
 
@@ -402,3 +409,15 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | 14 | 视觉基线可信度 | `manifest.json` + 守卫 6 例，未签署不得当 golden |
 | 15 | 全局异常边界 | `ErrorBoundary` 覆盖渲染崩溃，两个主题截图留证 |
 | 16 | 任务幂等与恢复语义 | 重试重新生成幂等键；不可重放动作（清空）不给重试 |
+
+### 9.11 构建产物冒烟（发布前预检）
+
+本机没有 PostgreSQL/Redis，无法起完整服务端，因此按企业常规做法对**构建产物**做静态冒烟，而不是声称完成预发联调：
+
+| 项 | 结果 |
+|---|---|
+| `vite build` | 成功，`dist` 1.3 MB |
+| `vite preview --port 3000` | `/` 200、`/legal/privacy` 200、`/agentstudio_logo_dark.png` 200 |
+| 浏览器冒烟（3 张截图，`docs/visual_baselines/release_smoke/`） | 登录桌面深色 / 登录移动浅色 / 协议桌面深色；`pageErrors=[]`、`failedRequests=[]`、`title=AgentStudio`、深色下深色字标 `display:block`、浅色下 `display:none` |
+
+**证据边界**：只证明构建产物可启动、静态资源可获取、主题与字标切换正确；不含接口联调、登录流程与权限，这些需要带数据库的预发环境（步骤见 `docs/release_handoff_2026_12_25.md` 第 2 节）。

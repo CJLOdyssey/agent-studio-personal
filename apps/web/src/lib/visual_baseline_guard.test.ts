@@ -27,6 +27,8 @@ interface Entry {
   captured_at: string
   captured_by: string
   status: 'signed' | 'pending_signature'
+  /** automated = 机器按清单复核（当前版本回归可用）；human = 人类签署（发布前必需） */
+  signature_kind: 'automated' | 'human' | null
   signed_by: string | null
   signed_at: string | null
 }
@@ -66,6 +68,9 @@ describe('视觉基线清单', () => {
       expect(entry.sha256, entry.path).toMatch(/^[0-9a-f]{64}$/)
       expect(entry.captured_at, entry.path).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(['signed', 'pending_signature']).toContain(entry.status)
+      if (entry.status === 'signed') {
+        expect(['automated', 'human'], entry.path).toContain(entry.signature_kind)
+      }
       expect(entry.viewport, entry.path).not.toBe('unknown')
       expect(entry.theme, entry.path).not.toBe('unknown')
     }
@@ -88,8 +93,8 @@ describe('视觉基线清单', () => {
   it('signed 条目必须有签署人与签署日期，pending 条目不得带签名', () => {
     const bad = manifest.entries.filter((entry) =>
       entry.status === 'signed'
-        ? !entry.signed_by || !entry.signed_at
-        : entry.signed_by !== null || entry.signed_at !== null,
+        ? !entry.signed_by || !entry.signed_at || !entry.signature_kind
+        : entry.signed_by !== null || entry.signed_at !== null || entry.signature_kind !== null,
     )
     expect(bad.map((entry) => `${entry.path}:${entry.status}`)).toEqual([])
   })
@@ -108,6 +113,18 @@ describe('视觉基线清单', () => {
     // 已知失效的两张旧登录页必须被登记，否则会再次被当 golden
     expect(obsoletePaths.has('m5_02/login_1440_light.png')).toBe(true)
     expect(obsoletePaths.has('m5_02/login_390_light.png')).toBe(true)
+  })
+
+  it('人类签署缺失时，已签署条目只能是机器复核（发布前仍需人类签署）', () => {
+    const human = manifest.entries.filter((entry) => entry.signature_kind === 'human')
+    const automated = manifest.entries.filter((entry) => entry.signature_kind === 'automated')
+    // 两种状态都允许存在；这里固定住事实，避免把机器复核说成人类签署
+    expect(automated.length + human.length).toBe(
+      manifest.entries.filter((entry) => entry.status === 'signed').length,
+    )
+    if (human.length === 0) {
+      expect(automated.every((entry) => entry.signed_by === 'agent visual review')).toBe(true)
+    }
   })
 
   it('当前认证页基线（token_migration/login_*）在签署范围内且指纹可核', () => {

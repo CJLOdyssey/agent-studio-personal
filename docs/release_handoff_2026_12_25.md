@@ -12,9 +12,10 @@
 | 静态检查 | 通过 | `tsc --noEmit` 0 error；`oxlint` 120 文件 / 96 规则 0 warning 0 error |
 | 定向测试 | 通过 | 守卫 6 组 + 页面级 3 组，合计 15 文件 98 例 |
 | 远程 CI | 以 `develop` 最新一次 `ci` 运行为准 | GitHub Actions，`quality-gate` / `integration-tests` / `browser-e2e` |
-| 预发部署 | **未执行** | 需预发环境与人类授权 |
+| 构建产物冒烟 | 通过 | `vite build` + `vite preview:3000`，3 张截图，`pageErrors=[]`、`failedRequests=[]` |
+| 预发部署（含数据库） | **未执行** | 本机无 PostgreSQL/Redis，需预发环境与人类授权 |
 | 生产部署 | **未执行** | 合规与生产凭据未闭环，见第 4 节 |
-| `main` 合并 | **未执行** | 保护规则要求 PR 审核 + 人类批准 |
+| `main` 合并 | PR 已提交，等待审核 | 保护规则要求 PR 审核 + 人类批准，自动化不自行合并 |
 
 ## 2. 预发部署步骤（需人类授权后执行）
 
@@ -51,7 +52,7 @@ curl -fsS http://127.0.0.1:3000/health/ready
 2. **域名与备案**：`ragbase.odopen.top` 个人备案流程未完成。
 3. **生产凭据**：SMTP 已验证；对象存储与 KMS 的生产配置、密钥轮换待人类执行。
 4. **法务文本**：隐私政策与用户协议 v1 已随页面渲染，正式对外前需法务确认署名主体。
-5. **视觉基线签署**：`docs/visual_baselines/manifest.json` 中 17 张截图待人类签署（`node scripts/sign_visual_baseline.mjs --as "姓名"`），未签署的截图不得作为像素回归 golden。
+5. **视觉基线人类签署**：`docs/visual_baselines/manifest.json` 中 20 张截图目前只有机器复核签名（`signature_kind=automated`），发布验收前需人类签署（`node scripts/sign_visual_baseline.mjs --as "姓名"`）。
 6. **D14 黄金集与人工盲评**：与本次改动无关但仍是总体验收前置，按既有计划推进。
 
 ## 5. 责任边界
