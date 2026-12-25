@@ -101,7 +101,9 @@ describe('视觉基线清单', () => {
       expect(item.reason.trim().length, item.path).toBeGreaterThan(10)
       expect(item.marked_at, item.path).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(manifest.entries.some((entry) => entry.path === item.path)).toBe(false)
-      expect(existsSync(join(BASELINES, item.path)), `${item.path} 已登记作废但文件不存在`).toBe(true)
+      expect(existsSync(join(BASELINES, item.path)), `${item.path} 已登记作废但文件不存在`).toBe(
+        true,
+      )
     }
     // 已知失效的两张旧登录页必须被登记，否则会再次被当 golden
     expect(obsoletePaths.has('m5_02/login_1440_light.png')).toBe(true)

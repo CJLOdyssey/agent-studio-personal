@@ -88,7 +88,8 @@ function composite(color: Rgba, behind: Rgba): Rgba {
 const tokensCss = readFileSync(join(SRC_ROOT, 'styles/tokens.css'), 'utf8')
 
 function tokenBlocks(): { light: Record<string, string>; dark: Record<string, string> } {
-  const lightBlock = tokensCss.match(/:root(?:,\s*:root\[data-theme=["']light["']\])?\s*\{([^}]*)\}/)?.[1] ?? ''
+  const lightBlock =
+    tokensCss.match(/:root(?:,\s*:root\[data-theme=["']light["']\])?\s*\{([^}]*)\}/)?.[1] ?? ''
   const darkBlock = tokensCss.match(/:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/)?.[1] ?? ''
   const collect = (block: string) =>
     Object.fromEntries(
@@ -105,9 +106,7 @@ const tokens = tokenBlocks()
 function shellValues(path: string, theme: 'light' | 'dark'): Record<string, string> {
   const css = readFileSync(join(SRC_ROOT, path), 'utf8')
   const pattern =
-    theme === 'light'
-      ? /:root\s*\{([^}]*)\}/
-      : /:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/
+    theme === 'light' ? /:root\s*\{([^}]*)\}/ : /:root\[data-theme=["']dark["']\]\s*\{([^}]*)\}/
   const block = css.match(pattern)?.[1] ?? ''
   return Object.fromEntries(
     Array.from(block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi), (match) => [
@@ -152,25 +151,105 @@ const PAGE_BG: Record<string, string> = {
 const PAIRS: Pair[] = [
   // auth shell
   { file: 'styles/auth.css', fg: '--auth-text', bg: '--auth-page-bg', note: '登录页标题/正文' },
-  { file: 'styles/auth.css', fg: '--auth-text-muted', bg: '--auth-page-bg', note: '登录页次要说明' },
-  { file: 'styles/auth.css', fg: '--auth-accent-text', bg: '--auth-page-bg', note: '登录页强调文字' },
+  {
+    file: 'styles/auth.css',
+    fg: '--auth-text-muted',
+    bg: '--auth-page-bg',
+    note: '登录页次要说明',
+  },
+  {
+    file: 'styles/auth.css',
+    fg: '--auth-accent-text',
+    bg: '--auth-page-bg',
+    note: '登录页强调文字',
+  },
   { file: 'styles/auth.css', fg: '--auth-on-solid', bg: '--auth-solid', note: '登录主按钮文字' },
-  { file: 'styles/auth.css', fg: '--auth-danger-text', bg: '--auth-danger-surface', note: '登录错误提示' },
-  { file: 'styles/auth.css', fg: '--auth-placeholder', bg: '--auth-input-bg', note: '输入框占位文本' },
+  {
+    file: 'styles/auth.css',
+    fg: '--auth-danger-text',
+    bg: '--auth-danger-surface',
+    note: '登录错误提示',
+  },
+  {
+    file: 'styles/auth.css',
+    fg: '--auth-placeholder',
+    bg: '--auth-input-bg',
+    note: '输入框占位文本',
+  },
   // legal shell
-  { file: 'pages/legal_page.module.css', fg: '--legal-text', bg: '--legal-page-bg', note: '协议页标题' },
-  { file: 'pages/legal_page.module.css', fg: '--legal-text-muted', bg: '--legal-page-bg', note: '协议页版本行' },
-  { file: 'pages/legal_page.module.css', fg: '--legal-text-body', bg: '--legal-page-bg', note: '协议页正文' },
-  { file: 'pages/legal_page.module.css', fg: '--legal-text-faint', bg: '--legal-page-bg', note: '协议页脚注' },
-  { file: 'pages/legal_page.module.css', fg: '--legal-link', bg: '--legal-page-bg', note: '协议页链接' },
+  {
+    file: 'pages/legal_page.module.css',
+    fg: '--legal-text',
+    bg: '--legal-page-bg',
+    note: '协议页标题',
+  },
+  {
+    file: 'pages/legal_page.module.css',
+    fg: '--legal-text-muted',
+    bg: '--legal-page-bg',
+    note: '协议页版本行',
+  },
+  {
+    file: 'pages/legal_page.module.css',
+    fg: '--legal-text-body',
+    bg: '--legal-page-bg',
+    note: '协议页正文',
+  },
+  {
+    file: 'pages/legal_page.module.css',
+    fg: '--legal-text-faint',
+    bg: '--legal-page-bg',
+    note: '协议页脚注',
+  },
+  {
+    file: 'pages/legal_page.module.css',
+    fg: '--legal-link',
+    bg: '--legal-page-bg',
+    note: '协议页链接',
+  },
   // pending deletion shell
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-text', bg: '--pending-surface', note: '注销页标题' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-text-body', bg: '--pending-surface', note: '注销页正文' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-text-faint', bg: '--pending-surface-muted', note: '注销页摘要标签' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-on-accent', bg: '--pending-accent-solid', note: '注销页主按钮文字' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-accent', bg: '--pending-surface', note: '注销页链接' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-danger-text', bg: '--pending-surface', note: '注销页错误文字' },
-  { file: 'pages/pending_deletion_page.module.css', fg: '--pending-warning-text', bg: '--pending-warning-surface', note: '注销页冷静期提示' },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-text',
+    bg: '--pending-surface',
+    note: '注销页标题',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-text-body',
+    bg: '--pending-surface',
+    note: '注销页正文',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-text-faint',
+    bg: '--pending-surface-muted',
+    note: '注销页摘要标签',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-on-accent',
+    bg: '--pending-accent-solid',
+    note: '注销页主按钮文字',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-accent',
+    bg: '--pending-surface',
+    note: '注销页链接',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-danger-text',
+    bg: '--pending-surface',
+    note: '注销页错误文字',
+  },
+  {
+    file: 'pages/pending_deletion_page.module.css',
+    fg: '--pending-warning-text',
+    bg: '--pending-warning-surface',
+    note: '注销页冷静期提示',
+  },
 ]
 
 describe.each(['light', 'dark'] as const)('%s theme meets WCAG AA', (theme) => {

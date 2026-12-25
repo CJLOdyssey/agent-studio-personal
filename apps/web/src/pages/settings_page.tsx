@@ -125,8 +125,7 @@ function JobFeedback({
     return (
       <p className={styles.jobPending} role="status">
         <span className={ui.spinner} aria-hidden="true" />
-        {JOB_LABELS[kind].busy}
-        （{job.progress ?? 0}%）…
+        {JOB_LABELS[kind].busy}（{job.progress ?? 0}%）…
       </p>
     )
   }
@@ -996,7 +995,11 @@ export function SettingsPage() {
                       {importError}
                     </p>
                   )}
-                  <JobFeedback job={importJob} kind="import" onRetry={importFile ? () => void handleImport() : undefined} />
+                  <JobFeedback
+                    job={importJob}
+                    kind="import"
+                    onRetry={importFile ? () => void handleImport() : undefined}
+                  />
                 </div>
 
                 <div className={styles.divider} />

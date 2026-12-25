@@ -56,7 +56,6 @@ const sheets = collectCssFiles(SRC_DIR).map((path) => ({
 }))
 
 describe('design token guard', () => {
-
   it('parses the stylesheet tree', () => {
     expect(sheets.length).toBeGreaterThan(10)
     expect(sheets.some((sheet) => sheet.path.endsWith('styles/tokens.css'))).toBe(true)
@@ -68,7 +67,10 @@ describe('design token guard', () => {
 
   it('flags an injected unknown token (probe: guard is not vacuous)', () => {
     const probe = findUndefinedTokens([
-      { path: 'probe.css', css: ':root { --as-known: #fff; }\n.x { color: var(--as-unknown, #123456); }' },
+      {
+        path: 'probe.css',
+        css: ':root { --as-known: #fff; }\n.x { color: var(--as-unknown, #123456); }',
+      },
     ])
     expect(probe).toEqual(['probe.css -> --as-unknown'])
   })
@@ -80,7 +82,8 @@ describe('design token guard', () => {
       .map((block) => ({ selector: (block[1] ?? '').trim(), keys: declaredTokens(block[2] ?? '') }))
       .filter(
         (layer) =>
-          layer.selector.includes('data-theme="light"') || layer.selector.includes('data-theme="dark"'),
+          layer.selector.includes('data-theme="light"') ||
+          layer.selector.includes('data-theme="dark"'),
       )
     expect(colorLayers.map((layer) => layer.selector)).toHaveLength(2)
     const light = colorLayers[0]?.keys ?? new Set<string>()
@@ -145,13 +148,18 @@ describe('hardcoded colour ratchet', () => {
   })
 
   it('allows literals only inside theme definition blocks (probe)', () => {
-    const definition = ":root {\n  --x-bg: #fff;\n}\n:root[data-theme='dark'] {\n  --x-bg: #000;\n}\n.x {\n  background: var(--x-bg);\n}"
+    const definition =
+      ":root {\n  --x-bg: #fff;\n}\n:root[data-theme='dark'] {\n  --x-bg: #000;\n}\n.x {\n  background: var(--x-bg);\n}"
     expect(countHardcodedColors(definition)).toBe(0)
     expect(countHardcodedColors(`${definition}\n.y {\n  border-color: #e5e7eb;\n}`)).toBe(1)
   })
 
   it('keeps auth, legal and pending-deletion shells fully tokenised', () => {
-    for (const path of ['/styles/auth.css', '/pages/legal_page.module.css', '/pages/pending_deletion_page.module.css']) {
+    for (const path of [
+      '/styles/auth.css',
+      '/pages/legal_page.module.css',
+      '/pages/pending_deletion_page.module.css',
+    ]) {
       const sheet = sheets.find((item) => item.path === path)
       expect(sheet, path).toBeDefined()
       expect(countHardcodedColors(sheet?.css ?? ''), path).toBe(0)
@@ -255,7 +263,11 @@ describe('tokenised shells keep their light palette', () => {
       expect(sheet, path).toBeDefined()
       const actual = lightDefinitionValues(sheet?.css ?? '')
       const mismatched = Object.entries(expected).filter(([key, value]) => actual[key] !== value)
-      expect(mismatched.map(([key, value]) => `${path} ${key}: expected ${value}, got ${actual[key] ?? '<missing>'}`)).toEqual([])
+      expect(
+        mismatched.map(
+          ([key, value]) => `${path} ${key}: expected ${value}, got ${actual[key] ?? '<missing>'}`,
+        ),
+      ).toEqual([])
     }
   })
 
@@ -264,7 +276,9 @@ describe('tokenised shells keep their light palette', () => {
       const sheet = sheets.find((item) => item.path === path)
       const css = sheet?.css ?? ''
       const darkBlock = css.match(/:root\[data-theme='dark'\]\s*\{([^}]*)\}/)
-      const dark = new Set(Array.from((darkBlock?.[1] ?? '').matchAll(/(--[a-z0-9-]+)\s*:/gi), (m) => m[1] ?? ''))
+      const dark = new Set(
+        Array.from((darkBlock?.[1] ?? '').matchAll(/(--[a-z0-9-]+)\s*:/gi), (m) => m[1] ?? ''),
+      )
       // iterate the file's own light keys, not a hand-kept list, so a new variable cannot ship light-only
       const light = Object.keys(lightDefinitionValues(css))
       const missing = light.filter((key) => !dark.has(key))
