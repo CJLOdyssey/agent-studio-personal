@@ -12,10 +12,10 @@
   --as-color-surface-card: #ffffff;
   --as-color-surface-inverse: #1f2329;
   --as-color-text-primary: #1f2329;
-  --as-color-text-secondary: #4e5969;
-  --as-color-text-muted: #5c6877;
+  --as-color-text-secondary: #48525f;
+  --as-color-text-muted: #545f6e;
   --as-color-text-disabled: #a9b1bd;
-  --as-color-text-placeholder: #667085;
+  --as-color-text-placeholder: #5a6574;
   --as-color-text-on-accent: #ffffff;
   --as-color-border: #e5e7eb;
   --as-color-border-subtle: #eef0f3;
@@ -69,7 +69,7 @@
   --as-color-text-secondary: #c9cdd4;
   --as-color-text-muted: #a7aeb9;
   --as-color-text-disabled: #6b7280;
-  --as-color-text-placeholder: #8b93a1;
+  --as-color-text-placeholder: #98a0ae;
   --as-color-text-on-accent: #ffffff;
   --as-color-border: rgba(255, 255, 255, 0.10);
   --as-color-border-subtle: rgba(255, 255, 255, 0.06);

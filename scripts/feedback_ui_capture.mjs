@@ -22,7 +22,8 @@ mkdirSync(OUT, { recursive: true })
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))
 const { chromium } = requireWeb('@playwright/test')
 const BASE = 'http://127.0.0.1:5199'
-const EXEC = '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
+const EXEC =
+  '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
 
 const SETTINGS = {
   theme: 'light',
@@ -64,7 +65,9 @@ async function installStubs(page, state, { authed = true } = {}) {
       return json(route, { access_token: 'stub-access-token' })
     }
     if (path === '/v1/me' && method === 'GET') {
-      return authed ? json(route, USER) : json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
+      return authed
+        ? json(route, USER)
+        : json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
     }
     if (path === '/v1/auth/logout') return route.fulfill({ status: 204, body: '' })
 
@@ -209,7 +212,13 @@ const contrastInPage = () => {
 
 async function main() {
   const browser = await chromium.launch({ executablePath: EXEC })
-  const state = { theme: 'light', settingsPatchFails: false, exportCalls: 0, failExport: true, jobs: {} }
+  const state = {
+    theme: 'light',
+    settingsPatchFails: false,
+    exportCalls: 0,
+    failExport: true,
+    jobs: {},
+  }
 
   const record = (id, data) => {
     results.push({ id, ...data })
@@ -302,9 +311,15 @@ async function main() {
     const exportBtn = page.getByRole('button', { name: '创建导出任务' })
     await exportBtn.scrollIntoViewIfNeeded()
     await exportBtn.click()
-    await page.getByText(/导出包打包失败/).first().waitFor({ state: 'visible' })
+    await page
+      .getByText(/导出包打包失败/)
+      .first()
+      .waitFor({ state: 'visible' })
     const alertCount = await page.locator('[role="alert"]').count()
-    await page.screenshot({ path: join(OUT, 'settings_export_failed_desktop_light.png'), fullPage: false })
+    await page.screenshot({
+      path: join(OUT, 'settings_export_failed_desktop_light.png'),
+      fullPage: false,
+    })
     record('TC-F-10', {
       alerts: alertCount,
       retryVisible: await page.getByRole('button', { name: '重新导出' }).isVisible(),
@@ -312,11 +327,21 @@ async function main() {
 
     state.failExport = false
     await page.getByRole('button', { name: '重新导出' }).click()
-    await page.getByRole('link', { name: '下载数据包' }).waitFor({ state: 'visible', timeout: 8000 }).catch(async () => {
-      await page.getByText(/已生成|下载/).first().waitFor({ state: 'visible' }).catch(() => {})
-    })
+    await page
+      .getByRole('link', { name: '下载数据包' })
+      .waitFor({ state: 'visible', timeout: 8000 })
+      .catch(async () => {
+        await page
+          .getByText(/已生成|下载/)
+          .first()
+          .waitFor({ state: 'visible' })
+          .catch(() => {})
+      })
     await page.screenshot({ path: join(OUT, 'settings_export_retry_desktop_light.png') })
-    record('TC-F-11', { exportCreateCalls: state.exportCalls, retryRecreatedJob: state.exportCalls >= 2 })
+    record('TC-F-11', {
+      exportCreateCalls: state.exportCalls,
+      retryRecreatedJob: state.exportCalls >= 2,
+    })
 
     // TC-F-14 退出登录短 Toast
     await page.getByRole('button', { name: '退出登录' }).click()
@@ -375,7 +400,10 @@ async function main() {
     await page.goto(`${BASE}/settings/audit`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     await page.getByRole('button', { name: '导出 CSV' }).click()
-    await page.getByText(/审计日志归档服务不可用/).first().waitFor({ state: 'visible' })
+    await page
+      .getByText(/审计日志归档服务不可用/)
+      .first()
+      .waitFor({ state: 'visible' })
     await page.screenshot({ path: join(OUT, 'audit_export_failed_desktop_light.png') })
     record('TC-F-12', {
       alerts: await page.locator('[role="alert"]').count(),
@@ -397,7 +425,10 @@ async function main() {
     await page.goto(`${BASE}/usage`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     await page.getByRole('button', { name: '导出 CSV' }).click()
-    await page.getByText(/导出队列繁忙/).first().waitFor({ state: 'visible' })
+    await page
+      .getByText(/导出队列繁忙/)
+      .first()
+      .waitFor({ state: 'visible' })
     await page.screenshot({ path: join(OUT, 'usage_export_failed_desktop_dark.png') })
     record('TC-F-13', {
       alerts: await page.locator('[role="alert"]').count(),
@@ -435,8 +466,14 @@ async function main() {
       const bg = surfaceBehind(input)
       return { color: ph.color, ratio: Number(ratio(fg, bg).toFixed(2)) }
     }, contrastInPage.toString())
-    await page.screenshot({ path: join(OUT, `login_desktop_${theme}.png`) })
-    record(`TC-F-07/09-${theme}`, { logos: logo, placeholder, pageErrors: errors, failedRequests: failed })
+    // 浅色登录页与 typography 组同视口同内容，重复留档等于伪造第二份证据，故只留深色截图
+    if (theme === 'dark') await page.screenshot({ path: join(OUT, `login_desktop_${theme}.png`) })
+    record(`TC-F-07/09-${theme}`, {
+      logos: logo,
+      placeholder,
+      pageErrors: errors,
+      failedRequests: failed,
+    })
     await ctx.close()
   }
 
@@ -454,9 +491,15 @@ async function main() {
         /^版本：/.test((el.textContent ?? '').trim()),
       )
       if (!node) return null
-      const nums = getComputedStyle(node).color.match(/[\d.]+/g)?.map(Number) ?? []
+      const nums =
+        getComputedStyle(node)
+          .color.match(/[\d.]+/g)
+          ?.map(Number) ?? []
       const fg = { r: nums[0], g: nums[1], b: nums[2], a: nums[3] ?? 1 }
-      return { color: getComputedStyle(node).color, ratio: Number(ratio(fg, surfaceBehind(node)).toFixed(2)) }
+      return {
+        color: getComputedStyle(node).color,
+        ratio: Number(ratio(fg, surfaceBehind(node)).toFixed(2)),
+      }
     }, contrastInPage.toString())
     await page.screenshot({ path: join(OUT, 'legal_desktop_dark.png') })
     record('TC-F-08', { version, pageErrors: errors })
@@ -488,7 +531,9 @@ async function main() {
       return {
         viewportWidth: window.innerWidth,
         docScrollWidth: document.documentElement.scrollWidth,
-        toast: rect ? { x: Math.round(rect.x), width: Math.round(rect.width), y: Math.round(rect.y) } : null,
+        toast: rect
+          ? { x: Math.round(rect.x), width: Math.round(rect.width), y: Math.round(rect.y) }
+          : null,
         closeHit: after ? { width: after.width, height: after.height, inset: after.inset } : null,
         wrapJustify: wrap ? getComputedStyle(wrap).justifyContent : null,
         wrapAlign: wrap ? getComputedStyle(wrap).alignItems : null,

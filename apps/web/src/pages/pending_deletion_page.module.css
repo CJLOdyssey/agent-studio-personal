@@ -243,7 +243,7 @@
   --pending-surface-faint: #f9fafb;
   --pending-text: #111827;
   --pending-text-body: #5b616e;
-  --pending-text-faint: #667085;
+  --pending-text-faint: var(--as-color-text-muted);
   --pending-border: #e5e7eb;
   --pending-border-strong: #d1d5db;
   --pending-border-focus: #9ca3af;

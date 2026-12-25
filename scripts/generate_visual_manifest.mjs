@@ -35,6 +35,40 @@ const OBSOLETE = [
     reason: '同上，移动端旧卡片式布局',
     marked_at: '2026-12-25',
   },
+  // 2026-12-25 全量去重：同图异名会被当成两份证据，保留叙事更清楚的一份
+  {
+    path: 'tools_mcp_e2e/resources_mcp_connected_1440_light.png',
+    reason: '与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'tools_mcp_e2e/resources_tools_created_1440_light.png',
+    reason: '与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'm2_08/audit_rename_modal_390.png',
+    reason: '与 production_chat_rename_modal_390_light 字节相同，同一次渲染的重复命名',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'm3_09/prototype_citations_1440_dark.png',
+    reason:
+      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'm3_09/prototype_citations_390_dark.png',
+    reason:
+      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'm3_09/prototype_no_evidence_1440_dark.png',
+    reason:
+      '深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采',
+    marked_at: '2026-12-25',
+  },
   // 2026-12-25 字体与文字色体系整改：字号基准 13->14px、文字层级合并、字体栈去掉 Geist。
   // 下列图拍于整改前，渲染前提已变且本次没有对应采集脚本（不得拿旧图做像素差分）。
   {

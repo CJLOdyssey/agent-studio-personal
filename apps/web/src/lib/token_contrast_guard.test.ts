@@ -96,12 +96,11 @@ describe.each(['light', 'dark'] as const)('%s palette definition', (theme) => {
     },
   )
 
-  it.each(['surface', 'surface-sidebar', 'surface-raised', 'surface-card'] as const)(
-    'placeholder on %s clears AA',
-    (bg) => {
-      expectAA('text-placeholder', bg, theme, 'input placeholder')
-    },
-  )
+  // 占位符同样按全部表面校验：输入框可能落在卡片、侧栏、菜单行或按压态底色上，
+  // 只要它比 muted 更淡就必须单独过关，不能靠「输入框不会在 hover/pressed 上」豁免。
+  it.each(SURFACES)('placeholder on %s clears AA', (bg) => {
+    expectAA('text-placeholder', bg, theme, 'input placeholder')
+  })
 
   it.each([
     ['text-on-accent', 'accent-solid', 'primary button label'],

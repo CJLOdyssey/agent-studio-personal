@@ -8,11 +8,11 @@
     "feedback_ui",
     "typography"
   ],
-  "generated_at": "2026-12-25T10:52:50.053Z",
+  "generated_at": "2026-12-25T12:18:01.133Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
-      "sha256": "375a6d0e6fada3f2ab7b5b5afe1110165d29e99df1ef9c5f61ca94a7d8859e25",
+      "sha256": "47fdb2ae260a8b64087894c7994499da6b5e0a5859b8d6d86a924b648edad55a",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -36,7 +36,7 @@
     },
     {
       "path": "feedback_ui/login_desktop_dark.png",
-      "sha256": "13be0731e099e25efd45a3cf031ffa129187b35526dae0e0f1500e97b1169533",
+      "sha256": "fdfb1f0e494ef25e68e6266da7ad129bc8d0b1571d0b7eacd1d17203e0b06bb3",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -47,20 +47,8 @@
       "signed_at": "2026-12-25"
     },
     {
-      "path": "feedback_ui/login_desktop_light.png",
-      "sha256": "ce710fcc271bf472eca1649443c290e34bdd751be947384b0b1a1c5f44b18fb6",
-      "viewport": "1440x900@2x",
-      "theme": "light",
-      "captured_at": "2026-12-25",
-      "captured_by": "agent",
-      "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
-    },
-    {
       "path": "feedback_ui/logout_toast_desktop_light.png",
-      "sha256": "7ac4c60dcc62173620d08823ea5dd6aae3da8e1a822995e375a7c5d85c413231",
+      "sha256": "2a4b6e236b4ce4cf9fb01d24655df5441d1bc134e366bd050c406bfa12b37ff2",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -72,7 +60,7 @@
     },
     {
       "path": "feedback_ui/settings_export_failed_desktop_light.png",
-      "sha256": "47a0d420cd83fb95d63baa776bad31d0568a3cb314861472c381d0ff019a3701",
+      "sha256": "744dd90375f2ae3baeb9d3c0d2b51966801c7219a1473a4c836fb0fbbb081515",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -84,7 +72,7 @@
     },
     {
       "path": "feedback_ui/settings_export_retry_desktop_light.png",
-      "sha256": "b899a9dd5a879a92164da670e9cb14b45fbb7c2f03a58d30dd9d8dea3fb8c142",
+      "sha256": "d88242f71945e341812929044a1a7dd3278bef21598dd7c81788abcb55185fad",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -108,7 +96,7 @@
     },
     {
       "path": "feedback_ui/toast_error_desktop_light.png",
-      "sha256": "d2ae3aba297f031fc95036dd9ea6e4d8a3994f8912c5b735e47555b5c9f2d4d5",
+      "sha256": "9b2f209865fc34d72814f84d8ec21b04954bdf3412d8c9544abdff0916f8fe6f",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -120,7 +108,7 @@
     },
     {
       "path": "feedback_ui/toast_esc_desktop_light.png",
-      "sha256": "28ce2df18bb23d34771fee1f910e10d3afe81db32b64dce99354b8819a4e3829",
+      "sha256": "e663f89ef8b37784ed2a3fa7b65f584af006820b83941157aace4620026b71ba",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -132,7 +120,7 @@
     },
     {
       "path": "feedback_ui/toast_mobile_light.png",
-      "sha256": "c7d7e4a453da4763b904a59d87b6eff0d235786c5b955e271e8309ed8e0f6e7f",
+      "sha256": "da240f9ec513358a037decd7ac4a276a7b2ccde7f875b4ad198d244c0d4a5649",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -144,7 +132,7 @@
     },
     {
       "path": "feedback_ui/toast_stack_desktop_light.png",
-      "sha256": "5b19b0a1bd80ae86d049b7f530502292d0c51e7af661ca734e9f75f35cd98293",
+      "sha256": "cd72eb97e7549ba07046e10f6566e8dcfbc7669d69588b4dbdc75d4fbdea221c",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -168,7 +156,7 @@
     },
     {
       "path": "feedback_ui/toast_success_desktop_light.png",
-      "sha256": "97af9117877405572430c07954e7a23df83f891f9d96f3c78c99c78b59cc6e60",
+      "sha256": "ab079c9fc97a8c7aac56e2b715923c81b46862b294c50f162c1068e572823ae3",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -180,7 +168,7 @@
     },
     {
       "path": "feedback_ui/usage_export_failed_desktop_dark.png",
-      "sha256": "17a183ecfbc65c437c84c9d28073f08902493ddee2319908ba1dff26ae44121e",
+      "sha256": "a96d06bd9d31357da228bf27f031c8528409bb84eca1be0c2ae59acaf0699ce8",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -192,7 +180,7 @@
     },
     {
       "path": "typography/chat_desktop_dark.png",
-      "sha256": "ae38bb1c7e01827de7064dad438b4dbe78cfde27309552ec32ea1846dba413de",
+      "sha256": "23cbb03d74b7eac45aa55029ba5fbe953a476cab93b1f44394232593ce7e284c",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -204,7 +192,7 @@
     },
     {
       "path": "typography/chat_desktop_light.png",
-      "sha256": "1e12ba8b8eb41b7bb7293119cfde6737ccd65294c8d574c76e5867057ce1245a",
+      "sha256": "0936c24109644f3588e234765eff1b9d4490eff9bb8132d30f2958bb6eb7d837",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -216,7 +204,7 @@
     },
     {
       "path": "typography/chat_mobile_light.png",
-      "sha256": "b7ecf8ba63b46d9d53c24167a4902d2472fd9a909ddf9773657e61aba6c56b69",
+      "sha256": "00b31815d3218eae4b8d6487d8fec3741679f54fe508d76eec3dc579329b45d8",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -228,7 +216,7 @@
     },
     {
       "path": "typography/chat_thread_desktop_light.png",
-      "sha256": "df82fca33f922ba1b00547aa84d0072b6fb2899e435335759300aa5c03bbb443",
+      "sha256": "eaab2db4f266a4b6229c28b4a9c8695dff64baa0cd19d4dc73b7c4e813e64968",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -240,7 +228,7 @@
     },
     {
       "path": "typography/legal_desktop_light.png",
-      "sha256": "79b4a4cfefb2d51a26fd31a964e7bc1c79641b7d73b76d5ff6a654ba12c41e9f",
+      "sha256": "636aacdc1f65f7cb12d6ac65c0b9d4cbf400cb1f64ed6a94b36fbb288ad04a07",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -252,7 +240,7 @@
     },
     {
       "path": "typography/login_desktop_light.png",
-      "sha256": "ce710fcc271bf472eca1649443c290e34bdd751be947384b0b1a1c5f44b18fb6",
+      "sha256": "dadcd6303695325b8dfc7450da3818b5becd68c59e4446250d84730d2729890f",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -264,7 +252,7 @@
     },
     {
       "path": "typography/login_mobile_light.png",
-      "sha256": "ec59580e116efa4c89a8696dec8518a77d5a9a56571ac61787101f6f2ca35218",
+      "sha256": "45ad8ca44a4177980b975513c722fcbe18f88c666bc5774f341fdd613ba050df",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -288,7 +276,7 @@
     },
     {
       "path": "typography/pending_desktop_light.png",
-      "sha256": "05025cd47d7be0bed2f1af8dcbbe81e10dfc17ad91e301175412ea5fef63c3b4",
+      "sha256": "468d7473948db67ea2dd489e18d9bad13f670debf64e44d74f4878f874658bbe",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -300,7 +288,7 @@
     },
     {
       "path": "typography/pending_mobile_light.png",
-      "sha256": "4ad7dd0b3d56f83b38b09e8d68a0b8bd598390733cb1b4b256c61622c3586739",
+      "sha256": "934243581de9b83430ae8f4d852c1b5b57bc3cccb4e14023e5f03dbd2bd4ffde",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -312,7 +300,7 @@
     },
     {
       "path": "typography/settings_desktop_light.png",
-      "sha256": "ba72ab0ba8e426d2372188c537da645a1f784458885b1f6ea7cf7fe498616dc3",
+      "sha256": "bd4c6e1bb6666fef016de2c0bfa11f0b374fa75da9c79a66272130640a488040",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -324,7 +312,7 @@
     },
     {
       "path": "typography/type_spec_desktop_dark.png",
-      "sha256": "5c039f8054b2d04ed0047babaaad4514550c5901ab94941e75fa6d1071328a07",
+      "sha256": "5bbdd6a7987a35d21215302baff03caa657bcd086f2d0323eca40704170175dc",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -336,7 +324,7 @@
     },
     {
       "path": "typography/type_spec_desktop_light.png",
-      "sha256": "72c37bf6c1bae4fd726946a92e37fd9cc27e75c1640ce9ff02a8597c4c9a5b5f",
+      "sha256": "a2a77b031a04b07d9c2e24e4999bb39a816026f81a67b28dee62f164e806f1d2",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -348,7 +336,7 @@
     },
     {
       "path": "typography/usage_desktop_light.png",
-      "sha256": "78fff26f3f01069bd7031d80f64cac06bf7352c757c22b364534d92cc2f7bb96",
+      "sha256": "ab5f8c8695f71cdb8656a5a3aed562dc236ab52672d071f79d4813e3f51684b9",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -360,7 +348,7 @@
     },
     {
       "path": "typography/workspace_desktop_dark.png",
-      "sha256": "fddecd1cd941d9314616926955b92e1e2bfe30180b13b5fe593415bfadd94bb9",
+      "sha256": "4edf2a55afb9a4c455ee4f056e190c4e0e797cb7b8f77f725d3c8281726bfefa",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -372,7 +360,7 @@
     },
     {
       "path": "typography/workspace_desktop_light.png",
-      "sha256": "c503c3fc4c6fc25950b4acca034f9b47b4d8d0a27bfbd436e8a34bf391f87d25",
+      "sha256": "040d4154674d330433bdbf79f29c3fe8a4a4edbff153a87a769fc74bf4c468ab",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -392,6 +380,36 @@
     {
       "path": "m5_02/login_390_light.png",
       "reason": "同上，移动端旧卡片式布局",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "tools_mcp_e2e/resources_mcp_connected_1440_light.png",
+      "reason": "与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "tools_mcp_e2e/resources_tools_created_1440_light.png",
+      "reason": "与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m2_08/audit_rename_modal_390.png",
+      "reason": "与 production_chat_rename_modal_390_light 字节相同，同一次渲染的重复命名",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_1440_dark.png",
+      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_citations_390_dark.png",
+      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
+      "marked_at": "2026-12-25"
+    },
+    {
+      "path": "m3_09/prototype_no_evidence_1440_dark.png",
+      "reason": "深色主题未生效：与同名 light 图字节相同；原型采集脚本已不在版本库，无法在原始渲染前提下重采",
       "marked_at": "2026-12-25"
     },
     {

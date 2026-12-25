@@ -173,12 +173,12 @@ describe('hardcoded colour ratchet', () => {
  * the file under test — so a silent repaint of an already-accepted page fails the build.
  *
  * Four values were changed on purpose during the WCAG AA pass (each pair measured on the real page):
- *   --legal-text-faint     #8b9099 (3.21:1) -> #6f757f (4.64:1)
+ *   --legal-text-faint     #8b9099 (3.21:1) -> var(--as-color-text-muted) (6.48:1 on #fff)
  *   --legal-link           #4d6bfe (4.33:1) -> #3f5be8 (5.42:1)
- *   --pending-text-faint   #8b9099 (3.21:1) -> #667085 (4.68:1 on the muted summary surface)
+ *   --pending-text-faint   #8b9099 (3.21:1) -> var(--as-color-text-muted) (6.10:1 on the muted summary surface)
  *   --pending-accent       #4d6bfe (4.33:1) -> #3f5be8 (5.42:1)
  *   --pending-accent-solid #4d6bfe (4.33:1) -> #3f5cf5 (5.17:1)
- *   --auth-placeholder     #9ca3af (2.50:1) -> #667085 (4.68:1 on the input surface)
+ *   --auth-placeholder     #9ca3af (2.50:1) -> #5a6574 (5.30:1 on the input surface)
  * Everything else stays byte-identical.
  */
 describe('tokenised shells keep their light palette', () => {
@@ -188,7 +188,7 @@ describe('tokenised shells keep their light palette', () => {
       '--auth-text': '#111827',
       '--auth-text-muted': '#5f6775',
       '--auth-text-disabled': '#a3a8b3',
-      '--auth-placeholder': '#667085',
+      '--auth-placeholder': '#5a6574',
       '--auth-border': '#e5e7eb',
       '--auth-input-bg': '#f7f8fa',
       '--auth-input-focus-bg': '#fff',
@@ -217,7 +217,7 @@ describe('tokenised shells keep their light palette', () => {
       '--legal-text': '#111827',
       '--legal-text-muted': '#4b5563',
       '--legal-text-body': '#374151',
-      '--legal-text-faint': '#6f757f',
+      '--legal-text-faint': 'var(--as-color-text-muted)',
       '--legal-border': '#e5e7eb',
       '--legal-link': '#3f5be8',
     },
@@ -227,7 +227,7 @@ describe('tokenised shells keep their light palette', () => {
       '--pending-surface-faint': '#f9fafb',
       '--pending-text': '#111827',
       '--pending-text-body': '#5b616e',
-      '--pending-text-faint': '#667085',
+      '--pending-text-faint': 'var(--as-color-text-muted)',
       '--pending-border': '#e5e7eb',
       '--pending-border-strong': '#d1d5db',
       '--pending-border-focus': '#9ca3af',

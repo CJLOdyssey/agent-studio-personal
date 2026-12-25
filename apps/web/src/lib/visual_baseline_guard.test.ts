@@ -119,6 +119,21 @@ describe('视觉基线清单', () => {
     expect(obsoletePaths.has('m5_02/login_390_light.png')).toBe(true)
   })
 
+  it('未作废的截图不得有两张字节相同（同图异名等于伪造第二份证据）', () => {
+    const obsolete = new Set(manifest.obsolete.map((item) => item.path))
+    const dirs = readdirSync(BASELINES).filter((name) =>
+      statSync(join(BASELINES, name)).isDirectory(),
+    )
+    const groups = new Map<string, string[]>()
+    for (const path of scopePngs(dirs)) {
+      if (obsolete.has(path)) continue
+      const hash = sha256(join(BASELINES, path))
+      groups.set(hash, [...(groups.get(hash) ?? []), path])
+    }
+    const duplicated = [...groups.values()].filter((paths) => paths.length > 1)
+    expect(duplicated).toEqual([])
+  })
+
   it('人类签署缺失时，已签署条目只能是机器复核（发布前仍需人类签署）', () => {
     const human = manifest.entries.filter((entry) => entry.signature_kind === 'human')
     const automated = manifest.entries.filter((entry) => entry.signature_kind === 'automated')

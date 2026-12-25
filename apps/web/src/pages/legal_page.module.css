@@ -108,7 +108,7 @@
   --legal-text: #111827;
   --legal-text-muted: #4b5563;
   --legal-text-body: #374151;
-  --legal-text-faint: #6f757f;
+  --legal-text-faint: var(--as-color-text-muted);
   --legal-border: #e5e7eb;
   --legal-link: #3f5be8;
 }
