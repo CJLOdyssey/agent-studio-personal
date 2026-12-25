@@ -14,7 +14,8 @@
   --as-color-text-primary: #1f2329;
   --as-color-text-secondary: #4e5969;
   --as-color-text-muted: #5c6877;
-  --as-color-text-tertiary: #5c6877;
+  --as-color-text-disabled: #a9b1bd;
+  --as-color-text-placeholder: #667085;
   --as-color-text-on-accent: #ffffff;
   --as-color-border: #e5e7eb;
   --as-color-border-subtle: #eef0f3;
@@ -30,7 +31,7 @@
   --as-color-danger-text: #c81e1e;
   --as-color-danger-soft: #fef3f2;
   --as-color-warning: #f59e0b;
-  --as-color-warning-text: #b45309;
+  --as-color-warning-text: #92400e;
   --as-color-warning-soft: #fffaeb;
   --as-color-accent-solid: #2156d0;
   --as-color-accent-solid-hover: #1b48b4;
@@ -67,7 +68,8 @@
   --as-color-text-primary: #f4f5f8;
   --as-color-text-secondary: #c9cdd4;
   --as-color-text-muted: #a7aeb9;
-  --as-color-text-tertiary: #9aa0a8;
+  --as-color-text-disabled: #6b7280;
+  --as-color-text-placeholder: #8b93a1;
   --as-color-text-on-accent: #ffffff;
   --as-color-border: rgba(255, 255, 255, 0.10);
   --as-color-border-subtle: rgba(255, 255, 255, 0.06);
@@ -120,10 +122,8 @@
   --as-space-10: 40px;
   --as-space-11: 48px;
   --as-space-px: 1px;
-  --as-font-size-xs: 11px;
   --as-font-size-sm: 12px;
-  --as-font-size-base: 13px;
-  --as-font-size-md: 14px;
+  --as-font-size-base: 14px;
   --as-font-size-lg: 16px;
   --as-font-size-xl: 18px;
   --as-font-size-2xl: 20px;
@@ -167,7 +167,7 @@
   --as-breakpoint-lg: 1024px;
   --as-breakpoint-xl: 1280px;
   --as-breakpoint-2xl: 1440px;
-  --as-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --as-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --as-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --as-sidebar-width: clamp(280px, 18vw, 320px);
   --as-sidebar-width-collapsed: 64px;

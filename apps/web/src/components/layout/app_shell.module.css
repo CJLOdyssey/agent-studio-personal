@@ -145,7 +145,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-card);
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-medium);
   transition:
     background var(--as-duration-fast) var(--as-ease-standard),
@@ -194,7 +194,7 @@
   border-radius: var(--as-radius-sm);
   background: transparent;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   text-align: left;
   transition:
     background var(--as-duration-fast) var(--as-ease-standard),
@@ -236,7 +236,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-semibold);
 }
 
@@ -307,7 +307,7 @@
 .userName {
   overflow: hidden;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -355,7 +355,7 @@
   border-radius: var(--as-radius-xs);
   background: transparent;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   text-align: left;
 }
 
@@ -424,7 +424,7 @@
   gap: var(--as-space-3);
   overflow: hidden;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -436,7 +436,7 @@
 }
 
 .headerSlash {
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-muted);
 }
 
 .headerRight {

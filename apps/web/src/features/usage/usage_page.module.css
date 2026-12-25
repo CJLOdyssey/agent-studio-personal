@@ -205,8 +205,8 @@
 }
 
 .mutedChip {
-  color: var(--as-color-text-tertiary);
-  font-size: var(--as-font-size-xs);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
   white-space: nowrap;
 }
 
@@ -287,7 +287,7 @@
 .cardTitle {
   margin: 0;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
   line-height: var(--as-line-height-snug);
 }
@@ -355,8 +355,8 @@
   justify-content: space-between;
   gap: var(--as-space-4);
   margin-top: var(--as-space-3);
-  color: var(--as-color-text-tertiary);
-  font-size: var(--as-font-size-xs);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -471,7 +471,7 @@
 
 .tokenCell small {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .share {
@@ -515,12 +515,12 @@
   margin: 0 auto var(--as-space-4);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-raised);
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-muted);
 }
 
 .emptyTitle {
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 

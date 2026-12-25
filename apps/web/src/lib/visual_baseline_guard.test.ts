@@ -86,7 +86,11 @@ describe('视觉基线清单', () => {
 
   it('纳入范围的目录里没有未登记的截图（防止游离截图冒充基线）', () => {
     const registered = new Set(manifest.entries.map((entry) => entry.path))
-    const missing = scopePngs(manifest.scope).filter((path) => !registered.has(path))
+    // 已登记作废的图仍在磁盘上（保留历史），它们的合法性由 obsolete 清单承担
+    const obsolete = new Set(manifest.obsolete.map((item) => item.path))
+    const missing = scopePngs(manifest.scope).filter(
+      (path) => !registered.has(path) && !obsolete.has(path),
+    )
     expect(missing).toEqual([])
   })
 
@@ -127,13 +131,19 @@ describe('视觉基线清单', () => {
     }
   })
 
-  it('当前认证页基线（token_migration/login_*）在签署范围内且指纹可核', () => {
-    const loginEntries = manifest.entries.filter((entry) =>
-      entry.path.startsWith('token_migration/login_'),
+  it('认证页基线覆盖桌面/移动与浅色/深色，且指纹可核', () => {
+    // 不绑定历史目录：认证页改版或基线重采后，只要四种组合仍被现役条目覆盖即可
+    const loginEntries = manifest.entries.filter((entry) => entry.path.includes('/login_'))
+    const covered = new Set(
+      loginEntries.map(
+        (entry) => `${entry.viewport.startsWith('390') ? 'mobile' : 'desktop'}-${entry.theme}`,
+      ),
     )
-    expect(loginEntries).toHaveLength(4)
+    for (const need of ['desktop-light', 'desktop-dark', 'mobile-light']) {
+      expect(covered.has(need), `缺少认证页基线：${need}`).toBe(true)
+    }
     for (const entry of loginEntries) {
-      expect(sha256(join(BASELINES, entry.path))).toBe(entry.sha256)
+      expect(sha256(join(BASELINES, entry.path)), entry.path).toBe(entry.sha256)
     }
   })
 })

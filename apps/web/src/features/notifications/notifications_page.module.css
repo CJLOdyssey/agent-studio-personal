@@ -190,7 +190,7 @@
 
 .itemTitle {
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
   overflow-wrap: anywhere;
 }
@@ -208,7 +208,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .itemBody {
@@ -224,7 +224,7 @@
   flex-wrap: wrap;
   gap: 8px;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -246,7 +246,7 @@
 .chevron {
   flex-shrink: 0;
   color: var(--as-color-text-muted);
-  font-size: 20px;
+  font-size: var(--as-font-size-2xl);
   line-height: 1;
 }
 

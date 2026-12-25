@@ -16,7 +16,7 @@
   left: calc(var(--as-space-2) + 10px);
   display: inline-flex;
   margin-top: 4px;
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-muted);
   pointer-events: none;
 }
 
@@ -39,8 +39,8 @@
 
 .groupLabel {
   padding: var(--as-space-5) var(--as-space-4) var(--as-space-2);
-  color: var(--as-color-text-tertiary);
-  font-size: var(--as-font-size-xs);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   letter-spacing: 0.03em;
 }
@@ -120,7 +120,7 @@
 
 .titleRow > svg {
   flex: none;
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-muted);
 }
 
 .title {
@@ -136,8 +136,8 @@
   margin-top: 2px;
   padding-left: 29px;
   overflow: hidden;
-  color: var(--as-color-text-tertiary);
-  font-size: var(--as-font-size-xs);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -159,7 +159,7 @@
   border: 0;
   border-radius: var(--as-radius-xs);
   background: transparent;
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-muted);
   opacity: 0;
 }
 
@@ -240,7 +240,7 @@
   background: transparent;
   color: var(--as-color-accent);
   font-family: inherit;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   cursor: pointer;
 }

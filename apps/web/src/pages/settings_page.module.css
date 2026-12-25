@@ -42,7 +42,7 @@
   gap: var(--as-space-4);
   padding: var(--as-space-7);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
 }
 
 .themeGrid {
@@ -115,13 +115,13 @@
 
 .themeLabel {
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
 .themeDesc {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-snug);
 }
 
@@ -141,7 +141,7 @@
 .savedHint {
   margin: var(--as-space-5) 0 0;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .layout {
@@ -188,7 +188,7 @@
   padding-top: var(--as-space-4);
   border-top: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 
@@ -222,13 +222,13 @@
 .fieldHelp {
   margin: 0;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 
 .muted {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 
@@ -283,7 +283,7 @@
 .subTitle {
   margin: 0 0 var(--as-space-2);
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
@@ -298,7 +298,7 @@
   gap: var(--as-space-3);
   min-height: 36px;
   cursor: pointer;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   color: var(--as-color-text-muted);
 }
 
@@ -506,7 +506,7 @@
   border-radius: var(--as-radius-sm);
   background: color-mix(in srgb, var(--as-color-warning, #d97706) 12%, transparent);
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .dangerBlock {
@@ -519,7 +519,7 @@
 .dangerTitle {
   margin: 0;
   color: var(--as-color-danger-text);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
@@ -546,7 +546,7 @@
 .accountEmail {
   margin: var(--as-space-2) 0 0;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 

@@ -104,7 +104,7 @@
   gap: var(--as-space-2);
   padding: 2px var(--as-space-4);
   border-radius: var(--as-radius-full);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   line-height: 1.5;
   white-space: nowrap;
@@ -153,13 +153,13 @@
 
 .required {
   color: var(--as-color-danger-text);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-regular);
 }
 
 .hint {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-snug);
 }
 
@@ -168,7 +168,7 @@
   align-items: flex-start;
   gap: var(--as-space-2);
   color: var(--as-color-danger-text);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-snug);
 }
 
@@ -190,7 +190,7 @@
 
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--as-color-text-tertiary);
+  color: var(--as-color-text-placeholder);
 }
 
 .input:hover,

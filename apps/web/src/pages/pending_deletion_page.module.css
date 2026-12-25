@@ -16,14 +16,14 @@
   border-radius: 999px;
   background: var(--pending-warning-surface);
   color: var(--pending-warning-text);
-  font-size: 12px;
+  font-size: var(--as-font-size-sm);
   font-weight: 600;
 }
 
 .title {
   margin: 0;
   color: var(--pending-text);
-  font-size: 24px;
+  font-size: var(--as-font-size-3xl);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -31,7 +31,7 @@
 .lead {
   margin: 0;
   color: var(--pending-text-body);
-  font-size: 14px;
+  font-size: var(--as-font-size-base);
   line-height: 1.75;
 }
 
@@ -58,12 +58,12 @@
 
 .summaryLabel {
   color: var(--pending-text-faint);
-  font-size: 12px;
+  font-size: var(--as-font-size-sm);
 }
 
 .summaryValue {
   color: var(--pending-text);
-  font-size: 16px;
+  font-size: var(--as-font-size-lg);
   font-weight: 600;
 }
 
@@ -74,7 +74,7 @@
   border-radius: 12px;
   background: var(--pending-warning-surface-soft);
   color: var(--pending-warning-text-strong);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
   line-height: 1.65;
 }
 
@@ -98,14 +98,14 @@
 .cardTitle {
   margin: 0;
   color: var(--pending-text);
-  font-size: 16px;
+  font-size: var(--as-font-size-lg);
   font-weight: 600;
 }
 
 .cardDesc {
   margin: 0;
   color: var(--pending-text-body);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
   line-height: 1.65;
 }
 
@@ -114,7 +114,7 @@
   align-items: flex-start;
   gap: 8px;
   color: var(--pending-text-body);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
   line-height: 1.55;
   cursor: pointer;
 }
@@ -133,7 +133,7 @@
   padding: 0 18px;
   border-radius: 999px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--as-font-size-base);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -182,13 +182,13 @@
   gap: 8px;
   margin: 0;
   color: var(--pending-text-body);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
 }
 
 .error {
   margin: 0;
   color: var(--pending-danger-text);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
   line-height: 1.55;
 }
 
@@ -204,7 +204,7 @@
   border-radius: 12px;
   background: var(--pending-success-surface);
   color: var(--pending-success-text);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
   line-height: 1.55;
 }
 
@@ -232,7 +232,7 @@
   }
 
   .title {
-    font-size: 21px;
+    font-size: var(--as-font-size-2xl);
   }
 }
 
@@ -270,10 +270,10 @@
   --pending-surface-faint: var(--as-color-surface-hover);
   --pending-text: var(--as-color-text-primary);
   --pending-text-body: var(--as-color-text-secondary);
-  --pending-text-faint: var(--as-color-text-tertiary);
+  --pending-text-faint: var(--as-color-text-muted);
   --pending-border: var(--as-color-border);
   --pending-border-strong: var(--as-color-border-strong);
-  --pending-border-focus: var(--as-color-text-tertiary);
+  --pending-border-focus: var(--as-color-border-strong);
   --pending-accent: var(--as-color-accent);
   --pending-accent-hover: var(--as-color-accent-hover);
   --pending-accent-solid: var(--as-color-accent-solid);

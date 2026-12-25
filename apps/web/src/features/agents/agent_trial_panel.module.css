@@ -39,14 +39,14 @@
 .headTitle h2 {
   margin: 0;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
 .headTitle p {
   margin: 2px 0 0;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: 1.4;
 }
 
@@ -63,7 +63,7 @@
   border-radius: var(--as-radius-md);
   background: transparent;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   cursor: pointer;
 }
 
@@ -94,7 +94,7 @@
   margin: 0;
   padding: 0 var(--as-space-5) var(--as-space-3);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: 1.55;
 }
 
@@ -141,7 +141,7 @@
 .empty p {
   margin: 0;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: 1.55;
 }
 
@@ -186,7 +186,7 @@
   flex-wrap: wrap;
   gap: 6px;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .assistantAvatar {
@@ -208,7 +208,7 @@
 
 .runSteps {
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .runSteps summary {
@@ -281,7 +281,7 @@
 .stoppedNote {
   margin: 0;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: 1.55;
 }
 
@@ -294,7 +294,7 @@
   border-radius: var(--as-radius-md);
   background: var(--as-color-danger-soft);
   color: var(--as-color-danger-text);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: 1.55;
 }
 
@@ -336,13 +336,13 @@
   border: 1px dashed var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .toolSummary h4 {
   margin: 0 0 6px;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-semibold);
 }
 
@@ -387,7 +387,7 @@
 .usage {
   margin: 0;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -434,7 +434,7 @@
 
 .counter {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -550,7 +550,7 @@
   border-radius: var(--as-radius-md);
   background: transparent;
   color: inherit;
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   cursor: pointer;
 }
 

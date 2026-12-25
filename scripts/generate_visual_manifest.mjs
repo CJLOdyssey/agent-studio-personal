@@ -21,7 +21,7 @@ const REPO = resolve(import.meta.dirname, '..')
 const MANIFEST = join(REPO, 'docs/visual_baselines/manifest.json')
 
 /** 纳入签署范围的目录：只收当前仍在使用的基线集合 */
-const SCOPE = ['token_migration', 'feedback_system', 'release_smoke', 'feedback_ui']
+const SCOPE = ['token_migration', 'feedback_system', 'release_smoke', 'feedback_ui', 'typography']
 
 /** 已作废、不得再当 golden 的基线 */
 const OBSOLETE = [
@@ -33,6 +33,108 @@ const OBSOLETE = [
   {
     path: 'm5_02/login_390_light.png',
     reason: '同上，移动端旧卡片式布局',
+    marked_at: '2026-12-25',
+  },
+  // 2026-12-25 字体与文字色体系整改：字号基准 13->14px、文字层级合并、字体栈去掉 Geist。
+  // 下列图拍于整改前，渲染前提已变且本次没有对应采集脚本（不得拿旧图做像素差分）。
+  {
+    path: 'token_migration/legal_desktop_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/legal_desktop_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/legal_mobile_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/legal_mobile_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/login_desktop_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/login_desktop_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/login_mobile_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/login_mobile_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/pending_desktop_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/pending_desktop_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/pending_mobile_dark.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'token_migration/pending_mobile_light.png',
+    reason: '字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'feedback_system/error_boundary_desktop_light_1440.png',
+    reason: '字号基准 13->14px 后未重采：toast 与导出失败横幅现行基线见 feedback_ui 组',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'feedback_system/error_boundary_mobile_light_390.png',
+    reason: '字号基准 13->14px 后未重采：toast 与导出失败横幅现行基线见 feedback_ui 组',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'feedback_system/toast_desktop_dark_1440.png',
+    reason: '字号基准 13->14px 后未重采：toast 与导出失败横幅现行基线见 feedback_ui 组',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'feedback_system/toast_desktop_light_1440.png',
+    reason: '字号基准 13->14px 后未重采：toast 与导出失败横幅现行基线见 feedback_ui 组',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'feedback_system/toast_mobile_light_390.png',
+    reason: '字号基准 13->14px 后未重采：toast 与导出失败横幅现行基线见 feedback_ui 组',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'release_smoke/legal_desktop_dark.png',
+    reason: '字号基准 13->14px 后未重采：发布冒烟需在预发环境按当前构建重出',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'release_smoke/login_desktop_dark.png',
+    reason: '字号基准 13->14px 后未重采：发布冒烟需在预发环境按当前构建重出',
+    marked_at: '2026-12-25',
+  },
+  {
+    path: 'release_smoke/login_mobile_light.png',
+    reason: '字号基准 13->14px 后未重采：发布冒烟需在预发环境按当前构建重出',
     marked_at: '2026-12-25',
   },
 ]
@@ -80,24 +182,27 @@ try {
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const entries = SCOPE.flatMap(pngs).map((relPath) => {
-  const hash = sha256(join(REPO, 'docs/visual_baselines', relPath))
-  const previous = existing.get(relPath)
-  // 内容未变则保留签署结果；内容变了必须重新签署，这是清单的意义
-  const keepSignature = previous && previous.sha256 === hash && previous.status === 'signed'
-  return {
-    path: relPath,
-    sha256: hash,
-    ...infer(relPath),
-    captured_at: previous?.sha256 === hash ? previous.captured_at : today,
-    captured_by: previous?.sha256 === hash ? previous.captured_by : 'agent',
-    status: keepSignature ? 'signed' : 'pending_signature',
-    // automated = 机器按清单复核过（可用于当前版本回归）；human = 人类签署（发布前必需）
-    signature_kind: keepSignature ? (previous.signature_kind ?? 'human') : null,
-    signed_by: keepSignature ? previous.signed_by : null,
-    signed_at: keepSignature ? previous.signed_at : null,
-  }
-})
+const obsoletePaths = new Set(OBSOLETE.map((item) => item.path))
+const entries = SCOPE.flatMap(pngs)
+  .filter((relPath) => !obsoletePaths.has(relPath))
+  .map((relPath) => {
+    const hash = sha256(join(REPO, 'docs/visual_baselines', relPath))
+    const previous = existing.get(relPath)
+    // 内容未变则保留签署结果；内容变了必须重新签署，这是清单的意义
+    const keepSignature = previous && previous.sha256 === hash && previous.status === 'signed'
+    return {
+      path: relPath,
+      sha256: hash,
+      ...infer(relPath),
+      captured_at: previous?.sha256 === hash ? previous.captured_at : today,
+      captured_by: previous?.sha256 === hash ? previous.captured_by : 'agent',
+      status: keepSignature ? 'signed' : 'pending_signature',
+      // automated = 机器按清单复核过（可用于当前版本回归）；human = 人类签署（发布前必需）
+      signature_kind: keepSignature ? (previous.signature_kind ?? 'human') : null,
+      signed_by: keepSignature ? previous.signed_by : null,
+      signed_at: keepSignature ? previous.signed_at : null,
+    }
+  })
 
 const manifest = {
   version: 1,

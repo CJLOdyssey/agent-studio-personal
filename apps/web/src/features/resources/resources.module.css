@@ -125,7 +125,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
@@ -187,7 +187,7 @@
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   text-align: center;
 }
 
@@ -328,7 +328,7 @@
   border-radius: var(--as-radius-lg);
   background: var(--as-color-accent-soft);
   color: var(--as-color-accent);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
@@ -337,7 +337,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -351,7 +351,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   white-space: nowrap;
 }
@@ -404,7 +404,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -427,7 +427,7 @@
   border-radius: var(--as-radius-md);
   background: transparent;
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -480,7 +480,7 @@
 
 .counter {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -503,7 +503,7 @@
 
 .variablePreviewLabel {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .variableChips {
@@ -521,7 +521,7 @@
   background: var(--as-color-accent-soft);
   color: var(--as-color-accent);
   font-family: var(--as-font-mono);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
 }
 
@@ -612,7 +612,7 @@
 .referenceDesc {
   overflow: hidden;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -699,7 +699,7 @@
 
 .kindOptionDesc {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 
@@ -716,7 +716,7 @@
 
 .readonlyLabel {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .readonlyValue {
@@ -770,7 +770,7 @@
 .schemaTextarea {
   min-height: 140px;
   font-family: var(--as-font-mono);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .authRow {
@@ -855,6 +855,6 @@
 
 .mcpToolDesc {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }

@@ -130,7 +130,7 @@
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   text-align: center;
 }
 
@@ -224,7 +224,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -232,7 +232,7 @@
 
 .agentCardMeta {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .agentDescription {
@@ -263,7 +263,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -293,7 +293,7 @@
 
 .counter {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -394,13 +394,13 @@
 .sectionTitle {
   margin: 0;
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   font-weight: var(--as-font-weight-semibold);
 }
 
 .sectionMeta {
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -452,7 +452,7 @@
 .paramWarn {
   margin: 0;
   color: var(--as-color-warning-text, var(--as-color-text-secondary));
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 
@@ -490,7 +490,7 @@
   border-radius: var(--as-radius-full);
   background: var(--as-color-accent-soft);
   color: var(--as-color-accent);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
 }
 
@@ -569,7 +569,7 @@
 .kbOptionDesc {
   overflow: hidden;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -648,7 +648,7 @@
 .summaryList dt {
   flex: none;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
 }
 
 .summaryList dd {
@@ -666,7 +666,7 @@
   padding-top: var(--as-space-3);
   border-top: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-xs);
+  font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
 }
 

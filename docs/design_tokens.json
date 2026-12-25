@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "agentstudio-personal-design-tokens",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "source": "personal_prototype.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
     "wcag_target": "AA",
     "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
     "changelog": [
-      "2026-12-25: 新增 tone_{blue,green,amber,purple}_{soft,text} 与 overlay_scrim；dark_lg 改为覆盖 lg 而非重复声明"
+      "2026-12-25: 新增 tone_{blue,green,amber,purple}_{soft,text} 与 overlay_scrim；dark_lg 改为覆盖 lg 而非重复声明",
+      "2026-12-25: 文字色去掉与 muted 同值的 text_tertiary，新增 text_disabled / text_placeholder 专用档；warning_text 浅色 #b45309 -> #92400e（surface-pressed 4.03 -> 5.69）；字号删除重复档 xs(11) 与 md(14)，base 13 -> 14 对齐主字号；font_family_sans 去掉从不命中的 Geist"
     ]
   },
   "color": {
@@ -23,7 +24,8 @@
       "text_primary": "#1f2329",
       "text_secondary": "#4e5969",
       "text_muted": "#5c6877",
-      "text_tertiary": "#5c6877",
+      "text_disabled": "#a9b1bd",
+      "text_placeholder": "#667085",
       "text_on_accent": "#ffffff",
       "border": "#e5e7eb",
       "border_subtle": "#eef0f3",
@@ -39,7 +41,7 @@
       "danger_text": "#c81e1e",
       "danger_soft": "#fef3f2",
       "warning": "#f59e0b",
-      "warning_text": "#b45309",
+      "warning_text": "#92400e",
       "warning_soft": "#fffaeb",
       "accent_solid": "#2156d0",
       "accent_solid_hover": "#1b48b4",
@@ -69,7 +71,8 @@
       "text_primary": "#f4f5f8",
       "text_secondary": "#c9cdd4",
       "text_muted": "#a7aeb9",
-      "text_tertiary": "#9aa0a8",
+      "text_disabled": "#6b7280",
+      "text_placeholder": "#8b93a1",
       "text_on_accent": "#ffffff",
       "border": "rgba(255, 255, 255, 0.10)",
       "border_subtle": "rgba(255, 255, 255, 0.06)",
@@ -104,13 +107,11 @@
     }
   },
   "typography": {
-    "font_family_sans": "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
+    "font_family_sans": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
     "font_family_mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     "font_size": {
-      "xs": "11px",
       "sm": "12px",
-      "base": "13px",
-      "md": "14px",
+      "base": "14px",
       "lg": "16px",
       "xl": "18px",
       "2xl": "20px",

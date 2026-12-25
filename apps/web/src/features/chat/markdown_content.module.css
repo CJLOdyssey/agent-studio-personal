@@ -1,6 +1,6 @@
 .markdown {
   color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-md);
+  font-size: var(--as-font-size-base);
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -29,15 +29,15 @@
 }
 
 .markdown h1 {
-  font-size: 19px;
+  font-size: var(--as-font-size-2xl);
 }
 
 .markdown h2 {
-  font-size: 17px;
+  font-size: var(--as-font-size-xl);
 }
 
 .markdown h3 {
-  font-size: 15.5px;
+  font-size: var(--as-font-size-lg);
 }
 
 .markdown ul,
@@ -58,8 +58,8 @@
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--as-color-surface-hover);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9em;
+  font-family: var(--as-font-mono);
+  font-size: var(--as-font-size-sm);
 }
 
 .markdown pre {

@@ -32,20 +32,20 @@
 
 .title {
   margin: 0 0 8px;
-  font-size: 26px;
+  font-size: var(--as-font-size-3xl);
   font-weight: 600;
 }
 
 .meta {
   margin: 0 0 18px;
   color: var(--legal-text-faint);
-  font-size: 13px;
+  font-size: var(--as-font-size-base);
 }
 
 .summary {
   margin: 0 0 24px;
   color: var(--legal-text-muted);
-  font-size: 15px;
+  font-size: var(--as-font-size-base);
   line-height: 1.75;
 }
 
@@ -55,14 +55,14 @@
 
 .heading {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: var(--as-font-size-xl);
   font-weight: 600;
 }
 
 .paragraph {
   margin: 0 0 10px;
   color: var(--legal-text-body);
-  font-size: 14px;
+  font-size: var(--as-font-size-base);
   line-height: 1.85;
 }
 
@@ -71,7 +71,7 @@
   padding-top: 16px;
   border-top: 1px solid var(--legal-border);
   color: var(--legal-text-faint);
-  font-size: 12.5px;
+  font-size: var(--as-font-size-sm);
   line-height: 1.7;
 }
 
@@ -80,7 +80,7 @@
   flex-wrap: wrap;
   gap: 10px 18px;
   margin-top: 24px;
-  font-size: 13.5px;
+  font-size: var(--as-font-size-base);
 }
 
 .footer a {
@@ -98,7 +98,7 @@
   }
 
   .title {
-    font-size: 22px;
+    font-size: var(--as-font-size-2xl);
   }
 }
 
@@ -118,7 +118,7 @@
   --legal-text: var(--as-color-text-primary);
   --legal-text-muted: var(--as-color-text-secondary);
   --legal-text-body: var(--as-color-text-secondary);
-  --legal-text-faint: var(--as-color-text-tertiary);
+  --legal-text-faint: var(--as-color-text-muted);
   --legal-border: var(--as-color-border);
   --legal-link: var(--as-color-accent);
 }
