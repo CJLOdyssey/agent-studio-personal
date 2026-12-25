@@ -16,6 +16,7 @@ import {
 } from '@agentstudio/platform'
 import { AppModule } from './app.module.js'
 import { HealthService } from './infra/health.service.js'
+import { applySecurityHeaders } from './infra/security_headers.js'
 import { ObjectStorage } from './infra/object-storage.js'
 import { AllExceptionsFilter } from './errors.js'
 import { AuthService } from './auth/auth.service.js'
@@ -261,6 +262,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<ApiRunt
   const instance = app.getHttpAdapter().getInstance() as FastifyInstance
   instance.addHook('onRequest', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
     reply.header('X-Request-Id', req.id)
+    applySecurityHeaders(reply)
     done()
   })
   instance.addHook('onResponse', (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
