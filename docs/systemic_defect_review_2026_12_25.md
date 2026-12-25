@@ -456,3 +456,50 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 - F-17（渲染崩溃兜底页）沿用本轮之前归档的 `feedback_system/error_boundary_*` 截图，未重拍。
 - 移动端仅 390×844；平板与横屏未覆盖。
 - 上传控件在 headless 浏览器显示浏览器原生的英文「Choose File / No file chosen」，属浏览器语言行为，未做自定义上传按钮，记为已知未覆盖面。
+
+## 11. 字体与文字色体系（2026-12-25 补）
+
+前 10 节按「品牌、测试有效性、颜色令牌、状态表达、嵌套合成、组件规格、选中态、反馈载体、运行环境、异步等待」十个维度盘查。本节补第十一个维度：**字体与文字色**。它此前只被零散修过（对比度单项、字号单点），没有体系级口径，因此在同一仓库里同时存在「13px 基准 + 11px 小字」「muted 与 tertiary 同值」「字体栈写了个不存在的 Geist」三类矛盾。
+
+### 11.1 与外部规范的对照结论
+
+外部基准（已核验）：Ant Design 5 的文字层级是 `colorText / colorTextSecondary(.65) / colorTextTertiary(.45) / colorTextQuaternary(.25)`，另单列 `colorTextDisabled` 与 `colorTextPlaceholder`；Arco Design 是 `color-text-1..4`，字号规范写明主字号 14px、最小可识别 12px、级差 2–4px、层级建议 3–5 种。
+
+对照结果：方向一致，落地不一致。整改前颜色层约 70%（缺 disabled/placeholder 两档、muted 与 tertiary 同值），排版层约 40%（13px 基准、11px 与半像素混用、字体栈不可解析）。
+
+### 11.2 六项不一致与处理
+
+| # | 事实 | 处理 | 实测 |
+|---|---|---|---|
+| 1 | 缺 `text_disabled` 与 `text_placeholder`，禁用与占位符借用 `muted` | 新增两档（浅 `#a9b1bd` / `#667085`；深 `#6b7280` / `#8b93a1`），6 处 `::placeholder` 收口 | placeholder 浅 4.97 / 深 5.90；disabled 浅 2.16（1.4.3 豁免） |
+| 2 | `text_tertiary` 与 `text_muted` 同为 `#5c6877`，浅色辅助层级塌陷 | 删 `tertiary`，24 处引用逐处语义重判；2 处「文字色当边框」改 `border-strong` | 一语义一色值断言通过 |
+| 3 | 有效灰只有 3 档，第四档实际是置灰 | 不设第四个可读灰，由 `disabled` 承接（Ant 的 quaternary 也是置灰用途） | 可读档 3 档 × 7 表面全部 ≥4.5 |
+| 4 | 字号基准 13px、存在 11px 与 11.5/12.5px、`xs` 与 `md` 重复 | `base 13→14`；删 `xs`/`md`；152 处 `xs→sm`、42 处 `md→base`、98 处字面 px 归并 | 7 档 `12/14/16/18/20/24/28`；14 路由 `offScale=[]` |
+| 5 | `font_family_sans` 首选 `'Geist'`，但仓库无 `@font-face`、无字体文件、CSP `font-src 'self' data:` | 改系统栈优先 + CJK 回退 | 运行时 `fontFamily` 已是系统栈 |
+| 6 | 全局「文字 × 表面」无守卫，1 处不达标（浅 `warning-text #b45309` on `surface-pressed` 4.03） | 新建 `lib/color_contrast.ts` + `token_contrast_guard.test.ts`（94 例），修 `#92400e` | 5.69；`contrast_guard` 改为复用同一数学模块 |
+
+### 11.3 新增守卫
+
+| 守卫 | 条数 | 拦住什么 |
+|---|---|---|
+| `lib/token_contrast_guard.test.ts` | 94 | 可读三档 × 7 表面 <4.5、placeholder × 输入底色、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone × soft、一语义一色值、可读档单调、disabled 必须最弱；4 条非空洞探针（含半透明合成） |
+| `lib/typography_guard.test.ts` | 11 | 档位集合/唯一/最小 12/单调、源码字面 px、悬空档位引用、不可解析字体族、缺 CJK 回退；3 条负向探针（半像素、删除的 `xs`、自托管缺失） |
+| `lib/visual_baseline_guard.test.ts`（改） | 7 | 作废条目不再被当作游离截图；认证页基线改为按「桌面/移动 × 浅/深」覆盖判定，不绑定历史目录 |
+
+### 11.4 截图证据与两处证据缺陷
+
+新采 `docs/visual_baselines/typography/` 16 张（样张浅/深、登录、对话空态浅/深/移动、含消息会话、我的工作浅/深、设置、用量、协议、注销三态），重采 `feedback_ui/` 15 张；20 张「渲染前提已变且无采集脚本」的旧基线登记作废（`manifest.obsolete`，共 22 条），现行 31 条全部以 `automated` 签署。
+
+采集过程中暴露两处证据缺陷，均属「图与名字不符」，正是第 2 节「测试有效性」在截图链路上的同类问题：
+
+1. `chat_desktop_light.png` 与 `login_desktop_light.png` 字节完全相同——脚本只等 350ms，认证恢复未完成时把登录页当对话页入库。已加页面身份断言（认证路由必须有 `form.auth-form`，其余路由禁止出现），不符即抛错拒收。
+2. 访问 `/login` 实际落到 `/chat`——桩对认证页也返回了 refresh token，前端判定已登录即跳转。认证路由改匿名桩（refresh 401）后，登录页截图 22 个文本节点、对话页 83 个，两者不再混淆。
+
+另如实登记一项历史证据缺陷：`m3_09/prototype_citations_1440_dark.png` 与同名 `light` 图字节相同，说明当时深色主题并未生效。该目录不在本轮采集范围，不做回填，但不应再被当作深色真值。
+
+### 11.5 残余风险
+
+1. 浅 `text-muted` 在 `surface-pressed` 上 4.55:1，余量 1%；`surface-pressed` 若再调深即破线，改判条件已写入用例文档 5.3。
+2. placeholder 在 `surface-hover`(4.48) / `surface-pressed`(3.99) 低于 4.5，依据是输入框自身底色不取这两态；出现「按压态输入框」需重评。
+3. 人类视觉签署仍为 0 条，发布前须人工签署（`node scripts/sign_visual_baseline.mjs --as "姓名"`）。
+4. 审计为桩驱动，覆盖排版与令牌，不覆盖真实长内容的折行差异。

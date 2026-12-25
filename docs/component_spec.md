@@ -84,6 +84,45 @@
 3. **Toast 行为固定**：成功/信息 2.5s、错误 5s 自动消失；同时最多 3 条，超出丢弃最旧一条；`Esc` 关闭最新一条；位置右上，移动端顶部居中（避开底部输入区）。
 4. 实现基线：`apps/web/src/components/ui/toast.tsx`（`TOAST_DURATION_MS`、`TOAST_LIMIT`）、`apps/web/src/lib/form_feedback.ts`（`revealFormFeedback` / `revealFormFeedbackOnNextFrame`）、`apps/web/src/components/error_boundary.tsx`。
 
+### 2.8 字体与文字色体系
+
+字号只有 7 档，取自 `typography.font_size`，不允许出现字面像素或相对推导：
+
+| 令牌 | 值 | 用途 |
+|---|---|---|
+| `sm` | 12px | 辅助信息、元数据、徽标、表格小字（最小可识别字号） |
+| `base` | 14px | 正文基准（主字号），与 Ant Design、Arco Design 默认一致 |
+| `lg` | 16px | 输入区正文（移动端防 iOS 聚焦缩放）、卡片标题、对话 Markdown h3 |
+| `xl` | 18px | 区块标题、Markdown h2 |
+| `2xl` | 20px | 页面标题、Markdown h1 |
+| `3xl` | 24px | 大标题（协议页标题） |
+| `4xl` | 28px | 首屏主标题、关键数字 |
+
+口径：
+
+1. 主字号 14px，最小 12px；11px、11.5px、12.5px、13.5px 这类值一律不出现。
+2. 禁止 `font-size: 13px` 这类字面值，也禁止用 `em` 相对推导（`0.9em` 会派生 12.6px 这种非标尺值）；代码块、表格、徽标同样走令牌。
+3. 层级优先用字重（400/500/600/700）与颜色表达，不靠不断加档位；回归断言见 `lib/typography_guard.test.ts`（档位集合、唯一值、最小 12、单调递增、源码内零字面 px、被删档位 `xs` 与半像素字面负向探针）。
+
+文字色 5 档 + 实底反白，取自 `color.{light,dark}.text_*`：
+
+| 令牌 | 浅色 | 深色 | 用途 | `surface` 实测 |
+|---|---|---|---|---|
+| `text-primary` | `#1f2329` | `#f4f5f8` | 标题、关键正文 | 15.78 / 16.75 |
+| `text-secondary` | `#4e5969` | `#c9cdd4` | 正文次要 | 10.36 / 11.86 |
+| `text-muted` | `#5c6877` | `#a7aeb9` | 辅助信息、元数据、装饰图标 | 5.67 / 8.17 |
+| `text-placeholder` | `#667085` | `#8b93a1` | 仅输入占位符 | 4.97 / 5.90 |
+| `text-disabled` | `#a9b1bd` | `#6b7280` | 仅禁用态（WCAG 1.4.3 豁免） | 2.16 / 3.30 |
+| `text-on-accent` | `#ffffff` | `#ffffff` | 实底按钮/徽标文字 | 6.35 / 6.45（`accent-solid`） |
+
+口径：
+
+1. **一个语义一个值**：不保留与 `text-muted` 同值的并列档位（历史 `text-tertiary` 已删）。想要「更淡一点」只能落到 `text-disabled`，而 `text-disabled` 不得承载需要阅读的信息。
+2. `::placeholder` 只能取 `text-placeholder`，不能用 muted 或 disabled 顶替；占位符对比度同样受 AA 约束（属于用户需要读懂的提示）。
+3. 状态色 `success-text` / `danger-text` / `warning-text` 必须与其 soft 底成对出现；浅色 `warning-text` 用 `#92400e`（原 `#b45309` 在 `surface-pressed` 上 4.03:1 不达标，现 5.69:1）。
+4. 字体族只写系统栈（`--as-font-sans`：`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif`）。仓库无 `@font-face`、无字体文件、CSP 为 `font-src 'self' data:` 时不写自定义字体名——写了也永不生效，只会让「设计稿字体」与「真实渲染」脱节。要自托管必须同时提交 `@font-face` 与字体文件。
+5. 守卫：`lib/token_contrast_guard.test.ts` 强制可读三档 × 7 个表面 ≥4.5、placeholder × 4 个输入底色、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone 色 × soft 底，并断言「一语义一色值」「可读档单调」「disabled 必须弱于所有可读档」；`lib/contrast_guard.test.ts` 复用同一数学模块 `lib/color_contrast.ts`。
+
 ## 3. 组件状态与可访问性统一要求
 
 1. 所有可点击元素用 `<button>`（非按钮跳转用 `<a href>`），禁止 `div onclick`（原型历史代码迁移时修正）。
@@ -111,6 +150,7 @@
     - 色调随状态：成功/进行中用 `accent-soft` 底；失败/取消用 `danger-soft` 底 + `danger-text` 字 + danger 描边（禁止让错误横幅沿用强调色，错误必须看起来像错误；颜色只是辅助，文案与角色才是主要通道）。
     - 失败块独立成块：错误块的边框与底色已足够表达容器，不得再套一层状态容器（禁止「浅蓝容器里嵌红块」的双层边框）。
     - 实现基线：`pages/audit_page.tsx`（失败块独立于状态容器）、`features/usage/usage_page.tsx`（`exportJobFailed` 决定 role）、`pages/settings_page.tsx`（`JobFeedback`）。回归断言见 `features/usage/usage_page.test.tsx`「失败横幅即唯一 alert」。
+17. 字号只能取 2.8 的 7 档令牌（禁止字面 px 与 `em` 推导）；文字色只能取 2.8 的 5 档加实底反白；对比度必须在真实表面（含 `hover`/`pressed`，soft 底先合成到底色）上测量，不在令牌原始 RGB 上推理。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -127,4 +167,6 @@
 - [ ] 后台任务失败/取消/下载过期时横幅内有恢复动作（见第 3 节第 15 条）
 - [ ] 任务横幅进行中/成功用 `status`+`polite`，失败/取消用 `alert`+`assertive`，三页文案前缀一致（见第 3 节第 16 条）
 - [ ] 新增失败态恢复入口有页面级 jsdom 测试，且去掉按钮能让测试变红（见第 3 节第 15 条）
+- [ ] 无字面 `font-size` 与 `em` 字号，字号取 7 档令牌；文字色取 5 档令牌，`::placeholder` 用 `text-placeholder`（见 2.8）
+- [ ] 新增文字/底色组合有 `token_contrast_guard` 覆盖，且关系/禁用档断言在位（见 2.8）
 - [ ] 视觉基线在 `docs/visual_baselines/manifest.json` 里登记且 sha256 与磁盘一致；新增/重截图后跑 `generate_visual_manifest.mjs`，不得用未签署或已作废的截图当 golden
