@@ -31,6 +31,7 @@ const SCOPE = [
   'external_standards',
   'token_scale',
   'layout_breakpoints',
+  'floating_overlay',
 ]
 
 /** 已作废、不得再当 golden 的基线 */

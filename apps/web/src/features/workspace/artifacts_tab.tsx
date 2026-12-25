@@ -10,6 +10,7 @@ import {
   type Project,
 } from '../../api/endpoints'
 import { ConfirmDialog } from '../../components/ui/confirm_dialog'
+import { FloatingPanel } from '../../components/ui/floating_panel'
 import { Icon } from '../../components/ui/icon'
 import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
@@ -678,11 +679,15 @@ function ArtifactMoreMenu({
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (rootRef.current?.contains(target)) return
+      if (popoverRef.current?.contains(target)) return
+      setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -712,21 +717,28 @@ function ArtifactMoreMenu({
       >
         更多
       </button>
-      {open && (
-        <div className={styles.artifactMorePopover} role="menu" aria-label="成果更多操作">
-          <button
-            type="button"
-            role="menuitem"
-            autoFocus
-            onClick={() => {
-              setOpen(false)
-              onHistory(artifact)
-            }}
-          >
-            版本历史（{artifact.version_count}）
-          </button>
-        </div>
-      )}
+      <FloatingPanel
+        open={open}
+        anchorRef={triggerRef}
+        panelRef={popoverRef}
+        className={styles.artifactMorePopover}
+        side="top"
+        align="end"
+        gap={6}
+        label="成果更多操作"
+      >
+        <button
+          type="button"
+          role="menuitem"
+          autoFocus
+          onClick={() => {
+            setOpen(false)
+            onHistory(artifact)
+          }}
+        >
+          版本历史（{artifact.version_count}）
+        </button>
+      </FloatingPanel>
     </div>
   )
 }

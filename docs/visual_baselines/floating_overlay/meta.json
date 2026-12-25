@@ -1,0 +1,26 @@
+{
+  "sidebar_last_item_menu.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light"
+  },
+  "sidebar_last_item_menu_flip.png": {
+    "viewport": "1280x560@2x",
+    "theme": "light"
+  },
+  "sidebar_user_menu.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light"
+  },
+  "sidebar_user_menu_flip.png": {
+    "viewport": "1280x560@2x",
+    "theme": "dark"
+  },
+  "workspace_move_menu.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light"
+  },
+  "workspace_artifact_more_menu.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light"
+  }
+}

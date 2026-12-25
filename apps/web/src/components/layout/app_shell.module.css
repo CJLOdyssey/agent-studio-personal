@@ -330,11 +330,7 @@
 }
 
 .userPop {
-  position: absolute;
-  bottom: calc(100% + var(--as-space-8));
-  right: 0;
-  left: 0;
-  z-index: var(--as-z-dropdown);
+  z-index: var(--as-z-popover);
   display: flex;
   flex-direction: column;
   gap: var(--as-space-2);

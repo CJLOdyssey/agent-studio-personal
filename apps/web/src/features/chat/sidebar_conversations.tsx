@@ -5,6 +5,7 @@ import { chatApi, type Conversation } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { ConfirmDialog } from '../../components/ui/confirm_dialog'
+import { FloatingPanel } from '../../components/ui/floating_panel'
 import { Icon } from '../../components/ui/icon'
 import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
@@ -48,6 +49,7 @@ export function SidebarConversations({
   const [allOpen, setAllOpen] = useState(false)
   const [allSearch, setAllSearch] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuAnchorRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250)
@@ -201,12 +203,10 @@ export function SidebarConversations({
                       : ''}
                   </span>
                 </Link>
-                <div
-                  className={styles.actions}
-                  ref={menuId === conversation.id ? menuRef : undefined}
-                >
+                <div className={styles.actions}>
                   <button
                     type="button"
+                    ref={menuId === conversation.id ? menuAnchorRef : undefined}
                     className={styles.moreBtn}
                     aria-label={`对话操作：${conversation.title}`}
                     aria-haspopup="menu"
@@ -215,32 +215,39 @@ export function SidebarConversations({
                   >
                     <Icon name="more" size={ICON_SIZE.sm} />
                   </button>
-                  {menuId === conversation.id && (
-                    <div className={styles.menu} role="menu">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={styles.menuItem}
-                        onClick={() => openRename(conversation)}
-                      >
-                        <Icon name="edit" size={ICON_SIZE.sm} />
-                        重命名
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={cn(styles.menuItem, styles.menuItemDanger)}
-                        onClick={() => {
-                          setMenuId(null)
-                          onRequestCloseMobile?.()
-                          setDeleteTarget(conversation)
-                        }}
-                      >
-                        <Icon name="trash" size={ICON_SIZE.sm} />
-                        删除
-                      </button>
-                    </div>
-                  )}
+                  <FloatingPanel
+                    open={menuId === conversation.id}
+                    anchorRef={menuAnchorRef}
+                    panelRef={menuRef}
+                    className={styles.menu}
+                    side="bottom"
+                    align="end"
+                    gap={4}
+                    label={`对话操作：${conversation.title}`}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={styles.menuItem}
+                      onClick={() => openRename(conversation)}
+                    >
+                      <Icon name="edit" size={ICON_SIZE.sm} />
+                      重命名
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={cn(styles.menuItem, styles.menuItemDanger)}
+                      onClick={() => {
+                        setMenuId(null)
+                        onRequestCloseMobile?.()
+                        setDeleteTarget(conversation)
+                      }}
+                    >
+                      <Icon name="trash" size={ICON_SIZE.sm} />
+                      删除
+                    </button>
+                  </FloatingPanel>
                 </div>
               </div>
             </li>

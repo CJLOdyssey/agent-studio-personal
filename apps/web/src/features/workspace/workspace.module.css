@@ -795,10 +795,7 @@
 }
 
 .movePopover {
-  position: absolute;
-  bottom: calc(100% + var(--as-space-4));
-  left: 0;
-  z-index: var(--as-z-dropdown);
+  z-index: var(--as-z-popover);
   display: flex;
   flex-direction: column;
   min-width: 112px;
@@ -2032,10 +2029,7 @@
 }
 
 .artifactMorePopover {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--as-space-6));
-  z-index: var(--as-z-dropdown);
+  z-index: var(--as-z-popover);
   display: flex;
   flex-direction: column;
   min-width: 156px;

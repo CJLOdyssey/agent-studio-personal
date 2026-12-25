@@ -189,10 +189,7 @@
 }
 
 .menu {
-  position: absolute;
-  top: calc(100% + var(--as-space-4));
-  right: 0;
-  z-index: var(--as-z-dropdown);
+  z-index: var(--as-z-popover);
   display: flex;
   flex-direction: column;
   min-width: 128px;

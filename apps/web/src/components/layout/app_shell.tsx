@@ -7,6 +7,7 @@ import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
 import { useLogoutFlow } from '../../lib/logout'
 import { cn } from '../../lib/cn'
+import { FloatingPanel } from '../ui/floating_panel'
 import { Icon, type IconName } from '../ui/icon'
 import styles from './app_shell.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
@@ -94,7 +95,7 @@ export function AppShell() {
   const { user } = useAuth()
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const userPopRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
   const { loggingOut, handleLogout } = useLogoutFlow()
@@ -162,19 +163,14 @@ export function AppShell() {
   useEffect(() => {
     if (!menuOpen) return
     const onPointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        menuButtonRef.current?.focus()
-      }
+      const target = event.target as Node
+      if (userPopRef.current?.contains(target)) return
+      if (menuButtonRef.current?.contains(target)) return
+      setMenuOpen(false)
     }
     document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [menuOpen])
 
@@ -312,34 +308,43 @@ export function AppShell() {
             )}
           </NavLink>
 
-          <div className={styles.userArea} ref={menuRef}>
-            {menuOpen && (
-              <div className={styles.userPop} role="menu" aria-label="用户菜单">
-                <NavLink to="/usage" role="menuitem" className={styles.popItem}>
-                  <Icon name="chart" size={ICON_SIZE.md} />
-                  <span>用量统计</span>
-                </NavLink>
-                <NavLink to="/settings" role="menuitem" className={styles.popItem}>
-                  <Icon name="settings" size={ICON_SIZE.md} />
-                  <span>系统设置</span>
-                </NavLink>
-                <NavLink to="/settings#settings-account" role="menuitem" className={styles.popItem}>
-                  <Icon name="info" size={ICON_SIZE.md} />
-                  <span>账号与帮助</span>
-                </NavLink>
-                <div className={styles.popDivider} role="separator" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={styles.popItem}
-                  onClick={() => void handleLogout()}
-                  disabled={loggingOut}
-                >
-                  <Icon name="logout" size={ICON_SIZE.md} />
-                  <span>{loggingOut ? '退出中…' : '退出登录'}</span>
-                </button>
-              </div>
-            )}
+          <div className={styles.userArea}>
+            <FloatingPanel
+              open={menuOpen}
+              anchorRef={menuButtonRef}
+              panelRef={userPopRef}
+              className={styles.userPop}
+              side="top"
+              align="start"
+              gap={8}
+              matchAnchorWidth
+              label="用户菜单"
+              onClose={() => setMenuOpen(false)}
+            >
+              <NavLink to="/usage" role="menuitem" className={styles.popItem}>
+                <Icon name="chart" size={ICON_SIZE.md} />
+                <span>用量统计</span>
+              </NavLink>
+              <NavLink to="/settings" role="menuitem" className={styles.popItem}>
+                <Icon name="settings" size={ICON_SIZE.md} />
+                <span>系统设置</span>
+              </NavLink>
+              <NavLink to="/settings#settings-account" role="menuitem" className={styles.popItem}>
+                <Icon name="info" size={ICON_SIZE.md} />
+                <span>账号与帮助</span>
+              </NavLink>
+              <div className={styles.popDivider} role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.popItem}
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+              >
+                <Icon name="logout" size={ICON_SIZE.md} />
+                <span>{loggingOut ? '退出中…' : '退出登录'}</span>
+              </button>
+            </FloatingPanel>
             <button
               ref={menuButtonRef}
               type="button"

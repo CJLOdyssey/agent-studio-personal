@@ -59,6 +59,15 @@
 3. `transform` 的位移取间距刻度：`translateY(var(--as-space-8))`、`translateX(var(--as-space-16))`；`scale` / `rotate` 不属刻度范围。
 4. 浮层与触发元素的间距取 4/6/8/12/16 档，同一层级的浮层必须同值。
 
+## 四之二、浮层层级与定位
+
+1. 浮层统一经 `apps/web/src/components/ui/floating_panel.tsx` 渲染：`createPortal` 到 `document.body`，坐标取视口坐标，样式为 `position: fixed`。
+2. 定位数学在 `apps/web/src/lib/floating_layout.ts`（纯函数）：首选侧 → 空间不足时翻到更宽裕的一侧 → 双轴夹取到视口 `edge`（8px）内 → 过高则 `maxHeight` + `overflowY: auto`。与 Ant Design `autoAdjustOverflow`、Arco `autoFitPosition`、Floating UI `flip`/`shift`/`size` 同序。
+3. 层级取 `layout.z_index.popover`（950）：高于 `modal`（900）、低于 `toast`（1000），模态内浮层不会被盖住。
+4. 首帧隐藏测量：面板在首次测量完成前以 `visibility: hidden` 渲染，避免作为普通块级子元素被撑到容器宽而测错宽度。
+5. 定位跟随：打开后以 rAF 连续测量直到连续 3 帧几何一致（最多 90 帧），并为触发器与面板挂 `ResizeObserver`，覆盖对话框 transform 入场与异步内容撑高。
+6. 间距：浮层与触发器的 gap 取 4/6/8 档，同一层级同值；面板内外边距只允许 `var(--as-space-*)`。
+
 ## 五、间距与圆角书写规则
 
 1. 组件 CSS 的 `padding` / `margin` / `gap` 只允许 `var(--as-space-*)`；字面 px 一律报红（当前存量 0）。
@@ -75,11 +84,13 @@
 | 间距与圆角 | `apps/web/src/lib/spacing_mode_guard.test.ts` | 外部刻度硬编码比对、字面 px 零容忍、流体边界必须令牌化、radius 档位与用途 |
 | 定位与位移 | `apps/web/src/lib/positioning_guard.test.ts` | 偏移/位移禁字面 px、负偏移须走刻度、引用必须已定义、热区档位 1–3 且全部在用 |
 | 热区尺寸 | `apps/web/src/lib/hit_target_guard.test.ts` | 令牌感知地解析 `inset`，精细 ≥36px、粗指针 ≥44px |
+| 浮层结构 | `apps/web/src/lib/floating_overlay_guard.test.ts` | `role=menu/listbox` 只经 `FloatingPanel`、`aria-haspopup="menu"` 所在文件必须用组件、popover 层禁绝对定位、`modal < popover < toast` |
+| 浮层几何 | `apps/web/src/lib/floating_layout.test.ts` | 翻转、双轴夹取、高度上限、锚宽对齐 9 例 |
 
 ## 七、验收口径
 
 - 静态：`tsc --noEmit` 0 error；`oxlint` 0 warning；`prettier --check` 通过；`generate_tokens.mjs --check` 一致。
-- 行为：`vitest run apps/web/src/lib` 全绿（20 文件 252 例）。
+- 行为：`vitest run apps/web/src/lib` 全绿（23 文件 273 例）。
 - 视觉：4 档断点各取代表页面，页内量测 `documentElement.scrollWidth ≤ innerWidth` 且无元素右缘越界；认证页桌面/移动、浅色/深色与既有基线逐像素比对并登记差异。
 
 ## 八、改判条件
@@ -87,3 +98,5 @@
 - 出现主流机型（≥5% 流量）在 480–767 区间出现布局挤压 → 重新评估最低两档间距（480/768 是否需要拆分）。
 - 图标小档在真实高分屏出现笔画不可辨 → 复核 1.8 描边或取消 12 档。
 - 引入 ≥1440 超宽布局需求 → 恢复 xl 以上档位并同步守卫上限。
+- 出现菜单需要在同一浮层内二级展开（子菜单）→ 重新评估「单层」约定与 roving tabindex 实现。
+- 浮层改为受控于第三方库（如 Floating UI）→ 保留本节几何口径，替换实现但守卫断言不变。

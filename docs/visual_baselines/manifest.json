@@ -10,9 +10,10 @@
     "m3_09",
     "external_standards",
     "token_scale",
-    "layout_breakpoints"
+    "layout_breakpoints",
+    "floating_overlay"
   ],
-  "generated_at": "2026-12-25T22:22:25.280Z",
+  "generated_at": "2026-12-25T23:00:45.873Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -665,6 +666,78 @@
     {
       "path": "layout_breakpoints/workspace_1280.png",
       "sha256": "388087ff5e99c4896390b2d469259338a8bacca63f53c21da8d6c6c066bcc8d5",
+      "viewport": "1280x800@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/sidebar_last_item_menu.png",
+      "sha256": "5ba073d1ca3d8b2caf4a86957424447ee209539076efe06128678c6459cd065c",
+      "viewport": "1280x800@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/sidebar_last_item_menu_flip.png",
+      "sha256": "cb4a8a01be7f30da63587519048ea46d375be02dc3b78d63afcda44e1d21adf3",
+      "viewport": "1280x560@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/sidebar_user_menu.png",
+      "sha256": "7736fe045d841a784a4379dc015fd2c885087a1ec7ddc7987852983fb3381a0b",
+      "viewport": "1280x800@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/sidebar_user_menu_flip.png",
+      "sha256": "e6fe45fcf8d0295f0a99727350846fb8131aaed0b40275cf3c7ae33bc793502d",
+      "viewport": "1280x560@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/workspace_artifact_more_menu.png",
+      "sha256": "d91cfa04db8f27bcf4071213a5f1e3a39eeb49465752832de8241e1127763781",
+      "viewport": "1280x800@2x",
+      "theme": "light",
+      "captured_at": "2026-12-25",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "automated",
+      "signed_by": "agent visual review",
+      "signed_at": "2026-12-25"
+    },
+    {
+      "path": "floating_overlay/workspace_move_menu.png",
+      "sha256": "744d633c63eabc03eb008e4333650b1534287f949b8591af2727422d9afd7c00",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-25",

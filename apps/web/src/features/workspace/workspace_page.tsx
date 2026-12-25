@@ -12,6 +12,7 @@ import {
 } from '../../api/endpoints'
 import { ShellPlaceholder } from '../../components/layout/app_shell'
 import { ConfirmDialog } from '../../components/ui/confirm_dialog'
+import { FloatingPanel } from '../../components/ui/floating_panel'
 import { Icon } from '../../components/ui/icon'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
@@ -88,20 +89,20 @@ function MoveMenu({
 }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      const target = event.target as Node
+      if (rootRef.current?.contains(target)) return
+      if (popoverRef.current?.contains(target)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
 
@@ -109,6 +110,7 @@ function MoveMenu({
     <div className={styles.moveMenu} ref={rootRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={styles.moveTrigger}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -118,23 +120,31 @@ function MoveMenu({
         <span className="sr-only">移动待办任务 {todo.title} </span>
         移动到…
       </button>
-      {open && (
-        <div className={styles.movePopover} role="menu" aria-label={`将「${todo.title}」移动到`}>
-          {TODO_STATUSES.filter((status) => status !== todo.status).map((status) => (
-            <button
-              key={status}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                onMove(todo, status)
-              }}
-            >
-              移到{TODO_STATUS_LABEL[status]}
-            </button>
-          ))}
-        </div>
-      )}
+      <FloatingPanel
+        open={open}
+        anchorRef={triggerRef}
+        panelRef={popoverRef}
+        className={styles.movePopover}
+        side="top"
+        align="start"
+        gap={4}
+        label={`将「${todo.title}」移动到`}
+        onClose={() => setOpen(false)}
+      >
+        {TODO_STATUSES.filter((status) => status !== todo.status).map((status) => (
+          <button
+            key={status}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onMove(todo, status)
+            }}
+          >
+            移到{TODO_STATUS_LABEL[status]}
+          </button>
+        ))}
+      </FloatingPanel>
     </div>
   )
 }

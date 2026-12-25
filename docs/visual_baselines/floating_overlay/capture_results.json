@@ -1,0 +1,194 @@
+[
+  {
+    "id": "sidebar_last_item_menu",
+    "url": "/chat",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "theme": "light",
+    "selector": "[role=\"menu\"][aria-label^=\"对话操作：\"]",
+    "name": "会话列表末项更多菜单",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 658,
+        "left": 131,
+        "right": 259,
+        "bottom": 726,
+        "width": 128,
+        "height": 68
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    "verifyPassed": true,
+    "errors": []
+  },
+  {
+    "id": "sidebar_last_item_menu_flip",
+    "url": "/chat",
+    "viewport": {
+      "width": 1280,
+      "height": 560
+    },
+    "theme": "light",
+    "selector": "[role=\"menu\"][aria-label^=\"对话操作：\"]",
+    "name": "会话末项菜单（短视口翻转）",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 418,
+        "left": 131,
+        "right": 259,
+        "bottom": 486,
+        "width": 128,
+        "height": 68
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 560
+      }
+    },
+    "verifyPassed": null,
+    "errors": []
+  },
+  {
+    "id": "sidebar_user_menu",
+    "url": "/chat",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "theme": "light",
+    "selector": "[role=\"menu\"][aria-label=\"用户菜单\"]",
+    "name": "侧栏用户菜单",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 531,
+        "left": 16,
+        "right": 263,
+        "bottom": 712,
+        "width": 247,
+        "height": 181
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    "verifyPassed": true,
+    "errors": []
+  },
+  {
+    "id": "sidebar_user_menu_flip",
+    "url": "/chat",
+    "viewport": {
+      "width": 1280,
+      "height": 560
+    },
+    "theme": "dark",
+    "selector": "[role=\"menu\"][aria-label=\"用户菜单\"]",
+    "name": "侧栏用户菜单（短视口翻转・深色）",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 291,
+        "left": 16,
+        "right": 263,
+        "bottom": 472,
+        "width": 247,
+        "height": 181
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 560
+      }
+    },
+    "verifyPassed": null,
+    "errors": []
+  },
+  {
+    "id": "workspace_move_menu",
+    "url": "/workspace",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "theme": "light",
+    "selector": "[role=\"menu\"][aria-label^=\"将「\"]",
+    "name": "待办移动到菜单",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 469,
+        "left": 330,
+        "right": 442,
+        "bottom": 542,
+        "width": 112,
+        "height": 72
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    "verifyPassed": true,
+    "errors": []
+  },
+  {
+    "id": "workspace_artifact_more_menu",
+    "url": "/workspace?tab=artifacts",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "theme": "light",
+    "selector": "[role=\"menu\"][aria-label=\"成果更多操作\"]",
+    "name": "成果更多菜单",
+    "probe": {
+      "found": true,
+      "rect": {
+        "top": 444,
+        "left": 742,
+        "right": 898,
+        "bottom": 489,
+        "width": 156,
+        "height": 45
+      },
+      "position": "fixed",
+      "overflowY": "visible",
+      "portaledToBody": true,
+      "insideViewport": true,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    "verifyPassed": true,
+    "errors": []
+  }
+]
