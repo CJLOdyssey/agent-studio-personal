@@ -194,6 +194,8 @@ export function UsagePage() {
       ? budget.remaining_tokens
       : Math.max(0, (budget.monthly_token_budget ?? 0) - (budget.used_tokens ?? 0))
   const exportOutcome = exportResultOf(exportJob)
+  // 失败/取消是错误通道，用 alert 立即播报；成功与进行中仍是状态通道（status, polite）。
+  const exportJobFailed = exportJob?.status === 'failed' || exportJob?.status === 'canceled'
 
   const onRangeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
@@ -365,13 +367,19 @@ export function UsagePage() {
           </div>
         )}
         {exportJob && (
-          <div className={styles.exportBanner} role="status" aria-live="polite">
+          <div
+            className={styles.exportBanner}
+            role={exportJobFailed ? 'alert' : 'status'}
+            aria-live={exportJobFailed ? 'assertive' : 'polite'}
+          >
             <span>
               {exportJob.status === 'succeeded'
                 ? `已按当前筛选导出${exportOutcome.rowCount === null ? '' : ` ${exportOutcome.rowCount} 条`}用量记录`
-                : exportJob.status === 'failed' || exportJob.status === 'canceled'
-                  ? exportJob.error_message || '用量导出失败，请重试'
-                  : '正在生成用量 CSV，请稍候…'}
+                : exportJob.status === 'failed'
+                  ? `导出失败：${exportJob.error_message || '请重试'}`
+                  : exportJob.status === 'canceled'
+                    ? '导出已取消，可重新发起'
+                    : '正在生成用量 CSV，请稍候…'}
             </span>
             {exportOutcome.downloadUrl && (
               <a

@@ -91,6 +91,11 @@ describe('UsagePage 导出失败', () => {
     await user.click(screen.getByRole('button', { name: '导出 CSV' }))
     expect(await screen.findByText(/导出队列繁忙/)).toBeInTheDocument()
 
+    // 错误通道：失败横幅本身是 alert（立即播报），且全页只有这一个错误载体。
+    const failedBanner = screen.getByRole('alert')
+    expect(failedBanner).toHaveTextContent('导出失败：导出队列繁忙')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+
     const retry = screen.getByRole('button', { name: '重新导出' })
     apiMock.waitForDataJob.mockResolvedValue({
       id: 'job-2',
@@ -126,6 +131,9 @@ describe('UsagePage 导出失败', () => {
 
     // 非 ApiError 一律落到统一兜底文案，不把原始异常信息直接展示给用户
     expect(await screen.findByText(/操作失败，请稍后重试/)).toBeInTheDocument()
-    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+    // 失败态横幅本身就是唯一载体（alert），不能同时再冒出一条行内错误
+    const banners = screen.getAllByRole('alert')
+    expect(banners).toHaveLength(1)
+    expect(banners[0]).toHaveTextContent('导出失败：操作失败，请稍后重试')
   })
 })
