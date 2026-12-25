@@ -1,0 +1,1169 @@
+{
+  "generated_at": "2026-12-25T10:51:55.420Z",
+  "scale": [
+    12,
+    14,
+    16,
+    18,
+    20,
+    24,
+    28
+  ],
+  "shots": [
+    {
+      "path": "/login",
+      "theme": "light",
+      "name": "login_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 22,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 8
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 12
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/chat",
+      "theme": "light",
+      "name": "chat_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 83,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 16
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 65
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/chat",
+      "theme": "dark",
+      "name": "chat_desktop_dark",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 83,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 16
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 65
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/workspace",
+      "theme": "light",
+      "name": "workspace_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 107,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 23
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 79
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "20px",
+            "px": 20,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 2
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/workspace",
+      "theme": "dark",
+      "name": "workspace_desktop_dark",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 107,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 23
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 79
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "20px",
+            "px": 20,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 2
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/settings",
+      "theme": "light",
+      "name": "settings_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 211,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 78
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 126
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 5
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "20px",
+            "px": 20,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/usage",
+      "theme": "light",
+      "name": "usage_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 150,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 55
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 89
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "20px",
+            "px": 20,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 3
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/legal/privacy",
+      "theme": "light",
+      "name": "legal_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 35,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 1
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 27
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 6
+          },
+          {
+            "size": "24px",
+            "px": 24,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/account/pending-deletion",
+      "theme": "light",
+      "name": "pending_desktop_light",
+      "deletion": true,
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 29,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 3
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 21
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 4
+          },
+          {
+            "size": "24px",
+            "px": 24,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/account/pending-deletion",
+      "theme": "dark",
+      "name": "pending_desktop_dark",
+      "deletion": true,
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 29,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 3
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 21
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 4
+          },
+          {
+            "size": "24px",
+            "px": 24,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/account/pending-deletion",
+      "theme": "light",
+      "name": "pending_mobile_light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hasTouch": true,
+      "deletion": true,
+      "audit": {
+        "viewportWidth": 390,
+        "docScrollWidth": 390,
+        "overflowX": false,
+        "measuredNodes": 29,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 3
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 21
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 4
+          },
+          {
+            "size": "20px",
+            "px": 20,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/chat",
+      "theme": "light",
+      "name": "chat_mobile_light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hasTouch": true,
+      "audit": {
+        "viewportWidth": 390,
+        "docScrollWidth": 390,
+        "overflowX": false,
+        "measuredNodes": 83,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 16
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 65
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "24px",
+            "px": 24,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/login",
+      "theme": "light",
+      "name": "login_mobile_light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hasTouch": true,
+      "audit": {
+        "viewportWidth": 390,
+        "docScrollWidth": 390,
+        "overflowX": false,
+        "measuredNodes": 22,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 8
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 12
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    },
+    {
+      "path": "/chat (含消息)",
+      "theme": "light",
+      "name": "chat_thread_desktop_light",
+      "audit": {
+        "viewportWidth": 1440,
+        "docScrollWidth": 1440,
+        "overflowX": false,
+        "measuredNodes": 93,
+        "fontSizes": [
+          {
+            "size": "12px",
+            "px": 12,
+            "count": 15
+          },
+          {
+            "size": "14px",
+            "px": 14,
+            "count": 75
+          },
+          {
+            "size": "16px",
+            "px": 16,
+            "count": 1
+          },
+          {
+            "size": "18px",
+            "px": 18,
+            "count": 1
+          },
+          {
+            "size": "28px",
+            "px": 28,
+            "count": 1
+          }
+        ],
+        "offScale": [],
+        "bodyFontSize": "14px",
+        "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+        "pageErrors": []
+      }
+    }
+  ],
+  "audit": [
+    {
+      "path": "/login",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 16
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 65
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/register",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 16
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 65
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/reset-password",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 16
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 65
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/chat",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 16
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 65
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/workspace",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 107,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 23
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 79
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 2
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/agents",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 72,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 8
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 61
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/knowledge",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 12
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 68
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/resources",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 83,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 12
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 68
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/models",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 9,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 1
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 7
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/usage",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 150,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 55
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 89
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        },
+        {
+          "size": "28px",
+          "px": 28,
+          "count": 3
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/notifications",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 76,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 15
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 58
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/settings",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 211,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 78
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 126
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 5
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/settings/audit",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 101,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 32
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 66
+        },
+        {
+          "size": "16px",
+          "px": 16,
+          "count": 1
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 1
+        },
+        {
+          "size": "20px",
+          "px": 20,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/legal/privacy",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 35,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 1
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 27
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 6
+        },
+        {
+          "size": "24px",
+          "px": 24,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/legal/terms",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 34,
+      "fontSizes": [
+        {
+          "size": "12px",
+          "px": 12,
+          "count": 1
+        },
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 25
+        },
+        {
+          "size": "18px",
+          "px": 18,
+          "count": 7
+        },
+        {
+          "size": "24px",
+          "px": 24,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    },
+    {
+      "path": "/legal/ai",
+      "viewportWidth": 1440,
+      "docScrollWidth": 1440,
+      "overflowX": false,
+      "measuredNodes": 10,
+      "fontSizes": [
+        {
+          "size": "14px",
+          "px": 14,
+          "count": 9
+        },
+        {
+          "size": "24px",
+          "px": 24,
+          "count": 1
+        }
+      ],
+      "offScale": [],
+      "bodyFontSize": "14px",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+      "pageErrors": []
+    }
+  ],
+  "spec": {
+    "light": {
+      "onAccent": "6.35",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
+      "base": "14px",
+      "pageErrors": []
+    },
+    "dark": {
+      "onAccent": "6.45",
+      "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
+      "base": "14px",
+      "pageErrors": []
+    }
+  }
+}

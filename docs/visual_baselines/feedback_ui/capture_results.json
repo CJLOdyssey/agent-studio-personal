@@ -4,7 +4,7 @@
     "message": "全局指令已保存",
     "rightAligned": true,
     "topAligned": true,
-    "vanishedAfterMs": 2714
+    "vanishedAfterMs": 2685
   },
   {
     "id": "TC-F-03",
@@ -21,7 +21,7 @@
     "id": "TC-F-02",
     "text": "请求失败，请稍后重试",
     "role": "alert",
-    "dwellMs": 5128,
+    "dwellMs": 5116,
     "containsRequestId": false
   },
   {
@@ -112,8 +112,8 @@
       }
     },
     "placeholder": {
-      "color": "rgb(154, 160, 168)",
-      "ratio": 6.18
+      "color": "rgb(139, 147, 161)",
+      "ratio": 5.27
     },
     "pageErrors": [],
     "failedRequests": []
@@ -121,8 +121,8 @@
   {
     "id": "TC-F-08",
     "version": {
-      "color": "rgb(154, 160, 168)",
-      "ratio": 6.93
+      "color": "rgb(167, 174, 185)",
+      "ratio": 8.17
     },
     "pageErrors": []
   },
