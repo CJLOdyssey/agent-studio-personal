@@ -12,7 +12,7 @@
     "token_scale",
     "layout_breakpoints"
   ],
-  "generated_at": "2026-12-25T16:53:15.011Z",
+  "generated_at": "2026-12-25T22:22:25.280Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -544,7 +544,7 @@
     },
     {
       "path": "token_scale/models_desktop_dark.png",
-      "sha256": "af9453eef11055fe3b3ad2dda4fd97e1f710db4a513deda9875df772d3a41efd",
+      "sha256": "47ba5c5970b9844b25682687d4a7050dbc43eb206cee6b84b78aae85ffd19b69",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",
@@ -556,7 +556,7 @@
     },
     {
       "path": "token_scale/models_desktop_light.png",
-      "sha256": "1a082299438d2622fd52928cf4889ccad30c5feba594722e8069f3b7ca9114d0",
+      "sha256": "12fe53762c860445e4ef4e7635d41c5477dbb5b517dfa0372aaacc22add6c41f",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -604,7 +604,7 @@
     },
     {
       "path": "layout_breakpoints/agents_1024.png",
-      "sha256": "bf439d12fe6a943adcdb80c58743672fa85906cf2ec6acfa25ef2cf4726e2731",
+      "sha256": "ee843269f2ea7030719550a9ead24e010ebdd4c1f7d1094917ae9f715ee523cc",
       "viewport": "1024x768@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -628,7 +628,7 @@
     },
     {
       "path": "layout_breakpoints/login_375.png",
-      "sha256": "041d3ea7db0dabd4e04890ffc26d21ef47ea0d7da14a23961dcf67823d2b3003",
+      "sha256": "6e0982a9e5d9edd63901763cfac9d2bcdfa80d883c54173df7b31169e66b7b2c",
       "viewport": "375x812@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -640,7 +640,7 @@
     },
     {
       "path": "layout_breakpoints/models_1024.png",
-      "sha256": "06d3f4a518d0347c80785d86862fab34d4864a8accf9774b69220c29d8845347",
+      "sha256": "61fe7ed7f9b94eb9efca9e0d6bf3057560699326e8f596c41271d1ef1fa32dae",
       "viewport": "1024x768@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -652,7 +652,7 @@
     },
     {
       "path": "layout_breakpoints/models_768.png",
-      "sha256": "075edd27f98bbd1280273c27bdba3520c078224e6afd957d46dfa282c17dfe1b",
+      "sha256": "92e5630e4be1281b303a54c2b330c197fa267ead63801fd46a45ddb38084add5",
       "viewport": "768x1024@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -664,7 +664,7 @@
     },
     {
       "path": "layout_breakpoints/workspace_1280.png",
-      "sha256": "015964b734502b8a317ce5630a4f77f5cefbe8f8fd96a5f71960c9394ae005b2",
+      "sha256": "388087ff5e99c4896390b2d469259338a8bacca63f53c21da8d6c6c066bcc8d5",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-25",

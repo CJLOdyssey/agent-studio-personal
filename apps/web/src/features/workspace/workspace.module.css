@@ -796,7 +796,7 @@
 
 .movePopover {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--as-space-4));
   left: 0;
   z-index: var(--as-z-dropdown);
   display: flex;
@@ -1503,7 +1503,7 @@
 
 @keyframes drawerIn {
   from {
-    transform: translateX(24px);
+    transform: translateX(var(--as-space-24));
     opacity: 0;
   }
   to {
@@ -1594,7 +1594,7 @@
   }
   @keyframes sheetIn {
     from {
-      transform: translateY(28px);
+      transform: translateY(var(--as-space-28));
       opacity: 0;
     }
     to {
@@ -2034,7 +2034,7 @@
 .artifactMorePopover {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--as-space-6));
   z-index: var(--as-z-dropdown);
   display: flex;
   flex-direction: column;

@@ -76,10 +76,63 @@ function px(value: string | null): number | null {
   return match ? Number(match[1]) : null
 }
 
+const TOKENS = join(SRC_ROOT, '..', '..', '..', 'docs', 'design_tokens.json')
+
+interface OffsetTokens {
+  spacing: Record<string, string>
+  layout: { tap_expand?: Record<string, string> }
+}
+
+const offsetTokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as OffsetTokens
+
+/** Resolve `-6px`, `var(--as-space-8)` and `calc(-1 * var(--as-tap-expand-sm))` to a number. */
+function offset(value: string | null): number | null {
+  if (!value) return null
+  const literal = px(value)
+  if (literal !== null) return literal
+
+  const direct = value.match(/^var\(--as-(space|tap-expand)-([a-z0-9]+)\)$/)
+  if (direct) {
+    const [, family, key] = direct
+    const table = family === 'space' ? offsetTokens.spacing : (offsetTokens.layout.tap_expand ?? {})
+    const resolved = px(table[key ?? ''] ?? '')
+    return resolved
+  }
+
+  const negated = value.match(/^calc\(-1 \* var\(--as-(space|tap-expand)-([a-z0-9]+)\)\)$/)
+  if (negated) {
+    const [, family, key] = negated
+    const table = family === 'space' ? offsetTokens.spacing : (offsetTokens.layout.tap_expand ?? {})
+    const resolved = px(table[key ?? ''] ?? '')
+    return resolved === null ? null : -resolved
+  }
+
+  return null
+}
+
+/** Split on top-level whitespace so `calc(a * var(--x))` stays one part. */
+function splitTopLevel(value: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let buffer = ''
+  for (const char of value.trim()) {
+    if (char === '(') depth += 1
+    if (char === ')') depth -= 1
+    if (/\s/.test(char) && depth === 0) {
+      if (buffer) parts.push(buffer)
+      buffer = ''
+      continue
+    }
+    buffer += char
+  }
+  if (buffer) parts.push(buffer)
+  return parts
+}
+
 /** inset: `<all>` or `<v> <h>` or `<top> <right> <bottom> <left>` → the most negative value */
 function minInset(inset: string | null): number | null {
   if (!inset) return null
-  const parts = inset.split(/\s+/).map((part) => px(part))
+  const parts = splitTopLevel(inset).map((part) => offset(part))
   if (parts.some((part) => part === null)) return null
   return Math.min(...(parts as number[]))
 }
@@ -103,7 +156,10 @@ describe('icon controls keep an accessible hit area', () => {
     )
     expect(expansion, `${file} :: ${selector} must declare a ::after hit expansion`).toBeDefined()
     const inset = minInset(declaration(expansion?.body ?? '', 'inset'))
-    expect(inset, `${file} :: ${selector} ::after inset must be a px literal`).not.toBeNull()
+    expect(
+      inset,
+      `${file} :: ${selector} ::after inset must resolve through the token scale`,
+    ).not.toBeNull()
     const hit = Math.min(width ?? 0, height ?? 0) + Math.abs(inset ?? 0) * 2
     expect(hit, `${file} :: ${selector} hit area ${hit}px`).toBeGreaterThanOrEqual(HIT_MIN)
   })

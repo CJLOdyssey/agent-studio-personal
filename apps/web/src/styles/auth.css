@@ -73,7 +73,7 @@
 @keyframes auth-view-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--as-space-4));
   }
   to {
     opacity: 1;

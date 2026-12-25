@@ -75,7 +75,7 @@
   content: '';
   position: absolute;
   right: 0;
-  bottom: -1px;
+  bottom: calc(-1 * var(--as-space-hairline));
   left: 0;
   height: 2px;
   border-radius: var(--as-radius-xs);
@@ -412,7 +412,7 @@
 .searchIcon {
   position: absolute;
   top: 50%;
-  left: 11px;
+  left: var(--as-space-12);
   display: flex;
   color: var(--as-color-text-muted);
   transform: translateY(-50%);
@@ -428,7 +428,7 @@
 .searchClear {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--as-space-6);
   display: grid;
   place-items: center;
   width: 28px;
@@ -1026,7 +1026,7 @@
 .secretToggle {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--as-space-6);
   display: inline-flex;
   align-items: center;
   justify-content: center;

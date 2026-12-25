@@ -638,7 +638,7 @@
   content: '';
   position: absolute;
   right: 0;
-  bottom: -1px;
+  bottom: calc(-1 * var(--as-space-hairline));
   left: 0;
   height: 2px;
   border-radius: var(--as-radius-xs);
@@ -1693,8 +1693,8 @@
 .switchTrack::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: var(--as-space-2);
+  left: var(--as-space-2);
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -1708,7 +1708,7 @@
 }
 
 .switchInput:checked + .switchTrack::after {
-  transform: translateX(18px);
+  transform: translateX(var(--as-space-20));
 }
 
 .switchInput:focus-visible + .switchTrack {

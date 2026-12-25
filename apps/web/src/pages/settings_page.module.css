@@ -335,7 +335,7 @@
 }
 
 .switchInput:checked + .switchTrack .switchThumb {
-  transform: translateX(16px);
+  transform: translateX(var(--as-space-16));
 }
 
 .switchInput:focus-visible + .switchTrack {

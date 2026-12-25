@@ -13,7 +13,7 @@
 .searchIcon {
   position: absolute;
   top: 50%;
-  left: calc(var(--as-space-4) + 10px);
+  left: calc(var(--as-space-4) + var(--as-space-12));
   display: inline-flex;
   margin-top: var(--as-space-4);
   color: var(--as-color-text-muted);
@@ -178,19 +178,19 @@
 .moreBtn::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: calc(-1 * var(--as-tap-expand-sm));
   border-radius: var(--as-radius-sm);
 }
 
 @media (pointer: coarse) {
   .moreBtn::after {
-    inset: -9px;
+    inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 
 .menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--as-space-4));
   right: 0;
   z-index: var(--as-z-dropdown);
   display: flex;

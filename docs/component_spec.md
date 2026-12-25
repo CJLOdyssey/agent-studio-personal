@@ -179,6 +179,11 @@
     - `padding` / `margin` / `gap` 只能用 `var(--as-space-*)`（16 档 4pt 刻度）；`border-radius` 只能取 7 档（4/8/10/12/16/20/full）或 `0` / `50%` / `inherit`；禁止把 spacing 令牌当圆角用。
     - 流体边界（`clamp()` 等视口函数）不写在组件里，登记到 `layout.fluid` 并以 `var(--as-fluid-*)` 引用；`max(var(--as-space-*), env(safe-area-inset-*))` 作为安全区兜底允许内联。
     - 回归断言见 `lib/spacing_mode_guard.test.ts`（外部刻度硬编码比对、字面 px 零容忍、流体边界令牌化、radius 档位与用途、令牌已定义、每档在用）。
+24. 定位与位移只取刻度，热区外扩单点声明：
+    - `top/right/bottom/left/inset*` 不写字面像素；负偏移写 `calc(-1 * var(--as-*))`，1px 压盖用 `--as-space-hairline`（写 `--as-space-1` 会让整条声明失效）。
+    - `transform` 位移取间距刻度；`scale`/`rotate` 不在此列。
+    - 触控目标不足时用伪元素 `inset: calc(-1 * var(--as-tap-expand-sm|md))` 外扩，禁止在组件里各写一个负数。
+    - 回归断言见 `lib/positioning_guard.test.ts`（偏移/位移禁字面 px、负偏移走刻度、引用必须已定义、热区档位在用）与 `lib/hit_target_guard.test.ts`（令牌感知的 ≥36/≥44 判定）。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -205,3 +210,4 @@
 - [ ] 断点只出现 479/767/1023/1279（max）与 768/1280（min），无零散值（见第 3 节第 21 条）
 - [ ] 图标 `size` 用 `ICON_SIZE.*` 档位，无字面数字、无调用点覆盖描边（见第 3 节第 22 条）
 - [ ] `padding/margin/gap` 与 `border-radius` 无字面 px，流体边界走 `--as-fluid-*`（见第 3 节第 23 条）
+- [ ] 定位与 `transform` 位移无字面 px，热区外扩走 `--as-tap-expand-*`（见第 3 节第 24 条）

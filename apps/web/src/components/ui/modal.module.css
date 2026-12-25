@@ -90,7 +90,7 @@
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translateY(var(--as-space-8)) scale(0.99);
   }
 
   to {

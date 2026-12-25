@@ -27,7 +27,7 @@
 
 .searchIcon {
   position: absolute;
-  left: 12px;
+  left: var(--as-space-12);
   color: var(--as-color-text-muted);
   pointer-events: none;
 }
@@ -40,7 +40,7 @@
 
 .searchClear {
   position: absolute;
-  right: 8px;
+  right: var(--as-space-8);
   display: inline-grid;
   place-items: center;
   width: 22px;

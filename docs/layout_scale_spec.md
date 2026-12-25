@@ -26,6 +26,17 @@
 
 安全区兜底 `max(var(--as-space-8), env(safe-area-inset-bottom))` 属环境适配，允许保留在组件内。
 
+### 热区外扩（定位体系的一部分）
+
+按钮视觉尺寸不足触控目标时，用伪元素外扩，值集中管理而不是每个关闭按钮各写一个负数：
+
+| 令牌 | 值 | 用途 |
+|---|---|---|
+| `--as-tap-expand-sm` | 6px | 28–32px 视觉尺寸的图标按钮补到 ≥36px（精细指针） |
+| `--as-tap-expand-md` | 10px | 粗指针场景补到 ≥44px |
+
+书写方式固定为 `inset: calc(-1 * var(--as-tap-expand-sm));`。
+
 ## 二、断点书写规则
 
 1. **只用令牌档位**：`@media` 里的宽度值必须来自 `layout.breakpoints`，或「档位 − 1」（如 `max-width: 767px`）。
@@ -41,28 +52,37 @@
 3. 同组图标（工具条、列表行、按钮内）必须同档；不同档必须由语义决定（行内小图标 vs 主操作图标）。
 4. `ICON_SIZE` 与令牌逐值比对，任一侧改动即报红。
 
-## 四、间距与圆角书写规则
+## 四、定位与位移书写规则
+
+1. `top/right/bottom/left/inset/inset-*` 不得书写字面像素，只取 `var(--as-space-*)`、`var(--as-tap-expand-*)`、`0`、`auto`、百分比或包含令牌的 `calc()`。
+2. 负偏移写成 `calc(-1 * var(--as-*))`；1px 压盖用 `--as-space-hairline`，不写 `--as-space-1`（1px 档的令牌名是 `hairline`，写错会让整条声明失效）。
+3. `transform` 的位移取间距刻度：`translateY(var(--as-space-8))`、`translateX(var(--as-space-16))`；`scale` / `rotate` 不属刻度范围。
+4. 浮层与触发元素的间距取 4/6/8/12/16 档，同一层级的浮层必须同值。
+
+## 五、间距与圆角书写规则
 
 1. 组件 CSS 的 `padding` / `margin` / `gap` 只允许 `var(--as-space-*)`；字面 px 一律报红（当前存量 0）。
 2. `border-radius` 只允许 `var(--as-radius-*)`、`0`、`50%`、`inherit`；字面 px 报红（当前存量 0）。
 3. 禁止把 spacing 令牌当圆角用（`border-radius: var(--as-space-*)`），历史两处已改为 `0` 或 `var(--as-radius-*)`。
 4. 令牌引用必须已定义；每个间距档必须至少被使用一次（防止死档）。
 
-## 五、守卫
+## 六、守卫
 
 | 守卫 | 文件 | 覆盖 |
 |---|---|---|
 | 断点 | `apps/web/src/lib/layout_breakpoint_guard.test.ts` | 档位来源、−1 规则、每档在用、唯一值数上限、档数区间 |
 | 图标 | `apps/web/src/lib/icon_size_guard.test.ts` | 档位一致、禁字面数字、描边单点声明、每档在用 |
 | 间距与圆角 | `apps/web/src/lib/spacing_mode_guard.test.ts` | 外部刻度硬编码比对、字面 px 零容忍、流体边界必须令牌化、radius 档位与用途 |
+| 定位与位移 | `apps/web/src/lib/positioning_guard.test.ts` | 偏移/位移禁字面 px、负偏移须走刻度、引用必须已定义、热区档位 1–3 且全部在用 |
+| 热区尺寸 | `apps/web/src/lib/hit_target_guard.test.ts` | 令牌感知地解析 `inset`，精细 ≥36px、粗指针 ≥44px |
 
-## 六、验收口径
+## 七、验收口径
 
 - 静态：`tsc --noEmit` 0 error；`oxlint` 0 warning；`prettier --check` 通过；`generate_tokens.mjs --check` 一致。
 - 行为：`vitest run apps/web/src/lib` 全绿（20 文件 252 例）。
 - 视觉：4 档断点各取代表页面，页内量测 `documentElement.scrollWidth ≤ innerWidth` 且无元素右缘越界；认证页桌面/移动、浅色/深色与既有基线逐像素比对并登记差异。
 
-## 七、改判条件
+## 八、改判条件
 
 - 出现主流机型（≥5% 流量）在 480–767 区间出现布局挤压 → 重新评估最低两档间距（480/768 是否需要拆分）。
 - 图标小档在真实高分屏出现笔画不可辨 → 复核 1.8 描边或取消 12 档。

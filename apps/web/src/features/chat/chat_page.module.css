@@ -233,7 +233,7 @@
 
 .modelSelectWrap > svg {
   position: absolute;
-  right: 8px;
+  right: var(--as-space-8);
   color: var(--as-color-text-muted);
   pointer-events: none;
 }
@@ -395,13 +395,13 @@
 .inlineClose::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: calc(-1 * var(--as-tap-expand-sm));
   border-radius: var(--as-radius-sm);
 }
 
 @media (pointer: coarse) {
   .inlineClose::after {
-    inset: -10px;
+    inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 
@@ -492,13 +492,13 @@
 .attachmentRemove::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: calc(-1 * var(--as-tap-expand-sm));
   border-radius: var(--as-radius-sm);
 }
 
 @media (pointer: coarse) {
   .attachmentRemove::after {
-    inset: -10px;
+    inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 

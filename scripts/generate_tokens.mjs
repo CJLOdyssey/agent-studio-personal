@@ -149,6 +149,9 @@ ${[
   ...Object.entries(tokens.layout.fluid ?? {}).map(
     ([key, value]) => `  --as-fluid-${key.replaceAll('_', '-')}: ${value};`,
   ),
+  ...Object.entries(tokens.layout.tap_expand ?? {}).map(
+    ([key, value]) => `  --as-tap-expand-${key}: ${value};`,
+  ),
   `  --as-focus-offset: ${tokens.focus.offset};`,
 ].join('\n')}
 }

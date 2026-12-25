@@ -79,13 +79,13 @@
 .close::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: calc(-1 * var(--as-tap-expand-sm));
   border-radius: var(--as-radius-sm);
 }
 
 @media (pointer: coarse) {
   .close::after {
-    inset: -10px;
+    inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 

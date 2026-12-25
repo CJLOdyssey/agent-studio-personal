@@ -205,6 +205,8 @@
   --as-input-radius: 16px;
   --as-fluid-auth-hero-top: clamp(68px, 22vh, 210px);
   --as-fluid-auth-form-top: clamp(44px, 8vh, 96px);
+  --as-tap-expand-sm: 6px;
+  --as-tap-expand-md: 10px;
   --as-focus-offset: 2px;
 }
 

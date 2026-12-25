@@ -321,13 +321,13 @@
 .submitError button::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: calc(-1 * var(--as-tap-expand-sm));
   border-radius: var(--as-radius-full);
 }
 
 @media (pointer: coarse) {
   .submitError button::after {
-    inset: -10px;
+    inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 
@@ -489,8 +489,8 @@
 @media (max-width: 1279px) {
   .fab {
     position: fixed;
-    right: 16px;
-    bottom: 18px;
+    right: var(--as-space-16);
+    bottom: var(--as-space-16);
     z-index: calc(var(--as-z-sticky) + 1);
     display: inline-flex;
     align-items: center;
