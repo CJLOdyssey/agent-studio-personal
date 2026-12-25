@@ -201,6 +201,8 @@ describe('AppShell', () => {
     await user.click(within(menu).getByRole('menuitem', { name: '退出登录' }))
     await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('登录页路由')).toBeInTheDocument()
+    // One-off success confirmation travels as a short toast, not a persistent banner.
+    expect(await screen.findByText('已退出登录')).toBeInTheDocument()
   })
 
   it('keeps the current page and shows an error toast when logout fails', async () => {

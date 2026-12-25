@@ -285,6 +285,24 @@ describe('WorkspacePage todos', () => {
     expect(await screen.findByText('待办任务已添加到「待处理」')).toBeInTheDocument()
   })
 
+  it('reports quick-add validation inline without a duplicate toast', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('整理项目资料')
+
+    const input = screen.getByLabelText('快速添加待办任务')
+    await user.click(screen.getByRole('button', { name: '添加待办任务' }))
+
+    const inlineError = await screen.findByText('请输入待办任务标题')
+    expect(inlineError).toHaveAttribute('id', 'quick-add-error')
+    expect(inlineError).toHaveAttribute('role', 'alert')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'quick-add-error')
+    expect(document.activeElement).toBe(input)
+    expect(api.createTodo).not.toHaveBeenCalled()
+    expect(document.querySelectorAll('[aria-label="通知提示"] > *')).toHaveLength(0)
+  })
+
   it('moves a card through drag and drop and completes recurring todos through the idempotent complete endpoint', async () => {
     const user = userEvent.setup()
     const recurring = makeTodo({
