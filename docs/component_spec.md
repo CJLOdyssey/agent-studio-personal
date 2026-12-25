@@ -104,6 +104,11 @@
 13. 实底按钮必须用 `accent-solid` 系列做背景、`text-on-accent` 做文字；`accent` 只用于链接/强调文字。把浅色 `accent` 当按钮底色会让白字对比度掉到 2.4:1。
 14. 图标按钮的触控区按视觉尺寸 + `::after` 扩边实现：桌面 ≥36，粗指针（`@media (pointer: coarse)`）≥44，视觉尺寸不变；扩边不得覆盖另一个不同操作的控件。
 15. 后台任务（导出、导入、清空、解析等）失败、被取消或下载链接过期时，失败横幅内必须直接给出恢复动作，不得只留一段「请稍后重试」的死文案：可重复创建的任务给「重新导出 / 重新导入」；不可重放的一次性动作（如清空业务数据依赖单次邮箱验证码）不给重试按钮，改为把用户引回完整流程入口。恢复动作用 `styles.jobRetry / exportRetry` 同款样式（`flex: none; margin-left: auto`）贴在错误文案右侧，且失败只由这一处载体播报。
+16. 任务横幅按状态分通道，同一容器不得一条通道走到底：
+    - 进行中 / 成功：`role="status"` + `aria-live="polite"`（不抢读屏）。
+    - 失败 / 已取消：`role="alert"` + `aria-live="assertive"`（立即播报）。
+    - 文案固定前缀区分状态：「导出失败：{原因}」「导出已取消，可重新发起」「正在生成…」「已导出 N 条」；同一语义在设置页、操作记录页、用量页必须一致，不因页面不同而换一种说法或换一种角色。
+    - 实现基线：`pages/audit_page.tsx`（内层 alert）、`features/usage/usage_page.tsx`（`exportJobFailed` 决定 role）、`pages/settings_page.tsx`（`JobFeedback`）。回归断言见 `features/usage/usage_page.test.tsx`「失败横幅即唯一 alert」。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -118,5 +123,6 @@
 - [ ] 页内自定义颜色变量浅/深成对定义、键集同构、规则体无字面色（见第 3 节第 10 条）
 - [ ] 品牌位图在深色主题下可读，且浅/深双资源而非滤镜（见第 3 节第 11 条）
 - [ ] 后台任务失败/取消/下载过期时横幅内有恢复动作（见第 3 节第 15 条）
+- [ ] 任务横幅进行中/成功用 `status`+`polite`，失败/取消用 `alert`+`assertive`，三页文案前缀一致（见第 3 节第 16 条）
 - [ ] 新增失败态恢复入口有页面级 jsdom 测试，且去掉按钮能让测试变红（见第 3 节第 15 条）
 - [ ] 视觉基线在 `docs/visual_baselines/manifest.json` 里登记且 sha256 与磁盘一致；新增/重截图后跑 `generate_visual_manifest.mjs`，不得用未签署或已作废的截图当 golden

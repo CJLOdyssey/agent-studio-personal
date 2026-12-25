@@ -1,0 +1,148 @@
+[
+  {
+    "id": "TC-F-01",
+    "message": "全局指令已保存",
+    "rightAligned": true,
+    "topAligned": true,
+    "vanishedAfterMs": 2729
+  },
+  {
+    "id": "TC-F-03",
+    "visibleToasts": 3
+  },
+  {
+    "id": "TC-F-04",
+    "before": 3,
+    "after": 2,
+    "newestText": "全局指令已保存",
+    "closedNewest": true
+  },
+  {
+    "id": "TC-F-02",
+    "text": "请求失败，请稍后重试",
+    "role": "alert",
+    "dwellMs": 5127,
+    "containsRequestId": false
+  },
+  {
+    "id": "TC-F-16",
+    "pageHasTraceId": false,
+    "note": "设置页失败提示取样"
+  },
+  {
+    "id": "TC-F-10",
+    "alerts": 1,
+    "retryVisible": true
+  },
+  {
+    "id": "TC-F-11",
+    "exportCreateCalls": 2,
+    "retryRecreatedJob": true
+  },
+  {
+    "id": "TC-F-14",
+    "url": "/login",
+    "toast": "已退出登录",
+    "containsRequestId": false
+  },
+  {
+    "id": "SETTINGS_PAGE_ERRORS",
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "TC-F-19",
+    "htmlDataTheme": "dark",
+    "bodyBg": "rgb(30, 32, 37)",
+    "storage": "dark",
+    "pageErrors": []
+  },
+  {
+    "id": "TC-F-18",
+    "text": "全局指令已保存",
+    "style": {
+      "background": "rgb(30, 32, 37)",
+      "color": "rgb(244, 245, 248)"
+    },
+    "pageErrors": []
+  },
+  {
+    "id": "TC-F-12",
+    "alerts": 1,
+    "retryVisible": true,
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "TC-F-13",
+    "alerts": 1,
+    "retryVisible": true,
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "TC-F-07/09-light",
+    "logos": {
+      "light": {
+        "display": "block",
+        "filter": "none"
+      },
+      "dark": {
+        "display": "none",
+        "filter": "none"
+      }
+    },
+    "placeholder": {
+      "color": "rgb(102, 112, 133)",
+      "ratio": 4.68
+    },
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "TC-F-07/09-dark",
+    "logos": {
+      "light": {
+        "display": "none",
+        "filter": "none"
+      },
+      "dark": {
+        "display": "block",
+        "filter": "none"
+      }
+    },
+    "placeholder": {
+      "color": "rgb(154, 160, 168)",
+      "ratio": 6.18
+    },
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  {
+    "id": "TC-F-08",
+    "version": {
+      "color": "rgb(154, 160, 168)",
+      "ratio": 6.93
+    },
+    "pageErrors": []
+  },
+  {
+    "id": "TC-F-05/06",
+    "coarsePointer": true,
+    "viewportWidth": 390,
+    "docScrollWidth": 390,
+    "toast": {
+      "x": 12,
+      "width": 366,
+      "y": 16
+    },
+    "closeHit": {
+      "width": "44px",
+      "height": "44px",
+      "inset": "-10px"
+    },
+    "wrapJustify": "normal",
+    "wrapAlign": "normal",
+    "pageErrors": []
+  }
+]

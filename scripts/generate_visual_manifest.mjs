@@ -21,7 +21,7 @@ const REPO = resolve(import.meta.dirname, '..')
 const MANIFEST = join(REPO, 'docs/visual_baselines/manifest.json')
 
 /** 纳入签署范围的目录：只收当前仍在使用的基线集合 */
-const SCOPE = ['token_migration', 'feedback_system', 'release_smoke']
+const SCOPE = ['token_migration', 'feedback_system', 'release_smoke', 'feedback_ui']
 
 /** 已作废、不得再当 golden 的基线 */
 const OBSOLETE = [

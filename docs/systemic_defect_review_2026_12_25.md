@@ -421,3 +421,36 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | 浏览器冒烟（3 张截图，`docs/visual_baselines/release_smoke/`） | 登录桌面深色 / 登录移动浅色 / 协议桌面深色；`pageErrors=[]`、`failedRequests=[]`、`title=AgentStudio`、深色下深色字标 `display:block`、浅色下 `display:none` |
 
 **证据边界**：只证明构建产物可启动、静态资源可获取、主题与字标切换正确；不含接口联调、登录流程与权限，这些需要带数据库的预发环境（步骤见 `docs/release_handoff_2026_12_25.md` 第 2 节）。
+
+## 10. 反馈体系界面用例执行（2026-12-25 补）
+
+用户要求「先写测试用例、涉及界面的必须截图」，因此本轮先落 `docs/test_cases_feedback_ui_2026_12_25.md`（19 条），再用 Playwright 在真实 dev server 上桩驱动执行，截图落 `docs/visual_baselines/feedback_ui/`（15 张，全部登记进 `manifest.json` 并以 `automated` 签署）。
+
+### 10.1 实测结论
+
+| 组 | 用例 | 结果 |
+|---|---|---|
+| Toast 行为 | F-01 成功 2.5s 右上、F-02 错误 5s 且 `role=alert`、F-03 上限 3 条、F-04 Esc 关最新、F-05 移动端顶部居中无横向滚动、F-06 关闭按钮 44×44 | 全部通过 |
+| 提示令牌 | F-18 深色 Toast 背景 `rgb(30,32,37)`、前景 `rgb(244,245,248)` | 通过（首轮白底为测试桩缺字段，非产品缺陷，已修桩） |
+| 主题 | F-19 无本地缓存时账号 `theme=dark` 生效（`data-theme=dark`，body `rgb(30,32,37)`） | 通过 |
+| 品牌与对比度 | F-07 双字标按主题切换且 `filter:none`；F-08 协议页深色版本行 6.93:1；F-09 占位符 浅 4.68:1 / 深 6.18:1 | 通过 |
+| 任务恢复 | F-10 设置页导出失败单载体+「重新导出」；F-11 重试重建任务（创建接口 2 次）；F-12 审计页同类；F-13 用量页同类 | F-13 **首轮暴露出缺陷**，修复后通过 |
+| 账号与文案 | F-14 退出登录跳 `/login` + 短 Toast；F-16 失败态全文无请求编号 | 通过 |
+| 触控 | F-15 桌面 `::after` 36×36、粗指针 44×44 | 通过 |
+
+运行期无 `pageerror`、无 `requestfailed`。
+
+### 10.2 新增缺陷与修复
+
+| ID | 事实 | 修复 | 回归 |
+|---|---|---|---|
+| F-01 | 用量页导出失败横幅只有 `role="status" aria-live="polite"`，与审计页内层 `role="alert"` 语义不一致；读屏不立即播报失败 | 失败/取消改 `role="alert" aria-live="assertive"`，成功/进行中保持 `status`+`polite`；文案统一「导出失败：…」「导出已取消，可重新发起」 | `usage_page.test.tsx` 增断言「失败横幅即唯一 alert 且含前缀」；刷新失败仍 1 个 alert |
+
+规范同步：新增 `docs/component_spec.md` 第 3 节第 16 条（任务横幅按状态分通道、三页文案前缀一致）与验收清单 1 项。
+
+### 10.3 证据边界
+
+- 全部为 `page.route` 桩驱动：证明渲染、交互、反馈载体，不证明接口联调、鉴权与数据库行为；后者需带 PostgreSQL/Redis 的预发环境。
+- F-17（渲染崩溃兜底页）沿用本轮之前归档的 `feedback_system/error_boundary_*` 截图，未重拍。
+- 移动端仅 390×844；平板与横屏未覆盖。
+- 上传控件在 headless 浏览器显示浏览器原生的英文「Choose File / No file chosen」，属浏览器语言行为，未做自定义上传按钮，记为已知未覆盖面。
