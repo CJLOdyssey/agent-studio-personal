@@ -368,7 +368,7 @@ export function UsagePage() {
         )}
         {exportJob && (
           <div
-            className={styles.exportBanner}
+            className={cn(styles.exportBanner, exportJobFailed && styles.exportBannerFailed)}
             role={exportJobFailed ? 'alert' : 'status'}
             aria-live={exportJobFailed ? 'assertive' : 'polite'}
           >

@@ -7,7 +7,7 @@
     "release_smoke",
     "feedback_ui"
   ],
-  "generated_at": "2026-12-25T08:59:58.463Z",
+  "generated_at": "2026-12-25T09:08:35.644Z",
   "entries": [
     {
       "path": "token_migration/legal_desktop_dark.png",
@@ -251,7 +251,7 @@
     },
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
-      "sha256": "f2f38ae5b45626dc4b345ded235740f3dfa2fc6b91a07a68f0b56c508a8f4d60",
+      "sha256": "cae2d224c390797bfdf79bf3e891aee9a155a87dc40e9521c92aa3bafc63ada0",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -347,7 +347,7 @@
     },
     {
       "path": "feedback_ui/toast_error_desktop_light.png",
-      "sha256": "645ca441a460f3206d23e5d35da079dc99fba78318c19e7085f864171d4a7a1f",
+      "sha256": "789500bc18a6fcb2584551568d72244ea4b5b21151a9695028f03767d97fa316",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-25",
@@ -419,7 +419,7 @@
     },
     {
       "path": "feedback_ui/usage_export_failed_desktop_dark.png",
-      "sha256": "c07d7510819fcb59ca38d9e1c774fbce9ff449b1a4190c8469e18f6ea121cc40",
+      "sha256": "00d88bb3d110d1fc9fbde40edeb0f24e3d3b648497f409669c137bbd9b290b3d",
       "viewport": "1440x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-25",

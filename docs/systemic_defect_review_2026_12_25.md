@@ -434,7 +434,7 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | 提示令牌 | F-18 深色 Toast 背景 `rgb(30,32,37)`、前景 `rgb(244,245,248)` | 通过（首轮白底为测试桩缺字段，非产品缺陷，已修桩） |
 | 主题 | F-19 无本地缓存时账号 `theme=dark` 生效（`data-theme=dark`，body `rgb(30,32,37)`） | 通过 |
 | 品牌与对比度 | F-07 双字标按主题切换且 `filter:none`；F-08 协议页深色版本行 6.93:1；F-09 占位符 浅 4.68:1 / 深 6.18:1 | 通过 |
-| 任务恢复 | F-10 设置页导出失败单载体+「重新导出」；F-11 重试重建任务（创建接口 2 次）；F-12 审计页同类；F-13 用量页同类 | F-13 **首轮暴露出缺陷**，修复后通过 |
+| 任务恢复 | F-10 设置页导出失败单载体+「重新导出」；F-11 重试重建任务（创建接口 2 次）；F-12 审计页同类；F-13 用量页同类 | F-13 **首轮暴露 F-01（通道）与 F-03（语义色）**，修复后通过 |
 | 账号与文案 | F-14 退出登录跳 `/login` + 短 Toast；F-16 失败态全文无请求编号 | 通过 |
 | 触控 | F-15 桌面 `::after` 36×36、粗指针 44×44 | 通过 |
 
@@ -445,6 +445,7 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | ID | 事实 | 修复 | 回归 |
 |---|---|---|---|
 | F-01 | 用量页导出失败横幅只有 `role="status" aria-live="polite"`，与审计页内层 `role="alert"` 语义不一致；读屏不立即播报失败 | 失败/取消改 `role="alert" aria-live="assertive"`，成功/进行中保持 `status`+`polite`；文案统一「导出失败：…」「导出已取消，可重新发起」 | `usage_page.test.tsx` 增断言「失败横幅即唯一 alert 且含前缀」；刷新失败仍 1 个 alert |
+| F-03 | 同一横幅的失败态沿用 `--as-color-accent-soft`（淡蓝），与设置页/审计页 danger 底色不一致，错误看起来不像错误 | 新增 `.exportBannerFailed`（danger-soft 底 + danger-text 字 + danger 描边），仅失败/取消叠加 | 实测 浅 5.28:1 / 深 5.55:1（深色半透明软底先合成再算） |
 
 规范同步：新增 `docs/component_spec.md` 第 3 节第 16 条（任务横幅按状态分通道、三页文案前缀一致）与验收清单 1 项。
 

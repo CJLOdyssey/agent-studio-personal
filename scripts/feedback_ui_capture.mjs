@@ -392,7 +392,8 @@ async function main() {
       viewport: { width: 1440, height: 900 },
       theme: 'dark',
     })
-    await installStubs(page, state)
+    // 主题必须与文件名一致：桩也要返回 dark，否则页面会被 settings.theme 拉回浅色
+    await installStubs(page, { ...state, theme: 'dark' })
     await page.goto(`${BASE}/usage`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     await page.getByRole('button', { name: '导出 CSV' }).click()

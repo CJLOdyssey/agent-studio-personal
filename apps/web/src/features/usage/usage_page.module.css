@@ -136,6 +136,12 @@
   line-height: var(--as-line-height-normal);
 }
 
+.exportBannerFailed {
+  border-color: color-mix(in srgb, var(--as-color-danger) 28%, transparent);
+  background: var(--as-color-danger-soft);
+  color: var(--as-color-danger-text);
+}
+
 .stateCard {
   display: flex;
   flex-direction: column;
