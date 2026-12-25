@@ -1114,7 +1114,9 @@ async function runKeyboardTests(context) {
   const dialog = page.getByRole('dialog', { name: '设置月度预算' })
   await dialog.waitFor()
   const focusInDialog = await page
-    .waitForFunction(() => Boolean(document.activeElement?.closest('[role="dialog"]')), null, { timeout: 3000 })
+    .waitForFunction(() => Boolean(document.activeElement?.closest('[role="dialog"]')), null, {
+      timeout: 3000,
+    })
     .then(() => true)
     .catch(() => false)
   await page.keyboard.press('Escape')
@@ -1259,8 +1261,34 @@ async function runKeyboardTests(context) {
   await composer.waitFor()
   await composer.focus()
   await sendPage.keyboard.type('请用一句话总结续费风险')
+  // Wait for model metadata to settle so the composer is actually sendable before pressing Enter.
+  await sendPage.waitForFunction(
+    () => {
+      const button = Array.from(document.querySelectorAll('button')).find(
+        (item) => item.textContent?.trim() === '发送',
+      )
+      return Boolean(button && !button.disabled)
+    },
+    undefined,
+    { timeout: 10_000 },
+  )
   await sendPage.keyboard.press('Enter')
-  await sendPage.getByText('已完成键盘发送验收。').waitFor({ timeout: 15000 })
+  try {
+    await sendPage.getByText('已完成键盘发送验收。').waitFor({ timeout: 15000 })
+  } catch (error) {
+    const diagnostics = await sendPage.evaluate(() => ({
+      path: location.pathname,
+      bodyText: document.body.innerText.slice(0, 800),
+      composerValue: document.querySelector('textarea')?.value ?? null,
+      alerts: Array.from(document.querySelectorAll('[role="alert"]')).map(
+        (node) => node.textContent?.trim() ?? '',
+      ),
+    }))
+    throw new Error(
+      `keyboard send reply timeout: streamRequestSeen=${streamRequestSeen}, userMessageSeenDuringStream=${userMessageSeenDuringStream}, diagnostics=${JSON.stringify(diagnostics)}`,
+      { cause: error },
+    )
+  }
   check('keyboard_send_message', streamRequestSeen && userMessageSeenDuringStream, {
     streamRequestSeen,
     userMessageVisible: userMessageSeenDuringStream,
