@@ -253,7 +253,7 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | 注销页主按钮（浅色） | 4.33:1 | 5.17:1 | `#4d6bfe` → `#3f5cf5` |
 | 协议页版本行（浅色） | 3.21:1 | 4.64:1 | `#8b9099` → `#6f757f` |
 | 协议页链接 / 注销页链接 | 4.33:1 | 5.42:1 | `#4d6bfe` → `#3f5be8` |
-| 注销页摘要标签（浅色） | 4.37:1 | 4.68:1 | `#6f757f` → `#667085`（它在 `#f7f8fa` 面，不是纯白） |
+| 注销页摘要标签（浅色） | 4.37:1 | 4.68:1 → `1.2.0` 后 6.10:1 | `#6f757f` → `#667085`（它在 `#f7f8fa` 面，不是纯白）；`1.2.0` 改为 `var(--as-color-text-muted)` |
 
 同一批还查了登录页：主按钮浅色 4.9:1、深色 6.45:1，合规；深色各文本 6.9–16.8:1，合规。
 
@@ -295,7 +295,7 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 
 ### 9.2 占位符对比度（关闭 8.4 第 3 条）
 
-`--auth-placeholder` 浅色 `#9ca3af`（在输入框底色 `#f7f8fa` 上 2.50:1）→ `#667085`（实测 4.68:1）。
+`--auth-placeholder` 浅色 `#9ca3af`（在输入框底色 `#f7f8fa` 上 2.50:1）→ `#667085`（实测 4.68:1）；`1.2.0` 再提到 `#5a6574`（实测 5.57:1）。
 
 深色占位符不改颜色：它引用 `--as-color-text-tertiary`，本机实测计算样式为 `rgb(154,160,168)`，输入框合成底色 `rgb(30,32,37)`，对比度 **6.18:1**，本身已过 AA（此前报告里写的「深色 3.9:1」是按 `#7c8289` 推算的旧值，与当前令牌不符，已作废）。
 
@@ -471,20 +471,20 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 
 | # | 事实 | 处理 | 实测 |
 |---|---|---|---|
-| 1 | 缺 `text_disabled` 与 `text_placeholder`，禁用与占位符借用 `muted` | 新增两档（浅 `#a9b1bd` / `#667085`；深 `#6b7280` / `#8b93a1`），6 处 `::placeholder` 收口 | placeholder 浅 4.97 / 深 5.90；disabled 浅 2.16（1.4.3 豁免） |
+| 1 | 缺 `text_disabled` 与 `text_placeholder`，禁用与占位符借用 `muted` | 新增两档，6 处 `::placeholder` 收口；`1.2.0` 再把 placeholder 提到 `#5a6574` / `#98a0ae` | placeholder 浅 4.75–5.92 / 深 5.16–6.93（7 表面）；disabled 浅 2.16（1.4.3 豁免） |
 | 2 | `text_tertiary` 与 `text_muted` 同为 `#5c6877`，浅色辅助层级塌陷 | 删 `tertiary`，24 处引用逐处语义重判；2 处「文字色当边框」改 `border-strong` | 一语义一色值断言通过 |
 | 3 | 有效灰只有 3 档，第四档实际是置灰 | 不设第四个可读灰，由 `disabled` 承接（Ant 的 quaternary 也是置灰用途） | 可读档 3 档 × 7 表面全部 ≥4.5 |
 | 4 | 字号基准 13px、存在 11px 与 11.5/12.5px、`xs` 与 `md` 重复 | `base 13→14`；删 `xs`/`md`；152 处 `xs→sm`、42 处 `md→base`、98 处字面 px 归并 | 7 档 `12/14/16/18/20/24/28`；14 路由 `offScale=[]` |
 | 5 | `font_family_sans` 首选 `'Geist'`，但仓库无 `@font-face`、无字体文件、CSP `font-src 'self' data:` | 改系统栈优先 + CJK 回退 | 运行时 `fontFamily` 已是系统栈 |
-| 6 | 全局「文字 × 表面」无守卫，1 处不达标（浅 `warning-text #b45309` on `surface-pressed` 4.03） | 新建 `lib/color_contrast.ts` + `token_contrast_guard.test.ts`（94 例），修 `#92400e` | 5.69；`contrast_guard` 改为复用同一数学模块 |
+| 6 | 全局「文字 × 表面」无守卫，1 处不达标（浅 `warning-text #b45309` on `surface-pressed` 4.03） | 新建 `lib/color_contrast.ts` + `token_contrast_guard.test.ts`（现 100 例），修 `#92400e` | 5.69；`contrast_guard` 改为复用同一数学模块 |
 
 ### 11.3 新增守卫
 
 | 守卫 | 条数 | 拦住什么 |
 |---|---|---|
-| `lib/token_contrast_guard.test.ts` | 94 | 可读三档 × 7 表面 <4.5、placeholder × 输入底色、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone × soft、一语义一色值、可读档单调、disabled 必须最弱；4 条非空洞探针（含半透明合成） |
+| `lib/token_contrast_guard.test.ts` | 100 | 可读四档（含 placeholder）× 7 表面 <4.5、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone × soft、一语义一色值、可读档单调、disabled 必须最弱；4 条非空洞探针（含半透明合成） |
 | `lib/typography_guard.test.ts` | 11 | 档位集合/唯一/最小 12/单调、源码字面 px、悬空档位引用、不可解析字体族、缺 CJK 回退；3 条负向探针（半像素、删除的 `xs`、自托管缺失） |
-| `lib/visual_baseline_guard.test.ts`（改） | 7 | 作废条目不再被当作游离截图；认证页基线改为按「桌面/移动 × 浅/深」覆盖判定，不绑定历史目录 |
+| `lib/visual_baseline_guard.test.ts`（改） | 8 | 作废条目不再被当作游离截图；认证页基线按「桌面/移动 × 浅/深」覆盖判定；未作废截图不得两张字节相同 |
 
 ### 11.4 截图证据与两处证据缺陷
 
@@ -495,11 +495,27 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 1. `chat_desktop_light.png` 与 `login_desktop_light.png` 字节完全相同——脚本只等 350ms，认证恢复未完成时把登录页当对话页入库。已加页面身份断言（认证路由必须有 `form.auth-form`，其余路由禁止出现），不符即抛错拒收。
 2. 访问 `/login` 实际落到 `/chat`——桩对认证页也返回了 refresh token，前端判定已登录即跳转。认证路由改匿名桩（refresh 401）后，登录页截图 22 个文本节点、对话页 83 个，两者不再混淆。
 
-另如实登记一项历史证据缺陷：`m3_09/prototype_citations_1440_dark.png` 与同名 `light` 图字节相同，说明当时深色主题并未生效。该目录不在本轮采集范围，不做回填，但不应再被当作深色真值。
+历史证据缺陷已闭环：`m3_09` 三张 `prototype_*_dark` 与同名 `light` 图字节相同（深色主题未生效即入库）、`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复，全部登记作废（`manifest.obsolete`，共 28 条），保留叙事清楚的一份。并发现在 `feedback_ui` 与 `typography` 两组重复留档的浅色登录页，已改为只由 `typography` 组持有，`feedback_ui` 采集脚本不再写同名文件。守卫新增「未作废截图不得两张字节相同」，把「同图异名」这类伪证据变成构建失败。
 
 ### 11.5 残余风险
 
-1. 浅 `text-muted` 在 `surface-pressed` 上 4.55:1，余量 1%；`surface-pressed` 若再调深即破线，改判条件已写入用例文档 5.3。
-2. placeholder 在 `surface-hover`(4.48) / `surface-pressed`(3.99) 低于 4.5，依据是输入框自身底色不取这两态；出现「按压态输入框」需重评。
+1. ~~浅 `text-muted` 在 `surface-pressed` 上 4.55:1，余量 1%~~——`1.2.0` 清零，现 5.20:1（余量 15.6%）；改判条件不变：`surface-pressed` 调深须重跑守卫。
+2. ~~placeholder 在 `surface-hover`(4.48) / `surface-pressed`(3.99) 低于 4.5~~——`1.2.0` 清零，现浅 4.75 / 深 5.16，已纳入 7 表面断言，不再有 hover/pressed 豁免。
 3. 人类视觉签署仍为 0 条，发布前须人工签署（`node scripts/sign_visual_baseline.mjs --as "姓名"`）。
 4. 审计为桩驱动，覆盖排版与令牌，不覆盖真实长内容的折行差异。
+5. 深色 `text-disabled` 3.78:1、浅色 2.16:1 属 WCAG 1.4.3 禁用态豁免范围，不得被当作可读文字复用。
+
+### 11.6 `1.2.0`：把余量从 1% 拉到 15.6%
+
+`1.1.0` 的三档可读灰在 `surface-pressed` 上只剩余量 1%（muted 4.55），placeholder 一旦落到 hover/pressed 就破线。试算结论：在 `#e5e6eb` 上任何比 muted 更淡的灰都到不了 4.5（`#5c6877` 恰为 4.55，再淡即破），所以「单独加深 placeholder」不可行，唯一自洽解法是把可读三档整体上移一阶，使 placeholder 取得原 muted 的强度、muted 与 secondary 再各深一阶，层级保持单调。
+
+| 令牌 | `1.1.0` | `1.2.0` | 浅色 7 表面 |
+|---|---|---|---|
+| `text-secondary` | `#4e5969` | `#48525f` | 6.36–7.93 |
+| `text-muted` | `#5c6877` | `#545f6e` | 5.20–6.48 |
+| `text-placeholder` | `#667085` | `#5a6574` | 4.75–5.92 |
+| 深色 `text-placeholder` | `#8b93a1` | `#98a0ae` | 5.16–6.93 |
+
+同步项：`auth.css` 的 `--auth-placeholder` 改 `#5a6574`（实测 5.57，浏览器取 `rgb(90,101,116)`），`design_token_guard` 冻结期望同步；法律页与注销页的局部弱文字变量 `--legal-text-faint` / `--pending-text-faint` 由字面值改为 `var(--as-color-text-muted)`（6.48 / 6.10），彻底消除「同一语义两份色值」的漂移源。
+
+至此最低项为 tone-blue 浅色 4.56:1，全部可读组合 ≥4.5，无任一豁免项依赖「输入框不会落到某表面」这类假设。

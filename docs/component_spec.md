@@ -109,10 +109,10 @@
 | 令牌 | 浅色 | 深色 | 用途 | `surface` 实测 |
 |---|---|---|---|---|
 | `text-primary` | `#1f2329` | `#f4f5f8` | 标题、关键正文 | 15.78 / 16.75 |
-| `text-secondary` | `#4e5969` | `#c9cdd4` | 正文次要 | 10.36 / 11.86 |
-| `text-muted` | `#5c6877` | `#a7aeb9` | 辅助信息、元数据、装饰图标 | 5.67 / 8.17 |
-| `text-placeholder` | `#667085` | `#8b93a1` | 仅输入占位符 | 4.97 / 5.90 |
-| `text-disabled` | `#a9b1bd` | `#6b7280` | 仅禁用态（WCAG 1.4.3 豁免） | 2.16 / 3.30 |
+| `text-secondary` | `#48525f` | `#c9cdd4` | 正文次要 | 7.93 / 11.45 |
+| `text-muted` | `#545f6e` | `#a7aeb9` | 辅助信息、元数据、装饰图标 | 6.48 / 8.17 |
+| `text-placeholder` | `#5a6574` | `#98a0ae` | 仅输入占位符 | 5.92 / 6.93 |
+| `text-disabled` | `#a9b1bd` | `#6b7280` | 仅禁用态（WCAG 1.4.3 豁免） | 2.16 / 3.78 |
 | `text-on-accent` | `#ffffff` | `#ffffff` | 实底按钮/徽标文字 | 6.35 / 6.45（`accent-solid`） |
 
 口径：
@@ -121,7 +121,7 @@
 2. `::placeholder` 只能取 `text-placeholder`，不能用 muted 或 disabled 顶替；占位符对比度同样受 AA 约束（属于用户需要读懂的提示）。
 3. 状态色 `success-text` / `danger-text` / `warning-text` 必须与其 soft 底成对出现；浅色 `warning-text` 用 `#92400e`（原 `#b45309` 在 `surface-pressed` 上 4.03:1 不达标，现 5.69:1）。
 4. 字体族只写系统栈（`--as-font-sans`：`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif`）。仓库无 `@font-face`、无字体文件、CSP 为 `font-src 'self' data:` 时不写自定义字体名——写了也永不生效，只会让「设计稿字体」与「真实渲染」脱节。要自托管必须同时提交 `@font-face` 与字体文件。
-5. 守卫：`lib/token_contrast_guard.test.ts` 强制可读三档 × 7 个表面 ≥4.5、placeholder × 4 个输入底色、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone 色 × soft 底，并断言「一语义一色值」「可读档单调」「disabled 必须弱于所有可读档」；`lib/contrast_guard.test.ts` 复用同一数学模块 `lib/color_contrast.ts`。
+5. 守卫：`lib/token_contrast_guard.test.ts` 强制可读四档（含 placeholder）× 7 个表面 ≥4.5（`surface`/`sidebar`/`raised`/`elevated`/`card`/`hover`/`pressed`，hover 与 pressed 不作豁免）、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone 色 × soft 底，并断言「一语义一色值」「可读档单调」「disabled 必须弱于所有可读档」；`lib/contrast_guard.test.ts` 复用同一数学模块 `lib/color_contrast.ts`。
 
 ## 3. 组件状态与可访问性统一要求
 

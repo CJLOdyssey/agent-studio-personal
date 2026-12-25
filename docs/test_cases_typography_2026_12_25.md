@@ -53,23 +53,23 @@
 | ID | 优先级 | 步骤 | 预期 | 实际 |
 |---|---|---|---|---|
 | TC-TY-012 | P0 | 读 `color.{light,dark}.text_*` | 必须包含 `primary / secondary / muted / placeholder / disabled / on-accent` | 通过（两主题键集同构） |
-| TC-TY-013 | P0 | 比较所有文字档的色值 | 一语义一色值，不允许两档同值 | 通过（`text_tertiary` 已删，原与 `muted` 同值 `#5c6877`） |
+| TC-TY-013 | P0 | 比较所有文字档的色值 | 一语义一色值，不允许两档同值 | 通过（`text_tertiary` 已删；它当年与 `muted` 同为 `#5c6877`，`1.2.0` 后 muted 为 `#545f6e`） |
 | TC-TY-014 | P1 | 比较可读三档亮度 | `primary` 强于 `secondary` 强于 `muted` | 通过 |
 | TC-TY-015 | P0 | 比较 `disabled` 与所有可读档 | `disabled` 必须弱于每一档可读文字（它是置灰档，不是第四个可读灰） | 通过（浅 2.16 / 深 3.78） |
-| TC-TY-016 | P0 | 校验 `::placeholder` 使用面 | 全项目占位符只能引用 `text-placeholder`，不得用 `muted`/`disabled` 顶替 | 通过（6 处收口；`auth.css` 浅色保留已验收字面 `#667085`，深色委托令牌） |
+| TC-TY-016 | P0 | 校验 `::placeholder` 使用面 | 全项目占位符只能引用 `text-placeholder`，不得用 `muted`/`disabled` 顶替 | 通过（6 处收口；`auth.css` 浅色字面已随 `1.2.0` 更新为 `#5a6574`，深色委托令牌） |
 | TC-TY-017 | P1 | 校验浅/深键集 | 两个主题键集完全同构，不得出现仅在单一主题存在的键 | 通过 |
 | TC-TY-018 | P1 | 校验 `text_tertiary` 已删除 | 令牌源与生成物均不得残留 | 通过 |
-| TC-TY-019 | P2 | 校验设计令牌版本与 changelog | 版本升级并记录变更原因 | 通过（`1.1.0`） |
+| TC-TY-019 | P2 | 校验设计令牌版本与 changelog | 版本升级并记录变更原因 | 通过（`1.2.0`，changelog 记三档整体上移与 placeholder 守卫扩围） |
 
 ### D 组 · 对比度矩阵（`token_contrast_guard.test.ts` + `contrast_guard.test.ts`）
 
 | ID | 优先级 | 步骤 | 预期 | 实际 |
 |---|---|---|---|---|
 | TC-TY-020 | P0 | `text-primary` × `surface / surface-sidebar / surface-raised / surface-elevated / surface-card / surface-hover / surface-pressed`（浅） | ≥4.5:1 | 通过（12.66–15.78） |
-| TC-TY-021 | P0 | 同上 `text-secondary` | ≥4.5:1 | 通过（5.70–7.10） |
-| TC-TY-022 | P0 | 同上 `text-muted` | ≥4.5:1 | 通过（4.55–5.67，最紧一档见 5.3 残余风险） |
+| TC-TY-021 | P0 | 同上 `text-secondary` | ≥4.5:1 | 通过（6.36–7.93） |
+| TC-TY-022 | P0 | 同上 `text-muted` | ≥4.5:1 | 通过（5.20–6.48，最小余量 15.6%） |
 | TC-TY-023 | P0 | 深色重复 TC-TY-020 ~ 022 | ≥4.5:1 | 通过（primary 12.47–16.75、secondary 8.52–11.45、muted 6.08–8.17） |
-| TC-TY-024 | P0 | `text-placeholder` × 4 个输入底色（surface / sidebar / raised / elevated） | ≥4.5:1 | 通过（浅 4.68–4.97、深 5.27–5.90） |
+| TC-TY-024 | P0 | `text-placeholder` × 7 个表面（同 TC-TY-020，含 hover / pressed，不再豁免） | ≥4.5:1 | 通过（浅 4.75–5.92、深 5.16–6.93） |
 | TC-TY-025 | P0 | `text-on-accent` × `accent-solid / -hover / -pressed / danger-solid / danger-solid-hover` | ≥4.5:1 | 通过（浅 6.35 / 7.98 / 9.70 / 4.83、深 6.45 / 7.99 / 9.80 / 4.83） |
 | TC-TY-026 | P0 | `success-text / danger-text / warning-text` × 5 表面 | ≥4.5:1 | 通过（浅 4.57–7.09、深 5.38–11.98） |
 | TC-TY-027 | P0 | 三个状态色 × 各自 soft 底（先合成到页面底色再测） | ≥4.5:1 | 通过（浅 5.18 / 5.28 / 6.79、深 9.22 / 6.22 / 8.61） |
@@ -125,9 +125,9 @@
 | 文字令牌 | 值 | 7 表面区间 | 结论 |
 |---|---|---|---|
 | `text-primary` | `#1f2329` | 12.66–15.78 | AA |
-| `text-secondary` | `#4e5969` | 5.70–7.10 | AA |
-| `text-muted` | `#5c6877` | 4.55–5.67 | AA（最紧 4.55，见 5.3） |
-| `text-placeholder` | `#667085` | 4.48–4.97（输入底色 4.68–4.97） | AA（输入底色域） |
+| `text-secondary` | `#48525f` | 6.36–7.93 | AA |
+| `text-muted` | `#545f6e` | 5.20–6.48 | AA |
+| `text-placeholder` | `#5a6574` | 4.75–5.92 | AA（7 表面全覆盖，pressed 4.75） |
 | `text-disabled` | `#a9b1bd` | 1.74–2.16 | 豁免（禁用态） |
 | `text-on-accent` | `#ffffff` | 实底 4.83–9.70 | AA |
 
@@ -138,7 +138,7 @@
 | `text-primary` | `#f4f5f8` | 12.47–16.75 | AA |
 | `text-secondary` | `#c9cdd4` | 8.52–11.45 | AA |
 | `text-muted` | `#a7aeb9` | 6.08–8.17 | AA |
-| `text-placeholder` | `#8b93a1` | 4.39–5.90（输入底色 5.27–5.90） | AA（输入底色域） |
+| `text-placeholder` | `#98a0ae` | 5.16–6.93 | AA（7 表面全覆盖） |
 | `text-disabled` | `#6b7280` | 2.81–3.78 | 豁免（禁用态） |
 | `text-on-accent` | `#ffffff` | 实底 4.83–9.80 | AA |
 
@@ -183,12 +183,12 @@
 | D-08 | 移动端输入条 `.composerRight` 换行后被 `space-between` 推到下一行左端 | 新增容器层后缺少基准对齐 | `.composerRight { margin-left: auto }` | 移动端截图（`chat_mobile_light.png`） |
 | D-09 | `.composerTextarea` 由 17px 映射到 18px 偏大 | 字面值归并时取了大档 | 改回 `lg` 16px（同时满足移动端 ≥16px 防 iOS 聚焦缩放） | 用例 TC-TY-036/043 |
 
-另记录一项历史证据缺陷（本轮未改，属既有归档）：`m3_09/prototype_citations_1440_dark.png` 与同名 `light` 图字节相同，说明当时深色主题未生效即入库。该目录不在本轮采集范围（已作废或历史归档），此处如实登记，避免被继续当作深色真值。
+历史证据缺陷已处置：`m3_09` 三张 `prototype_*_dark` 与同名 `light` 图字节相同（深色主题未生效即入库），已登记作废（`manifest.json` 的 `obsolete`，理由：原型采集脚本已不在版本库，无法在原始渲染前提下重采）；`m2_08` 一张重复命名、`full_chain_e2e` 与 `tools_mcp_e2e` 两张跨目录同名重复同样作废，保留叙事清楚的一份。为防止复发，`visual_baseline_guard` 新增「未作废截图不得两张字节相同」断言；`feedback_ui` 与 `typography` 重复留档的浅色登录页也已改为只由 `typography` 组持有。
 
 ### 5.3 残余风险与未覆盖
 
-1. 浅色 `text-muted` 在 `surface-pressed` 上仅 4.55:1（余量 1%）。若后续把 `surface-pressed` 再调深 1–2 个色阶，该组合会破线；改判条件：`surface-pressed` 变更时必须重跑 `token_contrast_guard`。
-2. `text-placeholder` 在 `surface-hover`(4.48) / `surface-pressed`(3.99) 上低于 4.5。判定依据：输入框自身底色不是 hover/pressed 态，占位符不会出现在这两个面上；若将来出现「按压态输入框」，需重新评估。
+1. ~~浅色 `text-muted` 在 `surface-pressed` 上仅 4.55:1（余量 1%）~~——已在 `1.2.0` 清零：可读三档整体上移一阶后为 5.20:1（余量 15.6%）。仍保留的改判条件：`surface-pressed` 若再调深，必须重跑 `token_contrast_guard`。
+2. ~~`text-placeholder` 在 `surface-hover`(4.48) / `surface-pressed`(3.99) 上低于 4.5~~——已清零：placeholder 改用 `#5a6574`/`#98a0ae` 并纳入 7 表面断言，pressed 上 4.75（浅）/ 5.16（深），不再以「输入框不落在 hover/pressed」作豁免。
 3. `dark` 主题 soft 底为 rgba，本机矩阵脚本按合成值计算，与浏览器渲染存在 ≤0.02 的舍入差。
 4. 页面渲染审计用桩数据（无真实后端与数据库），覆盖的是排版与令牌，不覆盖真实内容长度带来的折行差异。
 5. 深色 `text-disabled` 3.78:1 高于常见置灰（浅色 2.16），是深色底上避免「看不见」的取舍；WCAG 1.4.3 允许禁用态豁免，但该值不应被当作可读文字使用。
@@ -212,6 +212,6 @@
 ## 7. 结论
 
 - 字号标尺、文字色层级、字体族三项与 Ant Design 5 / Arco Design 的常见口径一致：主字号 14px、最小 12px、7 档尺度和 5+1 个文字语义位（含独立的 placeholder 与 disabled）。
-- 全局文字 × 表面组合全部达 WCAG 2.1 AA（禁用态按 1.4.3 豁免），最紧组合 4.55:1 已登记为残余风险。
+- 全局文字 × 表面组合全部达 WCAG 2.1 AA（禁用态按 1.4.3 豁免），最紧组合为 tone-blue 浅色 4.56:1，可读三档最小余量 15.6%，placeholder 最小余量 5.6%。
 - 14 条路由的运行时字号全部落在标尺内、无横向溢出、无未捕获错误；16 张截图 0 重复，页面身份断言可防「张冠李戴」复发。
 - 未完成：远程 CI 尚未跑（改动未提交）；人类视觉签署待人工执行；真实后端联调不在本用例范围。
