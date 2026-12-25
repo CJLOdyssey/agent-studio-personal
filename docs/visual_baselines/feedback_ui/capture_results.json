@@ -4,7 +4,7 @@
     "message": "全局指令已保存",
     "rightAligned": true,
     "topAligned": true,
-    "vanishedAfterMs": 2751
+    "vanishedAfterMs": 2714
   },
   {
     "id": "TC-F-03",
@@ -21,7 +21,7 @@
     "id": "TC-F-02",
     "text": "请求失败，请稍后重试",
     "role": "alert",
-    "dwellMs": 5120,
+    "dwellMs": 5128,
     "containsRequestId": false
   },
   {

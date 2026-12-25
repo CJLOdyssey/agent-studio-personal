@@ -320,7 +320,26 @@ export function AuditPage() {
             <span>{exportError}</span>
           </p>
         )}
-        {exportJob && (
+        {/* 失败/取消直接渲染错误块本身，不再套一层状态容器：错误块自带边框与底色，
+            套两层会出现「浅蓝容器里嵌红块」的双层边框（docs/component_spec.md 第 3 节第 16 条）。 */}
+        {exportJob && (exportJob.status === 'failed' || exportJob.status === 'canceled') && (
+          <div className={cn(ui.formError, styles.exportFailed)} role="alert">
+            <Icon name="alert" size={16} />
+            <span>
+              {exportJob.status === 'canceled'
+                ? '导出已取消，可重新发起'
+                : `导出失败：${exportJob.error_message ?? exportJob.error_code ?? '请稍后重试'}`}
+            </span>
+            <button
+              type="button"
+              className={cn(ui.btn, ui.btnOutline, ui.btnSm, styles.exportRetry)}
+              onClick={() => void handleExport()}
+            >
+              重新导出
+            </button>
+          </div>
+        )}
+        {exportJob && exportJob.status !== 'failed' && exportJob.status !== 'canceled' && (
           <div className={styles.exportBanner} role="status">
             {exportPending && (
               <p className={styles.exportPending}>
@@ -328,21 +347,6 @@ export function AuditPage() {
                 {exportJob.progress ?? 0}%）…
               </p>
             )}
-            {exportJob.status === 'failed' || exportJob.status === 'canceled' ? (
-              <div className={ui.formError} role="alert">
-                <Icon name="alert" size={16} />
-                <span>
-                  导出失败：{exportJob.error_message ?? exportJob.error_code ?? '请稍后重试'}
-                </span>
-                <button
-                  type="button"
-                  className={cn(ui.btn, ui.btnOutline, ui.btnSm, styles.exportRetry)}
-                  onClick={() => void handleExport()}
-                >
-                  重新导出
-                </button>
-              </div>
-            ) : null}
             {exportJob.status === 'succeeded' && (
               <>
                 <p>

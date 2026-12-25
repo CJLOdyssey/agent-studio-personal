@@ -306,3 +306,9 @@
   flex: none;
   margin-left: auto;
 }
+
+/* 失败块独立成行，按钮靠右；不再嵌在 .exportBanner 里 */
+.exportFailed {
+  align-items: center;
+  margin: 0;
+}

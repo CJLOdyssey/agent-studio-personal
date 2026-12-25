@@ -60,7 +60,7 @@ node scripts/feedback_ui_capture.mjs
 | TC-F-09 | 占位符 浅色 4.68:1（`rgb(102,112,133)`）/ 深色 6.18:1（`rgb(154,160,168)`） | 通过 |
 | TC-F-10 | 横幅「导出失败：导出包打包失败，请稍后重试」+「重新导出」；全页 `role=alert` 计数 = 1 | 通过 |
 | TC-F-11 | 点「重新导出」后创建接口被调用 2 次（新幂等键），成功态出现下载入口 | 通过 |
-| TC-F-12 | 审计页 `role=alert` = 1，「重新导出」可见 | 通过 |
+| TC-F-12 | 审计页 `role=alert` = 1，「重新导出」可见；**首轮截图显示失败块被套在浅蓝状态容器里**（双层边框）→ 缺陷 F-04；修复后为单层 danger 横幅、按钮右对齐 | 修复后通过 |
 | TC-F-13 | **首轮实测 `role=alert` = 0**（失败横幅只有 `role=status`，文案无「导出失败：」前缀）→ 缺陷 F-01；色调用 `accent-soft` 而非 danger 语义色 → 缺陷 F-03。修复后复测：`role=alert` = 1、文案「导出失败：导出队列繁忙，请稍后重试」、底色 `rgb(62,37,41)`/前景 `rgb(255,122,122)` = **5.55:1**（浅色 5.28:1） | 修复后通过 |
 | TC-F-14 | 跳转 `/login`，短 Toast「已退出登录」，无请求编号、无残留绿色横幅 | 通过 |
 | TC-F-15 | Toast 关闭按钮桌面档 `::after` 36×36（`inset:-6px`），粗指针档 44×44 | 通过 |
@@ -76,6 +76,7 @@ node scripts/feedback_ui_capture.mjs
 | 缺陷 | 事实 | 修复 | 回归 |
 |---|---|---|---|
 | F-01 用量页失败横幅走「状态」通道 | `usage_page.tsx` 导出失败横幅只有 `role="status" aria-live="polite"`，而同语义的审计页用内层 `role="alert"`；同一失败两页语义不一致，读屏不会立即播报 | 失败/取消时横幅改 `role="alert" aria-live="assertive"`，成功/进行中仍 `status`+`polite`；文案统一「导出失败：…」/「导出已取消，可重新发起」 | `usage_page.test.tsx` 新增断言：失败横幅即唯一 alert 且文案含前缀；刷新失败仍是 1 个 alert |
+| F-04 失败块嵌套在状态容器内 | 审计页把 danger 错误块渲染在 `.exportBanner`（浅蓝底 + 边框）内部，形成「浅蓝容器里嵌红块」的双层容器，与用量页/设置页的单层不符 | 失败/取消分支移出状态容器，直接渲染 danger 块（`.exportFailed` 让按钮右对齐）；外层容器只承载进行中与成功 | `audit_page.test.tsx` 2/2 仍通过（1 个 alert + 重新导出）；截图复测为单层 |
 | F-03 失败横幅用强调色而非危险语义色 | 用量页失败横幅沿用 `.exportBanner` 的 `--as-color-accent-soft`（淡蓝），与设置页/审计页的 danger 底色不一致；错误在视觉上不像错误 | 新增 `.exportBannerFailed`（`--as-color-danger-soft` 底 + `--as-color-danger-text` 字 + danger 描边），失败/取消时叠加该类；成功/进行中仍是 accent 软底 | 实测对比度 浅 5.28:1 / 深 5.55:1（深色 `danger-soft` 为半透明，已先合成底色再算） |
 | F-02 测试桩自证 | 桩的 `PATCH /v1/settings` 未回传 `theme`，前端按契约用响应整体替换设置后主题回退浅色，深色用例被误判为「深色下白底 Toast」 | 桩按 `docs/openapi.yaml` 返回完整 Settings（含 `theme`） | 重跑 TC-F-18 得深色底；另加 TC-F-19 验证「无本地缓存的账号主题偏好」 |
 

@@ -109,7 +109,8 @@
     - 失败 / 已取消：`role="alert"` + `aria-live="assertive"`（立即播报）。
     - 文案固定前缀区分状态：「导出失败：{原因}」「导出已取消，可重新发起」「正在生成…」「已导出 N 条」；同一语义在设置页、操作记录页、用量页必须一致，不因页面不同而换一种说法或换一种角色。
     - 色调随状态：成功/进行中用 `accent-soft` 底；失败/取消用 `danger-soft` 底 + `danger-text` 字 + danger 描边（禁止让错误横幅沿用强调色，错误必须看起来像错误；颜色只是辅助，文案与角色才是主要通道）。
-    - 实现基线：`pages/audit_page.tsx`（内层 alert）、`features/usage/usage_page.tsx`（`exportJobFailed` 决定 role）、`pages/settings_page.tsx`（`JobFeedback`）。回归断言见 `features/usage/usage_page.test.tsx`「失败横幅即唯一 alert」。
+    - 失败块独立成块：错误块的边框与底色已足够表达容器，不得再套一层状态容器（禁止「浅蓝容器里嵌红块」的双层边框）。
+    - 实现基线：`pages/audit_page.tsx`（失败块独立于状态容器）、`features/usage/usage_page.tsx`（`exportJobFailed` 决定 role）、`pages/settings_page.tsx`（`JobFeedback`）。回归断言见 `features/usage/usage_page.test.tsx`「失败横幅即唯一 alert」。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
