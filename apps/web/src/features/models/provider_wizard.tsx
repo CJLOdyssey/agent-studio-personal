@@ -462,11 +462,12 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
                   value={modelName}
                   placeholder="例如：DeepSeek Chat"
                   aria-invalid={Boolean(fieldErrors.model_name)}
+                  aria-describedby={fieldErrors.model_name ? 'wizard-model-name-error' : undefined}
                   disabled={pending}
                   onChange={(event) => setModelName(event.target.value)}
                 />
                 {fieldErrors.model_name && (
-                  <span className={ui.error} role="alert">
+                  <span id="wizard-model-name-error" className={ui.error} role="alert">
                     {fieldErrors.model_name}
                   </span>
                 )}
@@ -482,11 +483,12 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
                   placeholder="例如：deepseek-chat"
                   spellCheck={false}
                   aria-invalid={Boolean(fieldErrors.model_key)}
+                  aria-describedby={fieldErrors.model_key ? 'wizard-model-key-error' : undefined}
                   disabled={pending}
                   onChange={(event) => setModelKey(event.target.value)}
                 />
                 {fieldErrors.model_key && (
-                  <span className={ui.error} role="alert">
+                  <span id="wizard-model-key-error" className={ui.error} role="alert">
                     {fieldErrors.model_key}
                   </span>
                 )}
@@ -505,15 +507,22 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
                     step={1}
                     value={embeddingDim}
                     aria-invalid={Boolean(fieldErrors.embedding_dim)}
+                    aria-describedby={
+                      fieldErrors.embedding_dim
+                        ? 'wizard-embedding-dim-error'
+                        : 'wizard-embedding-dim-hint'
+                    }
                     disabled={pending}
                     onChange={(event) => setEmbeddingDim(event.target.value)}
                   />
                   {fieldErrors.embedding_dim ? (
-                    <span className={ui.error} role="alert">
+                    <span id="wizard-embedding-dim-error" className={ui.error} role="alert">
                       {fieldErrors.embedding_dim}
                     </span>
                   ) : (
-                    <span className={ui.hint}>需与模型实际输出维度一致，保存后不可随意修改</span>
+                    <span id="wizard-embedding-dim-hint" className={ui.hint}>
+                      需与模型实际输出维度一致，保存后不可随意修改
+                    </span>
                   )}
                 </div>
               )}

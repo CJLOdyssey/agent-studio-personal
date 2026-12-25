@@ -29,10 +29,7 @@ function ExchangeError({ error, onRetry }: { error: TrialError; onRetry?: () => 
   return (
     <div className={styles.errorBox} role="alert">
       <Icon name="alert" size={15} />
-      <span>
-        {error.message}
-        {error.requestId ? `（请求 ${error.requestId.slice(0, 8)}）` : ''}
-      </span>
+      <span>{error.retryable ? `${error.message}。可重试本次试用。` : error.message}</span>
       {onRetry && (
         <button type="button" className={styles.retryBtn} onClick={onRetry}>
           重试

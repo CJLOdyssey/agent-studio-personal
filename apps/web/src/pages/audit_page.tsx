@@ -13,7 +13,6 @@ import {
 } from '../api/endpoints'
 import { ShellPlaceholder } from '../components/layout/app_shell'
 import { Icon } from '../components/ui/icon'
-import { useToast } from '../components/ui/toast'
 import { errorMessage } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
 import { cn } from '../lib/cn'
@@ -140,7 +139,6 @@ function formatMetadata(item: AuditLogItem): string | null {
 }
 
 export function AuditPage() {
-  const { toast } = useToast()
   const [range, setRange] = useState<AuditRange>('30d')
   const [category, setCategory] = useState<string>('')
   const [keyword, setKeyword] = useState('')
@@ -207,16 +205,8 @@ export function AuditPage() {
       setExportJob(created)
       const finished = await waitForDataJob(created.id)
       setExportJob(finished)
-      if (finished.status === 'succeeded') {
-        toast('CSV 导出完成')
-      } else if (finished.status === 'failed' || finished.status === 'canceled') {
-        toast(finished.error_message ?? '导出失败', 'error')
-      } else {
-        toast('导出任务仍在处理中，请稍后重试查看', 'info')
-      }
     } catch (err) {
       setExportError(errorMessage(err))
-      toast(errorMessage(err), 'error')
     } finally {
       setExportBusy(false)
     }
@@ -339,9 +329,19 @@ export function AuditPage() {
               </p>
             )}
             {exportJob.status === 'failed' || exportJob.status === 'canceled' ? (
-              <p className={ui.formError} role="alert">
-                导出失败：{exportJob.error_message ?? exportJob.error_code ?? '请稍后重试'}
-              </p>
+              <div className={ui.formError} role="alert">
+                <Icon name="alert" size={16} />
+                <span>
+                  导出失败：{exportJob.error_message ?? exportJob.error_code ?? '请稍后重试'}
+                </span>
+                <button
+                  type="button"
+                  className={cn(ui.btn, ui.btnOutline, ui.btnSm, styles.exportRetry)}
+                  onClick={() => void handleExport()}
+                >
+                  重新导出
+                </button>
+              </div>
             ) : null}
             {exportJob.status === 'succeeded' && (
               <>
@@ -359,7 +359,16 @@ export function AuditPage() {
                     下载 CSV
                   </a>
                 ) : (
-                  <p className={styles.muted}>下载链接已过期，请重新导出。</p>
+                  <p className={styles.muted}>
+                    下载链接已过期，请重新导出。
+                    <button
+                      type="button"
+                      className={cn(ui.btn, ui.btnGhost, ui.btnSm, styles.exportRetry)}
+                      onClick={() => void handleExport()}
+                    >
+                      重新导出
+                    </button>
+                  </p>
                 )}
               </>
             )}

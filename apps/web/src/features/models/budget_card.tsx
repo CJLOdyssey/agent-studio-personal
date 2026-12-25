@@ -310,16 +310,23 @@ function BudgetModal({
                   placeholder="留空或填 0 表示不限制"
                   aria-label="月度 Token 预算"
                   aria-invalid={Boolean(budgetFieldError || serverBudgetError)}
+                  aria-describedby={
+                    budgetFieldError || serverBudgetError
+                      ? 'budget-amount-error'
+                      : 'budget-amount-hint'
+                  }
                   disabled={mutation.isPending}
                   onChange={(event) => setAmount(event.target.value)}
                   onBlur={() => setTouched(true)}
                 />
                 {budgetFieldError || serverBudgetError ? (
-                  <span className={ui.error} role="alert">
+                  <span id="budget-amount-error" className={ui.error} role="alert">
                     {budgetFieldError ?? serverBudgetError}
                   </span>
                 ) : (
-                  <span className={ui.hint}>单位：Token；支持填写 0～1 万亿之间的整数</span>
+                  <span id="budget-amount-hint" className={ui.hint}>
+                    单位：Token；支持填写 0～1 万亿之间的整数
+                  </span>
                 )}
               </div>
 

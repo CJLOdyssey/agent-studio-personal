@@ -36,6 +36,7 @@ interface ChatComposerProps {
   isStreaming: boolean
   submitError: ApiError | null
   onDismissError: () => void
+  onRetryError?: () => void
   onSend: () => void
   onStop: () => void
   onConfigureModels?: () => void
@@ -59,6 +60,7 @@ export function ChatComposer({
   isStreaming,
   submitError,
   onDismissError,
+  onRetryError,
   onSend,
   onStop,
   onConfigureModels,
@@ -117,6 +119,13 @@ export function ChatComposer({
                 </button>
               </div>
             )}
+            {submitError.code !== 'MODEL_UNAVAILABLE' &&
+              submitError.code !== 'QUOTA_EXCEEDED' &&
+              onRetryError && (
+                <button type="button" className={styles.inlineLink} onClick={onRetryError}>
+                  重试
+                </button>
+              )}
           </div>
           <button
             type="button"

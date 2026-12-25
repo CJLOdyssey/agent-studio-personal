@@ -232,16 +232,8 @@ export function UsagePage() {
       setExportJob(created)
       const finished = await waitForDataJob(created.id)
       setExportJob(finished)
-      if (finished.status === 'succeeded') {
-        toast('用量 CSV 导出完成')
-      } else if (finished.status === 'failed' || finished.status === 'canceled') {
-        toast(finished.error_message ?? '用量导出失败', 'error')
-      } else {
-        toast('导出任务仍在处理中，请稍后查看任务状态', 'info')
-      }
     } catch (err) {
       setExportError(errorMessage(err))
-      toast(errorMessage(err), 'error')
     } finally {
       setExportBusy(false)
     }
@@ -255,7 +247,8 @@ export function UsagePage() {
       setExportJob(finished)
       if (finished.status === 'succeeded') toast('用量 CSV 导出完成')
     } catch (err) {
-      setExportError(errorMessage(err))
+      // 已有任务时失败只保留在横幅这一处载体，不再额外写行内错误
+      setExportJob({ ...exportJob, status: 'failed', error_message: errorMessage(err) })
     } finally {
       setExportBusy(false)
     }
@@ -357,11 +350,19 @@ export function UsagePage() {
           </div>
         </div>
 
-        {exportError && (
-          <p className={ui.formError} role="alert">
+        {/* 单通道：创建任务失败（还没有 job）走行内错误；任务已有状态时一律由下面的横幅承载 */}
+        {exportError && !exportJob && (
+          <div className={ui.formError} role="alert">
             <Icon name="alert" size={16} />
             <span>{exportError}</span>
-          </p>
+            <button
+              type="button"
+              className={cn(ui.btn, ui.btnOutline, ui.btnSm, styles.exportRetry)}
+              onClick={() => void handleExport()}
+            >
+              重新导出
+            </button>
+          </div>
         )}
         {exportJob && (
           <div className={styles.exportBanner} role="status" aria-live="polite">
@@ -381,15 +382,26 @@ export function UsagePage() {
                 下载 CSV
               </a>
             )}
-            {exportJob.status !== 'succeeded' && exportJob.status !== 'failed' && (
+            {(exportJob.status === 'failed' || exportJob.status === 'canceled') && (
               <button
                 type="button"
-                className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
-                onClick={() => void handleRetryExportJob()}
+                className={cn(ui.btn, ui.btnOutline, ui.btnSm)}
+                onClick={() => void handleExport()}
               >
-                刷新导出状态
+                重新导出
               </button>
             )}
+            {exportJob.status !== 'succeeded' &&
+              exportJob.status !== 'failed' &&
+              exportJob.status !== 'canceled' && (
+                <button
+                  type="button"
+                  className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
+                  onClick={() => void handleRetryExportJob()}
+                >
+                  刷新导出状态
+                </button>
+              )}
           </div>
         )}
 

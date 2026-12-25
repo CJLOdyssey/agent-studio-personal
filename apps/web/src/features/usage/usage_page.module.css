@@ -708,3 +708,10 @@
     text-align: left;
   }
 }
+
+/* 导出失败/创建失败的恢复动作：贴右，与说明文字同一行 */
+.exportRetry {
+  flex: none;
+  margin-left: auto;
+}
+

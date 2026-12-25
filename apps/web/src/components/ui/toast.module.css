@@ -1,7 +1,7 @@
 .viewport {
   position: fixed;
+  top: var(--as-space-8);
   right: var(--as-space-8);
-  bottom: var(--as-space-8);
   z-index: var(--as-z-toast);
   display: flex;
   flex-direction: column;
@@ -57,6 +57,7 @@
 }
 
 .close {
+  position: relative;
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -74,10 +75,24 @@
   color: var(--as-color-text-primary);
 }
 
+/* 视觉尺寸保持 24px，触控区扩到 36px（docs/component_spec.md §1 IconButton 触控区 ≥36） */
+.close::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--as-radius-sm);
+}
+
+@media (pointer: coarse) {
+  .close::after {
+    inset: -10px;
+  }
+}
+
 @media (max-width: 767px) {
   .viewport {
     right: 50%;
-    bottom: calc(var(--as-space-6) + env(safe-area-inset-bottom));
+    top: calc(var(--as-space-6) + env(safe-area-inset-top));
     transform: translateX(50%);
     width: calc(100vw - 2 * var(--as-space-5));
   }

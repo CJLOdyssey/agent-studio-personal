@@ -137,6 +137,9 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
             rows={3}
             placeholder="简要说明文件夹用途"
             aria-invalid={Boolean(fieldErrors.description)}
+            aria-describedby={
+              fieldErrors.description ? `${ids}-description-error` : `${ids}-description-hint`
+            }
             onChange={(event) => {
               setDescription(event.target.value)
               if (fieldErrors.description) {
@@ -145,11 +148,13 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
             }}
           />
           {fieldErrors.description ? (
-            <p className={ui.error} role="alert">
+            <p id={`${ids}-description-error`} className={ui.error} role="alert">
               {fieldErrors.description}
             </p>
           ) : (
-            <p className={ui.hint}>{Array.from(description).length}/200</p>
+            <p id={`${ids}-description-hint`} className={ui.hint}>
+              {Array.from(description).length}/200
+            </p>
           )}
         </div>
 

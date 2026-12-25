@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import {
   todosApi,
   type Project,
@@ -7,8 +7,8 @@ import {
   type TodoUpdateBody,
 } from '../../api/endpoints'
 import { Modal } from '../../components/ui/modal'
-import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
+import { revealFormFeedbackOnNextFrame } from '../../lib/form_feedback'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
 import {
@@ -47,7 +47,6 @@ interface SubtaskDraft {
 }
 
 export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps) {
-  const { toast } = useToast()
   const titleId = useId()
   const todo = state.todo
   const [title, setTitle] = useState(todo?.title ?? '')
@@ -68,6 +67,7 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const formErrorRef = useRef<HTMLParagraphElement | null>(null)
 
   const selectableProjects = projects.filter(
     (project) => project.status === 'active' || project.id === todo?.project_id,
@@ -104,7 +104,10 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
     }
     setErrors(nextErrors)
     setFormError(null)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      revealFormFeedbackOnNextFrame(titleId)
+      return
+    }
 
     const subtaskPayload = subtasks.map((item) => ({
       title: item.title.trim(),
@@ -145,14 +148,17 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
         const message = todoFieldMessage(error, field)
         if (message) nextFieldErrors[field] = message
       }
-      setErrors(nextFieldErrors)
       const message = todoErrorText(error, todo ? '保存失败，请稍后重试' : '创建失败，请稍后重试')
+      // Single carrier: field-level messages stay inline, otherwise the form alert carries
+      // the failure. The same text must not be announced twice via a toast.
       if (Object.keys(nextFieldErrors).length === 0) {
+        setErrors({})
         setFormError(message)
       } else {
+        setErrors(nextFieldErrors)
         setFormError(null)
       }
-      toast(message, 'error')
+      revealFormFeedbackOnNextFrame(titleId, () => formErrorRef.current)
     } finally {
       setBusy(false)
     }
@@ -201,7 +207,13 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
         noValidate
       >
         {formError && (
-          <p className={styles.formError} role="alert">
+          <p
+            ref={formErrorRef}
+            id={`${titleId}-form-error`}
+            className={styles.formError}
+            role="alert"
+            tabIndex={-1}
+          >
             {formError}
           </p>
         )}
@@ -216,9 +228,10 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
             placeholder="例如：确认会员积分兑换范围"
             onChange={(event) => setTitle(event.target.value)}
             aria-invalid={Boolean(errors.title)}
+            aria-describedby={errors.title ? `${titleId}-title-error` : undefined}
           />
           {errors.title && (
-            <span className={ui.error} role="alert">
+            <span id={`${titleId}-title-error`} className={ui.error} role="alert">
               {errors.title}
             </span>
           )}
@@ -270,10 +283,13 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
               value={dueDate}
               onChange={(event) => setDueDate(event.target.value)}
               aria-invalid={Boolean(errors.due_date)}
+              aria-describedby={errors.due_date ? `${titleId}-due-error` : `${titleId}-due-hint`}
             />
-            <span className={ui.hint}>可留空；逾期未完成的任务会在列表和日历中标红。</span>
+            <span id={`${titleId}-due-hint`} className={ui.hint}>
+              可留空；逾期未完成的任务会在列表和日历中标红。
+            </span>
             {errors.due_date && (
-              <span className={ui.error} role="alert">
+              <span id={`${titleId}-due-error`} className={ui.error} role="alert">
                 {errors.due_date}
               </span>
             )}
@@ -287,6 +303,9 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
               value={projectId}
               onChange={(event) => setProjectId(event.target.value)}
               aria-invalid={Boolean(errors.project_id)}
+              aria-describedby={
+                errors.project_id ? `${titleId}-project-error` : `${titleId}-project-hint`
+              }
             >
               <option value="">不归属项目</option>
               {selectableProjects.map((project) => (
@@ -297,11 +316,13 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
               ))}
             </select>
             {errors.project_id ? (
-              <span className={ui.error} role="alert">
+              <span id={`${titleId}-project-error`} className={ui.error} role="alert">
                 {errors.project_id}
               </span>
             ) : (
-              <span className={ui.hint}>关联后可在项目未完成计数中同步反映。</span>
+              <span id={`${titleId}-project-hint`} className={ui.hint}>
+                关联后可在项目未完成计数中同步反映。
+              </span>
             )}
           </label>
         </div>
@@ -338,9 +359,10 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
             placeholder="补充背景、完成标准或待确认信息。"
             onChange={(event) => setNotes(event.target.value)}
             aria-invalid={Boolean(errors.notes)}
+            aria-describedby={errors.notes ? `${titleId}-notes-error` : undefined}
           />
           {errors.notes && (
-            <span className={ui.error} role="alert">
+            <span id={`${titleId}-notes-error`} className={ui.error} role="alert">
               {errors.notes}
             </span>
           )}
@@ -391,6 +413,8 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
               maxLength={80}
               placeholder="添加子任务，按 Enter 保存"
               aria-label="添加子任务"
+              aria-invalid={Boolean(errors.subtasks)}
+              aria-describedby={errors.subtasks ? `${titleId}-subtasks-error` : undefined}
               onChange={(event) => setSubtaskDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -404,7 +428,7 @@ export function TodoModal({ state, projects, onClose, onSaved }: TodoModalProps)
             </button>
           </div>
           {errors.subtasks ? (
-            <span className={ui.error} role="alert">
+            <span id={`${titleId}-subtasks-error`} className={ui.error} role="alert">
               {errors.subtasks}
             </span>
           ) : (

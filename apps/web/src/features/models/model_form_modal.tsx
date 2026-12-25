@@ -344,16 +344,19 @@ export function ModelFormModal({
               maxLength={100}
               placeholder="例如：DeepSeek Chat"
               aria-invalid={Boolean(fieldErrors.name)}
+              aria-describedby={fieldErrors.name ? 'model-name-error' : 'model-name-hint'}
               disabled={busy}
               onChange={(event) => setName(event.target.value)}
               data-autofocus
             />
             {fieldErrors.name ? (
-              <span className={ui.error} role="alert">
+              <span id="model-name-error" className={ui.error} role="alert">
                 {fieldErrors.name}
               </span>
             ) : (
-              <span className={ui.hint}>应用内显示名称，在同一用户下唯一</span>
+              <span id="model-name-hint" className={ui.hint}>
+                应用内显示名称，在同一用户下唯一
+              </span>
             )}
           </div>
 
@@ -369,15 +372,18 @@ export function ModelFormModal({
               placeholder="例如：deepseek-chat"
               spellCheck={false}
               aria-invalid={Boolean(fieldErrors.model_key)}
+              aria-describedby={fieldErrors.model_key ? 'model-key-error' : 'model-key-hint'}
               disabled={busy}
               onChange={(event) => setModelKey(event.target.value)}
             />
             {fieldErrors.model_key ? (
-              <span className={ui.error} role="alert">
+              <span id="model-key-error" className={ui.error} role="alert">
                 {fieldErrors.model_key}
               </span>
             ) : (
-              <span className={ui.hint}>请求供应商时使用的真实模型标识，需与供应商一致</span>
+              <span id="model-key-hint" className={ui.hint}>
+                请求供应商时使用的真实模型标识，需与供应商一致
+              </span>
             )}
           </div>
 
@@ -422,14 +428,15 @@ export function ModelFormModal({
                 value={embeddingDim}
                 disabled={busy || mode === 'edit'}
                 aria-invalid={Boolean(fieldErrors.embedding_dim)}
+                aria-describedby={fieldErrors.embedding_dim ? 'model-dim-error' : 'model-dim-hint'}
                 onChange={(event) => setEmbeddingDim(event.target.value)}
               />
               {fieldErrors.embedding_dim ? (
-                <span className={ui.error} role="alert">
+                <span id="model-dim-error" className={ui.error} role="alert">
                   {fieldErrors.embedding_dim}
                 </span>
               ) : (
-                <span className={ui.hint}>
+                <span id="model-dim-hint" className={ui.hint}>
                   {mode === 'edit'
                     ? '向量维度创建后不可修改；如实际维度变化请新建模型'
                     : '需与模型真实输出维度一致（1～16384）'}

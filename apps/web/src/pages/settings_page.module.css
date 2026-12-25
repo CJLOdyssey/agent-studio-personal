@@ -634,3 +634,9 @@
     flex-basis: 100%;
   }
 }
+
+/* 任务失败横幅里的恢复动作：贴右，避免与错误文案混排 */
+.jobRetry {
+  flex: none;
+  margin-left: auto;
+}

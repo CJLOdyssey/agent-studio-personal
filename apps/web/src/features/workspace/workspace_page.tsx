@@ -170,6 +170,7 @@ export function WorkspacePage() {
   const modalSequence = useRef(0)
   const suppressOpenRef = useRef(0)
   const quickInputRef = useRef<HTMLInputElement>(null)
+  const [quickError, setQuickError] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 220)
@@ -393,15 +394,19 @@ export function WorkspacePage() {
   const quickAdd = async () => {
     if (quickBusy) return
     const title = quickTitle.trim()
+    // Field validation stays inline under the quick-add row; it is not a transient
+    // action result, so a toast would be the wrong carrier.
     if (!title) {
-      toast('请输入待办任务标题', 'error')
+      setQuickError('请输入待办任务标题')
       quickInputRef.current?.focus()
       return
     }
     if (Array.from(title).length > 80) {
-      toast('标题不能超过 80 个字符', 'error')
+      setQuickError('标题不能超过 80 个字符')
+      quickInputRef.current?.focus()
       return
     }
+    setQuickError(null)
     setQuickBusy(true)
     try {
       await todosApi.create(
@@ -425,7 +430,8 @@ export function WorkspacePage() {
       toast('待办任务已添加到「待处理」', 'success')
       quickInputRef.current?.focus()
     } catch (error) {
-      toast(todoErrorText(error, '快速添加失败，请稍后重试'), 'error')
+      setQuickError(todoErrorText(error, '快速添加失败，请稍后重试'))
+      quickInputRef.current?.focus()
     } finally {
       setQuickBusy(false)
     }
@@ -621,54 +627,66 @@ export function WorkspacePage() {
               </section>
             </div>
 
-            <div className={styles.quickAdd}>
-              <span className={styles.quickPlus} aria-hidden="true">
-                +
-              </span>
-              <input
-                ref={quickInputRef}
-                className={styles.quickTitle}
-                type="text"
-                maxLength={80}
-                placeholder="快速添加待办任务，按 Enter 保存"
-                aria-label="快速添加待办任务"
-                value={quickTitle}
-                onChange={(event) => setQuickTitle(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    void quickAdd()
-                  }
-                }}
-              />
-              <select
-                className={cn(styles.select, styles.quickProject)}
-                aria-label="快速添加待办任务的项目"
-                value={quickProject}
-                onChange={(event) => setQuickProject(event.target.value)}
-              >
-                <option value="">不归属项目</option>
-                {activeProjects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                className={styles.quickDue}
-                type="date"
-                aria-label="快速添加待办任务的截止日期"
-                value={quickDue}
-                onChange={(event) => setQuickDue(event.target.value)}
-              />
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnSm, ui.btnPrimary)}
-                disabled={quickBusy}
-                onClick={() => void quickAdd()}
-              >
-                {quickBusy ? '添加中…' : '添加待办任务'}
-              </button>
+            <div className={styles.quickAddWrap}>
+              <div className={styles.quickAdd}>
+                <span className={styles.quickPlus} aria-hidden="true">
+                  +
+                </span>
+                <input
+                  ref={quickInputRef}
+                  className={styles.quickTitle}
+                  type="text"
+                  maxLength={80}
+                  placeholder="快速添加待办任务，按 Enter 保存"
+                  aria-label="快速添加待办任务"
+                  aria-invalid={Boolean(quickError)}
+                  aria-describedby={quickError ? 'quick-add-error' : undefined}
+                  value={quickTitle}
+                  onChange={(event) => {
+                    setQuickTitle(event.target.value)
+                    if (quickError) setQuickError(null)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      void quickAdd()
+                    }
+                  }}
+                />
+                <select
+                  className={cn(styles.select, styles.quickProject)}
+                  aria-label="快速添加待办任务的项目"
+                  value={quickProject}
+                  onChange={(event) => setQuickProject(event.target.value)}
+                >
+                  <option value="">不归属项目</option>
+                  {activeProjects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={styles.quickDue}
+                  type="date"
+                  aria-label="快速添加待办任务的截止日期"
+                  value={quickDue}
+                  onChange={(event) => setQuickDue(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className={cn(ui.btn, ui.btnSm, ui.btnPrimary)}
+                  disabled={quickBusy}
+                  onClick={() => void quickAdd()}
+                >
+                  {quickBusy ? '添加中…' : '添加待办任务'}
+                </button>
+              </div>
+              {quickError && (
+                <span id="quick-add-error" className={ui.error} role="alert">
+                  {quickError}
+                </span>
+              )}
             </div>
 
             <div className={styles.toolbar}>

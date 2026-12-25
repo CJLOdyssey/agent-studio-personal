@@ -23,6 +23,7 @@ import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { isApiError } from '../../lib/errors'
+import { revealFormFeedbackOnNextFrame } from '../../lib/form_feedback'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
@@ -570,7 +571,6 @@ function ScheduledTaskModal({
   onClose: () => void
   onSaved: (task: ScheduledTaskItem, mode: 'create' | 'edit') => Promise<void>
 }) {
-  const { toast } = useToast()
   const formId = useId()
   const task = state.task
   const [name, setName] = useState(task?.name ?? '')
@@ -604,6 +604,7 @@ function ScheduledTaskModal({
   const [formError, setFormError] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const formErrorRef = useRef<HTMLParagraphElement | null>(null)
 
   const selectableProjects = projects.filter(
     (project) => project.status === 'active' || project.id === task?.project_id,
@@ -632,7 +633,10 @@ function ScheduledTaskModal({
     }
     setErrors(nextErrors)
     setFormError(null)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      revealFormFeedbackOnNextFrame(formId)
+      return
+    }
     setBusy(true)
     try {
       const scheduleFields = isCustom
@@ -665,15 +669,20 @@ function ScheduledTaskModal({
       }
       await onSaved(saved, task ? 'edit' : 'create')
     } catch (error) {
+      // One persistent carrier per failure: field errors stay inline, everything else
+      // lands in the form-level alert. No duplicate toast for the same message.
       const message = errorText(error, task ? '保存失败，请稍后重试' : '创建失败，请稍后重试')
       if (isApiError(error) && error.code === 'PROJECT_ARCHIVED') {
         setErrors((current) => ({ ...current, project_id: message }))
+        setFormError(null)
       } else if (isApiError(error) && error.code === 'CONFLICT') {
         setErrors((current) => ({ ...current, name: message }))
+        setFormError(null)
       } else {
+        setErrors({})
         setFormError(message)
       }
-      toast(message, 'error')
+      revealFormFeedbackOnNextFrame(formId, () => formErrorRef.current)
     } finally {
       setBusy(false)
     }
@@ -705,7 +714,13 @@ function ScheduledTaskModal({
     >
       <form id={formId} className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
         {formError && (
-          <p className={styles.formError} role="alert">
+          <p
+            ref={formErrorRef}
+            id={`${formId}-form-error`}
+            className={styles.formError}
+            role="alert"
+            tabIndex={-1}
+          >
             {formError}
           </p>
         )}
@@ -720,9 +735,10 @@ function ScheduledTaskModal({
             placeholder="例如：每日待办简报"
             onChange={(event) => setName(event.target.value)}
             aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? `${formId}-name-error` : undefined}
           />
           {errors.name && (
-            <span className={ui.error} role="alert">
+            <span id={`${formId}-name-error`} className={ui.error} role="alert">
               {errors.name}
             </span>
           )}
@@ -758,6 +774,9 @@ function ScheduledTaskModal({
               value={projectId}
               onChange={(event) => setProjectId(event.target.value)}
               aria-invalid={Boolean(errors.project_id)}
+              aria-describedby={
+                errors.project_id ? `${formId}-project-error` : `${formId}-project-hint`
+              }
             >
               <option value="">不归属项目</option>
               {selectableProjects.map((project) => (
@@ -768,11 +787,13 @@ function ScheduledTaskModal({
               ))}
             </select>
             {errors.project_id ? (
-              <span className={ui.error} role="alert">
+              <span id={`${formId}-project-error`} className={ui.error} role="alert">
                 {errors.project_id}
               </span>
             ) : (
-              <span className={ui.hint}>仅可选择启用中的项目；项目归档时关联任务会自动暂停。</span>
+              <span id={`${formId}-project-hint`} className={ui.hint}>
+                仅可选择启用中的项目；项目归档时关联任务会自动暂停。
+              </span>
             )}
           </label>
         </div>
@@ -804,9 +825,10 @@ function ScheduledTaskModal({
                 value={customTime}
                 onChange={(event) => setCustomTime(event.target.value)}
                 aria-invalid={Boolean(errors.custom_time)}
+                aria-describedby={errors.custom_time ? `${formId}-custom-time-error` : undefined}
               />
               {errors.custom_time && (
-                <span className={ui.error} role="alert">
+                <span id={`${formId}-custom-time-error`} className={ui.error} role="alert">
                   {errors.custom_time}
                 </span>
               )}
@@ -843,9 +865,10 @@ function ScheduledTaskModal({
                   value={customDay}
                   onChange={(event) => setCustomDay(Number(event.target.value))}
                   aria-invalid={Boolean(errors.custom_day)}
+                  aria-describedby={errors.custom_day ? `${formId}-custom-day-error` : undefined}
                 />
                 {errors.custom_day && (
-                  <span className={ui.error} role="alert">
+                  <span id={`${formId}-custom-day-error`} className={ui.error} role="alert">
                     {errors.custom_day}
                   </span>
                 )}
@@ -885,13 +908,16 @@ function ScheduledTaskModal({
             placeholder="例如：汇总今天的待办任务和项目进展，输出一份可直接执行的简报。"
             onChange={(event) => setPrompt(event.target.value)}
             aria-invalid={Boolean(errors.prompt)}
+            aria-describedby={errors.prompt ? `${formId}-prompt-error` : `${formId}-prompt-hint`}
           />
           {errors.prompt ? (
-            <span className={ui.error} role="alert">
+            <span id={`${formId}-prompt-error`} className={ui.error} role="alert">
               {errors.prompt}
             </span>
           ) : (
-            <span className={ui.hint}>{Array.from(prompt.trim()).length} / 1200 字符</span>
+            <span id={`${formId}-prompt-hint`} className={ui.hint}>
+              {Array.from(prompt.trim()).length} / 1200 字符
+            </span>
           )}
         </label>
       </form>

@@ -300,3 +300,9 @@
     max-width: 180px;
   }
 }
+
+/* 导出失败/过期的恢复动作：贴右，与说明文字同一行 */
+.exportRetry {
+  flex: none;
+  margin-left: auto;
+}

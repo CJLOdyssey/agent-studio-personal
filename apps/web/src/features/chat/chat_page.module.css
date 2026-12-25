@@ -371,18 +371,33 @@
 }
 
 .inlineClose {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+/* 视觉 24px，触控区 36px；移动端 44px（component_spec §1 IconButton） */
+.inlineClose::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 7px;
+}
+
+@media (pointer: coarse) {
+  .inlineClose::after {
+    inset: -10px;
+  }
 }
 
 .attachmentArea {
@@ -453,17 +468,33 @@
 }
 
 .attachmentRemove {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: var(--as-color-text-muted);
   cursor: pointer;
+}
+
+/* 视觉 24px，触控区 36px；移动端 44px。芯片本身（.attachmentChip）不是可点击元素，
+   热区扩展到芯片留白不会抢占其他操作。 */
+.attachmentRemove::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 7px;
+}
+
+@media (pointer: coarse) {
+  .attachmentRemove::after {
+    inset: -10px;
+  }
 }
 
 .attachmentRemove:hover:not(:disabled) {
@@ -1149,10 +1180,10 @@
 }
 
 .toolCard {
-  border: 1px solid var(--color-border, #e5e7eb);
+  border: 1px solid var(--as-color-border);
   border-radius: 10px;
   padding: 10px 12px;
-  background: var(--color-surface, #ffffff);
+  background: var(--as-color-surface-card);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1171,16 +1202,16 @@
 }
 
 .toolBadge {
-  border: 1px solid var(--color-border, #e5e7eb);
+  border: 1px solid var(--as-color-border);
   border-radius: 999px;
   padding: 0 8px;
   font-size: 11px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--as-color-text-secondary);
 }
 
 .toolBadgeWarn {
-  border-color: var(--color-warning-border, #f59e0b);
-  color: var(--color-warning, #b45309);
+  border-color: var(--as-color-warning);
+  color: var(--as-color-warning-text);
 }
 
 .toolStatus {
@@ -1197,7 +1228,7 @@
 
 .toolDetailLabel {
   flex: none;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--as-color-text-secondary);
 }
 
 .toolDetailValue {
@@ -1211,19 +1242,19 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 6px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--as-color-text-secondary);
   font-size: 11px;
 }
 
 .toolConfirmBox {
   margin-top: 8px;
-  border-top: 1px dashed var(--color-border, #e5e7eb);
+  border-top: 1px dashed var(--as-color-border);
   padding-top: 8px;
 }
 
 .toolConfirmHint {
   margin: 0 0 8px;
-  color: var(--color-text-secondary, #4b5563);
+  color: var(--as-color-text-secondary);
 }
 
 .toolConfirmActions {
@@ -1238,15 +1269,15 @@
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
-  border: 1px solid var(--color-border, #d1d5db);
-  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--as-color-border-strong);
+  background: var(--as-color-surface-card);
   color: inherit;
 }
 
 .toolConfirmApprove {
-  border-color: var(--color-primary, #2563eb);
-  background: var(--color-primary, #2563eb);
-  color: #ffffff;
+  border-color: var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
 }
 
 .toolConfirmApprove:disabled,
@@ -1257,6 +1288,6 @@
 
 .toolConfirmNote {
   margin-top: 6px;
-  color: var(--color-text-secondary, #4b5563);
+  color: var(--as-color-text-secondary);
   font-size: 12px;
 }

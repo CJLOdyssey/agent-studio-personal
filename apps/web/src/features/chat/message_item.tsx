@@ -324,9 +324,13 @@ export function ServerMessageItem({
 export function LiveExchangeItem({
   live,
   onConfirm,
+  onRetry,
+  retryDisabled = false,
 }: {
   live: LiveExchange
   onConfirm?: (callId: string, decision: 'approve' | 'deny') => void
+  onRetry?: () => void
+  retryDisabled?: boolean
 }) {
   return (
     <>
@@ -384,9 +388,20 @@ export function LiveExchangeItem({
                 <Icon name="alert" size={15} />
                 <span>
                   {live.error.message}
-                  {live.error.requestId ? `（请求 ${live.error.requestId.slice(0, 8)}）` : ''}
+                  {live.error.retryable ? '。可重试此次回复，或在输入框重新发送。' : ''}
                 </span>
               </div>
+              {onRetry && (
+                <button
+                  type="button"
+                  className={styles.retryBtn}
+                  onClick={onRetry}
+                  disabled={retryDisabled}
+                >
+                  <Icon name="refresh" size={14} />
+                  重试
+                </button>
+              )}
             </div>
           )}
           {live.citations.length > 0 && (

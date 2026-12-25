@@ -1598,7 +1598,7 @@
 .weightValues {
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-xs);
-  font-weight: var(--as-font-weight-normal);
+  font-weight: var(--as-font-weight-regular);
 }
 
 .weightValues b {

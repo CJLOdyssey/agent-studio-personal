@@ -59,24 +59,25 @@ export function ProviderKeyModal({ provider, onClose, onSaved }: ProviderKeyModa
       setLocalError(null)
     },
     onSuccess: (result) => {
+      // The verification result is a persistent state of this dialog: it stays visible in
+      // the inline result box, so the same text must not also pop as a toast.
       if (result.ok) {
         const text = apiKey.trim()
           ? '该 API Key 校验通过；点击「保存密钥」后才会更新已保存的密钥'
           : '连接测试通过，已保存的密钥有效'
         setVerifyResult({ ok: true, text })
-        toast(text)
+        setLocalError(null)
         if (!apiKey.trim()) void invalidate()
       } else {
         const text = verifyFailureText(result)
         setVerifyResult({ ok: false, text })
-        toast(text, 'error')
+        setLocalError(null)
         if (!apiKey.trim()) void invalidate()
       }
     },
     onError: (err) => {
-      const text = errorMessage(err)
-      setLocalError(text)
-      toast(text, 'error')
+      setVerifyResult(null)
+      setLocalError(errorMessage(err))
     },
   })
 

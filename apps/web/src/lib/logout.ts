@@ -27,6 +27,9 @@ export function useLogoutFlow() {
           navigate('/login', { replace: true })
         },
       })
+      // One-off result: a short toast confirms the action without leaving a persistent
+      // green banner on the login page.
+      toast('已退出登录', 'success')
       return true
     } catch (err) {
       toast(`退出登录失败：${errorMessage(err, '请检查网络后重试')}`, 'error')

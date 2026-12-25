@@ -304,16 +304,31 @@
 }
 
 .submitError button {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border: 0;
   border-radius: var(--as-radius-full);
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+/* 视觉 24px，触控区 36px；移动端 44px（component_spec §1 IconButton） */
+.submitError button::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--as-radius-full);
+}
+
+@media (pointer: coarse) {
+  .submitError button::after {
+    inset: -10px;
+  }
 }
 
 .toolSummary {

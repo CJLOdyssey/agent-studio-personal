@@ -139,6 +139,7 @@ export function useChatStream(options: UseChatStreamOptions) {
   const [live, setLive] = useState<LiveExchange | null>(null)
   const [submitError, setSubmitError] = useState<ApiError | null>(null)
   const liveRef = useRef<LiveExchange | null>(null)
+  const lastRunRef = useRef<{ path: string; body: unknown; initial: LiveExchange } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const stopRequestedRef = useRef(false)
   const sawErrorEventRef = useRef(false)
@@ -390,6 +391,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       stopRequestedRef.current = false
       sawErrorEventRef.current = false
       deltaBufferRef.current = ''
+      lastRunRef.current = { path, body, initial }
       liveRef.current = initial
       setLive(initial)
       setSubmitError(null)
@@ -517,6 +519,23 @@ export function useChatStream(options: UseChatStreamOptions) {
     },
     [runStream],
   )
+
+  /**
+   * Replays the last stream request after a failure, so the inline "重试" action on the
+   * failed exchange works for both first sends and message retries.
+   */
+  const retryLastRun = useCallback(async () => {
+    const last = lastRunRef.current
+    if (!last) return
+    if (liveRef.current && liveRef.current.status !== 'failed') return
+    if (liveRef.current) {
+      // Let the failed run's own finalize settle before starting a new stream, so it cannot
+      // clear the exchange we are about to create.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+    }
+    if (liveRef.current) return
+    await runStream(last.path, last.body, last.initial)
+  }, [runStream])
 
   const stop = useCallback(async () => {
     const current = liveRef.current
@@ -651,6 +670,7 @@ export function useChatStream(options: UseChatStreamOptions) {
       live.status !== 'stopped',
     sendMessage,
     retryMessage,
+    retryLastRun,
     stop,
     confirmToolCall,
     dismissSubmitError,

@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -23,6 +24,16 @@ interface ToastContextValue {
   toast: (message: string, tone?: ToastTone) => void
 }
 
+/** Per-tone dwell times from docs/component_spec.md: success/info 2.5s, error 5s. */
+export const TOAST_DURATION_MS: Record<ToastTone, number> = {
+  success: 2500,
+  info: 2500,
+  error: 5000,
+}
+
+/** At most three toasts stay on screen; the oldest is dropped first. */
+export const TOAST_LIMIT = 3
+
 const ToastContext = createContext<ToastContextValue | null>(null)
 
 export function useToast(): ToastContextValue {
@@ -42,11 +53,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback(
     (message: string, tone: ToastTone = 'success') => {
       const id = nextId.current++
-      setItems((current) => [...current.slice(-3), { id, message, tone }])
-      window.setTimeout(() => dismiss(id), 4500)
+      setItems((current) => [...current, { id, message, tone }].slice(-TOAST_LIMIT))
+      window.setTimeout(() => dismiss(id), TOAST_DURATION_MS[tone])
     },
     [dismiss],
   )
+
+  // Esc dismisses the newest toast, matching dialogs that already close on Esc.
+  useEffect(() => {
+    if (items.length === 0) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      const newest = items[items.length - 1]
+      if (newest) dismiss(newest.id)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [dismiss, items])
 
   const value = useMemo(() => ({ toast }), [toast])
 

@@ -15,6 +15,7 @@ import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { isApiError } from '../../lib/errors'
+import { revealFormFeedbackOnNextFrame } from '../../lib/form_feedback'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
@@ -430,8 +431,9 @@ function ArtifactEditorModal({
   onSaved: (artifact: Artifact, mode: 'create' | 'edit') => void
   onConflictReload: (artifactId: string) => void
 }) {
-  const { toast } = useToast()
   const artifact = state.artifact
+  const formId = 'artifact-editor-form'
+  const formErrorRef = useRef<HTMLDivElement | null>(null)
   const nameId = useId()
   const projectInputId = useId()
   const contentId = useId()
@@ -460,7 +462,10 @@ function ArtifactEditorModal({
     setErrors(nextErrors)
     setFormError(null)
     setConflict(false)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      revealFormFeedbackOnNextFrame(formId)
+      return
+    }
 
     setBusy(true)
     try {
@@ -487,19 +492,24 @@ function ArtifactEditorModal({
         const message = artifactFieldMessage(error, field)
         if (message) nextFieldErrors[field] = message
       }
-      setErrors(nextFieldErrors)
+      // Single carrier: inline field errors for field-level failures, the form alert with a
+      // recovery action for version conflicts and other failures. No duplicate toast.
       if (isApiError(error) && error.status === 409) {
+        setErrors({})
         setConflict(true)
         setFormError('成果已在其他页面或窗口更新，当前编辑内容尚未保存。请加载最新版本后再编辑。')
-        toast('成果版本已变化，请加载最新版本后重试', 'error')
+      } else if (Object.keys(nextFieldErrors).length > 0) {
+        setErrors(nextFieldErrors)
+        setConflict(false)
+        setFormError(null)
       } else {
+        setErrors({})
+        setConflict(false)
         setFormError(
           artifactErrorText(error, artifact ? '保存失败，请稍后重试' : '创建失败，请稍后重试'),
         )
-        if (Object.keys(nextFieldErrors).length === 0) {
-          toast(artifact ? '保存成果失败，请稍后重试' : '创建成果失败，请稍后重试', 'error')
-        }
       }
+      revealFormFeedbackOnNextFrame(formId, () => formErrorRef.current)
     } finally {
       setBusy(false)
     }
@@ -527,25 +537,22 @@ function ArtifactEditorModal({
           >
             取消
           </button>
-          <button
-            type="submit"
-            form="artifact-editor-form"
-            className={cn(ui.btn, ui.btnPrimary)}
-            disabled={busy}
-          >
+          <button type="submit" form={formId} className={cn(ui.btn, ui.btnPrimary)} disabled={busy}>
             {busy && <span className={ui.spinner} aria-hidden="true" />}
             {busy ? '保存中…' : artifact ? '保存为新版本' : '创建成果'}
           </button>
         </>
       }
     >
-      <form
-        id="artifact-editor-form"
-        className={styles.artifactForm}
-        onSubmit={(event) => void submit(event)}
-      >
+      <form id={formId} className={styles.artifactForm} onSubmit={(event) => void submit(event)}>
         {formError && (
-          <div className={styles.formError} role="alert">
+          <div
+            ref={formErrorRef}
+            id={`${formId}-error`}
+            className={styles.formError}
+            role="alert"
+            tabIndex={-1}
+          >
             <span>{formError}</span>
             {conflict && artifact && (
               <button
@@ -573,17 +580,18 @@ function ArtifactEditorModal({
               value={name}
               data-autofocus
               aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? `${formId}-name-error` : `${formId}-name-hint`}
               onChange={(event) => {
                 setName(event.target.value)
                 if (errors.name) setErrors((current) => ({ ...current, name: '' }))
               }}
             />
             {errors.name ? (
-              <span className={ui.error} role="alert">
+              <span id={`${formId}-name-error`} className={ui.error} role="alert">
                 {errors.name}
               </span>
             ) : (
-              <span className={ui.hint}>
+              <span id={`${formId}-name-hint`} className={ui.hint}>
                 最多 60 个字符；不写后缀或使用其他后缀时会自动规范为 .md。
               </span>
             )}
@@ -596,6 +604,8 @@ function ArtifactEditorModal({
               id={projectInputId}
               className={ui.select}
               value={projectId}
+              aria-invalid={Boolean(errors.project_id)}
+              aria-describedby={errors.project_id ? `${formId}-project-error` : undefined}
               onChange={(event) => {
                 setProjectId(event.target.value)
                 if (errors.project_id) setErrors((current) => ({ ...current, project_id: '' }))
@@ -610,7 +620,7 @@ function ArtifactEditorModal({
               ))}
             </select>
             {errors.project_id && (
-              <span className={ui.error} role="alert">
+              <span id={`${formId}-project-error`} className={ui.error} role="alert">
                 {errors.project_id}
               </span>
             )}
@@ -635,17 +645,18 @@ function ArtifactEditorModal({
             placeholder="使用 Markdown 编写成果正文..."
             value={content}
             aria-invalid={Boolean(errors.content)}
+            aria-describedby={errors.content ? `${formId}-content-error` : `${formId}-content-hint`}
             onChange={(event) => {
               setContent(event.target.value)
               if (errors.content) setErrors((current) => ({ ...current, content: '' }))
             }}
           />
           {errors.content ? (
-            <span className={ui.error} role="alert">
+            <span id={`${formId}-content-error`} className={ui.error} role="alert">
               {errors.content}
             </span>
           ) : (
-            <span className={ui.hint}>
+            <span id={`${formId}-content-hint`} className={ui.hint}>
               保存后由服务端更新摘要；编辑或恢复历史时，旧内容会保留为可恢复版本（最多保留 20
               个版本）。
             </span>

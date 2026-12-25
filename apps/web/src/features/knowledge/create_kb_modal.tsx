@@ -310,6 +310,9 @@ export function CreateKbModal({
             rows={3}
             placeholder="简要说明知识库包含的内容与用途（选填）"
             aria-invalid={Boolean(fieldErrors.description)}
+            aria-describedby={
+              fieldErrors.description ? `${ids}-description-error` : `${ids}-description-hint`
+            }
             onChange={(event) => {
               setDescription(event.target.value)
               if (fieldErrors.description) {
@@ -318,11 +321,13 @@ export function CreateKbModal({
             }}
           />
           {fieldErrors.description ? (
-            <p className={ui.error} role="alert">
+            <p id={`${ids}-description-error`} className={ui.error} role="alert">
               {fieldErrors.description}
             </p>
           ) : (
-            <p className={ui.hint}>{Array.from(description).length}/200</p>
+            <p id={`${ids}-description-hint`} className={ui.hint}>
+              {Array.from(description).length}/200
+            </p>
           )}
         </div>
 
@@ -336,6 +341,7 @@ export function CreateKbModal({
             value={folderId}
             disabled={foldersLoading}
             aria-invalid={Boolean(fieldErrors.folder_id)}
+            aria-describedby={fieldErrors.folder_id ? `${ids}-folder-error` : undefined}
             onChange={(event) => {
               setFolderId(event.target.value)
               if (fieldErrors.folder_id)
@@ -350,11 +356,11 @@ export function CreateKbModal({
             ))}
           </select>
           {fieldErrors.folder_id ? (
-            <p className={ui.error} role="alert">
+            <p id={`${ids}-folder-error`} className={ui.error} role="alert">
               {fieldErrors.folder_id}
             </p>
           ) : (
-            <p className={ui.hint}>
+            <p id={`${ids}-folder-hint`} className={ui.hint}>
               {foldersLoading ? '正在加载文件夹…' : '可在知识库列表中新建或管理文件夹'}
             </p>
           )}
@@ -370,6 +376,9 @@ export function CreateKbModal({
             value={embeddingId}
             disabled={modelsLoading || embeddingModels.length === 0}
             aria-invalid={Boolean(fieldErrors.embedding_model_id)}
+            aria-describedby={
+              fieldErrors.embedding_model_id ? `${ids}-embedding-error` : `${ids}-embedding-hint`
+            }
             onChange={(event) => {
               setEmbeddingId(event.target.value)
               if (fieldErrors.embedding_model_id) {
@@ -387,11 +396,11 @@ export function CreateKbModal({
             ))}
           </select>
           {fieldErrors.embedding_model_id ? (
-            <p className={ui.error} role="alert">
+            <p id={`${ids}-embedding-error`} className={ui.error} role="alert">
               {fieldErrors.embedding_model_id}
             </p>
           ) : (
-            <p className={ui.hint}>
+            <p id={`${ids}-embedding-hint`} className={ui.hint}>
               用于文档向量化与搜索；仅列出已启用且供应商密钥校验通过的嵌入模型
             </p>
           )}

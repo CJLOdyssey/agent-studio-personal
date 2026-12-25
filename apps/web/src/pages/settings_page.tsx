@@ -104,30 +104,50 @@ function Card({
   )
 }
 
-function JobFeedback({ job, kind }: { job: DataJob | null; kind: 'export' | 'import' | 'clear' }) {
+const JOB_LABELS = {
+  export: { busy: '正在生成导出包', action: '重新导出' },
+  import: { busy: '正在导入数据', action: '重新导入' },
+  clear: { busy: '正在清空业务数据', action: '重新清空' },
+} as const
+
+function JobFeedback({
+  job,
+  kind,
+  onRetry,
+}: {
+  job: DataJob | null
+  kind: 'export' | 'import' | 'clear'
+  /** 失败或下载链接过期时的恢复动作；同一次失败只在这一处给出口 */
+  onRetry?: () => void
+}) {
   if (!job) return null
   if (job.status === 'queued' || job.status === 'running') {
     return (
       <p className={styles.jobPending} role="status">
         <span className={ui.spinner} aria-hidden="true" />
-        {kind === 'export'
-          ? '正在生成导出包'
-          : kind === 'import'
-            ? '正在导入数据'
-            : '正在清空业务数据'}
+        {JOB_LABELS[kind].busy}
         （{job.progress ?? 0}%）…
       </p>
     )
   }
   if (job.status === 'failed' || job.status === 'canceled') {
     return (
-      <p className={ui.formError} role="alert">
+      <div className={ui.formError} role="alert">
         <Icon name="alert" size={16} />
         <span>
           {kind === 'export' ? '导出失败' : kind === 'import' ? '导入失败' : '清空失败'}：
           {job.error_message ?? job.error_code ?? '请稍后重试'}
         </span>
-      </p>
+        {onRetry && (
+          <button
+            type="button"
+            className={cn(ui.btn, ui.btnOutline, ui.btnSm, styles.jobRetry)}
+            onClick={onRetry}
+          >
+            {JOB_LABELS[kind].action}
+          </button>
+        )}
+      </div>
     )
   }
   const result = (job.result ?? {}) as Record<string, unknown>
@@ -143,7 +163,14 @@ function JobFeedback({ job, kind }: { job: DataJob | null; kind: 'export' | 'imp
           )}
         </p>
         {expired || !downloadUrl ? (
-          <p className={styles.muted}>下载链接已过期，请重新创建导出任务。</p>
+          <p className={styles.muted}>
+            下载链接已过期，请重新创建导出任务。
+            {onRetry && (
+              <button type="button" className={cn(ui.btn, ui.btnGhost, ui.btnSm)} onClick={onRetry}>
+                {JOB_LABELS[kind].action}
+              </button>
+            )}
+          </p>
         ) : (
           <a
             className={cn(ui.btn, ui.btnPrimary, ui.btnSm)}
@@ -373,16 +400,8 @@ export function SettingsPage() {
       setExportJob(created)
       const finished = await waitForDataJob(created.id)
       setExportJob(finished)
-      if (finished.status === 'failed') {
-        toast(finished.error_message ?? '导出失败', 'error')
-      } else if (finished.status === 'succeeded') {
-        toast('导出任务已完成')
-      } else {
-        toast('导出任务仍在处理中，请稍后在任务状态中查看', 'info')
-      }
     } catch (err) {
       setExportError(errorMessage(err))
-      toast(errorMessage(err), 'error')
     } finally {
       setExportBusy(false)
     }
@@ -399,17 +418,9 @@ export function SettingsPage() {
       setImportJob(created)
       const finished = await waitForDataJob(created.id)
       setImportJob(finished)
-      if (finished.status === 'failed') {
-        toast(finished.error_message ?? '导入失败', 'error')
-      } else if (finished.status === 'succeeded') {
-        toast('导入任务已完成')
-        void queryClient.invalidateQueries()
-      } else {
-        toast('导入任务仍在处理中，请稍后重试查询', 'info')
-      }
+      if (finished.status === 'succeeded') void queryClient.invalidateQueries()
     } catch (err) {
       setImportError(errorMessage(err))
-      toast(errorMessage(err), 'error')
     } finally {
       setImportBusy(false)
     }
@@ -453,7 +464,7 @@ export function SettingsPage() {
       const finished = await waitForDataJob(job_id)
       setClearJob(finished)
       if (finished.status === 'failed') {
-        setClearError(finished.error_message ?? '清空失败，请稍后重试')
+        // 失败只由 JobFeedback 这一处承载，不再同时写入行内错误
         return
       }
       toast('业务数据已清空，账号与当前设置已保留')
@@ -950,7 +961,7 @@ export function SettingsPage() {
                       {exportError}
                     </p>
                   )}
-                  <JobFeedback job={exportJob} kind="export" />
+                  <JobFeedback job={exportJob} kind="export" onRetry={() => void handleExport()} />
                 </div>
 
                 <div className={styles.divider} />
@@ -985,7 +996,7 @@ export function SettingsPage() {
                       {importError}
                     </p>
                   )}
-                  <JobFeedback job={importJob} kind="import" />
+                  <JobFeedback job={importJob} kind="import" onRetry={importFile ? () => void handleImport() : undefined} />
                 </div>
 
                 <div className={styles.divider} />

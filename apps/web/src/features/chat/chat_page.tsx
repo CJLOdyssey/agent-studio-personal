@@ -131,7 +131,7 @@ export function ChatPage() {
       attachments.clear()
     },
   })
-  const { live, submitError, isStreaming, confirmToolCall } = stream
+  const { live, submitError, isStreaming, confirmToolCall, retryLastRun } = stream
 
   const inThread = Boolean(conversationId || live)
   const serverMessages = messagesQuery.data?.items ?? []
@@ -283,6 +283,10 @@ export function ChatPage() {
               isStreaming={isStreaming}
               submitError={submitError}
               onDismissError={stream.dismissSubmitError}
+              onRetryError={() => {
+                stream.dismissSubmitError()
+                void retryLastRun()
+              }}
               onSend={handleSend}
               onStop={handleStop}
               onConfigureModels={() => navigate('/models')}
@@ -349,7 +353,14 @@ export function ChatPage() {
                       retryDisabled={isStreaming}
                     />
                   ))}
-                  {live && <LiveExchangeItem live={live} onConfirm={confirmToolCall} />}
+                  {live && (
+                    <LiveExchangeItem
+                      live={live}
+                      onConfirm={confirmToolCall}
+                      onRetry={() => void retryLastRun()}
+                      retryDisabled={isStreaming}
+                    />
+                  )}
                 </div>
               </div>
               {noModels && (
@@ -380,6 +391,10 @@ export function ChatPage() {
                 isStreaming={isStreaming}
                 submitError={submitError}
                 onDismissError={stream.dismissSubmitError}
+                onRetryError={() => {
+                  stream.dismissSubmitError()
+                  void retryLastRun()
+                }}
                 onSend={handleSend}
                 onStop={handleStop}
                 onConfigureModels={() => navigate('/models')}
