@@ -1,8 +1,8 @@
 .page {
   min-height: 100dvh;
   padding: 48px 20px 64px;
-  background: #fff;
-  color: #111827;
+  background: var(--legal-page-bg);
+  color: var(--legal-text);
 }
 
 .column {
@@ -17,6 +17,19 @@
   margin-bottom: 28px;
 }
 
+/* 同 auth.css：深色主题切换到独立字标资源，避免滤镜在边缘产生毛刺。 */
+.logoDark {
+  display: none;
+}
+
+:root[data-theme='dark'] .logo {
+  display: none;
+}
+
+:root[data-theme='dark'] .logoDark {
+  display: block;
+}
+
 .title {
   margin: 0 0 8px;
   font-size: 26px;
@@ -25,13 +38,13 @@
 
 .meta {
   margin: 0 0 18px;
-  color: #8b9099;
+  color: var(--legal-text-faint);
   font-size: 13px;
 }
 
 .summary {
   margin: 0 0 24px;
-  color: #4b5563;
+  color: var(--legal-text-muted);
   font-size: 15px;
   line-height: 1.75;
 }
@@ -48,7 +61,7 @@
 
 .paragraph {
   margin: 0 0 10px;
-  color: #374151;
+  color: var(--legal-text-body);
   font-size: 14px;
   line-height: 1.85;
 }
@@ -56,8 +69,8 @@
 .disclaimer {
   margin: 28px 0 0;
   padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
-  color: #8b9099;
+  border-top: 1px solid var(--legal-border);
+  color: var(--legal-text-faint);
   font-size: 12.5px;
   line-height: 1.7;
 }
@@ -71,7 +84,7 @@
 }
 
 .footer a {
-  color: #4d6bfe;
+  color: var(--legal-link);
   text-decoration: none;
 }
 
@@ -87,4 +100,25 @@
   .title {
     font-size: 22px;
   }
+}
+
+/* 局部语义变量：浅色保持改造前取值，深色映射全局令牌。 */
+:root {
+  --legal-page-bg: #fff;
+  --legal-text: #111827;
+  --legal-text-muted: #4b5563;
+  --legal-text-body: #374151;
+  --legal-text-faint: #6f757f;
+  --legal-border: #e5e7eb;
+  --legal-link: #3f5be8;
+}
+
+:root[data-theme='dark'] {
+  --legal-page-bg: var(--as-color-surface);
+  --legal-text: var(--as-color-text-primary);
+  --legal-text-muted: var(--as-color-text-secondary);
+  --legal-text-body: var(--as-color-text-secondary);
+  --legal-text-faint: var(--as-color-text-tertiary);
+  --legal-border: var(--as-color-border);
+  --legal-link: var(--as-color-accent);
 }

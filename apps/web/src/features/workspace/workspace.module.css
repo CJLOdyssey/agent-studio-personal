@@ -126,6 +126,12 @@
   font-size: var(--as-font-size-sm);
 }
 
+.quickAddWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+}
+
 .quickAdd {
   display: flex;
   align-items: center;
@@ -1111,38 +1117,22 @@
   font-weight: var(--as-font-weight-semibold);
 }
 
+/* 项目图标的 4 组 tone 走全局令牌，浅/深由令牌层给值，页面不再维护第二套深色覆盖 */
 .tone_blue {
-  background: #eaf1ff;
-  color: #2463eb;
+  background: var(--as-color-tone-blue-soft);
+  color: var(--as-color-tone-blue-text);
 }
 .tone_green {
-  background: #e7f8ef;
-  color: #067647;
+  background: var(--as-color-tone-green-soft);
+  color: var(--as-color-tone-green-text);
 }
 .tone_amber {
-  background: #fff4e5;
-  color: #b45309;
+  background: var(--as-color-tone-amber-soft);
+  color: var(--as-color-tone-amber-text);
 }
 .tone_purple {
-  background: #f2ecff;
-  color: #6941c6;
-}
-
-:root[data-theme='dark'] .tone_blue {
-  background: rgba(74, 130, 255, 0.18);
-  color: #8db2ff;
-}
-:root[data-theme='dark'] .tone_green {
-  background: rgba(52, 211, 153, 0.16);
-  color: #6ee7b7;
-}
-:root[data-theme='dark'] .tone_amber {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
-}
-:root[data-theme='dark'] .tone_purple {
-  background: rgba(147, 104, 255, 0.18);
-  color: #c3a6ff;
+  background: var(--as-color-tone-purple-soft);
+  color: var(--as-color-tone-purple-text);
 }
 
 .projectHeading {
@@ -1339,7 +1329,7 @@
   z-index: var(--as-z-modal-backdrop);
   display: flex;
   justify-content: flex-end;
-  background: rgba(16, 24, 40, 0.42);
+  background: var(--as-color-overlay-scrim);
   animation: overlayIn var(--as-duration-base) var(--as-ease-standard);
 }
 
@@ -1644,7 +1634,7 @@
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
-  box-shadow: var(--as-shadow-card);
+  box-shadow: var(--as-shadow-sm);
 }
 
 .scheduleCardFocus {
@@ -1890,7 +1880,7 @@
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface);
-  box-shadow: var(--as-shadow-card);
+  box-shadow: var(--as-shadow-sm);
   color: inherit;
   text-align: left;
   cursor: pointer;

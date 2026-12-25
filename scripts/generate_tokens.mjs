@@ -14,12 +14,12 @@ function colorBlock(theme) {
   const lines = Object.entries(tokens.color[theme]).map(
     ([key, value]) => `  --as-color-${key.replaceAll('_', '-')}: ${value};`,
   )
-  const shadowLines = Object.entries(tokens.shadow)
+  // dark_lg 是对 lg 的覆盖值，不是独立令牌：此前先输出 lg 再追加一次，导致深色块里
+  // --as-shadow-lg 声明两次（后者生效），既难排查也会让「键集同构」的直觉失效。
+  const shadowEntries = Object.entries(tokens.shadow)
     .filter(([key]) => key !== 'dark_lg')
-    .map(([key, value]) => `  --as-shadow-${key}: ${value};`)
-  if (theme === 'dark') {
-    shadowLines.push(`  --as-shadow-lg: ${tokens.shadow.dark_lg};`)
-  }
+    .map(([key, value]) => [key, theme === 'dark' && key === 'lg' ? tokens.shadow.dark_lg : value])
+  const shadowLines = shadowEntries.map(([key, value]) => `  --as-shadow-${key}: ${value};`)
   lines.push(...shadowLines)
   lines.push(
     `  --as-focus-ring: ${theme === 'dark' ? tokens.focus.ring_dark : tokens.focus.ring};`,

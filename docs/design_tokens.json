@@ -4,7 +4,10 @@
     "version": "1.0.0",
     "source": "personal_prototype.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
     "wcag_target": "AA",
-    "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点"
+    "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
+    "changelog": [
+      "2026-12-25: 新增 tone_{blue,green,amber,purple}_{soft,text} 与 overlay_scrim；dark_lg 改为覆盖 lg 而非重复声明"
+    ]
   },
   "color": {
     "light": {
@@ -42,7 +45,16 @@
       "accent_solid_hover": "#1b48b4",
       "accent_solid_pressed": "#173d99",
       "danger_solid": "#d92d20",
-      "danger_solid_hover": "#b42318"
+      "danger_solid_hover": "#b42318",
+      "tone_blue_soft": "#eaf1ff",
+      "tone_blue_text": "#2463eb",
+      "tone_green_soft": "#e7f8ef",
+      "tone_green_text": "#067647",
+      "tone_amber_soft": "#fff4e5",
+      "tone_amber_text": "#b45309",
+      "tone_purple_soft": "#f2ecff",
+      "tone_purple_text": "#6941c6",
+      "overlay_scrim": "rgba(16, 24, 40, 0.42)"
     },
     "dark": {
       "surface": "#141518",
@@ -79,7 +91,16 @@
       "accent_solid_hover": "#2848ae",
       "accent_solid_pressed": "#223c94",
       "danger_solid": "#d92d20",
-      "danger_solid_hover": "#b42318"
+      "danger_solid_hover": "#b42318",
+      "tone_blue_soft": "rgba(74, 130, 255, 0.18)",
+      "tone_blue_text": "#8db2ff",
+      "tone_green_soft": "rgba(52, 211, 153, 0.16)",
+      "tone_green_text": "#6ee7b7",
+      "tone_amber_soft": "rgba(245, 158, 11, 0.16)",
+      "tone_amber_text": "#fbbf24",
+      "tone_purple_soft": "rgba(147, 104, 255, 0.18)",
+      "tone_purple_text": "#c3a6ff",
+      "overlay_scrim": "rgba(0, 0, 0, 0.60)"
     }
   },
   "typography": {

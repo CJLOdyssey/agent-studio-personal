@@ -8,7 +8,17 @@ export function AuthFrame({ children, wide = false }: { children: ReactNode; wid
     <main className="auth-page">
       <div className={cn('auth-column', wide && 'auth-column-wide')}>
         <Link className="auth-brand" to="/login" aria-label="AgentStudio 登录">
-          <img className="auth-brand-logo" src="/agentstudio_logo.png" alt="AgentStudio" />
+          <img
+            className="auth-brand-logo auth-brand-logo-light"
+            src="/agentstudio_logo.png"
+            alt="AgentStudio"
+          />
+          <img
+            className="auth-brand-logo auth-brand-logo-dark"
+            src="/agentstudio_logo_dark.png"
+            alt=""
+            aria-hidden="true"
+          />
         </Link>
         {children}
       </div>

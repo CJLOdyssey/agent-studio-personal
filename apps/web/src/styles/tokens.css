@@ -37,6 +37,15 @@
   --as-color-accent-solid-pressed: #173d99;
   --as-color-danger-solid: #d92d20;
   --as-color-danger-solid-hover: #b42318;
+  --as-color-tone-blue-soft: #eaf1ff;
+  --as-color-tone-blue-text: #2463eb;
+  --as-color-tone-green-soft: #e7f8ef;
+  --as-color-tone-green-text: #067647;
+  --as-color-tone-amber-soft: #fff4e5;
+  --as-color-tone-amber-text: #b45309;
+  --as-color-tone-purple-soft: #f2ecff;
+  --as-color-tone-purple-text: #6941c6;
+  --as-color-overlay-scrim: rgba(16, 24, 40, 0.42);
   --as-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --as-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.10);
   --as-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.14);
@@ -81,11 +90,19 @@
   --as-color-accent-solid-pressed: #223c94;
   --as-color-danger-solid: #d92d20;
   --as-color-danger-solid-hover: #b42318;
+  --as-color-tone-blue-soft: rgba(74, 130, 255, 0.18);
+  --as-color-tone-blue-text: #8db2ff;
+  --as-color-tone-green-soft: rgba(52, 211, 153, 0.16);
+  --as-color-tone-green-text: #6ee7b7;
+  --as-color-tone-amber-soft: rgba(245, 158, 11, 0.16);
+  --as-color-tone-amber-text: #fbbf24;
+  --as-color-tone-purple-soft: rgba(147, 104, 255, 0.18);
+  --as-color-tone-purple-text: #c3a6ff;
+  --as-color-overlay-scrim: rgba(0, 0, 0, 0.60);
   --as-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --as-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.10);
-  --as-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.14);
-  --as-shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.20);
   --as-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --as-shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.20);
   --as-focus-ring: 0 0 0 2px #141518, 0 0 0 4px #4a82ff;
   color-scheme: dark;
 }

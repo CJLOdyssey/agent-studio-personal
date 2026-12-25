@@ -14,15 +14,15 @@
   align-self: flex-start;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #fff4e5;
-  color: #a15c00;
+  background: var(--pending-warning-surface);
+  color: var(--pending-warning-text);
   font-size: 12px;
   font-weight: 600;
 }
 
 .title {
   margin: 0;
-  color: #111827;
+  color: var(--pending-text);
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -30,13 +30,13 @@
 
 .lead {
   margin: 0;
-  color: #5b616e;
+  color: var(--pending-text-body);
   font-size: 14px;
   line-height: 1.75;
 }
 
 .lead strong {
-  color: #111827;
+  color: var(--pending-text);
   font-weight: 600;
 }
 
@@ -51,18 +51,18 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--pending-border);
   border-radius: 14px;
-  background: #f7f8fa;
+  background: var(--pending-surface-muted);
 }
 
 .summaryLabel {
-  color: #8b9099;
+  color: var(--pending-text-faint);
   font-size: 12px;
 }
 
 .summaryValue {
-  color: #111827;
+  color: var(--pending-text);
   font-size: 16px;
   font-weight: 600;
 }
@@ -70,10 +70,10 @@
 .notice {
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid #ffe0b2;
+  border: 1px solid var(--pending-warning-border);
   border-radius: 12px;
-  background: #fffaf0;
-  color: #7a4b00;
+  background: var(--pending-warning-surface-soft);
+  color: var(--pending-warning-text-strong);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -90,21 +90,21 @@
   align-items: flex-start;
   gap: 10px;
   padding: 18px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--pending-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--pending-surface);
 }
 
 .cardTitle {
   margin: 0;
-  color: #111827;
+  color: var(--pending-text);
   font-size: 16px;
   font-weight: 600;
 }
 
 .cardDesc {
   margin: 0;
-  color: #5b616e;
+  color: var(--pending-text-body);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -113,7 +113,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: #374151;
+  color: var(--pending-text-body);
   font-size: 13px;
   line-height: 1.55;
   cursor: pointer;
@@ -124,7 +124,7 @@
   width: 15px;
   height: 15px;
   margin: 2px 0 0;
-  accent-color: #4d6bfe;
+  accent-color: var(--pending-accent);
 }
 
 .primaryBtn,
@@ -144,12 +144,12 @@
 
 .primaryBtn {
   border: 0;
-  background: #4d6bfe;
-  color: #fff;
+  background: var(--pending-accent-solid);
+  color: var(--pending-on-accent);
 }
 
 .primaryBtn:hover:not(:disabled) {
-  background: #3f5cf5;
+  background: var(--pending-accent-solid-hover);
 }
 
 .primaryBtn:disabled,
@@ -159,20 +159,20 @@
 }
 
 .secondaryBtn {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #374151;
+  border: 1px solid var(--pending-border-strong);
+  background: var(--pending-surface);
+  color: var(--pending-text-body);
 }
 
 .secondaryBtn:hover:not(:disabled) {
-  border-color: #9ca3af;
-  background: #f9fafb;
+  border-color: var(--pending-border-focus);
+  background: var(--pending-surface-faint);
 }
 
 .primaryBtn:focus-visible,
 .secondaryBtn:focus-visible,
 .downloadLink:focus-visible {
-  outline: 2px solid #4d6bfe;
+  outline: 2px solid var(--pending-focus-outline);
   outline-offset: 2px;
 }
 
@@ -181,13 +181,13 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: #5b616e;
+  color: var(--pending-text-body);
   font-size: 13px;
 }
 
 .error {
   margin: 0;
-  color: #b4232a;
+  color: var(--pending-danger-text);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -200,10 +200,10 @@
   width: 100%;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #d7f0dd;
+  border: 1px solid var(--pending-success-border);
   border-radius: 12px;
-  background: #f5fbf7;
-  color: #1f4d2c;
+  background: var(--pending-success-surface);
+  color: var(--pending-success-text);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -213,7 +213,7 @@
 }
 
 .downloadLink {
-  color: #4d6bfe;
+  color: var(--pending-accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -234,4 +234,59 @@
   .title {
     font-size: 21px;
   }
+}
+
+/* 局部语义变量：浅色保持改造前取值，深色映射全局令牌。 */
+:root {
+  --pending-surface: #fff;
+  --pending-surface-muted: #f7f8fa;
+  --pending-surface-faint: #f9fafb;
+  --pending-text: #111827;
+  --pending-text-body: #5b616e;
+  --pending-text-faint: #667085;
+  --pending-border: #e5e7eb;
+  --pending-border-strong: #d1d5db;
+  --pending-border-focus: #9ca3af;
+  --pending-accent: #3f5be8;
+  --pending-accent-hover: #3f5cf5;
+  --pending-accent-solid: #3f5cf5;
+  --pending-accent-solid-hover: #3f5cf5;
+  --pending-on-accent: #fff;
+  --pending-focus-outline: #4d6bfe;
+  --pending-danger-text: #b4232a;
+  --pending-warning-surface: #fff4e5;
+  --pending-warning-surface-soft: #fffaf0;
+  --pending-warning-border: #ffe0b2;
+  --pending-warning-text: #a15c00;
+  --pending-warning-text-strong: #7a4b00;
+  --pending-success-surface: #f5fbf7;
+  --pending-success-border: #d7f0dd;
+  --pending-success-text: #1f4d2c;
+}
+
+:root[data-theme='dark'] {
+  --pending-surface: var(--as-color-surface-card);
+  --pending-surface-muted: var(--as-color-surface-raised);
+  --pending-surface-faint: var(--as-color-surface-hover);
+  --pending-text: var(--as-color-text-primary);
+  --pending-text-body: var(--as-color-text-secondary);
+  --pending-text-faint: var(--as-color-text-tertiary);
+  --pending-border: var(--as-color-border);
+  --pending-border-strong: var(--as-color-border-strong);
+  --pending-border-focus: var(--as-color-text-tertiary);
+  --pending-accent: var(--as-color-accent);
+  --pending-accent-hover: var(--as-color-accent-hover);
+  --pending-accent-solid: var(--as-color-accent-solid);
+  --pending-accent-solid-hover: var(--as-color-accent-solid-hover);
+  --pending-on-accent: var(--as-color-text-on-accent);
+  --pending-focus-outline: var(--as-color-accent);
+  --pending-danger-text: var(--as-color-danger-text);
+  --pending-warning-surface: var(--as-color-warning-soft);
+  --pending-warning-surface-soft: var(--as-color-warning-soft);
+  --pending-warning-border: rgba(245, 158, 11, 0.36);
+  --pending-warning-text: var(--as-color-warning-text);
+  --pending-warning-text-strong: var(--as-color-warning-text);
+  --pending-success-surface: var(--as-color-success-soft);
+  --pending-success-border: rgba(52, 211, 153, 0.34);
+  --pending-success-text: var(--as-color-success-text);
 }

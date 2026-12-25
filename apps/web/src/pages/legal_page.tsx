@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { AUTH_LEGAL_VERSION, LEGAL_DOCUMENTS } from '../lib/auth_config'
+import { cn } from '../lib/cn'
 import styles from './legal_page.module.css'
 
 interface LegalSection {
@@ -182,6 +183,12 @@ export function LegalPage() {
     <main className={styles.page}>
       <article className={styles.column} aria-labelledby="legal-title">
         <img className={styles.logo} src="/agentstudio_logo.png" alt="AgentStudio" />
+        <img
+          className={cn(styles.logo, styles.logoDark)}
+          src="/agentstudio_logo_dark.png"
+          alt=""
+          aria-hidden="true"
+        />
         <h1 id="legal-title" className={styles.title}>
           {doc.title}
         </h1>
