@@ -24,7 +24,8 @@ const SOLID = [
   '--as-color-surface-inverse',
 ]
 // 纯形状：点、条、遮罩、轨道、进度、装饰线、悬停态，不承载图标。
-const SHAPE = /(Dot|Fill|Track|Bar|scrim|overlay|Cursor|cursor|::after|::before|legend|switchInput|tabActive|dangerZone|primaryLink:hover|dangerBlock)/
+const SHAPE =
+  /(Dot|Fill|Track|Bar|scrim|overlay|Cursor|cursor|::after|::before|legend|switchInput|tabActive|dangerZone|primaryLink:hover|dangerBlock)/
 
 const files = globSync('**/*.css', { cwd: ROOT }).filter((file) => !file.includes('tokens.css'))
 
