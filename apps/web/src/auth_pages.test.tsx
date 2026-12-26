@@ -9,6 +9,7 @@ import { CodeLoginPage } from './pages/code_login_page'
 import { RegisterPage } from './pages/register_page'
 import { ResetPasswordPage } from './pages/reset_password_page'
 import { LegalPage } from './pages/legal_page'
+import { BRAND_WORDMARK } from './lib/brand'
 import { testUser } from './test/test_fixtures'
 
 const authMock = vi.hoisted(() => ({
@@ -96,8 +97,8 @@ describe('password login page', () => {
     expect(screen.getByRole('link', { name: 'AgentStudio 登录' })).toBeInTheDocument()
     const assets = document.querySelectorAll('[data-brand-lockup] img[data-brand-asset]')
     expect(assets).toHaveLength(2)
-    expect(assets[0]).toHaveAttribute('src', '/brand/agentstudio_wordmark.png')
-    expect(assets[1]).toHaveAttribute('src', '/brand/agentstudio_wordmark_dark.png')
+    expect(assets[0]).toHaveAttribute('src', BRAND_WORDMARK.light.src)
+    expect(assets[1]).toHaveAttribute('src', BRAND_WORDMARK.dark.src)
     expect(screen.getByRole('link', { name: '《用户协议》' })).toHaveAttribute(
       'href',
       '/legal/terms',
