@@ -1,13 +1,65 @@
 {
   "ok": true,
-  "generated_at": "2026-12-26T22:34:37.372Z",
+  "generated_at": "2026-12-26T22:54:03.735Z",
   "results": [
     {
-      "name": "kb_list_shows_one_kb",
+      "name": "kb_list_matches_prototype",
       "ok": true,
       "detail": {
-        "hasKb": true,
-        "cards": 2
+        "cardCount": 3,
+        "names": [
+          "产品手册",
+          "帮助中心文档",
+          "个人笔记"
+        ],
+        "appLabels": [
+          "应用 2",
+          "应用 1",
+          "应用 0"
+        ],
+        "footTimes": [
+          "2 天前",
+          "5 天前",
+          "12月5日"
+        ],
+        "hasSearch": true,
+        "hasSort": true,
+        "hasBatchToggle": true,
+        "hasCreateSplit": true,
+        "menuButtons": [
+          "更多操作 产品手册",
+          "更多操作 帮助中心文档",
+          "更多操作 个人笔记"
+        ],
+        "headerTitle": {
+          "x": 312,
+          "y": 66,
+          "w": 100
+        },
+        "searchBox": {
+          "x": 455,
+          "y": 70,
+          "w": 210
+        }
+      }
+    },
+    {
+      "name": "kb_list_batch_state",
+      "ok": true,
+      "detail": {
+        "checkboxes": 3,
+        "selectedCards": 1,
+        "barText": "全选筛选项已选 1 项移动到批量删除",
+        "barFixed": "fixed"
+      }
+    },
+    {
+      "name": "kb_list_create_split_menu",
+      "ok": true,
+      "detail": {
+        "items": [
+          "新建文件夹创建知识库分组目录"
+        ]
       }
     },
     {
@@ -45,11 +97,11 @@
         "thWidths": [
           46,
           166,
-          92,
+          91,
           62,
-          100,
-          100,
-          100,
+          99,
+          99,
+          103,
           60,
           54
         ]

@@ -1624,6 +1624,7 @@ paths:
               - updated_at:desc
               - updated_at:asc
               - created_at:desc
+              - created_at:asc
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -5195,6 +5196,9 @@ components:
           type: integer
         chunk_count:
           type: integer
+        agent_count:
+          type: integer
+          description: 引用该知识库的智能体数量
         created_at:
           type: string
           format: date-time
