@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "results": [
+    {
+      "name": "expanded state keeps a single collapse control",
+      "ok": true,
+      "labels": [
+        "收起侧栏"
+      ]
+    },
+    {
+      "name": "collapsed state keeps a single expand control",
+      "ok": true,
+      "labels": [
+        "展开侧栏"
+      ]
+    },
+    {
+      "name": "expanded shows the panel-left icon",
+      "ok": true,
+      "panelLeft": true,
+      "hamburger": false
+    },
+    {
+      "name": "collapsed shows the mirrored panel-right icon",
+      "ok": true,
+      "panelRight": true
+    },
+    {
+      "name": "both states share one size",
+      "ok": true,
+      "expanded": [
+        36,
+        36
+      ],
+      "collapsed": [
+        36,
+        36
+      ]
+    },
+    {
+      "name": "both states share one vertical centre line",
+      "ok": true,
+      "expanded": 28,
+      "collapsed": 28
+    },
+    {
+      "name": "both states sit equidistant from the divider",
+      "ok": true,
+      "note": "侧栏右缘含 1px 分隔线，所以 17 与 16 是同一个 16px 视觉内缩",
+      "expandedInset": 17,
+      "collapsedInset": 16,
+      "railRight": 64,
+      "mainLeft": 64
+    },
+    {
+      "name": "no hamburger glyph on desktop",
+      "ok": true,
+      "expanded": 0,
+      "collapsed": 0
+    },
+    {
+      "name": "compact width keeps one panel toggle and drops the hamburger",
+      "ok": true,
+      "labels": [
+        "打开导航菜单"
+      ],
+      "hamburger": 0
+    },
+    {
+      "name": "compact toggle uses the panel-left icon",
+      "ok": true,
+      "panelLeft": true,
+      "panelRight": false
+    },
+    {
+      "name": "compact width has no horizontal overflow",
+      "ok": true,
+      "overflowX": false
+    },
+    {
+      "name": "compact toggle opens the drawer and reports expansion",
+      "ok": true,
+      "closeVisible": true,
+      "expanded": "true"
+    }
+  ]
+}
