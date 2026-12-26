@@ -15,7 +15,7 @@
     "state_expression",
     "composer_attachments"
   ],
-  "generated_at": "2026-12-26T12:29:28.789Z",
+  "generated_at": "2026-12-26T12:52:51.600Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -763,7 +763,7 @@
     },
     {
       "path": "state_expression/chat_send_blocked_reason.png",
-      "sha256": "3bb9bd7b4479debe3d1963030ca78f2712d540f088e3141e7371d789541df514",
+      "sha256": "5274fd7dbcdebcd5daa88a87e05f9dc38f99f5ab5ab1f4f2b5bebe427c0737c9",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -775,7 +775,7 @@
     },
     {
       "path": "state_expression/knowledge_skeleton.png",
-      "sha256": "c03973400ff2081995ebb8a5dac6cf41cbbee3733ea11f159041eec39b9c3a37",
+      "sha256": "616d087adb5e1590c1c4d5fa47513e04ecfe3a576ce2ba5fc52cc9902f88f3ba",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -823,7 +823,7 @@
     },
     {
       "path": "state_expression/long_list_conversations.png",
-      "sha256": "755918cc54a7c6c2a16ad93963bbf4a2ac1da4bc8c95601828d29b5a3852adb6",
+      "sha256": "9b58d5227dd0f80d0aaad1336df037d513df0c0b9bb09f1f5bebec690531a53f",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -847,7 +847,7 @@
     },
     {
       "path": "state_expression/sidebar_collapsed_glyph.png",
-      "sha256": "a85d619a8e63f52a3154f1ab9baa641492a8a78bace07aea87d46b129568af38",
+      "sha256": "5980497372fea88e3ae55eafa9b9a713bc6fc60dd72aadd36854962be5f97da1",
       "viewport": "1280x800@2x",
       "theme": "light",
       "captured_at": "2026-12-26",

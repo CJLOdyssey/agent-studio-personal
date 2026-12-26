@@ -28,7 +28,7 @@
 .searchIcon {
   position: absolute;
   left: var(--as-space-12);
-  color: var(--as-color-text-muted);
+  color: var(--as-color-icon-muted);
   pointer-events: none;
 }
 

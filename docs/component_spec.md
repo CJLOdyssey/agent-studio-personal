@@ -134,6 +134,25 @@
 4. 字体族只写系统栈（`--as-font-sans`：`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif`）。仓库无 `@font-face`、无字体文件、CSP 为 `font-src 'self' data:` 时不写自定义字体名——写了也永不生效，只会让「设计稿字体」与「真实渲染」脱节。要自托管必须同时提交 `@font-face` 与字体文件。
 5. 守卫：`lib/token_contrast_guard.test.ts` 强制可读四档（含 placeholder）× 7 个表面 ≥4.5（`surface`/`sidebar`/`raised`/`elevated`/`card`/`hover`/`pressed`，hover 与 pressed 不作豁免）、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone 色 × soft 底，并断言「一语义一色值」「可读档单调」「disabled 必须弱于所有可读档」；`lib/contrast_guard.test.ts` 复用同一数学模块 `lib/color_contrast.ts`。
 
+### 2.8b 图标色体系
+
+`Icon` 只声明 `stroke/fill="currentColor"`，颜色完全由父级 `color` 继承——所以「图标是什么颜色」必须由它所在的表面决定，不能靠凑巧继承到某个文字色。外部通用体系同样是这个分工：Material 3 有 `on-surface` / `on-primary` 对，Ant Design 把图标色拆成 `colorIcon` 与 `colorTextLightSolid`，WCAG 2.2 AA 1.4.11 还要求非文本对比度 ≥3:1。
+
+| 令牌 | 浅色 | 深色 | 用途 |
+|---|---|---|---|
+| `icon-default` | `#48525f` | `#c9cdd4` | 白底上的一等图标（工具行、顶栏、列表操作） |
+| `icon-muted` | `#545f6e` | `#a7aeb9` | 白底上的次要/装饰图标（搜索、关闭、更多、移除） |
+| `icon-on-accent` | `#ffffff` | `#ffffff` | **只**用于实底（accent/danger/success/warning solid、`surface-inverse`）上的图标 |
+| `icon-disabled` | `#a9b1bd` | `#6b7280` | 禁用态图标（与 `text-disabled` 同值，不承载需要识读的信息） |
+
+口径：
+
+1. 图标按钮（`.attachTrigger`、`.collapseBtn`、`.menuBtn`、`.close`、`.moreBtn`、`.attRemove`、`.kbBack`、`.searchIcon`）读 `icon-*`，不再借 `text-*`——文字层级调整不会再把图标一起带偏。
+2. 实底容器必须同时声明 `color: var(--as-color-icon-on-accent)`（或等值 `text-on-accent`），勾选框选中态（`.checkboxChecked`、`.kbCheckboxChecked`）也在其中；否则勾/箭头是深色压在深底上，等于看不见。
+3. 白底/近白底上**禁止**出现 `icon-on-accent`：白图标 + 白底 = 1:1，直接违反 1.4.11。
+4. `color: inherit` 只允许用在「宿主已经与实底配对」的内联小按钮（如消息气泡里的 `.inlineClose`，气泡本身是 on-accent 色）。
+5. 守卫：`lib/icon_color_guard.test.ts` 5 例——图标色两主题各声明一次且 `icon-on-accent` 必须是 `#ffffff`、实底规则必须自带 `color`、白图标只能出现在实底规则里、图标控件注册表必须读 `icon-*`、禁止 `color: #fff/white` 字面。
+
 ### 2.9 中性灰职责（表面分层）
 
 灰阶只承担「状态、层级、分割」，不承担「分区底色」。判据取自外部通用体系：Ant Design / Arco 的 `colorBgContainer` 是白（暗色为抬升面），`colorFill*` 灰阶只用于 hover / active / disabled / 分割；Material 3 的 `surface` 与 `surfaceContainer` 只差一级明度，交互反馈才用 state layer；WCAG 2.2 AA 1.4.3 要求正文对比度按真实表面计算，大面积浅灰底会把 12px 辅助文字压到临界。

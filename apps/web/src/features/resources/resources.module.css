@@ -376,6 +376,7 @@
 .checkboxChecked {
   border-color: var(--as-color-accent);
   background: var(--as-color-accent-solid);
+  color: var(--as-color-icon-on-accent);
 }
 
 .cardDesc {

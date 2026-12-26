@@ -107,7 +107,7 @@
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
-  color: var(--as-color-text-muted);
+  color: var(--as-color-icon-muted);
   transition:
     color var(--as-duration-fast) var(--as-ease-standard),
     background var(--as-duration-fast) var(--as-ease-standard);
@@ -454,7 +454,7 @@
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
-  color: var(--as-color-text-secondary);
+  color: var(--as-color-icon-default);
 }
 
 .menuBtn:hover {

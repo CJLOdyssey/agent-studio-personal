@@ -224,7 +224,7 @@
   border: 1px solid var(--as-color-border);
   border-radius: 50%;
   background: var(--as-color-surface-card);
-  color: var(--as-color-text-secondary);
+  color: var(--as-color-icon-default);
   cursor: pointer;
   transition:
     background-color var(--as-duration-fast),
@@ -566,7 +566,7 @@
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
-  color: var(--as-color-text-secondary);
+  color: var(--as-color-icon-default);
   cursor: pointer;
 }
 
@@ -645,6 +645,7 @@
 .kbCheckboxChecked {
   border-color: var(--as-color-accent-solid);
   background: var(--as-color-accent-solid);
+  color: var(--as-color-icon-on-accent);
 }
 
 .kbOptionMain {
@@ -1030,7 +1031,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--as-color-text-muted);
+  color: var(--as-color-icon-muted);
   cursor: pointer;
 }
 

@@ -67,7 +67,7 @@
   border: 0;
   border-radius: var(--as-radius-xs);
   background: transparent;
-  color: var(--as-color-text-muted);
+  color: var(--as-color-icon-muted);
 }
 
 .close:hover {
