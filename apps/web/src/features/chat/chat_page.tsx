@@ -13,6 +13,8 @@ import {
 } from '../../api/endpoints'
 import type { KnowledgeBase } from '../../api/api_types'
 import { errorMessage } from '../../lib/errors'
+import { BRAND_MARK_SIZES } from '../../lib/brand'
+import { BrandMark } from '../../components/ui/brand_mark'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
 import { ChatComposer } from './chat_composer'
@@ -251,8 +253,9 @@ export function ChatPage() {
         <section className={styles.home} aria-labelledby="chat-home-title">
           <div className={styles.homeInner}>
             <div className={styles.homeText}>
+              {/* 空态用正式品牌图形标，不再用一枚与品牌无关的星形装饰图标。 */}
               <span className={styles.homeLogo} aria-hidden="true">
-                <Icon name="spark" size={ICON_SIZE.xxl} />
+                <BrandMark variant="glyph" size={BRAND_MARK_SIZES.hero} />
               </span>
               <h1 id="chat-home-title" className={styles.greeting}>
                 {greeting()}

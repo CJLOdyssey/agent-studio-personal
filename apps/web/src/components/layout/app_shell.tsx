@@ -196,7 +196,11 @@ export function AppShell() {
       >
         <div className={styles.sideHead}>
           <NavLink to="/chat" className={styles.brand} aria-label={`${BRAND_NAME} 对话首页`}>
-            <BrandMark size={BRAND_MARK_SIZES.base} className={styles.brandWordmark} />
+            <BrandMark
+              size={collapsed ? BRAND_MARK_SIZES.rail : BRAND_MARK_SIZES.base}
+              variant={collapsed ? 'glyph' : 'wordmark'}
+              className={styles.brandWordmark}
+            />
           </NavLink>
           <button
             type="button"

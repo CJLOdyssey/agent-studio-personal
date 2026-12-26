@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T08:41:43.974Z",
+  "capturedAt": "2026-12-26T09:21:07.154Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -234,6 +234,34 @@
       "errors": []
     },
     {
+      "id": "sidebar_collapsed_glyph",
+      "url": "/chat",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "railWidth": 64,
+        "visibleCount": 1,
+        "variant": "glyph",
+        "loaded": true,
+        "box": "24x24",
+        "overflows": false
+      },
+      "assertions": {
+        "rail": true,
+        "oneAsset": true,
+        "glyph": true,
+        "loaded": true,
+        "sized": true,
+        "noOverflow": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
       "id": "chat_send_blocked_reason",
       "url": "/chat",
       "viewport": {
@@ -245,12 +273,15 @@
         "hasSend": true,
         "disabled": true,
         "describedBy": "chat-send-blocked-reason",
-        "reasonText": "还没有可用模型，请先在「模型服务」中配置并启用一个模型"
+        "reasonText": "还没有可用模型，请先在「模型服务」中配置并启用一个模型",
+        "homeBrandVariant": "glyph",
+        "homeBrandBox": "40x40"
       },
       "assertions": {
         "disabled": true,
         "linked": true,
-        "reason": true
+        "reason": true,
+        "homeBrand": true
       },
       "passed": true,
       "logoRequests": [],

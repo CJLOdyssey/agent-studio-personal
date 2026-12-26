@@ -147,8 +147,11 @@
     - 深色版两项色值必须等于深色主题的 `--as-color-text-primary` 与 `--as-color-accent`；浅色版的深海军蓝是品牌专有色，不是 `--as-color-text-primary`（`#1f2329`），不得被令牌值顶替。守卫解析 `styles/tokens.css` 逐项比对。
     - 标签页图标由字标左侧图形标裁切生成（`brand/favicon-32.png`、`brand/favicon-32-dark.png`、`brand/apple-touch-icon.png`），不重绘；`index.html` 必须按 `prefers-color-scheme` 分流引用，缺深色版会让深色浏览器栏上的海军蓝图形不可见。
     - 字标内含产品名，因此签名位不再拼接第二段文本：一行里出现两次名称、或位图写 `Agentstudio` 而文本写 `AgentStudio`，都是必须拦下的漂移。
+    - 窄位放不下整条字标时（桌面侧栏折叠成 64px 导轨），用同一字标左侧图形标裁切出的方形件 `agentstudio_glyph.png` / `agentstudio_glyph_dark.png`（64×64，`BRAND_GLYPH` / `BRAND_GLYPH_INTRINSIC`），经 `BrandMark variant="glyph"` 渲染，尺寸取 `BRAND_MARK_SIZES.rail`（24，须满足 `rail*2 < 64` 以便两侧留边）；折叠态不得把整块品牌位隐藏起来，那等于导航里没有品牌。
+    - 对话空态正中的品牌位同样用这枚图形标（`BRAND_MARK_SIZES.hero` = 40），禁止再放与品牌无关的星形/几何装饰替代；空态图形标属页面内容，不占导航标识的「一处」名额。
+    - 位图尺寸必须由属性 `width/height` 与固有比例共同决定，CSS 只给 `display: block`：给 `.asset` 写 `width: auto; max-width: 100%` 会在 shrink-to-fit 容器（折叠导轨、空态正方块）里把宽度算成 0，实测出现 `0x24` 的隐形品牌位。
     - 品牌名唯一写法为 `AgentStudio`（不得出现 `Agentstudio` / `FastGPT` 等），文案守卫与品牌守卫各拦一处。
-    - 回归断言见 `lib/brand_mark_guard.test.ts`（两版指纹与声明一致、两版固有尺寸一致、深色版色值等于深色令牌、浅色版品牌色不得被正文色顶替、图标尺寸与三条引用齐全、`public/brand` 外无品牌位图、资源路径只在数据源、渲染方无色值与滤镜、尺寸只走档位、品牌名唯一写法）。
+    - 回归断言见 `lib/brand_mark_guard.test.ts`（12 例：两版指纹与声明一致、两版固有尺寸一致、深色版色值等于深色令牌、浅色版品牌色不得被正文色顶替、图标尺寸与三条引用齐全、`public/brand` 外无品牌位图、资源路径只在数据源、图形标指纹与 64×64 及 `rail*2<64`、渲染方无色值与滤镜、尺寸只走档位、品牌名唯一写法、空态用图形标且尺寸取 `BRAND_MARK_SIZES.hero`）。
 12. 文字与背景对比度必须达 WCAG 2.1 AA：正文/小字 ≥4.5:1，大字号（≥24px 或 ≥18.66px 加粗）≥3:1；禁用态与纯装饰图标不受此约束。半透明底色（soft 面）测对比度时必须先叠到页面底色再算，不能拿 rgba 的原始 RGB 当实底。
 13. 实底按钮必须用 `accent-solid` 系列做背景、`text-on-accent` 做文字；`accent` 只用于链接/强调文字。把浅色 `accent` 当按钮底色会让白字对比度掉到 2.4:1。
 14. 图标按钮的触控区按视觉尺寸 + `::after` 扩边实现：桌面 ≥36，粗指针（`@media (pointer: coarse)`）≥44，视觉尺寸不变；扩边不得覆盖另一个不同操作的控件。

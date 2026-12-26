@@ -35,7 +35,7 @@
 }
 
 .sidebarCollapsed .brand {
-  display: none;
+  justify-content: center;
 }
 
 .sidebarCollapsed .newChatWrap {
@@ -521,6 +521,7 @@
 
   .sidebarCollapsed .brand {
     display: flex;
+    justify-content: center;
   }
 
   .sidebarCollapsed .collapseBtn,

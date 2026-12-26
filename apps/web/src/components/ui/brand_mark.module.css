@@ -7,8 +7,7 @@
 
 .asset {
   display: block;
-  width: auto;
-  max-width: 100%;
+  flex: none;
 }
 
 /* 位图字标不参与令牌着色，深浅主题各一份验收件；只切换显隐，不做滤镜。 */

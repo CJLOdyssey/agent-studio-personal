@@ -4,6 +4,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import {
   BRAND_FAVICON,
+  BRAND_GLYPH,
+  BRAND_GLYPH_INTRINSIC,
   BRAND_MARK_SIZES,
   BRAND_NAME,
   BRAND_WORDMARK,
@@ -148,13 +150,47 @@ describe('品牌单一源（位图字标）', () => {
   })
 
   it('资源路径只在数据源出现一次，渲染方必须引用常量', () => {
-    const holders = SOURCE_FILES.filter((file) =>
-      code(file).includes(BRAND_WORDMARK.light.src),
-    ).map((file) => relative(SRC_DIR, file))
-    expect(holders).toEqual(['lib/brand.ts'])
+    for (const src of [
+      BRAND_WORDMARK.light.src,
+      BRAND_WORDMARK.dark.src,
+      BRAND_GLYPH.light.src,
+      BRAND_GLYPH.dark.src,
+    ]) {
+      const holders = SOURCE_FILES.filter((file) => code(file).includes(src)).map((file) =>
+        relative(SRC_DIR, file),
+      )
+      expect(holders).toEqual(['lib/brand.ts'])
+    }
     const renderer = code(RENDERER)
-    expect(renderer).toMatch(/BRAND_WORDMARK\.light\.src/)
-    expect(renderer).toMatch(/BRAND_WORDMARK\.dark\.src/)
+    expect(renderer).toMatch(/BRAND_WORDMARK/)
+    expect(renderer).toMatch(/BRAND_GLYPH/)
+    expect(renderer).toMatch(/asset\.light\.src/)
+    expect(renderer).toMatch(/asset\.dark\.src/)
+  })
+
+  it('折叠导轨的方形件是同一图形标裁切物，指纹与尺寸受冻结', () => {
+    for (const variant of [BRAND_GLYPH.light, BRAND_GLYPH.dark]) {
+      const file = resolve(PUBLIC_DIR, variant.src.replace(/^\//, ''))
+      expect(sha256(file)).toBe(variant.sha256)
+      expect(pngSize(file)).toEqual({
+        width: BRAND_GLYPH_INTRINSIC,
+        height: BRAND_GLYPH_INTRINSIC,
+      })
+    }
+    // 导轨 `--as-sidebar-width-collapsed` 为 64px：方形件两侧必须留得下边距。
+    expect(BRAND_MARK_SIZES.rail * 2).toBeLessThan(64)
+    const renderer = code(RENDERER)
+    expect(renderer).toMatch(/variant === 'glyph'/)
+    expect(renderer).toMatch(/data-brand-variant=/)
+  })
+
+  it('对话空态用品牌图形标，不再出现与品牌无关的星形替代物', () => {
+    const chatPage = text(resolve(SRC_DIR, 'features/chat/chat_page.tsx'))
+    expect(chatPage).toMatch(/BrandMark variant="glyph"/)
+    expect(chatPage).not.toMatch(/name="spark"/)
+    // 空态图形标尺寸只能取档位常量，避免在页面里又写死一个像素值。
+    expect(chatPage).toMatch(/size=\{BRAND_MARK_SIZES\.hero\}/)
+    expect(BRAND_MARK_SIZES.hero).toBe(40)
   })
 
   it('渲染方不写死色值、不靠滤镜兜底深色主题', () => {

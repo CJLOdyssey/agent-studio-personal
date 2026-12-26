@@ -370,12 +370,47 @@ const SCENES = [
     }),
   },
   {
+    id: 'sidebar_collapsed_glyph',
+    url: '/chat',
+    viewport: { width: 1280, height: 800 },
+    theme: 'light',
+    collapsed: true,
+    conversations: CONVERSATIONS.slice(0, 3),
+    probe: () => {
+      const rail = document.querySelector('[aria-label="侧栏"]')
+      // 只统计导轨内的品牌资产：空态正中还有一枚品牌图形标，属于正文而非导航标识。
+      const visible = [...(rail?.querySelectorAll('img[data-brand-asset]') ?? [])].filter(
+        (img) => getComputedStyle(img).display !== 'none',
+      )
+      const rect = visible[0]?.getBoundingClientRect()
+      return {
+        railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : null,
+        visibleCount: visible.length,
+        variant: visible[0]?.getAttribute('data-brand-variant') ?? null,
+        loaded: visible.every((img) => img.complete && img.naturalWidth === 64),
+        box: rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : null,
+        overflows: rail ? rail.scrollWidth > rail.clientWidth + 1 : null,
+      }
+    },
+    assertions: (probe) => ({
+      rail: probe.railWidth === 64,
+      oneAsset: probe.visibleCount === 1,
+      glyph: probe.variant === 'glyph',
+      loaded: probe.loaded,
+      sized: probe.box === '24x24',
+      noOverflow: probe.overflows === false,
+    }),
+  },
+  {
     id: 'chat_send_blocked_reason',
     url: '/chat',
     viewport: { width: 1280, height: 800 },
     theme: 'light',
     conversations: CONVERSATIONS.slice(0, 3),
     probe: () => {
+      const home = document.querySelector('section[aria-labelledby="chat-home-title"]')
+      const homeBrand = home?.querySelector('img[data-brand-asset]')
+      const homeRect = homeBrand?.getBoundingClientRect()
       const send = [...document.querySelectorAll('button')].find(
         (node) => node.textContent?.trim() === '发送',
       )
@@ -386,12 +421,15 @@ const SCENES = [
         disabled: send?.disabled ?? null,
         describedBy: id,
         reasonText: reason?.textContent?.trim() ?? null,
+        homeBrandVariant: homeBrand?.getAttribute('data-brand-variant') ?? null,
+        homeBrandBox: homeRect ? `${Math.round(homeRect.width)}x${Math.round(homeRect.height)}` : null,
       }
     },
     assertions: (probe) => ({
       disabled: probe.disabled === true,
       linked: Boolean(probe.describedBy),
       reason: String(probe.reasonText ?? '').includes('模型'),
+      homeBrand: probe.homeBrandVariant === 'glyph' && probe.homeBrandBox === '40x40',
     }),
   },
 ]
@@ -403,8 +441,11 @@ try {
     const ctx = await browser.newContext({ viewport: scene.viewport, deviceScaleFactor: 2 })
     const page = await ctx.newPage()
     await page.addInitScript(
-      (theme) => localStorage.setItem('agentstudio.theme', theme),
-      scene.theme,
+      ({ theme, collapsed }) => {
+        localStorage.setItem('agentstudio.theme', theme)
+        localStorage.setItem('agentstudio.sidebar_collapsed', collapsed ? '1' : '0')
+      },
+      { theme: scene.theme, collapsed: Boolean(scene.collapsed) },
     )
     const logoRequests = []
     page.on('request', (request) => {

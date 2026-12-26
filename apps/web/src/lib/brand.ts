@@ -22,7 +22,7 @@ export const BRAND_NAME = 'AgentStudio'
  * 字标尺寸档位（px，按渲染高度）。字号刻度 20/24/34 分别对应协议页、壳层
  * 侧栏与认证页三处历史高度，位图固有比例 496:85 ≈ 5.84 决定宽度。
  */
-export const BRAND_MARK_SIZES = { compact: 20, base: 24, auth: 34 } as const
+export const BRAND_MARK_SIZES = { compact: 20, base: 24, auth: 34, rail: 24, hero: 40 } as const
 
 /** 位图固有尺寸，用于给 `<img>` 写死 width/height，避免首屏布局跳动。 */
 export const BRAND_WORDMARK_INTRINSIC = { width: 496, height: 85 } as const
@@ -51,6 +51,24 @@ export const BRAND_WORDMARK_COLORS = {
   light: { ink: '#1f2a44', accent: '#4d6bfe' },
   dark: { ink: '#f4f5f8', accent: '#7da4ff' },
 } as const
+
+/**
+ * 折叠侧栏（64px 导轨）只放得下图形标，整条字标 140px 会被裁掉，因此这里存一份
+ * 由同一字标左侧图形标裁切出的方形件（不是第二套图形，重绘仍禁止）。
+ */
+export const BRAND_GLYPH = {
+  light: {
+    src: '/brand/agentstudio_glyph.png',
+    sha256: '6ab8721401e9c953a75b69397f2881f3c62e7c5e90266535bc98076fb81077aa',
+  },
+  dark: {
+    src: '/brand/agentstudio_glyph_dark.png',
+    sha256: 'cfeedaafff45773873d8a69bd6f564a41810a4e0c60e47c7508a30528bae0c18',
+  },
+} as const
+
+/** 图形标固有尺寸（方形件）。 */
+export const BRAND_GLYPH_INTRINSIC = 64 as const
 
 /** 标签页图标（由字标左侧图形标裁切生成，非重绘）。 */
 export const BRAND_FAVICON = {

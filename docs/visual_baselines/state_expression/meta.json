@@ -34,6 +34,11 @@
     "theme": "light",
     "source": "state_expression_capture.mjs @ vite preview"
   },
+  "sidebar_collapsed_glyph.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
   "chat_send_blocked_reason.png": {
     "viewport": "1280x800@2x",
     "theme": "light",

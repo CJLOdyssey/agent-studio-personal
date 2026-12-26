@@ -1,53 +1,67 @@
-import { BRAND_MARK_SIZES, BRAND_WORDMARK, BRAND_WORDMARK_INTRINSIC } from '../../lib/brand'
+import {
+  BRAND_GLYPH,
+  BRAND_MARK_SIZES,
+  BRAND_WORDMARK,
+  BRAND_WORDMARK_INTRINSIC,
+} from '../../lib/brand'
 import styles from './brand_mark.module.css'
 
 const INTRINSIC = BRAND_WORDMARK_INTRINSIC
 
 /**
- * 正式品牌字标（图形标 + 字标一体，位图验收件）。
+ * 品牌标识（正式资产的唯一渲染处）。
  *
- * 资源与色值取自 `lib/brand.ts`；深浅两版各自渲染并在 `[data-theme='dark']`
- * 下切换显隐，因此不需要过滤器兜底、也不会出现「深色底上深海军蓝不可读」。
- * 宽度按固有比例算出并同时写到 `width`/`height`，首屏不产生布局跳动。
- * 纯装饰：可访问名称由外层链接的 `aria-label` 或相邻文本承担，故 aria-hidden。
+ * - `variant="wordmark"`：完整体（图形标 + 字标），用于认证页、协议页与展开侧栏；
+ * - `variant="glyph"`：折叠侧栏 64px 导轨放不下 140px 的整条字标，改用同一字标
+ *   左侧图形标裁切出的方形件，不重绘、不改色。
+ *
+ * 深色版靠 `[data-theme='dark']` 切显隐，不做滤镜；宽高按固有比例写死，
+ * 首屏不产生布局跳动。纯装饰：可访问名由外层链接 `aria-label` 或页面标题承担。
  */
 export function BrandMark({
   size = BRAND_MARK_SIZES.base,
+  variant = 'wordmark',
   className,
 }: {
   size?: number
+  variant?: 'wordmark' | 'glyph'
   className?: string
 }) {
-  const width = Math.round((size * INTRINSIC.width) / INTRINSIC.height)
-  const dims = { width, height: size }
+  const isGlyph = variant === 'glyph'
+  const asset = isGlyph ? BRAND_GLYPH : BRAND_WORDMARK
+  const dims = isGlyph
+    ? { width: size, height: size }
+    : { width: Math.round((size * INTRINSIC.width) / INTRINSIC.height), height: size }
+
   return (
     <span className={[styles.lockup, className].filter(Boolean).join(' ')} data-brand-lockup="">
       <img
         className={`${styles.asset} ${styles.light}`}
-        src={BRAND_WORDMARK.light.src}
+        src={asset.light.src}
         {...dims}
         alt=""
         aria-hidden="true"
         decoding="async"
         data-brand-asset="light"
+        data-brand-variant={variant}
       />
       <img
         className={`${styles.asset} ${styles.dark}`}
-        src={BRAND_WORDMARK.dark.src}
+        src={asset.dark.src}
         {...dims}
         alt=""
         aria-hidden="true"
         decoding="async"
         data-brand-asset="dark"
+        data-brand-variant={variant}
       />
     </span>
   )
 }
 
 /**
- * 品牌签名位（登录注册页、协议页页头、壳层侧栏共用）。
- * 字标本身已含产品名，因此这里不再拼接第二份文本，避免同一个名称在一行里
- * 出现两次，也避免位图写「Agentstudio」与文本写「AgentStudio」并存。
+ * 品牌签名位（登录注册页、协议页页头、展开侧栏共用）。
+ * 字标本身已含产品名，因此不再拼接第二份文本，避免同一个名称在一行里出现两次。
  */
 export function BrandLockup({
   size = BRAND_MARK_SIZES.auth,
