@@ -355,7 +355,7 @@
   width: 44px;
   height: 44px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -406,7 +406,7 @@
 
 .badgeGray {
   border-color: var(--as-color-border-subtle);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -796,7 +796,7 @@
   height: 5px;
   overflow: hidden;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .progressFill {

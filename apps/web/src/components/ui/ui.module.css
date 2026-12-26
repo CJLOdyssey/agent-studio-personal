@@ -131,7 +131,7 @@
 }
 
 .badgeGray {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 

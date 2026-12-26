@@ -140,7 +140,7 @@
   width: 52px;
   height: 52px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 
@@ -261,7 +261,7 @@
   max-width: 100%;
   padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   overflow: hidden;
@@ -433,7 +433,7 @@
   padding: var(--as-space-8) var(--as-space-12);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .paramHead {

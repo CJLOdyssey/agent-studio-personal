@@ -221,9 +221,9 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border: 1px solid transparent;
+  border: 1px solid var(--as-color-border);
   border-radius: 50%;
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-card);
   color: var(--as-color-text-secondary);
   cursor: pointer;
   transition:
@@ -272,9 +272,9 @@
   min-width: 0;
   max-width: 280px;
   padding: 0 var(--as-space-8) 0 var(--as-space-8);
-  border: 1px solid transparent;
+  border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-card);
   color: var(--as-color-text-secondary);
   font-family: inherit;
   font-size: var(--as-font-size-sm);
@@ -327,7 +327,7 @@
   max-width: 220px;
   padding: 0 var(--as-space-8);
   border-radius: var(--as-radius-md);
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   white-space: nowrap;
@@ -802,7 +802,8 @@
 }
 
 .sendBtn:disabled {
-  background: var(--as-color-surface-hover);
+  border: 1px solid var(--as-color-border);
+  background: var(--as-color-surface-card);
   color: var(--as-color-text-muted);
   cursor: not-allowed;
 }
@@ -966,12 +967,12 @@
 }
 
 .attBadge_text {
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 
 .attBadge_other {
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -1177,7 +1178,7 @@
   max-width: 78%;
   padding: var(--as-space-8) var(--as-space-16);
   border-radius: var(--as-radius-xl) var(--as-radius-xl) var(--as-radius-xs) var(--as-radius-xl);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-primary);
   font-size: var(--as-font-size-base);
   line-height: 1.65;

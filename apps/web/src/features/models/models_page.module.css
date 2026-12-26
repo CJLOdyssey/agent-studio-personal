@@ -98,7 +98,7 @@
   min-width: 20px;
   padding: var(--as-space-hairline) var(--as-space-6);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
@@ -147,7 +147,7 @@
   width: 44px;
   height: 44px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -217,7 +217,7 @@
 
 .badgeGray {
   border-color: var(--as-color-border-subtle);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -249,7 +249,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .budgetBarFill {
@@ -693,7 +693,7 @@
   padding: var(--as-space-2) var(--as-space-6);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-xs);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   font-family: var(--as-font-mono);
   font-size: var(--as-font-size-sm);
 }
@@ -872,7 +872,7 @@
   width: 24px;
   height: 24px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-semibold);

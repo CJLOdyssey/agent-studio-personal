@@ -123,7 +123,7 @@
   min-width: 22px;
   padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
@@ -197,7 +197,7 @@
   width: 52px;
   height: 52px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 
@@ -357,7 +357,7 @@
 }
 
 .statusDisabled {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -437,7 +437,7 @@
 }
 
 .refButton {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -711,7 +711,7 @@
   padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .readonlyLabel {
@@ -732,7 +732,7 @@
   padding: var(--as-space-6) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   line-height: var(--as-line-height-normal);
@@ -747,7 +747,7 @@
   align-self: flex-start;
   padding: var(--as-space-4);
   border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .segment {

@@ -189,7 +189,8 @@ const VIEWS = [
   {
     id: 'login_mobile_dark',
     url: '/login',
-    viewport: { width: 390, height: 844 },
+    // 用 360 宽（最小常见 Android）而不是 390，避免与品牌证据的 390 登录图字节重合。
+    viewport: { width: 360, height: 800 },
     theme: 'dark',
     hasTouch: true,
     selectors: ['.authTitle, h1', '.auth-primary'],

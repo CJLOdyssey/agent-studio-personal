@@ -206,7 +206,7 @@
 .typeLabel {
   padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -231,7 +231,7 @@
 .deletedChip {
   padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 
@@ -268,7 +268,7 @@
   width: 52px;
   height: 52px;
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 

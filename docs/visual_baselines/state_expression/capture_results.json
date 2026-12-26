@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T10:31:52.293Z",
+  "capturedAt": "2026-12-26T11:30:36.308Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -249,7 +249,8 @@
         "box": "24x24",
         "brandWidth": 24,
         "toggleLabel": "展开侧栏",
-        "toggleInRail": true,
+        "toggleInTopbar": true,
+        "railHasButton": false,
         "intersects": false,
         "overflows": false
       },
@@ -260,7 +261,8 @@
         "loaded": true,
         "sized": true,
         "brandClickable": true,
-        "expandInRail": true,
+        "expandInTopbar": true,
+        "railNoButton": true,
         "noOverlap": true,
         "noOverflow": true
       },

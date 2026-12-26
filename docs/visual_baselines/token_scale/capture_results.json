@@ -4,8 +4,8 @@
     "url": "/login",
     "theme": "dark",
     "viewport": {
-      "width": 390,
-      "height": 844
+      "width": 360,
+      "height": 800
     },
     "facts": {
       "scheme": "dark",

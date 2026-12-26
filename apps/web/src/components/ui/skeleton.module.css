@@ -3,7 +3,7 @@
 .block {
   display: block;
   border-radius: var(--as-radius-sm);
-  background: var(--as-color-surface-pressed);
+  background: var(--as-color-surface-raised);
 }
 
 .list {

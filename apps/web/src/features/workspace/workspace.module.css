@@ -61,7 +61,7 @@
   height: 18px;
   padding: 0 var(--as-space-6);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-variant-numeric: tabular-nums;
@@ -75,7 +75,7 @@
 .tabPending {
   padding: var(--as-space-hairline) var(--as-space-6);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-regular);
@@ -225,7 +225,7 @@
   max-width: 100%;
   padding: var(--as-space-2);
   border-radius: var(--as-radius-sm);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -361,8 +361,9 @@
   background: var(--as-color-surface-hover);
 }
 
+/* 已完成行只做极浅提示：灰不承担「已完成」的语义，划线 + 弱化字色才是主信号。 */
 .rowDone {
-  background: color-mix(in srgb, var(--as-color-surface-hover) 45%, transparent);
+  background: color-mix(in srgb, var(--as-color-surface-raised) 60%, transparent);
 }
 
 .checkBtn {
@@ -462,7 +463,7 @@
 }
 
 .prio_low {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -489,7 +490,7 @@
 }
 
 .status_todo {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
 }
 
@@ -700,7 +701,7 @@
 }
 
 .cardDone {
-  background: color-mix(in srgb, var(--as-color-surface-card) 72%, var(--as-color-surface-hover));
+  background: color-mix(in srgb, var(--as-color-surface-card) 88%, var(--as-color-surface-raised));
 }
 
 .cardMain {
@@ -1024,7 +1025,7 @@
   border: 0;
   border-left: 2px solid var(--as-color-border-strong);
   border-radius: 0 var(--as-radius-xs) var(--as-radius-xs) 0;
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-family: inherit;
   font-size: var(--as-font-size-sm);
@@ -1157,7 +1158,7 @@
   margin-left: auto;
   padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
 }
@@ -1205,7 +1206,7 @@
 }
 
 .projectPill {
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-muted);
 }
 
@@ -1688,7 +1689,7 @@
   flex-shrink: 0;
   padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
@@ -1794,7 +1795,7 @@
   align-items: center;
   padding: var(--as-space-hairline) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-weight: var(--as-font-weight-medium);
 }
@@ -2083,7 +2084,7 @@
   align-items: center;
   padding: var(--as-space-4) var(--as-space-8);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);

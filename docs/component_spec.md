@@ -28,6 +28,8 @@
 - **Topbar**：页面标题/面包屑；移动端菜单按钮；用户菜单（用量统计/系统设置/退出登录）；不放全局搜索（原型无）。
 - **SettingsNav**：设置分组锚点（桌面左侧、移动横向滚动），当前项 `aria-current="true"`。
 
+口径（折叠入口归属，对齐 Kimi / 豆包 / 千问 2026-12-26 实拍）：展开态「收起侧栏」按钮在侧栏头部右上；折叠态侧栏收为 64px 导轨后**不在导轨内放按钮**，改由主内容区顶部栏左上渲染「展开侧栏」按钮（36×36、`aria-pressed`、`aria-controls="app-sidebar"`、含 `::after` 热区）。移动端顶部栏左上常驻抽屉入口。
+
 ### 2.2 对话
 - **ChatComposer**：自适应高度 textarea（1–8 行，超出滚动）；`Enter` 发送，`Shift+Enter` 换行，输入法组合中不触发发送（`isComposing`）；发送按钮在空白且无附件时禁用；附件按钮弹出文件选择（`accept` 白名单）；附件 chip 可移除；模型选择器显示当前模型，不可用时显示“未选择模型”并禁用发送；生成中发送按钮变为“停止生成”；草稿按 对话/新对话 维度节流保存（生产节流 500ms 调用 PATCH draft 或本地草稿+发送时提交；切换会话不串话）。
 - **MessageItem**：用户消息右对齐/助手左对齐（按原型）；助手正文 Markdown 白名单渲染；引用上标可点击打开 **CitationPopover/Modal**（展示文档名、分段序号、原文、得分、复制）；底部操作：复制、保存为成果（助手完成态）；错误态显示错误文案 + “重试”；停止态显示“已停止生成”；流式时末尾光标动画，`aria-live="polite"` 容器只在完成/分段时可读更新（避免逐字读屏骚扰）。
@@ -122,6 +124,26 @@
 3. 状态色 `success-text` / `danger-text` / `warning-text` 必须与其 soft 底成对出现；浅色 `warning-text` 用 `#92400e`（原 `#b45309` 在 `surface-pressed` 上 4.03:1 不达标，现 5.69:1）。
 4. 字体族只写系统栈（`--as-font-sans`：`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif`）。仓库无 `@font-face`、无字体文件、CSP 为 `font-src 'self' data:` 时不写自定义字体名——写了也永不生效，只会让「设计稿字体」与「真实渲染」脱节。要自托管必须同时提交 `@font-face` 与字体文件。
 5. 守卫：`lib/token_contrast_guard.test.ts` 强制可读四档（含 placeholder）× 7 个表面 ≥4.5（`surface`/`sidebar`/`raised`/`elevated`/`card`/`hover`/`pressed`，hover 与 pressed 不作豁免）、`text-on-accent` × 实底三态、状态色 × 表面与 soft 底、tone 色 × soft 底，并断言「一语义一色值」「可读档单调」「disabled 必须弱于所有可读档」；`lib/contrast_guard.test.ts` 复用同一数学模块 `lib/color_contrast.ts`。
+
+### 2.9 中性灰职责（表面分层）
+
+灰阶只承担「状态、层级、分割」，不承担「分区底色」。判据取自外部通用体系：Ant Design / Arco 的 `colorBgContainer` 是白（暗色为抬升面），`colorFill*` 灰阶只用于 hover / active / disabled / 分割；Material 3 的 `surface` 与 `surfaceContainer` 只差一级明度，交互反馈才用 state layer；WCAG 2.2 AA 1.4.3 要求正文对比度按真实表面计算，大面积浅灰底会把 12px 辅助文字压到临界。
+
+| 表面令牌 | 浅色 | 深色 | 允许用途 |
+|---|---|---|---|
+| `surface` | `#ffffff` | `#141518` | 页面/卡片主底 |
+| `surface-card` | `#ffffff` | `#1e2025` | 卡片、输入区、白底描边控件 |
+| `surface-raised` | `#f7f8fa` | `#1e2025` | 静态分区底色：表头、看板列、代码块、引用块、骨架块、进度轨道 |
+| `surface-hover` | `#f2f3f5` | `#24262c` | **仅** `:hover` 状态 |
+| `surface-pressed` | `#e5e6eb` | `#2b2e35` | **仅** `:active` / `[aria-pressed]` 等按下态 |
+
+口径：
+
+1. 没有状态伪类（`:hover`/`:active`/`:focus`/`:disabled`/`:checked`/`[aria-*]`/`::`）的规则，**不得**把 `surface-hover` / `surface-pressed` 当 `background`；静态分区一律 `surface-raised` 或 `surface-card` + 1px `border`。这条取代此前 69 处把悬停/按下灰当实体填充的写法。
+2. 可交互的圆形/胶囊控件（`+` 附件、模型/助手选择器、发送按钮）用白底 + `border` + 灰字，不用实心灰块；禁用态同样保持白底描边、只弱化文字色（`text-muted`），因为「禁用」不等于「灰块」。
+3. 「已完成/已读」这类语义优先用划线、弱化字色、图标表达，不加整块灰底；若需要极浅提示，只能 `color-mix(surface-raised 60%, transparent)` 量级。
+4. 灰仍保留在：文字层级（`text-*`）、描边（`border*`）、禁用文字（`text-disabled`）、悬停与按下反馈、骨架（`skeleton`）、遮罩。
+5. 守卫：`lib/neutral_surface_guard.test.ts` 扫描全部 CSS，断言「无状态选择器的规则不出现 `surface-hover`/`surface-pressed` 背景」「hover/pressed/raised 三档令牌仍在」「`.sendBtn:disabled`、`.attachTrigger`、`.pickerTrigger` 为白底 + 描边」。
 
 ## 3. 组件状态与可访问性统一要求
 

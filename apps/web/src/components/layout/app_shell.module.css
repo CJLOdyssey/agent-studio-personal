@@ -120,6 +120,39 @@
   border-radius: var(--as-radius-sm);
 }
 
+/* 折叠后主内容区顶栏左上的展开入口：只在桌面出现，移动端由抽屉按钮承担。 */
+.expandBtn {
+  display: none;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-secondary);
+}
+
+.expandBtn:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
+.expandBtn::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: var(--as-radius-sm);
+}
+
+@media (pointer: coarse) {
+  .expandBtn::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
+}
+
 .menuBtn::after {
   content: '';
   position: absolute;
@@ -618,6 +651,12 @@
 
   .content {
     padding: var(--as-space-8) var(--as-space-20) var(--as-space-32);
+  }
+}
+
+@media (min-width: 1024px) {
+  .expandBtn {
+    display: inline-flex;
   }
 }
 

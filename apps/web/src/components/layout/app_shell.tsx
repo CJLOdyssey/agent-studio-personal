@@ -202,16 +202,19 @@ export function AppShell() {
               className={styles.brandWordmark}
             />
           </NavLink>
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
-            title={collapsed ? '展开侧栏' : '收起侧栏'}
-            aria-pressed={collapsed}
-            onClick={toggleCollapsed}
-          >
-            <Icon name="panel" size={ICON_SIZE.lg} />
-          </button>
+          {/* 展开态：折叠入口留在侧栏头部（与 Kimi / 千问 同位）；折叠后按钮落到主内容区顶部栏。 */}
+          {!collapsed && (
+            <button
+              type="button"
+              className={styles.collapseBtn}
+              aria-label="收起侧栏"
+              title="收起侧栏"
+              aria-pressed={false}
+              onClick={toggleCollapsed}
+            >
+              <Icon name="panel" size={ICON_SIZE.lg} />
+            </button>
+          )}
         </div>
 
         <div className={styles.newChatWrap}>
@@ -349,6 +352,19 @@ export function AppShell() {
       <div className={styles.mainCol}>
         <header className={styles.topbar}>
           <div className={styles.topbarLeft}>
+            {collapsed && (
+              <button
+                type="button"
+                className={styles.expandBtn}
+                aria-label="展开侧栏"
+                title="展开侧栏"
+                aria-pressed
+                aria-controls="app-sidebar"
+                onClick={toggleCollapsed}
+              >
+                <Icon name="panel" size={ICON_SIZE.lg} />
+              </button>
+            )}
             <button
               ref={mobileMenuButtonRef}
               type="button"

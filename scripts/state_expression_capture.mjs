@@ -384,7 +384,8 @@ const SCENES = [
       )
       const rect = visible[0]?.getBoundingClientRect()
       const brandLink = rail?.querySelector('div > a')
-      const toggle = rail?.querySelector('div > button')
+      // 折叠后展开入口已搬到主内容区顶部栏，导轨内不再放按钮。
+      const toggle = document.querySelector('header button[aria-label="展开侧栏"]')
       const brandBox = brandLink?.getBoundingClientRect()
       const toggleBox = toggle?.getBoundingClientRect()
       // 导轨里品牌链接与折叠按钮必须都还有真实可点面积，且两个盒子不得相交。
@@ -405,7 +406,10 @@ const SCENES = [
         box: rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : null,
         brandWidth: brandBox ? Math.round(brandBox.width) : 0,
         toggleLabel: toggle?.getAttribute('aria-label') ?? null,
-        toggleInRail: Boolean(toggleBox && toggleBox.right <= (rail?.getBoundingClientRect().right ?? 0)),
+        toggleInTopbar: Boolean(
+          toggleBox && toggleBox.top < 56 && toggleBox.left >= (rail?.getBoundingClientRect().right ?? 0),
+        ),
+        railHasButton: Boolean(rail?.firstElementChild?.querySelector('button')),
         intersects,
         overflows: rail ? rail.scrollWidth > rail.clientWidth + 1 : null,
       }
@@ -417,7 +421,8 @@ const SCENES = [
       loaded: probe.loaded,
       sized: probe.box === '24x24',
       brandClickable: probe.brandWidth >= 24,
-      expandInRail: probe.toggleLabel === '展开侧栏' && probe.toggleInRail === true,
+      expandInTopbar: probe.toggleLabel === '展开侧栏' && probe.toggleInTopbar === true,
+      railNoButton: probe.railHasButton === false,
       noOverlap: probe.intersects === false,
       noOverflow: probe.overflows === false,
     }),

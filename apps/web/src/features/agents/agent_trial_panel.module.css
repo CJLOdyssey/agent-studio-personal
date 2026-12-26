@@ -371,7 +371,7 @@
 .toolChip {
   padding: var(--as-space-hairline) var(--as-space-6);
   border-radius: var(--as-radius-full);
-  background: var(--as-color-surface-hover);
+  background: var(--as-color-surface-raised);
 }
 
 .toolError {

@@ -30,14 +30,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-C7bVt3wK.js",
+      "index-D__zmVTe.js",
       "vendor-query-CBd7NK45.js",
-      "cn-hZG6twJP.js",
-      "modal-ByuWR8LV.js",
-      "errors-C9HsOGF3.js",
+      "format-DnMBrZCp.js",
+      "cn-CEMUZ_QR.js",
       "idempotency-BYromBCR.js",
-      "knowledge_utils-Cakn9zQM.js",
-      "knowledge_detail_page-DLwjEK7_.js"
+      "knowledge_utils-zLFGByXZ.js",
+      "knowledge_detail_page-CUCLcfR0.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -73,14 +72,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-C7bVt3wK.js",
+      "index-D__zmVTe.js",
       "vendor-query-CBd7NK45.js",
-      "errors-C9HsOGF3.js",
-      "modal-ByuWR8LV.js",
-      "cn-hZG6twJP.js",
-      "knowledge_utils-Cakn9zQM.js",
-      "idempotency-BYromBCR.js",
-      "knowledge_detail_page-DLwjEK7_.js"
+      "cn-CEMUZ_QR.js",
+      "format-DnMBrZCp.js",
+      "knowledge_detail_page-CUCLcfR0.js",
+      "knowledge_utils-zLFGByXZ.js",
+      "idempotency-BYromBCR.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -116,14 +114,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-C7bVt3wK.js",
-      "cn-hZG6twJP.js",
       "vendor-query-CBd7NK45.js",
-      "errors-C9HsOGF3.js",
-      "modal-ByuWR8LV.js",
+      "index-D__zmVTe.js",
+      "format-DnMBrZCp.js",
+      "cn-CEMUZ_QR.js",
+      "knowledge_detail_page-CUCLcfR0.js",
       "idempotency-BYromBCR.js",
-      "knowledge_utils-Cakn9zQM.js",
-      "knowledge_detail_page-DLwjEK7_.js"
+      "knowledge_utils-zLFGByXZ.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -197,16 +194,19 @@
   },
   {
     "id": "LOGIN-ENTRY-desktop_light",
-    "routeChunks": [],
-    "loaded": [
-      "rolldown-runtime-Dl_DZoUm.js",
-      "index-C7bVt3wK.js",
-      "vendor-query-CBd7NK45.js",
-      "cn-hZG6twJP.js",
-      "modal-ByuWR8LV.js",
-      "errors-C9HsOGF3.js"
+    "routeChunks": [
+      "format-DnMBrZCp.js"
     ],
-    "businessChunksLeaked": [],
+    "loaded": [
+      "index-D__zmVTe.js",
+      "rolldown-runtime-Dl_DZoUm.js",
+      "cn-CEMUZ_QR.js",
+      "vendor-query-CBd7NK45.js",
+      "format-DnMBrZCp.js"
+    ],
+    "businessChunksLeaked": [
+      "format-DnMBrZCp.js"
+    ],
     "pageErrors": []
   }
 ]
