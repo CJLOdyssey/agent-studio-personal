@@ -72,7 +72,7 @@ describe('neutral surfaces stay out of static fills', () => {
     const pick = (name: string, scope: string) => {
       const block = scope === 'dark' ? tokens.slice(tokens.indexOf("[data-theme='dark']")) : tokens
       const match = block.match(new RegExp(`${name}:\\s*([^;]+);`))
-      return match?.[1].trim()
+      return match?.[1]?.trim()
     }
     // 侧栏不再是一块灰底：与主内容同表面，层级交给 1px 分隔线。
     expect(pick('--as-color-surface-sidebar', 'light')).toBe(pick('--as-color-surface', 'light'))
