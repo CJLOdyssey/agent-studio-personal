@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T14:14:31.954Z",
+  "capturedAt": "2026-12-26T15:00:15.126Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -281,8 +281,8 @@
       "probe": {
         "hasSend": true,
         "disabled": true,
-        "describedBy": "chat-send-blocked-reason",
-        "reasonText": "还没有可用模型，请先在「模型服务」中配置并启用一个模型",
+        "describedBy": "chat-models-blocker",
+        "reasonText": "还没有可用的对话模型。请先在「模型服务」添加供应商并启用对话模型。去配置模型服务",
         "homeBrandVariant": "glyph",
         "homeBrandBox": "40x40"
       },

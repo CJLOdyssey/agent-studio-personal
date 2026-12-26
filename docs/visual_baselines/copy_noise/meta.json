@@ -1,0 +1,27 @@
+{
+  "chat_home_light.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "copy_noise_capture.mjs @ vite preview"
+  },
+  "models_list_light.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "copy_noise_capture.mjs @ vite preview"
+  },
+  "knowledge_detail_light.png": {
+    "viewport": "1280x900@2x",
+    "theme": "light",
+    "source": "copy_noise_capture.mjs @ vite preview"
+  },
+  "workspace_todo_drawer_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "copy_noise_capture.mjs @ vite preview"
+  },
+  "register_light.png": {
+    "viewport": "1280x900@2x",
+    "theme": "light",
+    "source": "copy_noise_capture.mjs @ vite preview"
+  }
+}

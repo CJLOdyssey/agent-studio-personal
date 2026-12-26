@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T12:52:30.888Z",
+  "capturedAt": "2026-12-26T15:00:38.471Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -203,7 +203,7 @@
         "desc": "请先在「模型服务」中添加供应商并启用对话模型。",
         "hasAction": true,
         "sendDisabled": true,
-        "reason": "还没有可用模型，请先在「模型服务」中配置并启用一个模型"
+        "reason": "还没有可用的对话模型。请先在「模型服务」添加供应商并启用对话模型。去配置模型服务"
       },
       "assertions": {
         "emptyTitle": true,

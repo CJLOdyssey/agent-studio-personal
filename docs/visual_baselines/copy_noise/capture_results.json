@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-26T15:01:50.414Z",
+  "results": [
+    {
+      "name": "chat_home_no_standing_copy",
+      "ok": true,
+      "detail": {
+        "subtitle": false,
+        "rule": false,
+        "paragraphsAfterCard": 0,
+        "cardInViewport": true
+      }
+    },
+    {
+      "name": "models_card_head_trimmed",
+      "ok": true,
+      "detail": {
+        "repeatsFilter": false,
+        "keepsClarification": true
+      }
+    },
+    {
+      "name": "knowledge_search_block_no_footnote",
+      "ok": true,
+      "detail": {
+        "footnote": false,
+        "hasSearchBlock": true
+      }
+    },
+    {
+      "name": "todo_drawer_no_standing_rule",
+      "ok": true,
+      "detail": {
+        "hint": false,
+        "hasDrawer": true,
+        "opened": true
+      }
+    },
+    {
+      "name": "register_lead_single_sentence",
+      "ok": true,
+      "detail": {
+        "lead": "使用邮箱注册，注册后即可配置模型并开始对话。",
+        "repeatsBrand": false
+      }
+    }
+  ]
+}
