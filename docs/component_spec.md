@@ -175,6 +175,25 @@
 4. 灰仍保留在：文字层级（`text-*`）、描边（`border*`）、禁用文字（`text-disabled`）、悬停与按下反馈、骨架（`skeleton`）、遮罩。
 5. 守卫：`lib/neutral_surface_guard.test.ts` 扫描全部 CSS，断言「无状态选择器的规则不出现 `surface-hover`/`surface-pressed` 背景」「hover/pressed/raised 三档令牌仍在」「`.sendBtn:disabled`、`.attachTrigger`、`.pickerTrigger` 为白底 + 描边」。
 
+### 2.10 图标按钮交互态契约（六态）
+
+图标按钮不是「自己写一套悬停」，而是一份六态契约。判据来自外部体系：Ant 的 `colorBgContainer` 与 `colorFill*` 分工、Material 3 的 state layer、WCAG 2.2 AA 1.4.11（图标与所在表面成对）。
+
+| 态 | 触发 | 背景 | 图标 |
+|---|---|---|---|
+| 静 | 默认 | `transparent`（outlined 变体为 `surface-card` + 1px `border`） | `icon-muted` |
+| 悬停 | `:hover:not(:disabled)` | `surface-hover` | `icon-default` |
+| 按下 | `:active:not(:disabled)` | `surface-pressed` | `icon-default` |
+| 展开 | `[aria-expanded='true']` | `surface-hover` | `icon-default` |
+| 选中 | `[aria-pressed='true']` | `accent-soft` | `accent` |
+| 禁用 | `:disabled` | 保持原底（不铺灰） | `icon-disabled`（**不许用 `opacity` 灰化**） |
+
+1. 基元是 `components/ui/ui.module.css` 的 `.btnIcon`（视觉 28px，触控区 40px，粗指针 48px）与 `.btnGhost`（带文字的幽灵按钮，同一套态）。新图标按钮直接用基元，不再自建悬停。
+2. 三种合法变体：`ghost`（透明底）、`outlined`（白底描边，用于输入区 `+`）、`tinted`（坐在状态色浅底上，悬停/按下用同色相 `color-mix` 加深，如同 `danger-soft` 错误横幅里的关闭钮）。除此之外不接受第四种写法。
+3. 已有图标控件按此归位（11 项）：`.btnIcon`、`.close`、`.moreBtn`、`.inlineClose`、`.attRemove`、`.attachTrigger`、`.kbBack`、`.collapseBtn`、`.menuBtn`、`.iconBtn`、`.submitError button`。归位内容包括：悬停底不得借用 `surface-pressed`（原 `.iconBtn`/`.moreBtn`/`.attRemove` 三处错档）、悬停图标不得借用 `text-primary`（原 8 处）、禁用不得用 `opacity`（原 3 处）。
+4. 选中态必须「底 + 图标」一起换；只换图标不换底等于状态不可辨。
+5. 守卫：`lib/interaction_state_guard.test.ts`（51 例）全项目扫描「`:hover` 不得用 `surface-pressed`」「`:active` 不得用 `surface-hover`」「`[aria-pressed='true']` 必须同时给 `accent-soft` 与 `accent`」，并对 11 项注册表逐项断言静/悬停/按下/禁用四态；触控热区由 `lib/hit_target_guard.test.ts` 的注册表连带覆盖 `.btnIcon`。
+
 ## 3. 组件状态与可访问性统一要求
 
 1. 所有可点击元素用 `<button>`（非按钮跳转用 `<a href>`），禁止 `div onclick`（原型历史代码迁移时修正）。

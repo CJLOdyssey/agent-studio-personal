@@ -172,7 +172,12 @@
 
 .collapseBtn:hover {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
+}
+
+.collapseBtn:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 .newChatWrap {
@@ -459,7 +464,12 @@
 
 .menuBtn:hover {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
+}
+
+.menuBtn:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 .headerTitle {

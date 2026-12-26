@@ -54,6 +54,77 @@
   color: var(--as-color-text-primary);
 }
 
+.btnGhost:active:not(:disabled) {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-text-primary);
+}
+
+.btnGhost[aria-expanded='true'] {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
+/*
+ * 图标按钮基元：六态契约见 docs/component_spec.md §2.10。
+ * 静 transparent+icon-muted / 悬停 surface-hover / 按下 surface-pressed /
+ * 展开 surface-hover / 选中 accent-soft+accent / 禁用 icon-disabled（不灰化）。
+ * 视觉 28px，触控区 40px，粗指针 48px（docs/component_spec.md §1 IconButton）。
+ */
+.btnIcon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-icon-muted);
+  cursor: pointer;
+  transition:
+    background var(--as-duration-fast) var(--as-ease-standard),
+    color var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.btnIcon:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.btnIcon:active:not(:disabled) {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
+}
+
+.btnIcon[aria-expanded='true'] {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.btnIcon[aria-pressed='true'] {
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.btnIcon:disabled {
+  color: var(--as-color-icon-disabled);
+  cursor: not-allowed;
+}
+
+.btnIcon::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: inherit;
+}
+
+@media (pointer: coarse) {
+  .btnIcon::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
+}
+
 .btnDanger {
   border-color: var(--as-color-danger-solid);
   background: var(--as-color-danger-solid);

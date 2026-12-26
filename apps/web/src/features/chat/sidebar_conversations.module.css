@@ -171,8 +171,13 @@
 }
 
 .moreBtn:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.moreBtn:active {
   background: var(--as-color-surface-pressed);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
 }
 
 /* 视觉尺寸保持 26px，触控区扩到 38px（docs/component_spec.md §1 IconButton 触控区 ≥36） */

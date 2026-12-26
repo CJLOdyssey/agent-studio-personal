@@ -313,8 +313,19 @@
   border: 0;
   border-radius: var(--as-radius-full);
   background: transparent;
-  color: inherit;
+  color: var(--as-color-danger-text);
   cursor: pointer;
+}
+
+/* 坐在 danger-soft 浅底上：用同色相加深，而不是换成中性 surface（那会盖掉状态色） */
+.submitError button:hover {
+  background: color-mix(in srgb, var(--as-color-danger-text) 12%, transparent);
+  color: var(--as-color-danger-text);
+}
+
+.submitError button:active {
+  background: color-mix(in srgb, var(--as-color-danger-text) 18%, transparent);
+  color: var(--as-color-danger-text);
 }
 
 /* 视觉 24px，触控区 36px；移动端 44px（component_spec §1 IconButton） */

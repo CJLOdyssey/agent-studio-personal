@@ -558,13 +558,18 @@
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
-  color: var(--as-color-text-muted);
+  color: var(--as-color-icon-muted);
   cursor: pointer;
 }
 
 .iconBtn:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.iconBtn:active {
   background: var(--as-color-surface-pressed);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
 }
 
 .iconDanger:hover {
@@ -573,7 +578,7 @@
 }
 
 .iconBtn:disabled {
-  opacity: 0.4;
+  color: var(--as-color-icon-disabled);
   cursor: wait;
 }
 

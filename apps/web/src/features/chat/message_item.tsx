@@ -7,6 +7,7 @@ import { CitationList } from './citation_list'
 import { formatRunStepLabel } from './chat_format'
 import type { LiveAttachment, LiveExchange, LiveToolCall } from './use_chat_stream'
 import styles from './chat_page.module.css'
+import ui from '../../components/ui/ui.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { formatBytes } from '../../lib/format'
 
@@ -15,6 +16,49 @@ function AssistantAvatar() {
     <span className={styles.assistantAvatar} aria-hidden="true">
       <Icon name="spark" size={ICON_SIZE.md} />
     </span>
+  )
+}
+
+/**
+ * 助手消息动作行。目前只有「复制」具备真实能力：
+ * 「重新生成」需要后端支持替换式重生成（现有 retry 仅接受 status=failed），
+ * 「点赞」需要按消息落库；两者在有真实接口前不渲染，避免出现点了必失败的假入口。
+ */
+function MessageActions({ message }: { message: Message }) {
+  const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content)
+      setCopyFailed(false)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+      setCopyFailed(true)
+    }
+  }
+
+  return (
+    <div className={styles.msgActions} role="group" aria-label="回答操作">
+      <button
+        type="button"
+        className={ui.btnIcon}
+        aria-label={copied ? '已复制回答' : '复制回答'}
+        onClick={() => void handleCopy()}
+      >
+        <Icon name={copied ? 'check' : 'copy'} size={ICON_SIZE.sm} />
+      </button>
+      <span className={styles.srOnly} aria-live="polite">
+        {copied ? '已复制到剪贴板' : copyFailed ? '复制失败，请手动选择文本复制' : ''}
+      </span>
+    </div>
   )
 }
 
@@ -311,6 +355,9 @@ export function ServerMessageItem({
             conversationId={message.conversation_id}
             messageId={message.id}
           />
+        )}
+        {message.content.length > 0 && (message.status === 'complete' || stopped) && (
+          <MessageActions message={message} />
         )}
       </div>
     </article>

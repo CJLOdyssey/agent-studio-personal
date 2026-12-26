@@ -2,7 +2,8 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LiveExchangeItem } from './message_item'
+import { LiveExchangeItem, ServerMessageItem } from './message_item'
+import type { Message } from '../../api/endpoints'
 import type { LiveExchange } from './use_chat_stream'
 
 afterEach(() => {
@@ -65,5 +66,58 @@ describe('LiveExchangeItem failed state', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('没有访问该对话的权限')
     expect(alert).not.toHaveTextContent('可重试此次回复')
+  })
+})
+
+function completeMessage(overrides: Partial<Message> = {}): Message {
+  return {
+    id: 'msg-1',
+    conversation_id: 'conv-1',
+    role: 'assistant',
+    content: '今天的待办有三项：评审、复盘、发布。',
+    status: 'complete',
+    finish_reason: 'stop',
+    model_name_snapshot: 'test-model',
+    input_tokens: 12,
+    output_tokens: 20,
+    usage_estimated: false,
+    created_at: '2026-12-26T08:00:00.000Z',
+    ...overrides,
+  } as Message
+}
+
+describe('ServerMessageItem answer actions', () => {
+  it('copies the answer body and announces the result', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    render(<ServerMessageItem message={completeMessage()} onRetry={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '复制回答' }))
+    expect(writeText).toHaveBeenCalledWith('今天的待办有三项：评审、复盘、发布。')
+    expect(await screen.findByRole('button', { name: '已复制回答' })).toBeInTheDocument()
+    expect(screen.getByText('已复制到剪贴板')).toBeInTheDocument()
+  })
+
+  it('reports a copy failure instead of pretending it worked', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.assign(navigator, { clipboard: { writeText } })
+    render(<ServerMessageItem message={completeMessage()} onRetry={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '复制回答' }))
+    expect(await screen.findByText('复制失败，请手动选择文本复制')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '复制回答' })).toBeInTheDocument()
+  })
+
+  it('offers no action row while the answer is still streaming', () => {
+    render(
+      <ServerMessageItem message={completeMessage({ status: 'streaming' })} onRetry={vi.fn()} />,
+    )
+    expect(screen.queryByRole('group', { name: '回答操作' })).not.toBeInTheDocument()
+  })
+
+  it('does not render a regenerate or thumbs control without a real endpoint behind it', () => {
+    render(<ServerMessageItem message={completeMessage()} onRetry={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: '重新生成' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /有帮助|没帮助/ })).not.toBeInTheDocument()
   })
 })

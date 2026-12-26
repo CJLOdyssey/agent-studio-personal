@@ -80,7 +80,8 @@
   width: 100%;
   margin-bottom: var(--as-space-12);
   padding: var(--as-space-8) var(--as-space-12);
-  border: 1px solid color-mix(in srgb, var(--as-color-warning-solid) 32%, var(--as-color-border-subtle));
+  border: 1px solid
+    color-mix(in srgb, var(--as-color-warning-solid) 32%, var(--as-color-border-subtle));
   border-radius: var(--as-radius-lg);
   background: var(--as-color-warning-soft);
   color: var(--as-color-warning-text);
@@ -234,7 +235,12 @@
 
 .attachTrigger:hover:not(:disabled) {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
+}
+
+.attachTrigger:active:not(:disabled) {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 .attachTriggerActive,
@@ -245,8 +251,10 @@
 }
 
 .attachTrigger:disabled {
+  border-color: var(--as-color-border-subtle);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-icon-disabled);
   cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .attachTrigger::after {
@@ -579,7 +587,12 @@
 
 .kbBack:hover {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
+}
+
+.kbBack:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 .kbTitle {
@@ -831,7 +844,8 @@
   gap: var(--as-space-8);
   margin-bottom: var(--as-space-8);
   padding: var(--as-space-8) var(--as-space-12);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 30%, var(--as-color-border-subtle));
+  border: 1px solid
+    color-mix(in srgb, var(--as-color-danger-solid) 30%, var(--as-color-border-subtle));
   border-radius: var(--as-radius-md);
   background: color-mix(in srgb, var(--as-color-danger-solid) 6%, var(--as-color-surface-card));
   color: var(--as-color-danger-text);
@@ -875,8 +889,18 @@
   border: 0;
   border-radius: var(--as-radius-xs);
   background: transparent;
-  color: inherit;
+  color: var(--as-color-icon-muted);
   cursor: pointer;
+}
+
+.inlineClose:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.inlineClose:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 /* 视觉 24px，触控区 36px；移动端 44px（component_spec §1 IconButton） */
@@ -1050,13 +1074,18 @@
 }
 
 .attRemove:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-icon-default);
+}
+
+.attRemove:active:not(:disabled) {
   background: var(--as-color-surface-pressed);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
 }
 
 .attRemove:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  color: var(--as-color-icon-disabled);
 }
 
 .attProgress {
@@ -1247,6 +1276,13 @@
   padding-top: var(--as-space-2);
 }
 
+.msgActions {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-2);
+  margin-top: var(--as-space-4);
+}
+
 .msgMeta {
   display: flex;
   flex-wrap: wrap;
@@ -1309,7 +1345,8 @@
   gap: var(--as-space-8);
   margin-top: var(--as-space-8);
   padding: var(--as-space-8) var(--as-space-12);
-  border: 1px solid color-mix(in srgb, var(--as-color-danger-solid) 30%, var(--as-color-border-subtle));
+  border: 1px solid
+    color-mix(in srgb, var(--as-color-danger-solid) 30%, var(--as-color-border-subtle));
   border-radius: var(--as-radius-md);
   background: color-mix(in srgb, var(--as-color-danger-solid) 5%, var(--as-color-surface-card));
   color: var(--as-color-danger-text);

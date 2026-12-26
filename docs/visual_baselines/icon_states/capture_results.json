@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "results": [
+    {
+      "name": "action row holds only the copy control",
+      "ok": true,
+      "count": 1,
+      "labels": [
+        "复制回答"
+      ],
+      "hasRegenerate": false,
+      "hasThumbs": false
+    },
+    {
+      "name": "resting state is transparent with the muted icon",
+      "ok": true,
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(84, 95, 110)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    },
+    {
+      "name": "hit area reaches 16px outside the 28px box",
+      "ok": true,
+      "hitAt16px": true
+    },
+    {
+      "name": "no horizontal overflow at rest",
+      "ok": true,
+      "overflowX": false
+    },
+    {
+      "name": "hover lands on surface-hover and raises the icon",
+      "ok": true,
+      "background": "rgb(242, 243, 245)",
+      "color": "rgb(72, 82, 95)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    },
+    {
+      "name": "pressed lands on surface-pressed",
+      "ok": true,
+      "background": "rgb(229, 230, 235)",
+      "color": "rgb(72, 82, 95)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    },
+    {
+      "name": "dark theme keeps the pairing",
+      "ok": true,
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(167, 174, 185)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    },
+    {
+      "name": "dark hover uses the dark surface-hover",
+      "ok": true,
+      "background": "rgb(36, 38, 44)",
+      "color": "rgb(201, 205, 212)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    },
+    {
+      "name": "mobile keeps the target and the layout",
+      "ok": true,
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(84, 95, 110)",
+      "width": 28,
+      "height": 28,
+      "hitAt16px": true,
+      "overflowX": false
+    }
+  ]
+}

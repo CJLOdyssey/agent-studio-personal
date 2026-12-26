@@ -72,7 +72,12 @@
 
 .close:hover {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
+}
+
+.close:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
 }
 
 /* 视觉尺寸保持 24px，触控区扩到 36px（docs/component_spec.md §1 IconButton 触控区 ≥36） */
