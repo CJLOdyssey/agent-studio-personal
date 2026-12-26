@@ -67,6 +67,26 @@ describe('neutral surfaces stay out of static fills', () => {
     expect(tokens).toContain('--as-color-surface-raised')
   })
 
+  it('keeps the sidebar on the same surface as the content, split by a border', () => {
+    const tokens = readFileSync(join(ROOT, 'styles/tokens.css'), 'utf8')
+    const pick = (name: string, scope: string) => {
+      const block = scope === 'dark' ? tokens.slice(tokens.indexOf("[data-theme='dark']")) : tokens
+      const match = block.match(new RegExp(`${name}:\\s*([^;]+);`))
+      return match?.[1].trim()
+    }
+    // 侧栏不再是一块灰底：与主内容同表面，层级交给 1px 分隔线。
+    expect(pick('--as-color-surface-sidebar', 'light')).toBe(pick('--as-color-surface', 'light'))
+    expect(pick('--as-color-surface-sidebar', 'dark')).toBe(pick('--as-color-surface', 'dark'))
+
+    const shell = readFileSync(join(ROOT, 'components/layout/app_shell.module.css'), 'utf8')
+    const sidebarRule = rulesOf('components/layout/app_shell.module.css').find(
+      (entry) => entry.selector === '.sidebar',
+    )
+    expect(sidebarRule?.body).toMatch(/background:\s*var\(--as-color-surface-sidebar\)/)
+    expect(sidebarRule?.body).toMatch(/border-right:\s*1px solid var\(--as-color-border/)
+    expect(shell).toContain('.sidebar')
+  })
+
   it('disables the send button to a white surface with a border, not a gray block', () => {
     const css = readFileSync(join(ROOT, 'features/chat/chat_page.module.css'), 'utf8')
     const rule = rulesOf('features/chat/chat_page.module.css').find(

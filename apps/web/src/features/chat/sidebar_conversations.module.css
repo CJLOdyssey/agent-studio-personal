@@ -24,7 +24,8 @@
   width: 100%;
   height: 34px;
   padding: 0 var(--as-space-8) 0 var(--as-space-32);
-  border: 1px solid var(--as-color-border-subtle);
+  /* 侧栏已与主内容同为白底，搜索框靠 1px 分隔线描边而不是灰填充来成型。 */
+  border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-surface-card);
   color: var(--as-color-text-primary);

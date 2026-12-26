@@ -30,13 +30,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-D__zmVTe.js",
+      "index-nlZCoo2r.js",
       "vendor-query-CBd7NK45.js",
-      "format-DnMBrZCp.js",
       "cn-CEMUZ_QR.js",
+      "format-DnMBrZCp.js",
       "idempotency-BYromBCR.js",
       "knowledge_utils-zLFGByXZ.js",
-      "knowledge_detail_page-CUCLcfR0.js"
+      "knowledge_detail_page-BfwLvCh2.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -72,13 +72,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-D__zmVTe.js",
+      "index-nlZCoo2r.js",
       "vendor-query-CBd7NK45.js",
       "cn-CEMUZ_QR.js",
       "format-DnMBrZCp.js",
-      "knowledge_detail_page-CUCLcfR0.js",
       "knowledge_utils-zLFGByXZ.js",
-      "idempotency-BYromBCR.js"
+      "idempotency-BYromBCR.js",
+      "knowledge_detail_page-BfwLvCh2.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -114,13 +114,13 @@
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "vendor-query-CBd7NK45.js",
-      "index-D__zmVTe.js",
-      "format-DnMBrZCp.js",
+      "index-nlZCoo2r.js",
       "cn-CEMUZ_QR.js",
-      "knowledge_detail_page-CUCLcfR0.js",
+      "vendor-query-CBd7NK45.js",
+      "format-DnMBrZCp.js",
+      "knowledge_utils-zLFGByXZ.js",
       "idempotency-BYromBCR.js",
-      "knowledge_utils-zLFGByXZ.js"
+      "knowledge_detail_page-BfwLvCh2.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -198,8 +198,8 @@
       "format-DnMBrZCp.js"
     ],
     "loaded": [
-      "index-D__zmVTe.js",
       "rolldown-runtime-Dl_DZoUm.js",
+      "index-nlZCoo2r.js",
       "cn-CEMUZ_QR.js",
       "vendor-query-CBd7NK45.js",
       "format-DnMBrZCp.js"
