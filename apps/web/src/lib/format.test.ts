@@ -10,6 +10,7 @@ import {
   formatNumber,
   formatPercent,
   formatRelativeTime,
+  formatShortDateTime,
   formatTokenCount,
 } from './format'
 
@@ -50,6 +51,13 @@ describe('number formatting helpers', () => {
     const formatted = formatDateTime('2026-12-25T12:00:00.000Z')
     expect(formatted).toContain('2026')
     expect(formatted).not.toBe('—')
+  })
+
+  it('formats table timestamps without the year and keeps the em dash for invalid input', () => {
+    expect(formatShortDateTime(null)).toBe('—')
+    expect(formatShortDateTime('')).toBe('—')
+    expect(formatShortDateTime('not-a-date')).toBe('—')
+    expect(formatShortDateTime('2026-12-25T12:00:00.000Z')).toMatch(/^\d{2}-\d{2} \d{2}:\d{2}$/)
   })
 
   it('joins truthy class names and drops empty entries', () => {

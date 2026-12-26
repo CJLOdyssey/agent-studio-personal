@@ -30,6 +30,22 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date)
 }
 
+/** 表格内的紧凑时间：省略年份（当年场景），完整值请用 hover title 呈现。 */
+export function formatShortDateTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  const parts = new Intl.DateTimeFormat(formatLocale(), {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+}
+
 export function formatPercent(ratio: number | null | undefined): string {
   if (ratio == null || !Number.isFinite(ratio)) return '0%'
   return `${Math.round(ratio * 100)}%`

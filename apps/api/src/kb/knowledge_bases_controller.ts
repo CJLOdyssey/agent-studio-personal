@@ -87,6 +87,32 @@ export class KnowledgeBasesController {
     return this.kbs.getKnowledgeBase(userId, id)
   }
 
+  @Patch('knowledge-bases/:id')
+  async updateKnowledgeBase(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateKnowledgeBase(userId, id, body, requestContext(req))
+  }
+
+  @Get('knowledge-bases/:id/test-history')
+  async listKnowledgeBaseTestHistory(
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    const limit =
+      typeof query === 'object' &&
+      query !== null &&
+      typeof (query as Record<string, unknown>).limit === 'string'
+        ? ((query as Record<string, string>).limit as string)
+        : undefined
+    return this.kbs.listSearchHistory(userId, id, limit)
+  }
+
   @Post('knowledge-bases/:id/documents')
   @HttpCode(202)
   async createDocument(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {

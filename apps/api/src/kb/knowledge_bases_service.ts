@@ -61,6 +61,25 @@ const updateFolderSchema = z
     message: '至少提供一个可更新字段',
   })
 
+const updateKbSchema = z
+  .object({
+    name: z.string().max(200).optional(),
+    description: z.string().max(400).nullable().optional(),
+    folder_id: z.string().uuid().nullable().optional(),
+    agent_model_id: z.string().uuid().nullable().optional(),
+    vlm_model_id: z.string().uuid().nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.description !== undefined ||
+      value.folder_id !== undefined ||
+      value.agent_model_id !== undefined ||
+      value.vlm_model_id !== undefined,
+    { message: '至少提供一个可更新字段' },
+  )
+
 const createDocumentSchema = z
   .object({
     file_id: z.string().uuid(),
@@ -103,6 +122,13 @@ export interface RequestContext {
   requestId: string
   ip?: string
   userAgent?: string
+}
+
+export interface KbTestHistoryView {
+  id: string
+  query: string
+  duration_ms: number
+  created_at: string
 }
 
 export interface KBFolderView {
@@ -985,6 +1011,155 @@ export class KnowledgeBasesService {
     })
     if (!row) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     return mapKnowledgeBase(row)
+  }
+
+  async updateKnowledgeBase(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<KnowledgeBaseView> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = updateKbSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const input = parsed.data
+    let nextName: string | undefined
+    if (input.name !== undefined) {
+      const nameError = validateKbName(input.name)
+      if (nameError) {
+        throw new AppError(400, 'VALIDATION_ERROR', nameError, [
+          { field: 'name', reason: 'invalid' },
+        ])
+      }
+      nextName = input.name.trim()
+    }
+    let nextDescription: string | null | undefined
+    if (input.description !== undefined) {
+      const trimmed = input.description === null ? null : input.description.trim()
+      if (trimmed !== null && trimmed !== '') {
+        if (hasControlChars(trimmed)) {
+          throw new AppError(400, 'VALIDATION_ERROR', '知识库描述不能包含控制字符', [
+            { field: 'description', reason: 'invalid' },
+          ])
+        }
+        if (Array.from(trimmed).length > 200) {
+          throw new AppError(400, 'VALIDATION_ERROR', '知识库描述不能超过 200 个字符', [
+            { field: 'description', reason: 'too_long' },
+          ])
+        }
+      }
+      nextDescription = trimmed === '' ? null : trimmed
+    }
+
+    const updated = await this.withUserContext(userId, async (client) => {
+      if (input.folder_id) {
+        const folder = await client.query(
+          'SELECT id FROM kb_folders WHERE id = $1 AND user_id = $2 FOR SHARE',
+          [input.folder_id, userId],
+        )
+        if (!folder.rowCount) {
+          throw new AppError(400, 'VALIDATION_ERROR', '文件夹不存在或无权访问', [
+            { field: 'folder_id', reason: 'invalid' },
+          ])
+        }
+      }
+      if (input.agent_model_id) {
+        await this.validateModel(client, userId, input.agent_model_id, 'agent_model_id', 'chat')
+      }
+      if (input.vlm_model_id) {
+        await this.validateModel(client, userId, input.vlm_model_id, 'vlm_model_id', 'chat', true)
+      }
+      const sets: string[] = []
+      const values: unknown[] = [kbId, userId]
+      if (nextName !== undefined) {
+        values.push(nextName)
+        sets.push(`name = $${values.length}`)
+      }
+      if (nextDescription !== undefined) {
+        values.push(nextDescription)
+        sets.push(`description = $${values.length}`)
+      }
+      if (input.folder_id !== undefined) {
+        values.push(input.folder_id)
+        sets.push(`folder_id = $${values.length}`)
+      }
+      if (input.agent_model_id !== undefined) {
+        values.push(input.agent_model_id)
+        sets.push(`agent_model_id = $${values.length}`)
+      }
+      if (input.vlm_model_id !== undefined) {
+        values.push(input.vlm_model_id)
+        sets.push(`vlm_model_id = $${values.length}`)
+      }
+      sets.push('updated_at = now()')
+      try {
+        const res = await client.query<KnowledgeBaseRow>(
+          `WITH updated AS (
+             UPDATE knowledge_bases SET ${sets.join(', ')}
+             WHERE id = $1 AND user_id = $2
+             RETURNING *
+           )
+           SELECT ${KB_COLUMNS} FROM updated kb`,
+          values,
+        )
+        if (!res.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+        return res.rows[0]!
+      } catch (err) {
+        if ((err as { code?: string }).code === '23505') {
+          throw new AppError(409, 'CONFLICT', '知识库名称已存在', [
+            { field: 'name', reason: 'duplicate' },
+          ])
+        }
+        throw err
+      }
+    })
+    const view = mapKnowledgeBase(updated)
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: view.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { kb_id: view.id },
+    })
+    return view
+  }
+
+  async listSearchHistory(
+    userId: string,
+    kbId: string,
+    rawLimit?: string,
+  ): Promise<{ items: KbTestHistoryView[] }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsedLimit = Number.parseInt(rawLimit ?? '10', 10)
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 10, 1), 50)
+    const rows = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<{
+        id: string
+        query: string
+        duration_ms: number
+        created_at: Date
+      }>(
+        `SELECT id, query, duration_ms, created_at
+         FROM kb_test_history
+         WHERE kb_id = $1 AND user_id = $2
+         ORDER BY created_at DESC, id DESC
+         LIMIT $3`,
+        [kbId, userId, limit],
+      )
+      return res.rows
+    })
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        query: row.query,
+        duration_ms: row.duration_ms,
+        created_at: iso(row.created_at),
+      })),
+    }
   }
 
   async getSearchConfig(userId: string, kbId: string): Promise<SearchConfigView> {

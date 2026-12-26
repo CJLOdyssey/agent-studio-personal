@@ -13,6 +13,7 @@ import {
   kbApi,
   modelsApi,
   type KbJob,
+  type KbChunk,
   type KbDocument,
   type KBFolder,
   type SearchConfig,
@@ -49,6 +50,12 @@ vi.mock('../../api/endpoints', () => ({
     updateDocument: vi.fn(),
     deleteDocument: vi.fn(),
     listChunks: vi.fn(),
+    insertChunk: vi.fn(),
+    updateChunk: vi.fn(),
+    deleteChunk: vi.fn(),
+    update: vi.fn(),
+    testHistory: vi.fn(),
+    listAgents: vi.fn(),
   },
   jobsApi: { get: vi.fn() },
   modelsApi: { listModels: vi.fn(), listProviders: vi.fn() },
@@ -71,6 +78,11 @@ const updateDocument = vi.mocked(kbApi.updateDocument)
 const createDocument = vi.mocked(kbApi.createDocument)
 const listModels = vi.mocked(modelsApi.listModels)
 const listProviders = vi.mocked(modelsApi.listProviders)
+const listTestHistory = vi.mocked(kbApi.testHistory)
+const listAgents = vi.mocked(kbApi.listAgents)
+const listChunks = vi.mocked(kbApi.listChunks)
+const updateChunk = vi.mocked(kbApi.updateChunk)
+const insertChunk = vi.mocked(kbApi.insertChunk)
 const getJob = vi.mocked(jobsApi.get)
 const uploadKbDocument = vi.mocked(filesApi.uploadKbDocument)
 
@@ -207,6 +219,20 @@ const failedDoc: KbDocument = {
   error_message: '文件已损坏或受密码保护',
 }
 
+const sampleChunk: KbChunk = {
+  id: 'chunk-1',
+  document_id: 'doc-1',
+  seq: 1,
+  content: '退款申请需在签收后 7 天内提交。',
+  token_count: 18,
+  enabled: true,
+  embedding_model_id: 'model-embed-1',
+  embedding_dim: 1024,
+  metadata: {},
+  created_at: '2026-12-21T08:05:00.000Z',
+  updated_at: '2026-12-21T08:05:00.000Z',
+}
+
 const failedJob: KbJob = {
   id: 'job-1',
   type: 'kb_reindex',
@@ -255,6 +281,9 @@ beforeEach(() => {
   }))
   listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
   getSearchConfig.mockResolvedValue(defaultSearchConfig)
+  listTestHistory.mockResolvedValue({ items: [] })
+  listAgents.mockResolvedValue({ items: [] })
+  listChunks.mockResolvedValue({ items: [sampleChunk], next_cursor: null })
 })
 
 afterEach(() => {
@@ -506,25 +535,21 @@ describe('KnowledgeDetailPage', () => {
     listModels.mockResolvedValue({
       items: [embeddingModel, alternativeEmbeddingModel, visionModel],
     })
-    reindexKb.mockResolvedValueOnce({
-      id: 'job-1',
-      type: 'kb_reindex',
-      status: 'queued',
-    })
+    reindexKb.mockResolvedValueOnce({ id: 'job-1', type: 'kb_reindex', status: 'queued' })
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}`)
 
     expect(await screen.findByRole('heading', { name: '产品手册', level: 1 })).toBeInTheDocument()
     expect(await screen.findByText('退款政策.md')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: '设置' }))
-    await user.selectOptions(screen.getByLabelText('新嵌入模型'), alternativeEmbeddingModel.id)
-    await user.click(screen.getByRole('button', { name: '更换并重建索引' }))
+    const embeddingSelect = await screen.findByLabelText('索引模型')
+    await waitFor(() => expect(embeddingSelect).toBeEnabled())
+    await user.selectOptions(embeddingSelect, alternativeEmbeddingModel.id)
 
-    const confirmDialog = await screen.findByRole('dialog', { name: '更换嵌入模型？' })
+    const confirmDialog = await screen.findByRole('dialog', { name: '更换索引模型？' })
     expect(confirmDialog).toHaveTextContent('bge-large-zh')
     expect(confirmDialog).toHaveTextContent('text-embedding-3-small')
-    expect(confirmDialog).toHaveTextContent('1 个文档')
+    expect(confirmDialog).toHaveTextContent('1 个文件')
 
     getKb.mockResolvedValue({
       ...baseKb,
@@ -547,17 +572,13 @@ describe('KnowledgeDetailPage', () => {
     expect(screen.getByText(/Embedding API 401/)).toBeInTheDocument()
     expect(screen.getByText(/EMBEDDING_FAILED/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
-    expect(screen.getByText('知识库正在重建索引，重建完成前无法执行搜索测试。')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '测试搜索' })).toBeDisabled()
+    await user.click(screen.getByRole('tab', { name: '测试' }))
+    expect(screen.getByText('知识库正在重建索引，重建完成前无法执行测试。')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '测试' })).toBeDisabled()
 
     await user.click(screen.getByRole('tab', { name: '文件（1）' }))
     expect(await screen.findByRole('button', { name: '重试重建' })).toBeInTheDocument()
-    reindexKb.mockResolvedValueOnce({
-      id: 'job-2',
-      type: 'kb_reindex',
-      status: 'queued',
-    })
+    reindexKb.mockResolvedValueOnce({ id: 'job-2', type: 'kb_reindex', status: 'queued' })
     await user.click(screen.getByRole('button', { name: '重试重建' }))
     await waitFor(() =>
       expect(reindexKb).toHaveBeenLastCalledWith(baseKb.id, {
@@ -584,9 +605,9 @@ describe('KnowledgeDetailPage', () => {
     getSearchConfig.mockResolvedValueOnce(defaultSearchConfig)
     updateSearchConfig.mockResolvedValueOnce(updatedConfig)
     const user = userEvent.setup()
-    const view = renderAt(`/knowledge/${baseKb.id}?tab=settings`)
+    renderAt(`/knowledge/${baseKb.id}?tab=search`)
     await screen.findByRole('heading', { name: '产品手册', level: 1 })
-    const openButton = await screen.findByRole('button', { name: '打开搜索配置' })
+    const openButton = await screen.findByRole('button', { name: '搜索配置' })
     await waitFor(() => expect(openButton).toBeEnabled())
     await user.click(openButton)
     const dialog = await screen.findByRole('dialog', { name: '搜索配置' })
@@ -631,17 +652,14 @@ describe('KnowledgeDetailPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: '搜索配置' })).not.toBeInTheDocument(),
     )
-    await waitFor(() =>
-      expect(screen.getByTestId('kb-search-config-summary')).toHaveTextContent('1,200 tokens'),
-    )
 
-    view.unmount()
-    renderAt(`/knowledge/${baseKb.id}?tab=search`)
-    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    const reopen = screen.getByRole('button', { name: '搜索配置' })
+    await waitFor(() => expect(reopen).toBeEnabled())
+    await user.click(reopen)
+    const persisted = await screen.findByRole('dialog', { name: '搜索配置' })
+    await user.click(within(persisted).getByRole('tab', { name: '搜索过滤' }))
     await waitFor(() =>
-      expect(screen.getByTestId('kb-search-config-summary')).toHaveTextContent(
-        '当前使用混合检索（语义 0.70 / 全文 0.30，RRF 融合，结果重排已开启，引用上限 1200 tokens',
-      ),
+      expect(within(persisted).getByLabelText('引用上限（tokens）')).toHaveValue(1200),
     )
   })
 
@@ -654,7 +672,7 @@ describe('KnowledgeDetailPage', () => {
     renderAt(`/knowledge/${baseKb.id}`)
     await screen.findByText('退款政策.md')
     listDocuments.mockResolvedValue({ items: [disabledDoc], next_cursor: null })
-    await user.click(screen.getByRole('button', { name: '停用' }))
+    await user.click(screen.getByRole('switch', { name: '停用文件 退款政策.md' }))
     await waitFor(() =>
       expect(updateDocument).toHaveBeenCalledWith(indexedDoc.id, { enabled: false }),
     )
@@ -662,7 +680,7 @@ describe('KnowledgeDetailPage', () => {
 
     updateDocument.mockResolvedValueOnce({ ...indexedDoc, enabled: true })
     listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
-    await user.click(screen.getByRole('button', { name: '启用' }))
+    await user.click(screen.getByRole('switch', { name: '启用文件 退款政策.md' }))
     await waitFor(() =>
       expect(updateDocument).toHaveBeenLastCalledWith(indexedDoc.id, { enabled: true }),
     )
@@ -689,7 +707,8 @@ describe('KnowledgeDetailPage', () => {
     renderAt(`/knowledge/${baseKb.id}`)
 
     expect(await screen.findByText('损坏文件.pdf')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '下载错误说明' }))
+    await user.click(screen.getByRole('button', { name: '文件操作 损坏文件.pdf' }))
+    await user.click(await screen.findByRole('menuitem', { name: '下载错误说明' }))
     await waitFor(() => expect(documentErrorReport).toHaveBeenCalledWith(failedDoc.id))
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
     expect(clickSpy).toHaveBeenCalledTimes(1)
@@ -699,30 +718,35 @@ describe('KnowledgeDetailPage', () => {
     documentErrorReport.mockRejectedValueOnce(
       new ApiError(409, 'CONFLICT', '文档未处于失败状态，无需下载错误说明'),
     )
-    await user.click(screen.getByRole('button', { name: '下载错误说明' }))
+    await user.click(screen.getByRole('button', { name: '文件操作 损坏文件.pdf' }))
+    await user.click(await screen.findByRole('menuitem', { name: '下载错误说明' }))
     expect(await screen.findByText('文档未处于失败状态，无需下载错误说明')).toBeInTheDocument()
     clickSpy.mockRestore()
   })
 
-  it('deletes a knowledge base after confirmation and returns to the list', async () => {
+  it('deletes a knowledge base after typing its name and returns to the list', async () => {
     getKb.mockResolvedValue(baseKb)
     removeKb.mockResolvedValue(undefined)
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}`, <Route path="/" element={<div>首页</div>} />)
     await screen.findByRole('heading', { name: '产品手册', level: 1 })
 
-    await user.click(screen.getByRole('tab', { name: '设置' }))
-    await user.click(screen.getByRole('button', { name: '删除知识库' }))
+    await user.click(screen.getByRole('button', { name: '知识库操作' }))
+    await user.click(await screen.findByRole('menuitem', { name: '删除知识库' }))
     const dialog = await screen.findByRole('dialog', { name: '删除知识库' })
-    expect(dialog).toHaveTextContent('1 个文档与 3 个分段')
-    await user.click(within(dialog).getByRole('button', { name: '确认删除' }))
+    expect(dialog).toHaveTextContent('请输入知识库名称「产品手册」以确认删除。')
+    const confirmButton = within(dialog).getByRole('button', { name: '确认删除' })
+    expect(confirmButton).toBeDisabled()
+    await user.type(within(dialog).getByLabelText('知识库名称'), '产品手册')
+    expect(confirmButton).toBeEnabled()
+    await user.click(confirmButton)
 
     await waitFor(() => expect(removeKb).toHaveBeenCalledWith(baseKb.id))
     expect(await screen.findByRole('button', { name: /新建知识库/ })).toBeInTheDocument()
     expect(listKb).toHaveBeenCalled()
   })
 
-  it('shows rerank status, blended score details and chunk provenance in search test', async () => {
+  it('shows hit summary, score and chunk provenance in search test', async () => {
     getKb.mockResolvedValue(baseKb)
     getSearchConfig.mockResolvedValue({
       ...defaultSearchConfig,
@@ -740,17 +764,7 @@ describe('KnowledgeDetailPage', () => {
           doc_name: '退款政策.md',
           seq: 1,
           score: 0.86,
-          score_detail: {
-            rrf: 0.0123,
-            vector: 0.72,
-            vector_rank: 2,
-            full_text: 0.31,
-            full_text_rank: 1,
-            recall_norm: 0.8,
-            rerank_score: 0.92,
-            rerank_weight: 0.7,
-            final_score: 0.86,
-          },
+          score_detail: { rrf: 0.0123, rerank_score: 0.92 },
           content: '退款申请需在签收后 7 天内提交。',
         },
       ],
@@ -765,28 +779,16 @@ describe('KnowledgeDetailPage', () => {
       },
     })
     const user = userEvent.setup()
-    renderAt(`/knowledge/${baseKb.id}`)
+    renderAt(`/knowledge/${baseKb.id}?tab=search`)
     await screen.findByRole('heading', { name: '产品手册', level: 1 })
-    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
-    await user.type(screen.getByRole('textbox', { name: '搜索测试' }), '退款多久到账')
-    await user.click(screen.getByRole('button', { name: '测试搜索' }))
+    expect(screen.getByText('测试结果将在这里展示')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: '输入测试内容' }), '退款多久到账')
+    await user.click(screen.getByRole('button', { name: '测试' }))
 
-    expect(await screen.findByTestId('kb-rerank-status')).toHaveTextContent(
-      '结果重排完成（bge-reranker-v2，候选 3 条，保留 1 条，耗时 42 ms）',
-    )
-    expect(screen.getByText('综合得分 0.8600')).toBeInTheDocument()
-    expect(screen.getByText('重排分 0.9200')).toBeInTheDocument()
-    expect(screen.getByText('召回分 0.8000')).toBeInTheDocument()
-    expect(screen.getByText('重排权重 0.7000')).toBeInTheDocument()
-    expect(screen.getByText('RRF 0.0123')).toBeInTheDocument()
-    expect(screen.getByText('语义 0.7200 · #2')).toBeInTheDocument()
-    expect(screen.getByText('全文 0.3100 · #1')).toBeInTheDocument()
-    expect(screen.getByText('来源：退款政策.md · 分段 #2')).toBeInTheDocument()
-    expect(screen.getByText('分段 ID abcd1234…')).toHaveAttribute(
-      'title',
-      'abcd1234-ef56-7890-abcd-ef1234567890',
-    )
-    expect(screen.queryByText(/score_detail:/)).not.toBeInTheDocument()
+    expect(await screen.findByText(/命中 1 条，耗时 86 ms/)).toBeInTheDocument()
+    expect(screen.getByText('得分 0.8600')).toBeInTheDocument()
+    expect(screen.getByText('来源：退款政策.md · 分块 #2')).toBeInTheDocument()
+    expect(screen.queryByText(/score_detail/)).not.toBeInTheDocument()
   })
 
   it('shows degraded rerank warning and omits rerank scores after timeout', async () => {
@@ -823,21 +825,63 @@ describe('KnowledgeDetailPage', () => {
       },
     })
     const user = userEvent.setup()
-    renderAt(`/knowledge/${baseKb.id}`)
+    renderAt(`/knowledge/${baseKb.id}?tab=search`)
     await screen.findByRole('heading', { name: '产品手册', level: 1 })
-    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
-    await user.type(screen.getByRole('textbox', { name: '搜索测试' }), '退款原路退回')
-    await user.click(screen.getByRole('button', { name: '测试搜索' }))
+    await user.type(screen.getByRole('textbox', { name: '输入测试内容' }), '退款原路退回')
+    await user.click(screen.getByRole('button', { name: '测试' }))
 
     const banner = await screen.findByTestId('kb-rerank-status')
     expect(banner).toHaveAttribute('role', 'alert')
-    expect(banner).toHaveTextContent(
-      '结果重排失败，已降级为未重排结果（bge-reranker-v2，错误码 TIMEOUT，耗时 10,000 ms）',
-    )
+    expect(banner).toHaveTextContent('结果重排失败，已降级为未重排结果。')
     expect(screen.getByText('得分 0.6600')).toBeInTheDocument()
-    expect(screen.getByText('语义 0.6600 · #1')).toBeInTheDocument()
     expect(screen.queryByText(/重排分/)).not.toBeInTheDocument()
-    expect(screen.getByText('来源：退款政策.md · 分段 #1')).toBeInTheDocument()
-    expect(screen.getByText('分段 ID chunk-fa…')).toBeInTheDocument()
+    expect(screen.getByText('来源：退款政策.md · 分块 #1')).toBeInTheDocument()
+  })
+
+  it('opens the whole-page data card, renders chunks with metadata and edits a chunk', async () => {
+    getKb.mockResolvedValue(baseKb)
+    vi.mocked(kbApi.getDocument).mockResolvedValue(indexedDoc)
+    listChunks.mockResolvedValue({
+      items: [
+        sampleChunk,
+        { ...sampleChunk, id: 'chunk-2', seq: 2, content: '超时未处理可申请平台介入。' },
+      ],
+      next_cursor: null,
+    })
+    updateChunk.mockResolvedValueOnce({
+      ...sampleChunk,
+      content: '退款申请需在签收后 7 天内提交（更新）。',
+    })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+    await screen.findByText('退款政策.md')
+
+    await user.click(screen.getByRole('button', { name: '退款政策.md' }))
+    expect(
+      await screen.findByRole('heading', { name: '退款政策.md', level: 1 }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('2 组数据，2 组索引')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '元数据' })).toBeInTheDocument()
+    expect(screen.getByText('#1')).toBeInTheDocument()
+    expect(screen.getByText('本地上传')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '编辑分块 1' }))
+    const editor = screen.getByRole('textbox', { name: '编辑分块 1 内容' })
+    await user.clear(editor)
+    await user.type(editor, '退款申请需在签收后 7 天内提交（更新）。')
+    await user.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() =>
+      expect(updateChunk).toHaveBeenCalledWith('chunk-1', {
+        content: '退款申请需在签收后 7 天内提交（更新）。',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: '插入' }))
+    const insertDialog = await screen.findByRole('dialog', { name: '插入分块' })
+    await user.type(within(insertDialog).getByLabelText('分块内容'), '新增的补充说明。')
+    await user.click(within(insertDialog).getByRole('button', { name: '插入' }))
+    await waitFor(() =>
+      expect(insertChunk).toHaveBeenCalledWith('doc-1', { content: '新增的补充说明。' }),
+    )
   })
 })

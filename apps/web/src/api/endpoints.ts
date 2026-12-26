@@ -316,6 +316,22 @@ export const kbApi = {
       'DELETE /knowledge-bases/{id}',
       `/v1/knowledge-bases/${encodeURIComponent(id)}`,
     ),
+  update: (id: string, body: operations['PATCH /knowledge-bases/{id}']['body']) =>
+    call<'PATCH /knowledge-bases/{id}'>(
+      'PATCH /knowledge-bases/{id}',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}`,
+      { body },
+    ),
+  testHistory: (id: string) =>
+    call<'GET /knowledge-bases/{id}/test-history'>(
+      'GET /knowledge-bases/{id}/test-history',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/test-history`,
+    ),
+  listAgents: (id: string) =>
+    call<'GET /knowledge-bases/{id}/agents'>(
+      'GET /knowledge-bases/{id}/agents',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/agents`,
+    ),
   reindex: async (id: string, body: KbReindexBody): Promise<KbReindexResponse> =>
     (await call<'POST /knowledge-bases/{id}/reindex'>(
       'POST /knowledge-bases/{id}/reindex',
@@ -392,6 +408,18 @@ export const kbApi = {
       `/v1/documents/${encodeURIComponent(docId)}/chunks${text ? `?${text}` : ''}`,
     )
   },
+  insertChunk: (docId: string, body: operations['POST /documents/{id}/chunks']['body']) =>
+    call<'POST /documents/{id}/chunks'>(
+      'POST /documents/{id}/chunks',
+      `/v1/documents/${encodeURIComponent(docId)}/chunks`,
+      { body },
+    ),
+  updateChunk: (chunkId: string, body: operations['PATCH /chunks/{id}']['body']) =>
+    call<'PATCH /chunks/{id}'>('PATCH /chunks/{id}', `/v1/chunks/${encodeURIComponent(chunkId)}`, {
+      body,
+    }),
+  deleteChunk: (chunkId: string) =>
+    call<'DELETE /chunks/{id}'>('DELETE /chunks/{id}', `/v1/chunks/${encodeURIComponent(chunkId)}`),
 }
 
 export const jobsApi = {
