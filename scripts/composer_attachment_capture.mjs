@@ -387,7 +387,7 @@ const SCENES = [
       const add = [...document.querySelectorAll('[class*="pickerFooterAction"]')].find((b) =>
         b.textContent?.includes('添加模型'),
       )
-      const panel = document.querySelector('[class*="modelPanel"]')
+      const panel = document.querySelector('[role="listbox"][aria-label="选择模型"]')
       return { options, hasAdd: Boolean(add), hasPanel: Boolean(panel) }
     },
     assert: (p) => ({

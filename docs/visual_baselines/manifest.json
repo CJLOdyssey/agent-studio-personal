@@ -15,7 +15,7 @@
     "state_expression",
     "composer_attachments"
   ],
-  "generated_at": "2026-12-26T05:31:07.202Z",
+  "generated_at": "2026-12-26T05:47:53.092Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -847,7 +847,7 @@
     },
     {
       "path": "composer_attachments/composer_attach_menu_light.png",
-      "sha256": "c5e0d143a93eddb3b367eccbc420bfe6cc29cc5d0bf6c6a1243f199bbfaa5135",
+      "sha256": "ddd8e48b2a22a443a79b4f9f160dbb2d61540676c7ef1973cb560ae65e6a3940",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -883,7 +883,7 @@
     },
     {
       "path": "composer_attachments/composer_kb_empty_light.png",
-      "sha256": "c05cd448c08c8f801bf08cd605fe42b924dc9025e70738e19e2bb1bb1be52374",
+      "sha256": "ef1520961e861163ce868488919408ef172df17e81810a4e81379b1acf614f6d",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -895,7 +895,7 @@
     },
     {
       "path": "composer_attachments/composer_kb_picker_dark.png",
-      "sha256": "32aca84434a902404fbbebf0aeb355bda6e177dcf35e0237cd871a4f304a3532",
+      "sha256": "f5448811719c74eb6be5f66f8a9a79084c5883bb9c4c0d013caf0c7ac4ccfc27",
       "viewport": "1440x960@2x",
       "theme": "dark",
       "captured_at": "2026-12-26",
@@ -907,7 +907,7 @@
     },
     {
       "path": "composer_attachments/composer_kb_picker_light.png",
-      "sha256": "0f00704ae156d1f7adbc2eee00a8ada825442592169641ff25a54be5fb4c9c39",
+      "sha256": "3ff992864390c5413fca2e0d739f98d1e9f048f75f18075efd22a968cbb2816c",
       "viewport": "1440x960@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -919,7 +919,7 @@
     },
     {
       "path": "composer_attachments/composer_mobile_kb_menu.png",
-      "sha256": "861ca81cbe083b72a7888a310ecb57b22efa511e027defd51c0fbdb410d0cf0c",
+      "sha256": "0b21af35cd27efbc437935a97e8d3cb9972f6e36bbeb187cc05f45aa3451abb3",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -943,7 +943,7 @@
     },
     {
       "path": "composer_attachments/composer_mobile_model_menu.png",
-      "sha256": "3deafcd81b5c9ea65b0b2849e59a343623c33509351c83e0f59d496b085882fa",
+      "sha256": "aae8e85e70bf058b73c6b0a3b5c40cdcdf25e06e088bb78c748366e47380e034",
       "viewport": "390x844@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -955,7 +955,7 @@
     },
     {
       "path": "composer_attachments/composer_model_empty_light.png",
-      "sha256": "04e849273df9ea516ebb53743e40cb831a12d4007c5c9ccbbb18d41c62cfc443",
+      "sha256": "cea5dada7b3d767a829539c28699ac005c40fedcfa00f66271a76009a3718cd0",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
@@ -967,7 +967,7 @@
     },
     {
       "path": "composer_attachments/composer_model_menu_light.png",
-      "sha256": "38ed13f6271ee206e19b2962c6a00cd25d8a1eab321564a41da63ccfa478d8d4",
+      "sha256": "a156d5b5fd88a72ab6f77b7833284a8bb468ffd9458e94d583d7dbf717a6d472",
       "viewport": "1440x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",

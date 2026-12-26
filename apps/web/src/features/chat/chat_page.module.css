@@ -334,10 +334,6 @@
 }
 
 .pickerPanel {
-  position: absolute;
-  bottom: calc(100% + var(--as-space-8));
-  left: 0;
-  z-index: 40;
   width: 286px;
   max-width: min(86vw, 320px);
   padding: var(--as-space-6);
@@ -348,19 +344,12 @@
   animation: composerPop var(--as-duration-fast) ease-out;
 }
 
-.pickerPanelEnd {
-  left: auto;
-  right: 0;
-}
-
 @keyframes composerPop {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -508,10 +497,6 @@
 
 /* ---------- ＋ 菜单：上传 / 知识库二级面板 ---------- */
 .attachPanel {
-  position: absolute;
-  bottom: calc(100% + var(--as-space-8));
-  left: 0;
-  z-index: 40;
   display: flex;
   flex-direction: column;
   width: 208px;
@@ -750,16 +735,6 @@
 
 .kbDone:hover {
   filter: brightness(0.96);
-}
-
-.modelPanel {
-  left: auto;
-  right: 0;
-}
-
-.agentPanel {
-  left: auto;
-  right: 0;
 }
 
 .pickerChevronOpen {

@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T05:31:03.019Z",
+  "capturedAt": "2026-12-26T05:44:30.338Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -279,8 +279,8 @@
       "theme": "light",
       "probe": {
         "vw": 390,
-        "panelLeft": 91,
-        "panelRight": 377,
+        "panelLeft": 8,
+        "panelRight": 294,
         "panelWidth": 286,
         "docOverflow": 0
       },
@@ -303,8 +303,8 @@
       "theme": "light",
       "probe": {
         "vw": 390,
-        "panelLeft": 13,
-        "panelRight": 221,
+        "panelLeft": 25,
+        "panelRight": 233,
         "panelWidth": 208,
         "docOverflow": 0
       },

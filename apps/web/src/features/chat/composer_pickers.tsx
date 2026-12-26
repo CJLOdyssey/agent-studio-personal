@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../components/ui/icon'
+import { FloatingPanel } from '../../components/ui/floating_panel'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import type { Agent, Model } from '../../api/endpoints'
 import { KB_SELECTION_LIMIT, kbStatusLabel } from './composer_utils'
 import styles from './chat_page.module.css'
+
+const LISTBOX_ROLE = 'listbox' as const
 
 export interface KnowledgeOption {
   id: string
@@ -24,13 +27,17 @@ export interface KnowledgePickerData {
   onRetry: () => void
 }
 
-/** 点击面板外部或按 Esc 关闭弹层；返回包裹触发器与面板的 ref。 */
-function usePopoverDismiss(open: boolean, onClose: () => void) {
-  const ref = useRef<HTMLDivElement>(null)
+/** 点击触发器/面板外部或按 Esc 关闭弹层；返回触发器与面板的 ref。 */
+function useFloatingDismiss(open: boolean, onClose: () => void) {
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) onClose()
+      const target = event.target as Node
+      if (anchorRef.current?.contains(target)) return
+      if (panelRef.current?.contains(target)) return
+      onClose()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -45,7 +52,7 @@ function usePopoverDismiss(open: boolean, onClose: () => void) {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [open, onClose])
-  return ref
+  return { anchorRef, panelRef }
 }
 
 function PickerShell({
@@ -54,7 +61,7 @@ function PickerShell({
   onClose,
   label,
   triggerContent,
-  panelClassName,
+  align = 'end',
   children,
   disabled,
   testId,
@@ -64,17 +71,18 @@ function PickerShell({
   onClose: () => void
   label: string
   triggerContent: ReactNode
-  panelClassName?: string
+  align?: 'start' | 'end'
   children: ReactNode
   disabled?: boolean
   testId?: string
 }) {
-  const wrapRef = usePopoverDismiss(open, onClose)
+  const { anchorRef, panelRef } = useFloatingDismiss(open, onClose)
   const listId = useId()
   return (
-    <div className={styles.pickerWrap} ref={wrapRef}>
+    <div className={styles.pickerWrap}>
       <button
         type="button"
+        ref={anchorRef}
         role="combobox"
         className={styles.pickerTrigger}
         aria-haspopup="listbox"
@@ -92,16 +100,21 @@ function PickerShell({
           className={cn(styles.pickerChevron, open && styles.pickerChevronOpen)}
         />
       </button>
-      {open && (
-        <div
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          className={cn(styles.pickerPanel, panelClassName)}
-        >
-          {children}
-        </div>
-      )}
+      <FloatingPanel
+        open={open}
+        anchorRef={anchorRef}
+        panelRef={panelRef}
+        className={styles.pickerPanel}
+        side="top"
+        align={align}
+        gap={8}
+        role={LISTBOX_ROLE}
+        label={label}
+        id={listId}
+        onClose={onClose}
+      >
+        {children}
+      </FloatingPanel>
     </div>
   )
 }
@@ -164,7 +177,6 @@ export function ModelPicker({
       label="选择模型"
       disabled={disabled}
       testId="chat-model-select"
-      panelClassName={styles.modelPanel}
       triggerContent={
         <span className={styles.pickerTriggerText} title={triggerLabel}>
           {triggerLabel}
@@ -261,7 +273,6 @@ export function AgentPicker({ agents, value, onChange, disabled }: AgentPickerPr
       label="选择智能体"
       disabled={disabled}
       testId="chat-agent-select"
-      panelClassName={styles.agentPanel}
       triggerContent={
         <span className={styles.pickerTriggerText} title={triggerLabel}>
           {triggerLabel}
@@ -348,10 +359,11 @@ export function AttachMenu({
 }: AttachMenuProps) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<MenuView>('main')
-  const wrapRef = usePopoverDismiss(open, () => {
+  const closeAndReset = () => {
     setOpen(false)
     setView('main')
-  })
+  }
+  const { anchorRef, panelRef } = useFloatingDismiss(open, closeAndReset)
 
   const selectedCount = selectedKbIds.length
   const limitReached = selectedCount >= KB_SELECTION_LIMIT
@@ -361,15 +373,13 @@ export function AttachMenu({
       : undefined
 
   const openKnowledge = () => setView('knowledge')
-  const closePanel = () => {
-    setOpen(false)
-    setView('main')
-  }
+  const closePanel = closeAndReset
 
   return (
-    <div className={styles.attachMenuWrap} ref={wrapRef}>
+    <div className={styles.attachMenuWrap}>
       <button
         type="button"
+        ref={anchorRef}
         className={cn(styles.attachTrigger, open && styles.attachTriggerActive)}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -385,163 +395,164 @@ export function AttachMenu({
         <Icon name="plus" size={ICON_SIZE.md} />
       </button>
 
-      {open && (
-        <div
-          className={styles.attachPanel}
-          role="dialog"
-          aria-label={view === 'main' ? '添加内容' : '选择知识库'}
-        >
-          {view === 'main' ? (
-            <>
+      <FloatingPanel
+        open={open}
+        anchorRef={anchorRef}
+        panelRef={panelRef}
+        className={styles.attachPanel}
+        side="top"
+        align="start"
+        gap={8}
+        role="dialog"
+        label={view === 'main' ? '添加内容' : '选择知识库'}
+        onClose={closeAndReset}
+      >
+        {view === 'main' ? (
+          <>
+            <button
+              type="button"
+              className={styles.attachMenuItem}
+              data-testid="composer-upload-action"
+              onClick={() => {
+                setOpen(false)
+                setView('main')
+                onUpload()
+              }}
+            >
+              <Icon name="paperclip" size={ICON_SIZE.sm} />
+              <span className={styles.attachMenuItemLabel}>上传文本/代码文件</span>
+            </button>
+            <button
+              type="button"
+              className={styles.attachMenuItem}
+              aria-expanded={false}
+              data-testid="composer-kb-entry"
+              onClick={openKnowledge}
+            >
+              <Icon name="knowledge" size={ICON_SIZE.sm} />
+              <span className={styles.attachMenuItemLabel}>选择知识库</span>
+              <span className={styles.attachMenuItemTail}>
+                {selectedCount === 0
+                  ? '未选择'
+                  : selectedCount === 1
+                    ? (selectedName ?? '已选 1 个')
+                    : `已选 ${selectedCount} 个`}
+              </span>
+              <Icon name="chevron-down" size={ICON_SIZE.xs} className={styles.attachMenuChevron} />
+            </button>
+          </>
+        ) : (
+          <>
+            <div className={styles.kbHeader}>
               <button
                 type="button"
-                className={styles.attachMenuItem}
-                data-testid="composer-upload-action"
-                onClick={() => {
-                  setOpen(false)
-                  setView('main')
-                  onUpload()
-                }}
+                className={styles.kbBack}
+                aria-label="返回添加菜单"
+                data-testid="composer-kb-back"
+                onClick={() => setView('main')}
               >
-                <Icon name="paperclip" size={ICON_SIZE.sm} />
-                <span className={styles.attachMenuItemLabel}>上传文本/代码文件</span>
+                <Icon name="arrow-left" size={ICON_SIZE.sm} />
               </button>
-              <button
-                type="button"
-                className={styles.attachMenuItem}
-                aria-expanded={false}
-                data-testid="composer-kb-entry"
-                onClick={openKnowledge}
-              >
-                <Icon name="knowledge" size={ICON_SIZE.sm} />
-                <span className={styles.attachMenuItemLabel}>选择知识库</span>
-                <span className={styles.attachMenuItemTail}>
-                  {selectedCount === 0
-                    ? '未选择'
-                    : selectedCount === 1
-                      ? (selectedName ?? '已选 1 个')
-                      : `已选 ${selectedCount} 个`}
-                </span>
-                <Icon
-                  name="chevron-down"
-                  size={ICON_SIZE.xs}
-                  className={styles.attachMenuChevron}
-                />
-              </button>
-            </>
-          ) : (
-            <>
-              <div className={styles.kbHeader}>
-                <button
-                  type="button"
-                  className={styles.kbBack}
-                  aria-label="返回添加菜单"
-                  data-testid="composer-kb-back"
-                  onClick={() => setView('main')}
-                >
-                  <Icon name="arrow-left" size={ICON_SIZE.sm} />
-                </button>
-                <span className={styles.kbTitle}>选择知识库</span>
-              </div>
+              <span className={styles.kbTitle}>选择知识库</span>
+            </div>
 
-              <div className={styles.kbBody}>
-                {knowledge.isLoading ? (
-                  <div className={styles.pickerLoading}>
-                    <span className={styles.spinner} aria-hidden="true" />
-                    正在加载知识库…
-                  </div>
-                ) : knowledge.isError ? (
-                  <div className={styles.kbError}>
-                    <span>知识库加载失败，请稍后重试。</span>
-                    <button
-                      type="button"
-                      className={styles.pickerEmptyAction}
-                      onClick={knowledge.onRetry}
-                    >
-                      重新加载
-                    </button>
-                  </div>
-                ) : knowledge.items.length === 0 ? (
-                  <PickerEmpty
-                    icon="knowledge"
-                    title="还没有知识库"
-                    description="创建知识库并上传资料后，可在提问时指定检索范围。"
-                    actionLabel="去创建知识库"
-                    onAction={onCreateKnowledge}
-                  />
-                ) : (
-                  <ul className={styles.kbList}>
-                    {knowledge.items.map((item) => {
-                      const checked = selectedKbIds.includes(item.id)
-                      const disabledItem = !checked && limitReached
-                      return (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={checked}
-                            disabled={disabledItem}
-                            className={cn(styles.kbOption, disabledItem && styles.kbOptionDisabled)}
-                            data-kb-id={item.id}
-                            data-testid="composer-kb-option"
-                            onClick={() => onToggleKb(item.id)}
-                          >
-                            <span
-                              className={cn(styles.kbCheckbox, checked && styles.kbCheckboxChecked)}
-                              aria-hidden="true"
-                            >
-                              {checked && <Icon name="check" size={ICON_SIZE.xs} />}
-                            </span>
-                            <span className={styles.kbOptionMain}>
-                              <span className={styles.kbOptionName} title={item.name}>
-                                {item.name}
-                              </span>
-                              <span className={styles.kbOptionMeta}>
-                                {kbStatusLabel(item.status)}
-                                {typeof item.document_count === 'number'
-                                  ? ` · ${item.document_count} 篇文档`
-                                  : ''}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
-                    {knowledge.hasMore && (
-                      <li>
+            <div className={styles.kbBody}>
+              {knowledge.isLoading ? (
+                <div className={styles.pickerLoading}>
+                  <span className={styles.spinner} aria-hidden="true" />
+                  正在加载知识库…
+                </div>
+              ) : knowledge.isError ? (
+                <div className={styles.kbError}>
+                  <span>知识库加载失败，请稍后重试。</span>
+                  <button
+                    type="button"
+                    className={styles.pickerEmptyAction}
+                    onClick={knowledge.onRetry}
+                  >
+                    重新加载
+                  </button>
+                </div>
+              ) : knowledge.items.length === 0 ? (
+                <PickerEmpty
+                  icon="knowledge"
+                  title="还没有知识库"
+                  description="创建知识库并上传资料后，可在提问时指定检索范围。"
+                  actionLabel="去创建知识库"
+                  onAction={onCreateKnowledge}
+                />
+              ) : (
+                <ul className={styles.kbList}>
+                  {knowledge.items.map((item) => {
+                    const checked = selectedKbIds.includes(item.id)
+                    const disabledItem = !checked && limitReached
+                    return (
+                      <li key={item.id}>
                         <button
                           type="button"
-                          className={styles.kbLoadMore}
-                          disabled={knowledge.isLoadingMore}
-                          onClick={knowledge.onLoadMore}
+                          role="checkbox"
+                          aria-checked={checked}
+                          disabled={disabledItem}
+                          className={cn(styles.kbOption, disabledItem && styles.kbOptionDisabled)}
+                          data-kb-id={item.id}
+                          data-testid="composer-kb-option"
+                          onClick={() => onToggleKb(item.id)}
                         >
-                          {knowledge.isLoadingMore ? '加载中…' : '加载更多'}
+                          <span
+                            className={cn(styles.kbCheckbox, checked && styles.kbCheckboxChecked)}
+                            aria-hidden="true"
+                          >
+                            {checked && <Icon name="check" size={ICON_SIZE.xs} />}
+                          </span>
+                          <span className={styles.kbOptionMain}>
+                            <span className={styles.kbOptionName} title={item.name}>
+                              {item.name}
+                            </span>
+                            <span className={styles.kbOptionMeta}>
+                              {kbStatusLabel(item.status)}
+                              {typeof item.document_count === 'number'
+                                ? ` · ${item.document_count} 篇文档`
+                                : ''}
+                            </span>
+                          </span>
                         </button>
                       </li>
-                    )}
-                  </ul>
-                )}
-              </div>
+                    )
+                  })}
+                  {knowledge.hasMore && (
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.kbLoadMore}
+                        disabled={knowledge.isLoadingMore}
+                        onClick={knowledge.onLoadMore}
+                      >
+                        {knowledge.isLoadingMore ? '加载中…' : '加载更多'}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
 
-              {projectKbNote && <p className={styles.kbProjectNote}>{projectKbNote}</p>}
+            {projectKbNote && <p className={styles.kbProjectNote}>{projectKbNote}</p>}
 
-              <div className={styles.kbFooter}>
-                <span className={styles.kbFooterCount}>
-                  已选 {selectedCount} 个 · 最多 {KB_SELECTION_LIMIT} 个
-                </span>
-                <button
-                  type="button"
-                  className={styles.kbDone}
-                  data-testid="composer-kb-done"
-                  onClick={closePanel}
-                >
-                  完成
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+            <div className={styles.kbFooter}>
+              <span className={styles.kbFooterCount}>
+                已选 {selectedCount} 个 · 最多 {KB_SELECTION_LIMIT} 个
+              </span>
+              <button
+                type="button"
+                className={styles.kbDone}
+                data-testid="composer-kb-done"
+                onClick={closePanel}
+              >
+                完成
+              </button>
+            </div>
+          </>
+        )}
+      </FloatingPanel>
     </div>
   )
 }

@@ -21,6 +21,7 @@ interface Props {
   matchAnchorWidth?: boolean
   role?: string
   label?: string
+  id?: string
   onClose?: () => void
   children: ReactNode
 }
@@ -43,6 +44,7 @@ export function FloatingPanel({
   matchAnchorWidth = false,
   role = 'menu',
   label,
+  id,
   onClose,
   children,
 }: Props) {
@@ -74,6 +76,7 @@ export function FloatingPanel({
   return createPortal(
     <div
       ref={panelRef}
+      id={id}
       role={role}
       aria-label={label}
       className={className}
