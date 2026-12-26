@@ -171,9 +171,7 @@ export function RegisterPage() {
     <AuthFrame>
       <AuthView>
         <h1 className="auth-sr-only">注册 AgentStudio</h1>
-        <p className="auth-lead">
-          使用邮箱注册，只需一个 AgentStudio 账号，即可访问 AgentStudio 的所有服务。
-        </p>
+        <p className="auth-lead">使用邮箱注册，注册后即可配置模型并开始对话。</p>
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <AuthInput
             id="register-email"

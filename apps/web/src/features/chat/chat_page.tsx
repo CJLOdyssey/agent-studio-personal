@@ -260,9 +260,6 @@ export function ChatPage() {
               <h1 id="chat-home-title" className={styles.greeting}>
                 {greeting()}
               </h1>
-              <p className={styles.homeSubtitle}>
-                向 AgentStudio 提问，或添加文本/代码附件一起分析。回复由你配置的模型供应商实时生成。
-              </p>
             </div>
             {projectContextId && (
               <div
@@ -295,7 +292,7 @@ export function ChatPage() {
               </div>
             )}
             {noModels && (
-              <div className={styles.modelBanner} role="status">
+              <div className={styles.modelBanner} id="chat-models-blocker" role="status">
                 <div className={styles.modelBannerText}>
                   <Icon name="info" size={ICON_SIZE.md} />
                   <span>还没有可用的对话模型。请先在「模型服务」添加供应商并启用对话模型。</span>
@@ -334,13 +331,8 @@ export function ChatPage() {
                 !loadingModels &&
                 (!projectContextId || Boolean(projectContext && !projectArchived))
               }
-              sendBlockedReason={
-                loadingModels
-                  ? '正在加载可用模型…'
-                  : noModels
-                    ? '还没有可用模型，请先在「模型服务」中配置并启用一个模型'
-                    : undefined
-              }
+              blockedReasonLinkedId={noModels ? 'chat-models-blocker' : undefined}
+              sendBlockedReason={loadingModels ? '正在加载可用模型…' : undefined}
               isStreaming={isStreaming}
               submitError={submitError}
               onDismissError={stream.dismissSubmitError}
@@ -438,7 +430,11 @@ export function ChatPage() {
                 </div>
               </div>
               {noModels && (
-                <div className={cn(styles.modelBanner, styles.modelBannerThread)} role="status">
+                <div
+                  className={cn(styles.modelBanner, styles.modelBannerThread)}
+                  id="chat-models-blocker-thread"
+                  role="status"
+                >
                   <div className={styles.modelBannerText}>
                     <Icon name="info" size={ICON_SIZE.md} />
                     <span>当前没有可用的对话模型，请先启用模型或更换其他模型。</span>
@@ -462,13 +458,8 @@ export function ChatPage() {
                 onModelChange={setTempModelId}
                 agentName={conversationQuery.data?.agent_name_snapshot ?? null}
                 canSend={!noModels && !loadingModels}
-                sendBlockedReason={
-                  loadingModels
-                    ? '正在加载可用模型…'
-                    : noModels
-                      ? '还没有可用模型，请先在「模型服务」中配置并启用一个模型'
-                      : undefined
-                }
+                blockedReasonLinkedId={noModels ? 'chat-models-blocker-thread' : undefined}
+                sendBlockedReason={loadingModels ? '正在加载可用模型…' : undefined}
                 isStreaming={isStreaming}
                 submitError={submitError}
                 onDismissError={stream.dismissSubmitError}

@@ -223,11 +223,6 @@ export function TodoDrawer({
             ) : (
               <p className={styles.drawerEmpty}>还没有关联对话。</p>
             )}
-            {todo.repeat !== 'none' && (
-              <p className={styles.drawerHint}>
-                完成重复待办任务后，会自动生成下一次待办（需先设置截止日期）。
-              </p>
-            )}
           </section>
         </div>
         <footer className={styles.drawerFoot}>

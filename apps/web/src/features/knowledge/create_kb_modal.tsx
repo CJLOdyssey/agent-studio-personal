@@ -453,11 +453,6 @@ export function CreateKbModal({
           </p>
         </div>
 
-        <p className={styles.roleMap}>
-          模型职责：索引模型负责把分段转成向量并建立全文/向量索引；文本与图片理解模型供后续问答引用知识库时使用，
-          不会在创建阶段发起模型调用。更换索引模型会在详情页要求二次确认并重建索引。
-        </p>
-
         {generalError && (
           <div className={styles.modalError} role="alert">
             <Icon name="alert" size={ICON_SIZE.md} />

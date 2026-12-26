@@ -1472,13 +1472,6 @@
   background: var(--as-color-accent-soft);
 }
 
-.drawerHint {
-  margin: var(--as-space-8) 0 0;
-  color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-sm);
-  line-height: 1.5;
-}
-
 .drawerFoot {
   display: flex;
   align-items: center;

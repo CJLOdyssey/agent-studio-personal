@@ -436,16 +436,6 @@
   font-weight: var(--as-font-weight-semibold);
 }
 
-.roleMap {
-  margin: 0;
-  padding: var(--as-space-8) var(--as-space-12);
-  border-radius: var(--as-radius-md);
-  background: var(--as-color-surface-raised);
-  color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-sm);
-  line-height: var(--as-line-height-normal);
-}
-
 .notice {
   display: flex;
   flex-direction: column;

@@ -866,9 +866,6 @@ export function KnowledgeDetailPage() {
                   <div className={styles.settingsHeaderRow}>
                     <div className={styles.settingsHeaderText}>
                       <h2 className={styles.settingTitle}>搜索配置</h2>
-                      <p className={styles.settingNote}>
-                        配置搜索方式、引用上限、结果重排与问题优化；保存后立即生效并在刷新后保持。
-                      </p>
                     </div>
                     <button
                       type="button"

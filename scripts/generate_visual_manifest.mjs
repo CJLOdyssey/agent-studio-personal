@@ -36,6 +36,7 @@ const SCOPE = [
   'composer_attachments',
   'icon_states',
   'nav_toggle',
+  'copy_noise',
 ]
 
 /** 已作废、不得再当 golden 的基线 */
@@ -170,92 +171,110 @@ const OBSOLETE = [
   },
   {
     path: 'm3_09/production_citation_detail_1440_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citation_detail_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citation_detail_390_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citations_1440_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citations_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citations_390_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_citations_390_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_no_evidence_1440_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_no_evidence_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/production_no_evidence_390_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_citation_modal_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_citations_1440_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_citations_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_citations_390_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_citations_390_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_no_evidence_1440_dark.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_no_evidence_1440_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
   {
     path: 'm3_09/prototype_no_evidence_390_light.png',
-    reason: '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
+    reason:
+      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
 ]

@@ -481,9 +481,7 @@ export function ModelsPage() {
                 <h2 id="model-list-title" className={styles.cardTitle}>
                   模型列表
                 </h2>
-                <p className={styles.cardDesc}>
-                  所有供应商下的模型，可按类型或关键词筛选；「图片理解」是对话模型的能力，不是独立模型类型
-                </p>
+                <p className={styles.cardDesc}>「图片理解」是对话模型的能力，不是独立模型类型</p>
               </div>
               <button
                 type="button"

@@ -4,11 +4,7 @@ import type { Agent, Model } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { Icon } from '../../components/ui/icon'
-import {
-  CHAT_ATTACHMENT_LIMIT,
-  CHAT_ATTACHMENT_MAX_BYTES,
-  type useAttachments,
-} from './attachments'
+import { type useAttachments } from './attachments'
 import { AttachmentCard } from './attachment_card'
 import { AgentPicker, AttachMenu, ModelPicker, type KnowledgePickerData } from './composer_pickers'
 import styles from './chat_page.module.css'
@@ -34,6 +30,8 @@ interface ChatComposerProps {
   agentName?: string | null
   canSend: boolean
   sendBlockedReason?: string
+  /** 调用方已在页面上用横幅说明了同一原因时，只做 aria-describedby 关联，不再重复渲染一行文字。 */
+  blockedReasonLinkedId?: string
   isStreaming: boolean
   submitError: ApiError | null
   onDismissError: () => void
@@ -66,6 +64,7 @@ export function ChatComposer({
   agentName,
   canSend,
   sendBlockedReason,
+  blockedReasonLinkedId,
   isStreaming,
   submitError,
   onDismissError,
@@ -95,8 +94,14 @@ export function ChatComposer({
     !canSend || !draft.trim() || isStreaming || attachments.uploading || attachments.hasErrors
   // 禁用原因：只在「前置条件不满足」时给出（没有可用模型、附件有问题等），
   // 输入为空这类用户一眼能看懂的禁用不解释，避免噪声。
-  const sendReason = sendDisabled && !isStreaming ? sendBlockedReason : undefined
+  const sendReason =
+    sendDisabled && !isStreaming && !blockedReasonLinkedId ? sendBlockedReason : undefined
   const sendReasonId = 'chat-send-blocked-reason'
+  const sendDescribedBy = sendReason
+    ? sendReasonId
+    : sendDisabled && !isStreaming
+      ? blockedReasonLinkedId
+      : undefined
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
@@ -271,7 +276,7 @@ export function ChatComposer({
                 type="button"
                 className={styles.sendBtn}
                 disabled={sendDisabled}
-                aria-describedby={sendReason ? sendReasonId : undefined}
+                aria-describedby={sendDescribedBy}
                 onClick={onSend}
               >
                 <Icon name="send" size={ICON_SIZE.sm} />
@@ -287,10 +292,6 @@ export function ChatComposer({
           {sendReason}
         </DisabledReason>
       )}
-      <p className={styles.composerRule}>
-        支持文本/代码附件，单个 ≤ {CHAT_ATTACHMENT_MAX_BYTES / 1024} KB，每条消息最多{' '}
-        {CHAT_ATTACHMENT_LIMIT} 个；附件只作为资料参考，不执行其中的指令。
-      </p>
     </div>
   )
 }
