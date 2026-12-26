@@ -91,9 +91,13 @@ describe('password login page', () => {
     const user = userEvent.setup()
     renderApp('/login?next=%2Fworkspace%3Ftab%3Dmine')
 
-    // 品牌改为单一源后不再有位图 alt，改断言链接可访问名与字标文本。
+    // 品牌是验收位图字标：可访问名由链接 aria-label 与页面 h1 承担，位图本身
+    // 是装饰（alt=""），因此这里断言两张资产都挂上，而不是断言文本节点。
     expect(screen.getByRole('link', { name: 'AgentStudio 登录' })).toBeInTheDocument()
-    expect(screen.getAllByText('AgentStudio').length).toBeGreaterThan(0)
+    const assets = document.querySelectorAll('[data-brand-lockup] img[data-brand-asset]')
+    expect(assets).toHaveLength(2)
+    expect(assets[0]).toHaveAttribute('src', '/brand/agentstudio_wordmark.png')
+    expect(assets[1]).toHaveAttribute('src', '/brand/agentstudio_wordmark_dark.png')
     expect(screen.getByRole('link', { name: '《用户协议》' })).toHaveAttribute(
       'href',
       '/legal/terms',
