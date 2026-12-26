@@ -140,7 +140,12 @@
     - `color:` 只允许文字语义令牌（`text-primary/secondary/muted/placeholder/disabled/on-accent/inverse` 与 `accent`、`*-text`）；状态色分四态使用：文字用 `*-text`、实底与指示点/条用 `*-solid`、浅底用 `*-soft`、描边与焦点环用 `*-border`。把 `*-solid` 当文字色（如 `#ff4444` 白底 3.41:1）或把 `surface` 当文字色都是错的。
     - 禁止 `var(--as-color-x, #hex)` 带字面色 fallback：令牌名笔误时会静默渲染成另一个颜色。
     - 规范细节与依据见 `docs/color_system_spec.md`；回归断言见 `lib/palette_scale_guard.test.ts`（12 档齐全、亮度单向、语义层无字面、两主题同构、四态齐全、全站无字面色、`color:` 白名单，另含 4 条判别力探针）。
-11. 品牌位图在深色主题下必须可读，且默认走「双资源」而非滤镜：浅色用 `agentstudio_logo.png`，深色用 `agentstudio_logo_dark.png`，两图同时渲染、装饰性那张 `alt="" aria-hidden="true"`，CSS 按 `[data-theme='dark']` 切换 `display`。禁止再用 `filter: invert(1) hue-rotate(180deg)` 兜底（会把字标蓝色一起反转并产生锯齿）。新增品牌物料必须同时产出浅/深两版。
+11. 品牌标识只有一个源，且不存位图、不存主题副本：
+    - 品牌名、图形尺寸档、图形几何分别只写在 `lib/brand.ts` 的 `BRAND_NAME` / `BRAND_MARK_SIZES` / `BRAND_MARK_GEOMETRY`；`public/favicon.svg` 的几何必须与 `BRAND_MARK_GEOMETRY` 逐项相同（`lib/brand_mark_guard.test.ts` 解析比对）。
+    - 页面只用 `components/ui/brand_mark.tsx`：图标位用 `BrandMark`，图标 + 文本字标用 `BrandLockup`。字标是**真实文本**（`data-brand-wordmark`），不是图片里的字，因此深色/浅色/缩放/读屏一次解决，不需要 `_dark` 双资源，也不需要按 `[data-theme='dark']` 切 `display`。
+    - 着色只走 `--as-color-accent` / `--as-color-accent-soft`，禁止 `filter: invert(...)`、禁止字面色、禁止 `linearGradient` 两个 stop 同色（假渐变）。
+    - 品牌名唯一写法为 `AgentStudio`（不得出现 `Agentstudio` / `FastGPT` 等），文案守卫与品牌守卫各拦一处。
+    - 回归断言见 `lib/brand_mark_guard.test.ts`（几何一致、几何字面只在 `lib/brand.ts`、`public/` 无品牌位图、无 invert 兜底、品牌名唯一写法、无假渐变）。
 12. 文字与背景对比度必须达 WCAG 2.1 AA：正文/小字 ≥4.5:1，大字号（≥24px 或 ≥18.66px 加粗）≥3:1；禁用态与纯装饰图标不受此约束。半透明底色（soft 面）测对比度时必须先叠到页面底色再算，不能拿 rgba 的原始 RGB 当实底。
 13. 实底按钮必须用 `accent-solid` 系列做背景、`text-on-accent` 做文字；`accent` 只用于链接/强调文字。把浅色 `accent` 当按钮底色会让白字对比度掉到 2.4:1。
 14. 图标按钮的触控区按视觉尺寸 + `::after` 扩边实现：桌面 ≥36，粗指针（`@media (pointer: coarse)`）≥44，视觉尺寸不变；扩边不得覆盖另一个不同操作的控件。
@@ -184,6 +189,31 @@
     - `transform` 位移取间距刻度；`scale`/`rotate` 不在此列。
     - 触控目标不足时用伪元素 `inset: calc(-1 * var(--as-tap-expand-sm|md))` 外扩，禁止在组件里各写一个负数。
     - 回归断言见 `lib/positioning_guard.test.ts`（偏移/位移禁字面 px、负偏移走刻度、引用必须已定义、热区档位在用）与 `lib/hit_target_guard.test.ts`（令牌感知的 ≥36/≥44 判定）。
+25. 首屏加载态用骨架屏占位，不用「spinner + 一行文字」：
+    - 首屏（列表、表格、详情、卡片网格、消息列表）一律用 `components/ui/skeleton.tsx` 的 `SkeletonList`（`variant` 取 `row|table|grid|detail`）；骨架几何要与真实内容同尺，避免数据到达时整页跳动。
+    - 容器 `role="status" aria-busy="true" aria-live="polite"`，可读文案放 `.sr-only`（不得把「正在加载…」当可见正文重复播报）；每块带 `data-skeleton` 供取证计数。
+    - 骨架着色只走 `--as-color-surface-*` 令牌；脉冲动画只在 `@media (prefers-reduced-motion: no-preference)` 内启用（`tokens.css` 在 reduce 下把 duration 归零，若不禁用会变成高频闪烁）。
+    - 分页/加载更多仍用按钮文字，不与首屏占位混用同一套文案。
+    - 回归断言见 `lib/skeleton_guard.test.ts`（首屏不得再用 JSX 正文文本占位、`SkeletonList` 必须带 label、动画可被 reduce 关闭、骨架无字面色）。
+26. 长列表用 CSS 级虚拟化，不引入 JS 窗口化：
+    - 累积型列表（可「加载更多」、DOM 会无限增长）在容器或列表元素上打 `data-long-list="row|table|grid"`，由 `styles/base.css` 统一给子项 `content-visibility: auto` + `contain-intrinsic-size: auto <行高>`（row 56 / table 44 / grid 96）。
+    - 不得给靠 `scrollHeight` 自动滚底的容器打标（对话消息列表刻意不加），否则会破坏「滚到底」。
+    - 判据与改判阈值见 `docs/long_list_spec.md`；实测断言见 `scripts/state_expression_capture.mjs` 的 `long_list_conversations`（`childContentVisibility === 'auto'` 且 `containIntrinsicSize` 含行高）。
+27. 数据格式只有一个源（`lib/format.ts`）：
+    - 字节、相对时间、精确时间、金额、时长、数字一律调 `formatBytes` / `formatRelativeTime` / `formatExactDateTime` / `formatCurrency` / `formatDuration` / `formatNumber`，禁止在页面内再写私有实现，禁止裸调 `toLocaleString('zh-CN')`。
+    - 空值与非法值统一显示 `—`（不得显示 `0`、空串或 `NaN`）；`formatBytes(0)` 必须是 `0 B`，不得进位成 `1 B`。
+    - 相对时间 >7 天回落 `M月D日`，跨年带年份；展示处套 `<time dateTime title={formatExactDateTime(...)}>`，让悬停能看到精确值。
+    - 回归断言见 `lib/format.test.ts`（14 例，含「formatBytes/relativeTime/formatCost 只有 lib/format 一处」与「组件不得裸调 toLocaleString」两条结构守卫）。
+28. 前置条件不满足时必须给出可见、可读的原因，不能只写 `title`：
+    - 原生 `disabled` 不可聚焦，`title` 在触屏与键鼠键盘导航下都读不到，屏读也不播报，因此「因缺前置条件而禁用」的控件必须补 `aria-describedby` 指向一段可见原因（`components/ui/disabled_reason.tsx` 的 `<DisabledReason id={disabledReasonId(scope,key)}>`，样式取 `--as-font-size-sm` + `--as-color-text-muted`）。
+    - 本产品无 RBAC（单用户版，资源按 `user_id` + RLS 隔离），权限相关表达只有两类：账号状态门禁（`status`）与资源前置条件（无模型、密钥不可用、供应商停用）。不得虚构角色/权限矩阵文案。
+    - 同一原因在触发点与结果页说法一致（如「供应商密钥已停用，请先启用」），并给出修复入口。
+    - 实测断言见 `scripts/state_expression_capture.mjs` 的 `models_disabled_reason`（`aria-describedby` 可解析、原因可见、颜色取令牌）与 `chat_send_blocked_reason`（发送按钮 disabled 且关联原因）。
+29. 文案与格式走 i18n 基础层，不散写 locale：
+    - locale 只写在 `src/i18n/index.ts`（`DEFAULT_LOCALE` / `formatLocale()`）；任何文件不得再出现字面 `'zh-CN'`。
+    - 枚举词表（待办状态/优先级/重复规则、运行状态、通用词）只能来自 `t()` 的字典，同一语义不得在两处各建一份（如 `TODO_STATUS_LABEL` 与 `PROJECT_TODO_STATUS` 必须同源）。
+    - 缺 key 时 `t()` 回退为 key 本身（可被测试发现），不静默返回空串。
+    - 全站业务长文案未抽取为字典，边界与迁移策略见 `docs/i18n_spec.md`；回归断言见 `src/i18n/i18n_guard.test.ts`（5 例）。
 
 ## 4. 组件验收清单（每个组件 PR 自查）
 
@@ -196,7 +226,7 @@
 - [ ] 截图回归或视觉快照加入测试（核心组件）
 - [ ] 失败只走单一载体，且给出可用的重试/修复入口（见 2.7）
 - [ ] 页内自定义颜色变量浅/深成对定义、键集同构、规则体无字面色（见第 3 节第 10 条）
-- [ ] 品牌位图在深色主题下可读，且浅/深双资源而非滤镜（见第 3 节第 11 条）
+- [ ] 品牌只用 `BrandMark`/`BrandLockup`，无位图、无 invert、无假渐变、品牌名写法统一（见第 3 节第 11 条）
 - [ ] 后台任务失败/取消/下载过期时横幅内有恢复动作（见第 3 节第 15 条）
 - [ ] 任务横幅进行中/成功用 `status`+`polite`，失败/取消用 `alert`+`assertive`，三页文案前缀一致（见第 3 节第 16 条）
 - [ ] 新增失败态恢复入口有页面级 jsdom 测试，且去掉按钮能让测试变红（见第 3 节第 15 条）
@@ -211,3 +241,8 @@
 - [ ] 图标 `size` 用 `ICON_SIZE.*` 档位，无字面数字、无调用点覆盖描边（见第 3 节第 22 条）
 - [ ] `padding/margin/gap` 与 `border-radius` 无字面 px，流体边界走 `--as-fluid-*`（见第 3 节第 23 条）
 - [ ] 定位与 `transform` 位移无字面 px，热区外扩走 `--as-tap-expand-*`（见第 3 节第 24 条）
+- [ ] 首屏用骨架屏而非「spinner + 文字」，容器 `role=status aria-busy`，动画可被 reduce 关闭（见第 3 节第 25 条）
+- [ ] 累积型长列表打了 `data-long-list`，且未给自动滚底容器打标（见第 3 节第 26 条）
+- [ ] 字节/时间/金额/数字走 `lib/format.ts`，无私有实现、无裸 `toLocaleString`（见第 3 节第 27 条）
+- [ ] 因前置条件禁用的控件有 `aria-describedby` + 可见原因，且给出修复入口（见第 3 节第 28 条）
+- [ ] locale 与枚举词表只在 `src/i18n` 与 `lib/format.ts`，无字面 `'zh-CN'`、无重复词表（见第 3 节第 29 条）

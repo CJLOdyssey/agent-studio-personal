@@ -43,7 +43,7 @@ curl -fsS http://127.0.0.1:3000/health/ready
 | 层级 | 操作 | 说明 |
 |---|---|---|
 | 应用 | 回退到上一发布镜像/上一提交并重启 | `develop` 历史保留，不做 force push |
-| 静态资源 | 回滚 `agentstudio_logo_dark.png` 与 `tokens.css` | 本次新增文件，回滚不影响数据库 |
+| 静态资源 | 回滚 `apps/web/public/` 与 `tokens.css` | 品牌已改为 `components/ui/brand_mark.tsx` 的单一 SVG + 文本字标，`public/` 现只含 `favicon.svg`；回滚只需回退该目录与令牌产物，不影响数据库 |
 | 数据 | 无迁移变更 | 本次改动不涉及表结构与数据格式 |
 
 ## 4. 生产前的阻塞项（不是本次代码能解决的）

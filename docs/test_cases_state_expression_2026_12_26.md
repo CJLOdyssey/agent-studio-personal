@@ -1,0 +1,47 @@
+# 状态表达五体系测试用例与实测结果（2026-12-26）
+
+范围：②首屏加载态骨架 ③长列表虚拟化 ④数据展示格式 ⑤前置条件可见性 ⑥国际化基础层 ①品牌标识单一源。
+判据：WCAG 2.2 AA / WAI-ARIA APG / Nielsen #1 系统状态可见性 / Ant Design·Arco 加载与禁用惯例 / ECMA-402（`Intl`）/ 企业品牌资产单一源惯例。**不使用本项目自定规范作为判据**。
+执行方式：`node scripts/state_expression_capture.mjs`（真实 `vite build` 产物 + Playwright 桩，无真实后端），逐场景「断言 → 通过才写图」。
+
+## 1. 界面用例（浏览器实测）
+
+| ID | 优先级 | 模块 | 前置 | 步骤 | 预期 | 实测结果 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SE-01 | P0 | 登录页 | 未登录桩（`/v1/auth/refresh` 401） | 打开 `/login` | 品牌区为「图形 + 文本字标」，文本为 `AgentStudio`，不加载任何位图 | `lockup=true, wordmark=true, noBitmap=true, markSized=true`，`logoRequests=0` | `state_expression/login_brand_light.png` |
+| SE-02 | P0 | 登录页 | 同上，主题 dark | 打开 `/login` 并切深色 | 字标与图形取深色令牌仍可读，无 `_dark` 副本资源 | `lockup/wordmark/noBitmap/darkWordmark/theme` 五项为 true，`logoRequests=0` | `state_expression/login_brand_dark.png`（390×844） |
+| SE-03 | P1 | 协议页 | 未登录桩 | 打开 `/legal/privacy` | 使用紧凑档 `BrandLockup`（34→20 图形档），与登录页同一几何 | `lockup=true, noBitmap=true, compactMark=true` | `state_expression/legal_brand_light.png` |
+| SE-04 | P0 | 知识库列表 | 已登录桩，列表接口挂起 | 打开 `/knowledge` | 首屏出现与卡片同尺的骨架块，容器 `role=status aria-busy=true`，可读文案在 `.sr-only` | `status=true, label=true, blocks=true, srOnlyHidden=true` | `state_expression/knowledge_skeleton.png` |
+| SE-05 | P1 | 操作记录 | 已登录桩，审计接口挂起 | 打开 `/settings/audit`（深色） | 表格骨架按列宽铺开，非「spinner + 一行正在加载」 | `status=true, label=true, blocks=true` | `state_expression/audit_skeleton.png` |
+| SE-06 | P1 | 会话侧栏 | 100 条会话桩 | 打开 `/chat` | 列表打 `data-long-list="row"`，子项 ≥100 且 `content-visibility:auto`、`contain-intrinsic-size` 含 56px | 五项断言全 true | `state_expression/long_list_conversations.png` |
+| SE-07 | P0 | 模型服务 | 供应商 `key_status=disabled` | 打开 `/models`，定位「测试」按钮 | 按钮 `disabled`，`aria-describedby` 指向可见原因，原因为「供应商密钥已停用，请先启用」，颜色取令牌 | `visible/text/describedBy/tokenColor` 全 true | `state_expression/models_disabled_reason.png` |
+| SE-08 | P0 | 对话页 | 无可用模型 | 打开 `/chat` | 「发送」按钮 `disabled` 且 `aria-describedby` 指向原因，原因含「模型」 | `disabled=true, linked=true, reason=true` | `state_expression/chat_send_blocked_reason.png` |
+
+## 2. 结构用例（静态守卫，可在 CI 无限跑）
+
+| ID | 守卫文件 | 断言 | 结果 |
+| --- | --- | --- | --- |
+| SE-09~14 | `lib/brand_mark_guard.test.ts`（6 例） | favicon 几何与 `BRAND_MARK_GEOMETRY` 逐项一致；几何字面只在 `lib/brand.ts`；`public/` 无品牌位图、源码无位图引用；品牌不靠 `filter: invert` 兜底；品牌名唯一写法；不写假渐变且不出现字面色 | 6/6 通过 |
+| SE-15~18 | `lib/skeleton_guard.test.ts`（4 例） | 首屏不得用 JSX 正文文本占位（`<[^>]*>\s*正在加载` 且排除 `label=`）；`SkeletonList` 必须传 label；动画只在 `no-preference` 下启用且不用 `var(--as-duration`；骨架无字面色 | 4/4 通过 |
+| SE-19~32 | `lib/format.test.ts`（14 例） | `formatBytes(0)==='0 B'`、1024 进位与去尾零、非法值 `—`；相对时间分档与 >7 天回落、跨年带年份、空值 `—`；金额 <0.01 保 4 位；`formatBytes/relativeTime/formatCost` 只有 `lib/format` 一处；组件不得裸调 `toLocaleString` | 14/14 通过 |
+| SE-33~37 | `src/i18n/i18n_guard.test.ts`（5 例） | locale 单点；`t()` 缺 key 回退为 key；`messages()` 保序；非 i18n 文件无 `'zh-CN'`；待办词表只有一处 | 5/5 通过 |
+
+## 3. 覆盖不到的边界（如实披露）
+
+- 全部为桩驱动，不证明真实后端分页、鉴权、RLS 与数据库行为；真实链路只在远程 CI 的 `integration-tests` 与 `browser-e2e` 覆盖。
+- 骨架屏只验证「首屏 + 挂起」一种时序，未覆盖「加载 200ms 内完成」时的闪烁抑制（当前无延迟显示逻辑，骨架即刻渲染）。
+- 长列表只在桌面 1280×800 验证，未在移动端与低端机做帧率测量（`docs/long_list_spec.md` §5 已记改判阈值）。
+- 禁用原因只覆盖模型页与对话页两类前置条件，其余 `disabled`（如表单未填完）未逐一补原因，也未纳入本批。
+- i18n 只覆盖 locale 与枚举词表，业务长文案未抽取（`docs/i18n_spec.md` §2 说明理由）。
+- 品牌只验证 token/登录/协议/应用壳四处，未覆盖邮件模板、导出文件页眉、favicon 在浏览器标签的实际渲染。
+
+## 4. 本批被证据逼出的缺陷
+
+| ID | 现象 | 根因 | 处置 |
+| --- | --- | --- | --- |
+| D-SE-01 | `/login` 实测被重定向到 `/chat`，截图为应用壳而非登录页 | 桩对公共页也返回了 `refresh` 200，路由守卫判定已登录 | 桩增加 `anonymous` 模式（`refresh` 401），公共页场景显式开启 |
+| D-SE-02 | 操作记录场景截图空白 | 采集用了 `/audit`，真实路由是 `/settings/audit` | 改路由 |
+| D-SE-03 | 骨架块计数恒为 0，`blocks` 断言假失败 | 探针找 `span[aria-hidden]`，而骨架块未打标 | 给 `Skeleton` 各块加 `data-skeleton`，探针改为计数该属性 |
+| D-SE-04 | 组件里用了 `--as-space-10`、`--as-font-size-xs` 两个不存在的令牌 | 令牌档位记错（实际 space 无 10、字号最小为 sm 12） | 改为 `--as-space-8` / `--as-font-size-sm`；被 `design_token_guard`/`typography_guard`/`spacing_mode_guard`/`positioning_guard` 四个守卫同时抓到 |
+| D-SE-05 | 对话页两处 `ChatComposer` 只有一处传 `sendBlockedReason`，首页入口无原因 | 改动漏了第二处调用点 | 两处都传，截图证据 `linked=true` 复核 |
+| D-SE-06 | `chat_send_blocked_reason.png` 与 `long_list_conversations.png` 字节相同 | 两场景共用 100 条会话桩，画面完全一致，等于伪造第二份证据 | 对话页场景改为 3 条会话，`visual_baseline_guard` 的「同图异名」断言随即转绿 |
