@@ -1553,11 +1553,19 @@ describe.skipIf(!enabled)(
       })
       expect(sandboxRequests.length).toBe(beforeRuns)
 
-      const audits = await adminPool.query<{ call_id: string; result: string }>(
-        `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
-         WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
-        [userId, [deniedId, expiredId, stoppedId, disconnectedId]],
-      )
+      // 审计写在 tool_calls 状态更新之后，且断连场景的取消发生在 SSE 关闭之后，
+      // 因此「状态已 canceled」不等于「审计已落库」。这里按上限轮询，断言不放宽。
+      const callIds = [deniedId, expiredId, stoppedId, disconnectedId]
+      let audits: { rows: { call_id: string; result: string }[] } = { rows: [] }
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        audits = await adminPool.query<{ call_id: string; result: string }>(
+          `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
+           WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
+          [userId, callIds],
+        )
+        if (audits.rows.length >= callIds.length) break
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
       expect(audits.rows).toHaveLength(4)
       expect(audits.rows.every((row) => row.result === 'blocked')).toBe(true)
     })
