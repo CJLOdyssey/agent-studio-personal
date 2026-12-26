@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T11:57:08.045Z",
+  "capturedAt": "2026-12-26T12:29:10.440Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -252,8 +252,8 @@
         "overflowX": 0,
         "cardLeft": 12,
         "cardRight": 378,
-        "modelLeft": 77,
-        "modelRight": 185,
+        "modelLeft": 181,
+        "modelRight": 277,
         "sendLeft": 283,
         "sendRight": 365,
         "sendTop": 542,

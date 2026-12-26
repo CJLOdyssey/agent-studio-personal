@@ -264,17 +264,18 @@
   min-width: 0;
 }
 
+/* 模型选择是行内文案控件，不做胶囊：常态无边框无底色，只在悬停/展开时给极浅底。 */
 .pickerTrigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-6);
+  gap: var(--as-space-4);
   height: 32px;
   min-width: 0;
   max-width: 280px;
-  padding: 0 var(--as-space-8) 0 var(--as-space-8);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius-md);
-  background: var(--as-color-surface-card);
+  padding: 0 var(--as-space-4);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
   color: var(--as-color-text-secondary);
   font-family: inherit;
   font-size: var(--as-font-size-sm);
@@ -291,9 +292,8 @@
 }
 
 .pickerTrigger[aria-expanded='true'] {
-  border-color: color-mix(in srgb, var(--as-color-accent) 35%, transparent);
-  background: var(--as-color-accent-soft);
-  color: var(--as-color-accent);
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
 }
 
 .pickerTrigger:disabled {
@@ -316,7 +316,7 @@
 
 .pickerTrigger[aria-expanded='true'] .pickerChevron {
   transform: rotate(180deg);
-  color: var(--as-color-accent);
+  color: var(--as-color-text-primary);
 }
 
 .agentReadonly {
@@ -325,9 +325,7 @@
   gap: var(--as-space-6);
   height: 32px;
   max-width: 220px;
-  padding: 0 var(--as-space-8);
-  border-radius: var(--as-radius-md);
-  background: var(--as-color-surface-raised);
+  padding: 0 var(--as-space-4);
   color: var(--as-color-text-secondary);
   font-size: var(--as-font-size-sm);
   white-space: nowrap;

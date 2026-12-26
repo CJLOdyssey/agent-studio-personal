@@ -9,7 +9,8 @@
 | NS-01 | P0 | 扫描全部 `*.css`（排除 `tokens.css`），对每个「选择器不含状态伪类」的规则检查 `background` | 不出现 `--as-color-surface-hover` / `--as-color-surface-pressed` |
 | NS-02 | P0 | `styles/tokens.css` 仍导出 `surface-hover` / `surface-pressed` / `surface-raised` | 三档同时存在（状态反馈与静态分区不能互相顶替） |
 | NS-03 | P0 | `.sendBtn:disabled`（`features/chat/chat_page.module.css`） | `background: surface-card` + `border: 1px solid border`，不是灰底灰字 |
-| NS-04 | P1 | `.attachTrigger` / `.pickerTrigger` | 白底 + 1px 描边 + 灰字，不是实心灰圆/灰胶囊 |
+| NS-04 | P1 | `.attachTrigger` | 白底 + 1px 描边 + 灰字，不是实心灰圆 |
+| NS-04b | P1 | `.pickerTrigger`（模型选择） | `background: transparent` + `border: 0`；只有 `:hover`/`[aria-expanded=true]` 才给 `surface-hover` |
 | NS-09 | P0 | `surface-sidebar` 与 `surface` 在浅/深两主题取值 | 完全相等（侧栏不再单独占一块灰底），且 `.sidebar` 有 `border-right: 1px solid border*` |
 
 ## 2. 界面证据

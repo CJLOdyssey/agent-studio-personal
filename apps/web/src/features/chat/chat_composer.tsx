@@ -233,6 +233,25 @@ export function ChatComposer({
               projectKbNote={projectKbNote}
             />
 
+            {agentName ? (
+              <span className={styles.agentReadonly} title={`当前智能体：${agentName}`}>
+                <span className={styles.pickerTriggerText}>{agentName}</span>
+              </span>
+            ) : onAgentChange && (agents?.length ?? 0) > 0 ? (
+              <AgentPicker
+                agents={agents ?? []}
+                value={agentId ?? ''}
+                onChange={onAgentChange}
+                disabled={isStreaming}
+              />
+            ) : null}
+          </div>
+
+          <div className={styles.composerRight}>
+            {/* 键位提示只留给读屏器：界面上不再占一行文字。 */}
+            <span id="chat-composer-hint" className={styles.srOnly}>
+              Enter 发送 · Shift+Enter 换行
+            </span>
             <ModelPicker
               models={models}
               value={modelId}
@@ -242,25 +261,6 @@ export function ChatComposer({
               isLoading={modelLoading}
               disabled={isStreaming}
             />
-
-            {agentName ? (
-              <span className={styles.agentReadonly} title={`当前智能体：${agentName}`}>
-                <span className={styles.pickerTriggerText}>{agentName}</span>
-              </span>
-            ) : onAgentChange ? (
-              <AgentPicker
-                agents={agents ?? []}
-                value={agentId ?? ''}
-                onChange={onAgentChange}
-                disabled={isStreaming || (agents?.length ?? 0) === 0}
-              />
-            ) : null}
-          </div>
-
-          <div className={styles.composerRight}>
-            <span id="chat-composer-hint" className={styles.composerHint}>
-              Enter 发送 · Shift+Enter 换行
-            </span>
             {isStreaming ? (
               <button type="button" className={styles.stopBtn} onClick={onStop}>
                 <Icon name="stop" size={ICON_SIZE.sm} />

@@ -98,14 +98,24 @@ describe('neutral surfaces stay out of static fills', () => {
     expect(css).toContain('.sendBtn:disabled')
   })
 
-  it('keeps the composer triggers on a white surface with a border', () => {
-    for (const selector of ['.attachTrigger', '.pickerTrigger']) {
-      const rule = rulesOf('features/chat/chat_page.module.css').find(
-        (entry) => entry.selector === selector,
-      )
-      expect(rule, `chat_page.module.css :: ${selector}`).toBeDefined()
-      expect(rule?.body).toMatch(/background:\s*var\(--as-color-surface-card\)/)
-      expect(rule?.body).toMatch(/border:\s*1px solid var\(--as-color-border\)/)
-    }
+  it('keeps the attach trigger on a white surface with a border', () => {
+    const rule = rulesOf('features/chat/chat_page.module.css').find(
+      (entry) => entry.selector === '.attachTrigger',
+    )
+    expect(rule, 'chat_page.module.css :: .attachTrigger').toBeDefined()
+    expect(rule?.body).toMatch(/background:\s*var\(--as-color-surface-card\)/)
+    expect(rule?.body).toMatch(/border:\s*1px solid var\(--as-color-border\)/)
+  })
+
+  it('keeps the model trigger an inline text control: no fill, no box', () => {
+    const rules = rulesOf('features/chat/chat_page.module.css')
+    const base = rules.find((entry) => entry.selector === '.pickerTrigger')
+    expect(base, 'chat_page.module.css :: .pickerTrigger').toBeDefined()
+    // 行内文案控件不该自己造一块底色或方框，否则又回到「一排按钮」的观感。
+    expect(base?.body).toMatch(/background:\s*transparent/)
+    expect(base?.body).toMatch(/border:\s*0/)
+    // 悬停/展开才允许极浅底，且只能用状态档。
+    const hover = rules.find((entry) => entry.selector === '.pickerTrigger:hover:not(:disabled)')
+    expect(hover?.body).toMatch(/background:\s*var\(--as-color-surface-hover\)/)
   })
 })

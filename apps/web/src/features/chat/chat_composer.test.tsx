@@ -220,6 +220,20 @@ describe('ChatComposer agent selector', () => {
     expect(onAgentChange).toHaveBeenCalledWith('agent-1')
   })
 
+  it('hides the agent selector when there is no agent to pick', () => {
+    renderComposer(null, { agents: [], onAgentChange: vi.fn() })
+    expect(screen.queryByRole('combobox', { name: '选择智能体' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '选择模型' })).toBeInTheDocument()
+  })
+
+  it('keeps the keyboard hint for screen readers without a visible text row', () => {
+    renderComposer()
+    const hint = document.getElementById('chat-composer-hint')
+    expect(hint).not.toBeNull()
+    expect(hint?.className).toMatch(/srOnly/)
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'chat-composer-hint')
+  })
+
   it('shows a read-only agent chip inside an existing thread', () => {
     renderComposer(null, { agentName: '工具验收助手', onAgentChange: vi.fn() })
     expect(screen.getByText('工具验收助手')).toBeInTheDocument()
