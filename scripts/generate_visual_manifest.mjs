@@ -34,6 +34,8 @@ const SCOPE = [
   'floating_overlay',
   'state_expression',
   'composer_attachments',
+  'icon_states',
+  'nav_toggle',
 ]
 
 /** 已作废、不得再当 golden 的基线 */

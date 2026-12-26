@@ -26,7 +26,7 @@ const ICON_CONTROLS: Array<{ selector: string; file: string }> = [
   { selector: '.submitError button', file: 'features/agents/agent_trial_panel.module.css' },
   { selector: '.collapseBtn', file: 'components/layout/app_shell.module.css' },
   // 移动端主内容区顶部栏的抽屉入口；36px 视觉盒在粗指针下靠 ::after 扩到 56。
-  { selector: '.menuBtn', file: 'components/layout/app_shell.module.css' },
+  { selector: '.navToggle', file: 'components/layout/app_shell.module.css' },
   // 共享图标按钮基元；消息动作行（复制/重新生成）与后续图标控件都走它。
   { selector: '.btnIcon', file: 'components/ui/ui.module.css' },
 ]

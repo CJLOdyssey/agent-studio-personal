@@ -25,7 +25,8 @@ export type IconName =
   | 'check'
   | 'alert'
   | 'info'
-  | 'panel'
+  | 'panel-left'
+  | 'panel-right'
   | 'arrow-left'
   | 'spark'
   | 'paperclip'
@@ -151,10 +152,16 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M12 11v6M12 7h.01" />
     </>
   ),
-  panel: (
+  'panel-left': (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M9 3v18" />
+    </>
+  ),
+  'panel-right': (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M15 3v18" />
     </>
   ),
   'arrow-left': <path d="M19 12H5M11 18l-6-6 6-6" />,

@@ -82,7 +82,9 @@
   justify-content: space-between;
   gap: var(--as-space-12);
   flex-shrink: 0;
-  padding: var(--as-space-12) var(--as-space-16);
+  /* 与主内容顶栏同高：侧栏头的收起键才和顶栏的展开键同一条水平中心线。 */
+  min-height: var(--as-topbar-height);
+  padding: 0 var(--as-space-16);
 }
 
 .brand {
@@ -120,27 +122,40 @@
   border-radius: var(--as-radius-sm);
 }
 
-/* 折叠后主内容区顶栏左上的展开入口：只在桌面出现，移动端由抽屉按钮承担。 */
-.expandBtn {
-  display: none;
+/*
+ * 全站唯一一颗侧栏开关。桌面折叠后落在主内容顶栏左上（panel-right），
+ * 窄屏常驻（panel-left，打开覆盖抽屉）。与侧栏头的收起键同尺寸、同中心线，
+ * 到分隔线的距离相当：侧栏内缩 16px，这里把顶栏的 24px 内边距回退 8px。
+ */
+.navToggle {
   position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   width: 36px;
   height: 36px;
+  margin-left: calc(-1 * var(--as-space-8));
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
-  color: var(--as-color-text-secondary);
+  color: var(--as-color-icon-muted);
+  transition:
+    color var(--as-duration-fast) var(--as-ease-standard),
+    background var(--as-duration-fast) var(--as-ease-standard);
 }
 
-.expandBtn:hover {
+.navToggle:hover {
   background: var(--as-color-surface-hover);
-  color: var(--as-color-text-primary);
+  color: var(--as-color-icon-default);
 }
 
-.expandBtn::after {
+.navToggle:active {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-icon-default);
+}
+
+.navToggle::after {
   content: '';
   position: absolute;
   inset: calc(-1 * var(--as-tap-expand-sm));
@@ -148,24 +163,13 @@
 }
 
 @media (pointer: coarse) {
-  .expandBtn::after {
+  .navToggle::after {
     inset: calc(-1 * var(--as-tap-expand-md));
   }
-}
-
-.menuBtn::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--as-tap-expand-sm));
-  border-radius: var(--as-radius-sm);
 }
 
 @media (pointer: coarse) {
   .collapseBtn::after {
-    inset: calc(-1 * var(--as-tap-expand-md));
-  }
-
-  .menuBtn::after {
     inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
@@ -448,30 +452,6 @@
   min-width: 0;
 }
 
-.menuBtn {
-  display: none;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: var(--as-radius-sm);
-  background: transparent;
-  color: var(--as-color-icon-default);
-}
-
-.menuBtn:hover {
-  background: var(--as-color-surface-hover);
-  color: var(--as-color-icon-default);
-}
-
-.menuBtn:active {
-  background: var(--as-color-surface-pressed);
-  color: var(--as-color-icon-default);
-}
-
 .headerTitle {
   display: flex;
   align-items: center;
@@ -651,22 +631,12 @@
     background: color-mix(in srgb, var(--as-color-surface-inverse) 45%, transparent);
   }
 
-  .menuBtn {
-    display: inline-flex;
-  }
-
   .topbar {
     padding: 0 var(--as-space-20);
   }
 
   .content {
     padding: var(--as-space-8) var(--as-space-20) var(--as-space-32);
-  }
-}
-
-@media (min-width: 1024px) {
-  .expandBtn {
-    display: inline-flex;
   }
 }
 

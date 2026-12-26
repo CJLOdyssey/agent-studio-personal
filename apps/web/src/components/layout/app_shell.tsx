@@ -13,6 +13,7 @@ import { FloatingPanel } from '../ui/floating_panel'
 import { Icon, type IconName } from '../ui/icon'
 import styles from './app_shell.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { useMediaQuery } from '../../lib/use_media_query'
 
 interface NavItem {
   to: string
@@ -71,6 +72,8 @@ export function AppShell() {
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
   const { loggingOut, handleLogout } = useLogoutFlow()
   const [collapsed, setCollapsed] = useState(readCollapsed)
+  // 与 app_shell.module.css 的移动断点保持一致：窄屏下侧栏是覆盖抽屉，不是可折叠的常驻列。
+  const isCompact = useMediaQuery('(max-width: 1023px)')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -210,9 +213,11 @@ export function AppShell() {
               aria-label="收起侧栏"
               title="收起侧栏"
               aria-pressed={false}
+              aria-expanded
+              aria-controls="app-sidebar"
               onClick={toggleCollapsed}
             >
-              <Icon name="panel" size={ICON_SIZE.lg} />
+              <Icon name="panel-left" size={ICON_SIZE.lg} />
             </button>
           )}
         </div>
@@ -352,30 +357,22 @@ export function AppShell() {
       <div className={styles.mainCol}>
         <header className={styles.topbar}>
           <div className={styles.topbarLeft}>
-            {collapsed && (
+            {/* 全站唯一一颗侧栏开关：桌面折叠后出现（panel-right），窄屏常驻（panel-left，打开覆盖抽屉）。 */}
+            {(isCompact || collapsed) && (
               <button
+                ref={mobileMenuButtonRef}
                 type="button"
-                className={styles.expandBtn}
-                aria-label="展开侧栏"
-                title="展开侧栏"
-                aria-pressed
+                className={styles.navToggle}
+                aria-label={isCompact ? '打开导航菜单' : '展开侧栏'}
+                title={isCompact ? '打开导航菜单' : '展开侧栏'}
                 aria-controls="app-sidebar"
-                onClick={toggleCollapsed}
+                aria-expanded={isCompact ? mobileOpen : undefined}
+                aria-pressed={isCompact ? undefined : true}
+                onClick={() => (isCompact ? setMobileOpen(true) : toggleCollapsed())}
               >
-                <Icon name="panel" size={ICON_SIZE.lg} />
+                <Icon name={isCompact ? 'panel-left' : 'panel-right'} size={ICON_SIZE.lg} />
               </button>
             )}
-            <button
-              ref={mobileMenuButtonRef}
-              type="button"
-              className={styles.menuBtn}
-              aria-label="打开导航菜单"
-              aria-controls="app-sidebar"
-              aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen(true)}
-            >
-              <Icon name="menu" size={ICON_SIZE.lg} />
-            </button>
             <div className={styles.headerTitle}>
               {meta.parent && (
                 <>

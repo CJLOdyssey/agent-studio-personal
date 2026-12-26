@@ -49,7 +49,7 @@ const ICON_CONTROLS: IconControl[] = [
   { selector: '.attachTrigger', file: 'features/chat/chat_page.module.css', variant: 'outlined' },
   { selector: '.kbBack', file: 'features/chat/chat_page.module.css', variant: 'ghost' },
   { selector: '.collapseBtn', file: 'components/layout/app_shell.module.css', variant: 'ghost' },
-  { selector: '.menuBtn', file: 'components/layout/app_shell.module.css', variant: 'ghost' },
+  { selector: '.navToggle', file: 'components/layout/app_shell.module.css', variant: 'ghost' },
   { selector: '.iconBtn', file: 'features/workspace/workspace.module.css', variant: 'ghost' },
   {
     selector: '.submitError button',

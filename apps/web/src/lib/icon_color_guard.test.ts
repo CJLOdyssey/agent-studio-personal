@@ -79,7 +79,7 @@ describe('icon colors pair with their surface', () => {
   it('icon-only controls read the icon layer, not the text layer', () => {
     const registry: [string, string][] = [
       ['components/layout/app_shell.module.css', '.collapseBtn'],
-      ['components/layout/app_shell.module.css', '.menuBtn'],
+      ['components/layout/app_shell.module.css', '.navToggle'],
       ['components/ui/toast.module.css', '.close'],
       ['features/chat/chat_page.module.css', '.attachTrigger'],
       ['features/chat/chat_page.module.css', '.attRemove'],

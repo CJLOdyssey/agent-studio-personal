@@ -158,19 +158,40 @@ describe('AppShell', () => {
     expect(window.localStorage.getItem('agentstudio.theme')).toBe('dark')
 
     const collapseButton = screen.getByRole('button', { name: '收起侧栏' })
-    expect(collapseButton).toHaveAttribute('aria-pressed', 'false')
+    expect(collapseButton).toHaveAttribute('aria-expanded', 'true')
     await user.click(collapseButton)
-    expect(screen.getByRole('button', { name: '展开侧栏' })).toHaveAttribute('aria-pressed', 'true')
+    const expandButton = screen.getByRole('button', { name: '展开侧栏' })
+    expect(expandButton).toHaveAttribute('aria-pressed', 'true')
+    expect(expandButton).toHaveAttribute('aria-controls', 'app-sidebar')
     expect(window.localStorage.getItem('agentstudio.sidebar_collapsed')).toBe('1')
+    await user.click(expandButton)
+    expect(screen.getByRole('button', { name: '收起侧栏' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('agentstudio.sidebar_collapsed')).toBe('0')
+  })
 
-    const menuButton = screen.getByRole('button', { name: '打开导航菜单' })
-    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
-    await user.click(menuButton)
-    expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+  it('keeps one sidebar toggle on compact widths and drops the hamburger', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('max-width: 1023px'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    )
+    renderShell()
+
+    const toggle = screen.getByRole('button', { name: '打开导航菜单' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: '展开侧栏' })).not.toBeInTheDocument()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: '关闭导航菜单' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '关闭导航菜单' }))
     expect(screen.queryByRole('button', { name: '关闭导航菜单' })).not.toBeInTheDocument()
-    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    vi.unstubAllGlobals()
   })
 
   it('opens the user menu and logs out back to the login route', async () => {
