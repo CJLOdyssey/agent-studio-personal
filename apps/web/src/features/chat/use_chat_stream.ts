@@ -64,6 +64,11 @@ export interface SendMessageInput {
   content: string
   attachmentFileIds: string[]
   attachments?: LiveAttachment[]
+  /**
+   * 显式传入（含空数组）表示用户本次选择的知识库集合，后端据此覆盖会话旧值；
+   * 不传则沿用会话已有选择。空数组可用于主动清空。
+   */
+  kbIds?: string[]
 }
 
 interface UseChatStreamOptions {
@@ -475,6 +480,8 @@ export function useChatStream(options: UseChatStreamOptions) {
       if (input.modelId) body.model_id = input.modelId
       if (input.agentId) body.agent_id = input.agentId
       if (input.attachmentFileIds.length > 0) body.attachment_file_ids = input.attachmentFileIds
+      // 仅在调用方显式提供时写入；空数组同样写入，用于覆盖（清空）会话旧选择。
+      if (input.kbIds !== undefined) body.kb_ids = input.kbIds
       const initial: LiveExchange = {
         kind: 'send',
         conversationId: input.conversationId ?? null,

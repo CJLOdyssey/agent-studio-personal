@@ -20,7 +20,9 @@ const ICON_CONTROLS: Array<{ selector: string; file: string }> = [
   { selector: '.close', file: 'components/ui/toast.module.css' },
   { selector: '.moreBtn', file: 'features/chat/sidebar_conversations.module.css' },
   { selector: '.inlineClose', file: 'features/chat/chat_page.module.css' },
-  { selector: '.attachmentRemove', file: 'features/chat/chat_page.module.css' },
+  { selector: '.attRemove', file: 'features/chat/chat_page.module.css' },
+  { selector: '.attachTrigger', file: 'features/chat/chat_page.module.css' },
+  { selector: '.kbBack', file: 'features/chat/chat_page.module.css' },
   { selector: '.submitError button', file: 'features/agents/agent_trial_panel.module.css' },
 ]
 

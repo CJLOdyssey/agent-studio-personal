@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
 import {
   agentsApi,
   chatApi,
+  kbApi,
   modelsApi,
   projectsApi,
   settingsApi,
   type Model,
 } from '../../api/endpoints'
+import type { KnowledgeBase } from '../../api/api_types'
 import { errorMessage } from '../../lib/errors'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
 import { ChatComposer } from './chat_composer'
 import { useAttachments } from './attachments'
+import { KB_SELECTION_LIMIT } from './composer_utils'
+import type { KnowledgeOption } from './composer_pickers'
 import { LiveExchangeItem, ServerMessageItem } from './message_item'
 import { useChatStream } from './use_chat_stream'
 import styles from './chat_page.module.css'
@@ -40,6 +44,8 @@ export function ChatPage() {
   const [draft, setDraft] = useState('')
   const [tempModelId, setTempModelId] = useState('')
   const [selectedAgentId, setSelectedAgentId] = useState(initialAgentId)
+  // null 表示未手动改动，跟随会话已保存的 kb_ids；一旦用户勾选即为数组（含空数组）。
+  const [tempKbIds, setTempKbIds] = useState<string[] | null>(null)
   const attachments = useAttachments()
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -88,6 +94,48 @@ export function ChatPage() {
     enabled: Boolean(user && conversationId),
     staleTime: 0,
   })
+  const kbInfinite = useInfiniteQuery({
+    queryKey: ['chat-knowledge-bases', user?.id],
+    queryFn: ({ pageParam }) => kbApi.list({ limit: 100, cursor: pageParam ?? undefined }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  })
+  const knowledgeItems = useMemo<KnowledgeOption[]>(
+    () =>
+      (kbInfinite.data?.pages.flatMap((page) => page.items) ?? []).map((kb: KnowledgeBase) => ({
+        id: kb.id,
+        name: kb.name,
+        status: kb.status,
+        document_count: kb.document_count ?? null,
+        description: kb.description ?? null,
+      })),
+    [kbInfinite.data],
+  )
+
+  // 切换会话时放弃未提交的临时选择，重新以会话保存值为准。
+  useEffect(() => {
+    setTempKbIds(null)
+  }, [conversationId])
+
+  const conversationKbIds = useMemo(
+    () => conversationQuery.data?.kb_ids ?? [],
+    [conversationQuery.data],
+  )
+  const selectedKbIds = tempKbIds ?? conversationKbIds
+  const toggleKb = (id: string) => {
+    const base = tempKbIds ?? conversationKbIds
+    if (base.includes(id)) {
+      setTempKbIds(base.filter((kbId) => kbId !== id))
+    } else if (base.length < KB_SELECTION_LIMIT) {
+      setTempKbIds([...base, id])
+    }
+  }
+  const projectKbNote =
+    projectContextId && projectContext && !projectArchived
+      ? '项目关联的知识库会在发送时自动并入，无需重复勾选。'
+      : null
 
   const availableModels = useMemo<Model[]>(() => {
     const providers = providersQuery.data?.items ?? []
@@ -176,6 +224,7 @@ export function ChatPage() {
       modelId: effectiveModelId,
       content,
       attachmentFileIds: attachments.readyIds,
+      kbIds: selectedKbIds,
       attachments: readyItems.map((item) => ({
         name: item.name,
         size_bytes: item.size,
@@ -301,6 +350,21 @@ export function ChatPage() {
               onConfigureModels={() => navigate('/models')}
               onAdjustBudget={() => navigate('/models?budget=adjust')}
               onDisableHardLimit={() => navigate('/models?budget=soft')}
+              modelLoading={loadingModels}
+              defaultModelId={defaultModelId}
+              knowledge={{
+                items: knowledgeItems,
+                isLoading: kbInfinite.isLoading,
+                isError: kbInfinite.isError,
+                hasMore: kbInfinite.hasNextPage,
+                isLoadingMore: kbInfinite.isFetchingNextPage,
+                onLoadMore: () => void kbInfinite.fetchNextPage(),
+                onRetry: () => void kbInfinite.refetch(),
+              }}
+              selectedKbIds={selectedKbIds}
+              onToggleKb={toggleKb}
+              onCreateKnowledge={() => navigate('/knowledge')}
+              projectKbNote={projectKbNote}
             />
           </div>
         </section>
@@ -414,6 +478,21 @@ export function ChatPage() {
                 onConfigureModels={() => navigate('/models')}
                 onAdjustBudget={() => navigate('/models?budget=adjust')}
                 onDisableHardLimit={() => navigate('/models?budget=soft')}
+                modelLoading={loadingModels}
+                defaultModelId={defaultModelId}
+                knowledge={{
+                  items: knowledgeItems,
+                  isLoading: kbInfinite.isLoading,
+                  isError: kbInfinite.isError,
+                  hasMore: kbInfinite.hasNextPage,
+                  isLoadingMore: kbInfinite.isFetchingNextPage,
+                  onLoadMore: () => void kbInfinite.fetchNextPage(),
+                  onRetry: () => void kbInfinite.refetch(),
+                }}
+                selectedKbIds={selectedKbIds}
+                onToggleKb={toggleKb}
+                onCreateKnowledge={() => navigate('/knowledge')}
+                projectKbNote={projectKbNote}
               />
             </>
           )}

@@ -9,9 +9,10 @@ import {
   CHAT_ATTACHMENT_MAX_BYTES,
   type useAttachments,
 } from './attachments'
+import { AttachmentCard } from './attachment_card'
+import { AgentPicker, AttachMenu, ModelPicker, type KnowledgePickerData } from './composer_pickers'
 import styles from './chat_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
-import { formatBytes } from '../../lib/format'
 import { DisabledReason } from '../../components/ui/disabled_reason'
 
 const ACCEPT =
@@ -25,6 +26,8 @@ interface ChatComposerProps {
   models: Model[]
   modelId: string
   onModelChange: (value: string) => void
+  modelLoading?: boolean
+  defaultModelId?: string
   agents?: Agent[]
   agentId?: string
   onAgentChange?: (value: string) => void
@@ -40,6 +43,11 @@ interface ChatComposerProps {
   onConfigureModels?: () => void
   onAdjustBudget?: () => void
   onDisableHardLimit?: () => void
+  knowledge: KnowledgePickerData
+  selectedKbIds: string[]
+  onToggleKb: (id: string) => void
+  onCreateKnowledge: () => void
+  projectKbNote?: string | null
 }
 
 export function ChatComposer({
@@ -50,6 +58,8 @@ export function ChatComposer({
   models,
   modelId,
   onModelChange,
+  modelLoading,
+  defaultModelId,
   agents,
   agentId,
   onAgentChange,
@@ -65,6 +75,11 @@ export function ChatComposer({
   onConfigureModels,
   onAdjustBudget,
   onDisableHardLimit,
+  knowledge,
+  selectedKbIds,
+  onToggleKb,
+  onCreateKnowledge,
+  projectKbNote,
 }: ChatComposerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -88,6 +103,8 @@ export function ChatComposer({
     event.preventDefault()
     if (!sendDisabled) onSend()
   }
+
+  const hasAttachmentBlock = attachments.items.length > 0 || attachments.errors.length > 0
 
   return (
     <div className={cn(styles.composerWrap, variant === 'thread' && styles.threadComposer)}>
@@ -116,7 +133,11 @@ export function ChatComposer({
                 <button
                   type="button"
                   className={styles.inlineLink}
-                  onClick={() => document.getElementById('chat-model-select')?.focus()}
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLButtonElement>('[data-testid="chat-model-select"]')
+                      ?.focus()
+                  }
                 >
                   换模型
                 </button>
@@ -140,66 +161,33 @@ export function ChatComposer({
           </button>
         </div>
       )}
+
+      {hasAttachmentBlock && (
+        <div className={styles.attachmentBlock}>
+          {attachments.items.length > 0 && (
+            <ul className={styles.attRail} aria-label="已添加的附件">
+              {attachments.items.map((item) => (
+                <AttachmentCard
+                  key={item.localId}
+                  item={item}
+                  onRetry={attachments.retry}
+                  onRemove={attachments.remove}
+                  disabled={isStreaming}
+                />
+              ))}
+            </ul>
+          )}
+          {attachments.errors.length > 0 && (
+            <ul className={styles.attachmentErrors} role="alert">
+              {attachments.errors.map((error, index) => (
+                <li key={`${error}-${index}`}>{error}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       <div className={cn(styles.composerCard, variant === 'thread' && styles.composerCompact)}>
-        {(attachments.items.length > 0 || attachments.errors.length > 0) && (
-          <div className={styles.attachmentArea}>
-            {attachments.items.length > 0 && (
-              <ul className={styles.attachmentList} aria-label="已添加的附件">
-                {attachments.items.map((item) => (
-                  <li
-                    key={item.localId}
-                    className={cn(
-                      styles.attachmentChip,
-                      item.status === 'error' && styles.attachmentChipError,
-                    )}
-                  >
-                    <Icon name="file" size={ICON_SIZE.sm} />
-                    <span className={styles.attachmentMeta}>
-                      <span className={styles.attachmentName} title={item.name}>
-                        {item.name}
-                      </span>
-                      <span className={styles.attachmentSub}>
-                        {item.status === 'uploading'
-                          ? '上传中…'
-                          : item.status === 'error'
-                            ? `上传失败：${item.error ?? '请重试'}`
-                            : formatBytes(item.size)}
-                      </span>
-                    </span>
-                    {item.status === 'uploading' && (
-                      <span className={styles.spinner} aria-label="附件上传中" />
-                    )}
-                    {item.status === 'error' && (
-                      <button
-                        type="button"
-                        className={styles.attachmentRetry}
-                        onClick={() => attachments.retry(item.localId)}
-                      >
-                        重试
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.attachmentRemove}
-                      aria-label={`移除附件 ${item.name}`}
-                      onClick={() => attachments.remove(item.localId)}
-                      disabled={isStreaming}
-                    >
-                      <Icon name="x" size={ICON_SIZE.sm} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {attachments.errors.length > 0 && (
-              <ul className={styles.attachmentErrors} role="alert">
-                {attachments.errors.map((error, index) => (
-                  <li key={`${error}-${index}`}>{error}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
         <label className={styles.srOnly} htmlFor={`chat-input-${variant}`}>
           输入消息
         </label>
@@ -217,6 +205,7 @@ export function ChatComposer({
           onKeyDown={handleKeyDown}
           aria-describedby="chat-composer-hint"
         />
+
         <div className={styles.composerToolbar}>
           <div className={styles.composerLeft}>
             <input
@@ -233,61 +222,41 @@ export function ChatComposer({
                 event.target.value = ''
               }}
             />
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label="添加文本或代码附件"
-              title="添加文本或代码附件"
-              onClick={() => fileInputRef.current?.click()}
+
+            <AttachMenu
               disabled={isStreaming}
-            >
-              <Icon name="paperclip" size={ICON_SIZE.md} />
-            </button>
-            <label className={styles.modelSelectWrap}>
-              <span className={styles.srOnly}>选择模型</span>
-              <select
-                id="chat-model-select"
-                className={styles.modelSelect}
-                aria-label="选择模型"
-                value={modelId}
-                onChange={(event) => onModelChange(event.target.value)}
-                disabled={isStreaming || models.length === 0}
-              >
-                {models.length === 0 && <option value="">未配置可用模型</option>}
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron-down" size={ICON_SIZE.xs} />
-            </label>
+              knowledge={knowledge}
+              selectedKbIds={selectedKbIds}
+              onToggleKb={onToggleKb}
+              onUpload={() => fileInputRef.current?.click()}
+              onCreateKnowledge={onCreateKnowledge}
+              projectKbNote={projectKbNote}
+            />
+
+            <ModelPicker
+              models={models}
+              value={modelId}
+              onChange={onModelChange}
+              onConfigure={onConfigureModels ?? (() => {})}
+              defaultModelId={defaultModelId}
+              isLoading={modelLoading}
+              disabled={isStreaming}
+            />
+
             {agentName ? (
-              <span className={styles.agentChip} title={`当前智能体：${agentName}`}>
-                智能体：{agentName}
+              <span className={styles.agentReadonly} title={`当前智能体：${agentName}`}>
+                <span className={styles.pickerTriggerText}>{agentName}</span>
               </span>
             ) : onAgentChange ? (
-              <label className={styles.modelSelectWrap}>
-                <span className={styles.srOnly}>选择智能体</span>
-                <select
-                  id="chat-agent-select"
-                  className={cn(styles.modelSelect, styles.agentSelect)}
-                  aria-label="选择智能体"
-                  value={agentId ?? ''}
-                  onChange={(event) => onAgentChange(event.target.value)}
-                  disabled={isStreaming || !agents || agents.length === 0}
-                >
-                  <option value="">通用助手（不绑定智能体）</option>
-                  {(agents ?? []).map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="chevron-down" size={ICON_SIZE.xs} />
-              </label>
+              <AgentPicker
+                agents={agents ?? []}
+                value={agentId ?? ''}
+                onChange={onAgentChange}
+                disabled={isStreaming || (agents?.length ?? 0) === 0}
+              />
             ) : null}
           </div>
+
           <div className={styles.composerRight}>
             <span id="chat-composer-hint" className={styles.composerHint}>
               Enter 发送 · Shift+Enter 换行
@@ -312,6 +281,7 @@ export function ChatComposer({
           </div>
         </div>
       </div>
+
       {sendReason && (
         <DisabledReason id={sendReasonId} className={styles.composerHint}>
           {sendReason}

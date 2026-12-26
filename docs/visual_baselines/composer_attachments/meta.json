@@ -1,0 +1,57 @@
+{
+  "composer_default_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_attachments_light.png": {
+    "viewport": "1440x960@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_attach_menu_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_kb_picker_light.png": {
+    "viewport": "1440x960@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_kb_empty_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_model_menu_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_model_empty_light.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_kb_picker_dark.png": {
+    "viewport": "1440x960@2x",
+    "theme": "dark",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_mobile_light.png": {
+    "viewport": "390x844@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_mobile_model_menu.png": {
+    "viewport": "390x844@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  },
+  "composer_mobile_kb_menu.png": {
+    "viewport": "390x844@2x",
+    "theme": "light",
+    "source": "composer_attachment_capture.mjs @ vite preview"
+  }
+}

@@ -33,6 +33,7 @@ const SCOPE = [
   'layout_breakpoints',
   'floating_overlay',
   'state_expression',
+  'composer_attachments',
 ]
 
 /** 已作废、不得再当 golden 的基线 */

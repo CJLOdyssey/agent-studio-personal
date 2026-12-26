@@ -138,7 +138,8 @@
 }
 
 .composerCard {
-  border: 1px solid var(--as-color-border-subtle);
+  position: relative;
+  border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-xl);
   background: var(--as-color-surface-card);
   box-shadow: var(--as-shadow-sm);
@@ -155,23 +156,22 @@
 .composerTextarea {
   display: block;
   width: 100%;
-  min-height: 96px;
+  min-height: 84px;
   max-height: 200px;
-  padding: var(--as-space-16) var(--as-space-20) var(--as-space-8);
+  padding: var(--as-space-14, 14px) var(--as-space-16) var(--as-space-8);
   border: 0;
   outline: none;
   resize: none;
   background: transparent;
   color: var(--as-color-text-primary);
   font-family: inherit;
-  font-size: var(--as-font-size-lg);
-  line-height: 1.55;
+  font-size: var(--as-font-size-base);
+  line-height: 1.6;
 }
 
 .composerCompact .composerTextarea {
-  min-height: 56px;
+  min-height: 64px;
   padding: var(--as-space-12) var(--as-space-16) var(--as-space-6);
-  font-size: var(--as-font-size-base);
 }
 
 .composerTextarea::placeholder {
@@ -195,91 +195,604 @@
   min-width: 0;
 }
 
+/* ＋ 贴左；模型/智能体作为一组被推到工具行右侧（对齐原型 model-pill margin-left:auto） */
+.composerLeft {
+  flex: 1 1 auto;
+}
+
 /* 工具条允许换行：窄屏放不下时，发送按钮要留在右侧而不是被推到下一行左端 */
 .composerRight {
   margin-left: auto;
 }
 
-.iconBtn {
+/* ---------- ＋ 附件/知识库入口 ---------- */
+.attachMenuWrap {
+  position: static;
+  flex: none;
+  /* 吸收＋与模型/智能体之间的空白，使后者靠右 */
+  margin-right: auto;
+}
+
+.attachTrigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border: 0;
-  border-radius: var(--as-radius-sm);
-  background: transparent;
-  color: var(--as-color-text-muted);
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-text-secondary);
   cursor: pointer;
+  transition:
+    background-color var(--as-duration-fast),
+    color var(--as-duration-fast),
+    border-color var(--as-duration-fast);
 }
 
-.iconBtn:hover:not(:disabled) {
+.attachTrigger:hover:not(:disabled) {
   background: var(--as-color-surface-hover);
   color: var(--as-color-text-primary);
 }
 
-.iconBtn:disabled {
+.attachTriggerActive,
+.attachTriggerActive:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--as-color-accent) 35%, transparent);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.attachTrigger:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.modelSelectWrap {
-  position: relative;
+.attachTrigger::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: 50%;
+}
+
+/* ---------- 通用下拉面板（模型 / 智能体 / ＋菜单） ---------- */
+.pickerWrap {
+  position: static;
   display: inline-flex;
   align-items: center;
   min-width: 0;
 }
 
-.modelSelectWrap > svg {
-  position: absolute;
-  right: var(--as-space-8);
-  color: var(--as-color-text-muted);
-  pointer-events: none;
-}
-
-.modelSelect {
-  height: 30px;
-  min-width: 120px;
-  max-width: 190px;
-  padding: 0 var(--as-space-24) 0 var(--as-space-8);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius-sm);
-  appearance: none;
-  background: transparent;
+.pickerTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  height: 32px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 0 var(--as-space-8) 0 var(--as-space-10);
+  border: 1px solid transparent;
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-pressed);
   color: var(--as-color-text-secondary);
   font-family: inherit;
   font-size: var(--as-font-size-sm);
-  text-overflow: ellipsis;
   cursor: pointer;
+  transition:
+    background-color var(--as-duration-fast),
+    color var(--as-duration-fast),
+    border-color var(--as-duration-fast);
 }
 
-.agentSelect {
-  max-width: 170px;
-}
-
-.agentChip {
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  max-width: 190px;
-  padding: 0 var(--as-space-8);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius-sm);
-  color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-sm);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.modelSelect:hover:not(:disabled) {
+.pickerTrigger:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
   color: var(--as-color-text-primary);
 }
 
-.modelSelect:disabled {
+.pickerTrigger[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--as-color-accent) 35%, transparent);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+}
+
+.pickerTrigger:disabled {
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.6;
+}
+
+.pickerTriggerText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickerChevron {
+  flex: none;
+  color: var(--as-color-text-muted);
+  transition: transform var(--as-duration-fast);
+}
+
+.pickerTrigger[aria-expanded='true'] .pickerChevron {
+  transform: rotate(180deg);
+  color: var(--as-color-accent);
+}
+
+.agentReadonly {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  height: 32px;
+  max-width: 220px;
+  padding: 0 var(--as-space-10);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  white-space: nowrap;
+}
+
+.pickerPanel {
+  position: absolute;
+  bottom: calc(100% + var(--as-space-8));
+  left: 0;
+  z-index: 40;
+  width: 286px;
+  max-width: min(86vw, 320px);
+  padding: var(--as-space-6);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-raised);
+  box-shadow: var(--as-shadow-md, 0 12px 32px color-mix(in srgb, #172033 18%, transparent));
+  animation: composerPop var(--as-duration-fast) ease-out;
+}
+
+.pickerPanelEnd {
+  left: auto;
+  right: 0;
+}
+
+@keyframes composerPop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pickerHeader {
+  padding: var(--as-space-4) var(--as-space-8) var(--as-space-6);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  font-weight: 600;
+}
+
+.pickerList {
+  max-height: 288px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  width: 100%;
+  padding: var(--as-space-8) var(--as-space-10);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-primary);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerOption:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+}
+
+.pickerOptionMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.pickerOptionName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.pickerOptionSub {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--as-color-text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickerDefaultTag {
+  flex: none;
+  padding: 1px var(--as-space-6);
+  border-radius: var(--as-radius-xs);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pickerCheck {
+  flex: none;
+  color: var(--as-color-accent);
+}
+
+.pickerFooter {
+  margin-top: var(--as-space-6);
+  padding-top: var(--as-space-6);
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+.pickerFooterAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--as-space-10);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-accent);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerFooterAction:hover {
+  background: var(--as-color-accent-soft);
+}
+
+.pickerEmpty {
+  padding: var(--as-space-16) var(--as-space-12);
+  text-align: center;
+}
+
+.pickerEmptyIcon {
+  margin: 0 auto var(--as-space-8);
+  color: var(--as-color-text-muted);
+}
+
+.pickerEmptyTitle {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-sm);
+  font-weight: 600;
+}
+
+.pickerEmptyDesc {
+  margin: var(--as-space-4) 0 var(--as-space-10);
+  color: var(--as-color-text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pickerEmptyAction {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--as-color-accent);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pickerLoading {
+  padding: var(--as-space-12);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  text-align: center;
+}
+
+/* ---------- ＋ 菜单：上传 / 知识库二级面板 ---------- */
+.attachPanel {
+  position: absolute;
+  bottom: calc(100% + var(--as-space-8));
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 208px;
+  max-width: min(86vw, 260px);
+  max-height: min(70vh, 520px);
+  padding: var(--as-space-6);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-raised);
+  box-shadow: var(--as-shadow-md, 0 12px 32px color-mix(in srgb, #172033 18%, transparent));
+  animation: composerPop var(--as-duration-fast) ease-out;
+}
+
+.attachMenuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--as-space-10);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-primary);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachMenuItem:hover {
+  background: var(--as-color-surface-hover);
+}
+
+.attachMenuItemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachMenuItemTail {
+  flex: none;
+  color: var(--as-color-text-muted);
+  font-size: 11px;
+}
+
+.attachMenuChevron {
+  flex: none;
+  color: var(--as-color-text-muted);
+}
+
+.kbHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-4);
+  padding: var(--as-space-4) var(--as-space-4) var(--as-space-6);
+}
+
+.kbBack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-secondary);
+  cursor: pointer;
+}
+
+.kbBack::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: var(--as-radius-sm);
+}
+
+.kbBack:hover {
+  background: var(--as-color-surface-hover);
+  color: var(--as-color-text-primary);
+}
+
+.kbTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--as-font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kbList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kbOption {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-8);
+  width: 100%;
+  padding: var(--as-space-8) var(--as-space-10);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kbOption:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+}
+
+.kbOptionDisabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.kbCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  border: 1px solid var(--as-color-border-strong);
+  border-radius: 4px;
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-on-accent);
+}
+
+.kbCheckboxChecked {
+  border-color: var(--as-color-accent-solid);
+  background: var(--as-color-accent-solid);
+}
+
+.kbOptionMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.kbOptionName {
+  display: block;
+  overflow: hidden;
+  font-size: var(--as-font-size-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbOptionMeta {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--as-color-text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbLoadMore {
+  display: block;
+  width: 100%;
+  padding: var(--as-space-8);
+  border: 0;
+  background: transparent;
+  color: var(--as-color-accent);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  cursor: pointer;
+}
+
+.kbLoadMore:hover:not(:disabled) {
+  background: var(--as-color-surface-hover);
+}
+
+.kbError {
+  padding: var(--as-space-8) var(--as-space-10);
+  color: var(--as-color-danger-text);
+  font-size: var(--as-font-size-sm);
+}
+
+.kbProjectNote {
+  margin: var(--as-space-6) var(--as-space-4) 0;
+  padding: var(--as-space-8) var(--as-space-10);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-accent-soft);
+  color: var(--as-color-text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.kbFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-8);
+  margin-top: var(--as-space-6);
+  padding-top: var(--as-space-6);
+  border-top: 1px solid var(--as-color-border-subtle);
+}
+
+.kbFooterCount {
+  color: var(--as-color-text-muted);
+  font-size: 11px;
+}
+
+.kbDone {
+  height: 28px;
+  padding: 0 var(--as-space-12);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
+  font-family: inherit;
+  font-size: var(--as-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kbDone:hover {
+  filter: brightness(0.96);
+}
+
+.modelPanel {
+  left: auto;
+  right: 0;
+}
+
+.agentPanel {
+  left: auto;
+  right: 0;
+}
+
+.pickerChevronOpen {
+  transform: rotate(180deg);
+  color: var(--as-color-accent);
+}
+
+.pickerOption > svg:last-child {
+  flex: none;
+  color: var(--as-color-accent);
+}
+
+.pickerLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--as-space-8);
+}
+
+.kbError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--as-space-4);
+}
+
+.attachMenuItem > svg {
+  flex: none;
+  color: var(--as-color-text-muted);
+}
+
+.attachMenuItem:hover > svg {
+  color: var(--as-color-accent);
 }
 
 .composerHint {
@@ -403,108 +916,200 @@
   .inlineClose::after {
     inset: calc(-1 * var(--as-tap-expand-md));
   }
+  .attachTrigger::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
+  .kbBack::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
 }
 
-.attachmentArea {
-  padding: var(--as-space-8) var(--as-space-12) 0;
+/* ---------- 附件卡片轨道（输入卡外上方） ---------- */
+.attachmentBlock {
+  margin-bottom: var(--as-space-8);
 }
 
-.attachmentList {
+.attRail {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--as-space-6);
+  gap: var(--as-space-8);
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.attachmentChip {
+.attRail::-webkit-scrollbar {
+  display: none;
+}
+
+.attCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  width: 232px;
+  min-width: 200px;
+  height: 56px;
+  flex: none;
+  padding: var(--as-space-8) var(--as-space-8) var(--as-space-8) var(--as-space-10);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-md);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-sm);
+  overflow: hidden;
+}
+
+.attCardError {
+  border-color: color-mix(in srgb, var(--as-color-danger-solid) 38%, var(--as-color-border));
+  background: color-mix(in srgb, var(--as-color-danger-solid) 4%, var(--as-color-surface-card));
+}
+
+.attBadge {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-6);
-  max-width: 100%;
-  padding: var(--as-space-4) var(--as-space-6) var(--as-space-4) var(--as-space-8);
-  border: 1px solid var(--as-color-border-subtle);
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
   border-radius: var(--as-radius-sm);
-  background: var(--as-color-surface-raised);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.attBadge_code {
+  background: color-mix(in srgb, var(--as-color-accent) 12%, transparent);
+  color: var(--as-color-accent);
+}
+
+.attBadge_data {
+  background: color-mix(in srgb, var(--as-color-success) 14%, transparent);
+  color: var(--as-color-success-text);
+}
+
+.attBadge_text {
+  background: var(--as-color-surface-pressed);
   color: var(--as-color-text-secondary);
-  font-size: var(--as-font-size-sm);
 }
 
-.attachmentChipError {
-  border-color: color-mix(in srgb, var(--as-color-danger-solid) 35%, var(--as-color-border-subtle));
-  background: color-mix(in srgb, var(--as-color-danger-solid) 5%, var(--as-color-surface-raised));
+.attBadge_other {
+  background: var(--as-color-surface-pressed);
+  color: var(--as-color-text-muted);
 }
 
-.attachmentMeta {
-  display: flex;
-  flex-direction: column;
+.attBody {
+  flex: 1;
   min-width: 0;
-  max-width: 190px;
+  padding-right: var(--as-space-4);
 }
 
-.attachmentName {
+.attName {
+  display: block;
   overflow: hidden;
   color: var(--as-color-text-primary);
+  font-size: 13px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.attachmentSub {
+.attSub {
+  display: block;
+  margin-top: 2px;
   overflow: hidden;
   color: var(--as-color-text-muted);
-  font-size: var(--as-font-size-sm);
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.attachmentChipError .attachmentSub {
+.attCardError .attSub {
   color: var(--as-color-danger-text);
 }
 
-.attachmentRetry {
-  padding: 0 var(--as-space-4);
+.attRetry {
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--as-color-accent);
-  font-size: var(--as-font-size-sm);
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.attachmentRemove {
+.attRetry:hover {
+  text-decoration: underline;
+}
+
+.attRemove {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
+  flex: none;
   padding: 0;
   border: 0;
-  border-radius: var(--as-radius-xs);
+  border-radius: 50%;
   background: transparent;
   color: var(--as-color-text-muted);
   cursor: pointer;
 }
 
-/* 视觉 24px，触控区 36px；移动端 44px。芯片本身（.attachmentChip）不是可点击元素，
-   热区扩展到芯片留白不会抢占其他操作。 */
-.attachmentRemove::after {
+/* 视觉 24px，触控区扩展到 36px；移动端 44px。 */
+.attRemove::after {
   content: '';
   position: absolute;
   inset: calc(-1 * var(--as-tap-expand-sm));
-  border-radius: var(--as-radius-sm);
+  border-radius: 50%;
 }
 
 @media (pointer: coarse) {
-  .attachmentRemove::after {
+  .attRemove::after {
     inset: calc(-1 * var(--as-tap-expand-md));
   }
 }
 
-.attachmentRemove:hover:not(:disabled) {
+.attRemove:hover:not(:disabled) {
   background: var(--as-color-surface-pressed);
   color: var(--as-color-text-primary);
+}
+
+.attRemove:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.attProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--as-color-accent) 14%, transparent);
+  overflow: hidden;
+}
+
+.attProgressBar {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: 0 2px 2px 0;
+  background: var(--as-color-accent);
+  animation: attIndeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes attIndeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
 }
 
 .attachmentErrors {
@@ -1099,9 +1704,21 @@
     display: none;
   }
 
-  .modelSelect {
-    min-width: 100px;
+  .pickerTrigger {
     max-width: 140px;
+  }
+
+  .pickerPanel {
+    width: min(286px, calc(100vw - 2 * var(--as-space-12)));
+  }
+
+  .attachPanel {
+    width: min(208px, calc(100vw - 2 * var(--as-space-12)));
+  }
+
+  .attCard {
+    width: 208px;
+    min-width: 180px;
   }
 
   .threadComposer {
@@ -1132,7 +1749,7 @@
 
   .typingDots span,
   .streamingCursor,
-  .spinner {
+  .attProgressBar {
     animation: none;
   }
 }

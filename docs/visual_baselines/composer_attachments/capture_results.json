@@ -1,0 +1,321 @@
+{
+  "capturedAt": "2026-12-26T05:19:39.805Z",
+  "base": "http://127.0.0.1:5199",
+  "results": [
+    {
+      "id": "composer_default_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "modelText": "通用对话模型",
+        "placeholder": "输入你的问题，或添加文本/代码附件一起分析…",
+        "sendDisabled": true,
+        "cardWidth": 852
+      },
+      "assertions": {
+        "modelSelected": true,
+        "placeholder": true,
+        "sendDisabledWhenEmpty": true,
+        "cardWide": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_attachments_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "theme": "light",
+      "probe": {
+        "cards": [
+          {
+            "name": "季度复盘_2026_q4_summary.md",
+            "sub": "MD · 1 KB · 已上传",
+            "hasRemove": true
+          },
+          {
+            "name": "orders_export.json",
+            "sub": "JSON · 2 KB · 已上传",
+            "hasRemove": true
+          }
+        ],
+        "railWidth": 852
+      },
+      "assertions": {
+        "twoReady": true,
+        "names": true,
+        "uploadedText": true,
+        "sizes": true,
+        "removable": true,
+        "railWide": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_attach_menu_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "uploadText": "上传文本/代码文件",
+        "kbText": "选择知识库未选择",
+        "hasPanel": true
+      },
+      "assertions": {
+        "uploadAction": true,
+        "kbEntry": true,
+        "panel": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_kb_picker_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "theme": "light",
+      "probe": {
+        "options": [
+          {
+            "id": "kb-1",
+            "checked": "true",
+            "text": "季度复盘资料库可检索 · 12 篇文档",
+            "disabled": false
+          },
+          {
+            "id": "kb-2",
+            "checked": "true",
+            "text": "产品需求与 PRD可检索 · 8 篇文档",
+            "disabled": false
+          },
+          {
+            "id": "kb-3",
+            "checked": "false",
+            "text": "客服话术与 FAQ可检索 · 26 篇文档",
+            "disabled": false
+          },
+          {
+            "id": "kb-4",
+            "checked": "false",
+            "text": "历史合同归档索引中 · 4 篇文档",
+            "disabled": false
+          }
+        ],
+        "count": "已选 2 个 · 最多 10 个",
+        "hasDone": true,
+        "hasBack": true
+      },
+      "assertions": {
+        "fourOptions": true,
+        "twoChecked": true,
+        "statusMeta": true,
+        "countText": true,
+        "doneAndBack": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_kb_empty_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "title": "还没有知识库",
+        "desc": "创建知识库并上传资料后，可在提问时指定检索范围。",
+        "hasAction": true
+      },
+      "assertions": {
+        "emptyTitle": true,
+        "emptyDesc": true,
+        "createAction": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_model_menu_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "options": [
+          {
+            "id": "model-1",
+            "selected": "true",
+            "text": "通用对话模型gpt-chat-standard默认"
+          },
+          {
+            "id": "model-2",
+            "selected": "false",
+            "text": "长文分析模型gpt-chat-long"
+          }
+        ],
+        "hasAdd": true,
+        "hasPanel": true
+      },
+      "assertions": {
+        "twoModels": true,
+        "firstSelected": true,
+        "modelKey": true,
+        "addAction": true,
+        "panel": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_model_empty_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "title": "还没有可用模型",
+        "desc": "请先在「模型服务」中添加供应商并启用对话模型。",
+        "hasAction": true,
+        "sendDisabled": true,
+        "reason": "还没有可用模型，请先在「模型服务」中配置并启用一个模型"
+      },
+      "assertions": {
+        "emptyTitle": true,
+        "emptyDesc": true,
+        "configureAction": true,
+        "sendDisabled": true,
+        "reasonLinked": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_kb_picker_dark",
+      "url": "/chat",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "theme": "dark",
+      "probe": {
+        "panelBg": "rgb(30, 32, 37)",
+        "cardBg": "rgb(27, 28, 33)",
+        "theme": "dark"
+      },
+      "assertions": {
+        "darkTheme": true,
+        "panelDark": true,
+        "cardDark": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_mobile_light",
+      "url": "/chat",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "probe": {
+        "vw": 390,
+        "docWidth": 390,
+        "overflowX": 0,
+        "cardLeft": 12,
+        "cardRight": 378,
+        "modelLeft": 111,
+        "modelRight": 203,
+        "sendLeft": 285,
+        "sendRight": 365,
+        "sendTop": 542,
+        "modelTop": 544
+      },
+      "assertions": {
+        "noHorizontalOverflow": true,
+        "cardWithinViewport": true,
+        "modelWithinViewport": true,
+        "sendWithinViewport": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_mobile_model_menu",
+      "url": "/chat",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "probe": {
+        "vw": 390,
+        "panelLeft": 91,
+        "panelRight": 377,
+        "panelWidth": 286,
+        "docOverflow": 0
+      },
+      "assertions": {
+        "panelInViewport": true,
+        "panelFitsWidth": true,
+        "noPageOverflow": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    },
+    {
+      "id": "composer_mobile_kb_menu",
+      "url": "/chat",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "probe": {
+        "vw": 390,
+        "panelLeft": 13,
+        "panelRight": 221,
+        "panelWidth": 208,
+        "docOverflow": 0
+      },
+      "assertions": {
+        "panelInViewport": true,
+        "panelFitsWidth": true,
+        "noPageOverflow": true
+      },
+      "passed": true,
+      "pageErrors": [],
+      "error": null
+    }
+  ]
+}
