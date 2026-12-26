@@ -2590,20 +2590,21 @@
   position: relative;
 }
 
-.createCaret {
-  padding: 0 var(--as-space-8);
-  border-left: 1px solid var(--as-color-accent-hover);
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+/* 分裂按钮：与原型一致拼成一个整体胶囊，只用一条细线分区 */
+.createSplit > button {
+  border-radius: var(--as-radius-sm);
 }
 
 .createSplit > button:first-child {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-radius: var(--as-radius-sm) 0 0 var(--as-radius-sm);
 }
 
-.createSplit > button {
-  border-radius: var(--as-radius-sm);
+.createSplit .createCaret {
+  padding: 0 var(--as-space-8);
+  border-radius: 0 var(--as-radius-sm) var(--as-radius-sm) 0;
+  border-left: 1px solid color-mix(in srgb, var(--as-color-text-on-accent) 38%, var(--as-color-accent-solid));
+  background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
 }
 
 .batchToggleOn {
