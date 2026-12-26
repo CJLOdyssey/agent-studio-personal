@@ -140,14 +140,15 @@
     - `color:` 只允许文字语义令牌（`text-primary/secondary/muted/placeholder/disabled/on-accent/inverse` 与 `accent`、`*-text`）；状态色分四态使用：文字用 `*-text`、实底与指示点/条用 `*-solid`、浅底用 `*-soft`、描边与焦点环用 `*-border`。把 `*-solid` 当文字色（如 `#ff4444` 白底 3.41:1）或把 `surface` 当文字色都是错的。
     - 禁止 `var(--as-color-x, #hex)` 带字面色 fallback：令牌名笔误时会静默渲染成另一个颜色。
     - 规范细节与依据见 `docs/color_system_spec.md`；回归断言见 `lib/palette_scale_guard.test.ts`（12 档齐全、亮度单向、语义层无字面、两主题同构、四态齐全、全站无字面色、`color:` 白名单，另含 4 条判别力探针）。
-11. 品牌标识只有一个源，且不存位图、不存主题副本：
-    - 品牌名、图形尺寸档、图形几何分别只写在 `lib/brand.ts` 的 `BRAND_NAME` / `BRAND_MARK_SIZES` / `BRAND_MARK_GEOMETRY`；`public/favicon.svg` 的几何必须与 `BRAND_MARK_GEOMETRY` 逐项相同（`lib/brand_mark_guard.test.ts` 解析比对）。
-    - 当前图形口径：实心圆角方块（32 格、半径 9）+ 主四角星 + 右上副四角星。早期「斜轨道环 + 节点」在 16～32px 会糊成一条灰线，favicon 与折叠侧栏都保不住轮廓，故改为实底单色构成。
-    - 页面只用 `components/ui/brand_mark.tsx`：图标位用 `BrandMark`，图标 + 文本字标用 `BrandLockup`。字标是**真实文本**（`data-brand-wordmark`），不是图片里的字，因此深色/浅色/缩放/读屏一次解决，不需要 `_dark` 双资源，也不需要按 `[data-theme='dark']` 切 `display`。
-    - 应用内着色只走 `--as-color-accent-solid`（方块）+ `--as-color-text-on-accent`（星形），禁止 `filter: invert(...)`、禁止字面色、禁止 `linearGradient` 两个 stop 同色（假渐变）。`accent` 是浅色文字/链接用的亮蓝，铺成方块后白星对比度只有 2.4:1，不得当底。
-    - 脱离应用样式的位面（`favicon.svg`）只能写静态色值，因此 `BRAND_MARK_COLORS` 是上面两个令牌的冻结副本，守卫断言 favicon 的 `fill` 集合与它完全相同且不含 `var(`。
+11. 品牌标识只有一个源：正式字标位图 + 冻结的深浅两版，图形不得重绘：
+    - 正式资产是产品负责人验收过的 496×85 位图字标（图形标 + 字标一体），浅色版深海军蓝 `#1f2a44` + 品牌蓝 `#4d6bfe`，深色版 `#f4f5f8` + `#7da4ff`。只存放于 `apps/web/public/brand/`，禁止另存第二套、禁止描摹或自绘替代图形。
+    - 路径、固有尺寸、sha256 指纹、字标色值、字标尺寸档只写在 `lib/brand.ts`（`BRAND_WORDMARK` / `BRAND_WORDMARK_INTRINSIC` / `BRAND_WORDMARK_COLORS` / `BRAND_MARK_SIZES`）；渲染只在 `components/ui/brand_mark.tsx` 一处，`BrandMark` 与 `BrandLockup` 同一实现。
+    - 位图不参与令牌着色，因此深浅两版由 `brand_mark.module.css` 按 `:root[data-theme='dark']` 切换显隐：只切 `display`，禁止 `filter: invert(...)` / `hue-rotate` 兜底，也禁止在 TSX 里写死色值。
+    - 深色版两项色值必须等于深色主题的 `--as-color-text-primary` 与 `--as-color-accent`；浅色版的深海军蓝是品牌专有色，不是 `--as-color-text-primary`（`#1f2329`），不得被令牌值顶替。守卫解析 `styles/tokens.css` 逐项比对。
+    - 标签页图标由字标左侧图形标裁切生成（`brand/favicon-32.png`、`brand/favicon-32-dark.png`、`brand/apple-touch-icon.png`），不重绘；`index.html` 必须按 `prefers-color-scheme` 分流引用，缺深色版会让深色浏览器栏上的海军蓝图形不可见。
+    - 字标内含产品名，因此签名位不再拼接第二段文本：一行里出现两次名称、或位图写 `Agentstudio` 而文本写 `AgentStudio`，都是必须拦下的漂移。
     - 品牌名唯一写法为 `AgentStudio`（不得出现 `Agentstudio` / `FastGPT` 等），文案守卫与品牌守卫各拦一处。
-    - 回归断言见 `lib/brand_mark_guard.test.ts`（几何一致、favicon 静态色与 `BRAND_MARK_COLORS` 一致且不含 `var(`、几何字面只在 `lib/brand.ts`、`public/` 无品牌位图、无 invert 兜底、品牌名唯一写法、无假渐变）。
+    - 回归断言见 `lib/brand_mark_guard.test.ts`（两版指纹与声明一致、两版固有尺寸一致、深色版色值等于深色令牌、浅色版品牌色不得被正文色顶替、图标尺寸与三条引用齐全、`public/brand` 外无品牌位图、资源路径只在数据源、渲染方无色值与滤镜、尺寸只走档位、品牌名唯一写法）。
 12. 文字与背景对比度必须达 WCAG 2.1 AA：正文/小字 ≥4.5:1，大字号（≥24px 或 ≥18.66px 加粗）≥3:1；禁用态与纯装饰图标不受此约束。半透明底色（soft 面）测对比度时必须先叠到页面底色再算，不能拿 rgba 的原始 RGB 当实底。
 13. 实底按钮必须用 `accent-solid` 系列做背景、`text-on-accent` 做文字；`accent` 只用于链接/强调文字。把浅色 `accent` 当按钮底色会让白字对比度掉到 2.4:1。
 14. 图标按钮的触控区按视觉尺寸 + `::after` 扩边实现：桌面 ≥36，粗指针（`@media (pointer: coarse)`）≥44，视觉尺寸不变；扩边不得覆盖另一个不同操作的控件。

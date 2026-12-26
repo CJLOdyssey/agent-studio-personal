@@ -1,25 +1,39 @@
 import { describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { BRAND_MARK_COLORS, BRAND_MARK_GEOMETRY, BRAND_NAME } from './brand'
+import {
+  BRAND_FAVICON,
+  BRAND_MARK_SIZES,
+  BRAND_NAME,
+  BRAND_WORDMARK,
+  BRAND_WORDMARK_COLORS,
+  BRAND_WORDMARK_INTRINSIC,
+} from './brand'
 
 /**
  * 品牌单一源守卫。
  *
- * 背景（改造前实测）：同一产品并存三套品牌视觉——登录注册页与协议页用
- * `public/agentstudio_logo.png`（496×85 位图，字标写作「Agentstudio」，
- * 深蓝硬编码，且深色主题必须再存一份 `_dark` 副本），应用壳层用内联 SVG 加
- * 文本「AgentStudio」，浏览器 favicon 又是第三种几何。位图字标把大小写、
- * 字重、颜色一起写死，主题一变就跟不上，正是这样漂移出小写 s 的旧字标。
+ * 背景（真实经过）：产品负责人 2026-12-24 上传的正式字标是 496×85 位图
+ * （深海军蓝 + 品牌蓝双色，字标写作「Agentstudio」）。2026-12-26 统一品牌时
+ * 把这份位图当历史包袱整套删除、换成自绘 SVG 图形 + 文本字标，随后又改成
+ * 实底四角星，三次都与验收件不同。结论：位图字标是唯一正式资产，改版只能换
+ * 文件本身，不能让代码里长出第二、第三套图形。
  *
- * 口径：图形几何只有 `lib/brand.ts` 一份、渲染只有 `components/ui/
- * brand_mark.tsx` 一处且只消费令牌、favicon 必须是同一份几何与同一份静态
- * 色值、品牌名文本只有一种写法，位图字标资源不得回潮。
+ * 口径：
+ * 1. 字标资源只在 `public/brand/`，内容用 sha256 冻结（=验收件指纹）；
+ * 2. 尺寸、色值、路径只在 `lib/brand.ts` 声明，渲染只在 `brand_mark.tsx` 一处；
+ * 3. 深色版色值必须等于深色主题令牌（不允许手写第三套色）；
+ * 4. 标签页图标由字标图形标裁切产生，`index.html` 必须引用同一批路径；
+ * 5. 品牌名文本只有 `AgentStudio` 一种写法，位图不得再被文本拼接重复。
  */
 const WEB_ROOT = resolve(__dirname, '..', '..')
 const SRC_DIR = resolve(WEB_ROOT, 'src')
 const PUBLIC_DIR = resolve(WEB_ROOT, 'public')
-const FAVICON = resolve(PUBLIC_DIR, 'favicon.svg')
+const BRAND_DIR = resolve(PUBLIC_DIR, 'brand')
+const INDEX_HTML = resolve(WEB_ROOT, 'index.html')
+const TOKENS = resolve(SRC_DIR, 'styles/tokens.css')
+const RENDERER = resolve(SRC_DIR, 'components/ui/brand_mark.tsx')
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage'])
 const SELF = 'brand_mark_guard.test.ts'
@@ -41,85 +55,128 @@ function text(file: string): string {
   return readFileSync(file, 'utf8')
 }
 
-/** 只审代码，不审注释：注释里的历史说明必须能写出旧名，否则无法解释来由。 */
+/** 只审代码，不审注释：注释必须能写出历史来由与旧写法。 */
 function code(file: string): string {
   return readFileSync(file, 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1')
 }
 
-const RENDERER = resolve(SRC_DIR, 'components/ui/brand_mark.tsx')
+function sha256(file: string): string {
+  return createHash('sha256').update(readFileSync(file)).digest('hex')
+}
 
-describe('品牌单一源', () => {
-  it('favicon 与品牌几何同源，逐项一致', () => {
-    const svg = text(FAVICON)
-    const G = BRAND_MARK_GEOMETRY
-    expect(svg).toContain(`viewBox="${G.viewBox}"`)
-    expect(svg).toContain(`width="${G.tile.width}"`)
-    expect(svg).toContain(`height="${G.tile.height}"`)
-    expect(svg).toContain(`rx="${G.tile.radius}"`)
-    expect(svg).toContain(G.star.d)
-    expect(svg).toContain(G.starSmall.d)
+/** PNG 固有尺寸直接读 IHDR，不引入解码依赖。 */
+function pngSize(file: string): { width: number; height: number } {
+  const buffer = readFileSync(file)
+  expect(buffer.subarray(1, 4).toString('ascii')).toBe('PNG')
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
+}
+
+function tokenBlock(selector: string): Record<string, string> {
+  const css = text(TOKENS)
+  const start = css.indexOf(selector)
+  expect(start).toBeGreaterThan(-1)
+  const open = css.indexOf('{', start)
+  const end = css.indexOf('}', open)
+  const body = css.slice(open + 1, end)
+  const out: Record<string, string> = {}
+  for (const match of body.matchAll(/(--as-[a-z-]+):\s*([^;]+);/g)) {
+    out[match[1] ?? ''] = (match[2] ?? '').trim()
+  }
+  return out
+}
+
+describe('品牌单一源（位图字标）', () => {
+  it('字标两版存在于 public/brand 且指纹与声明一致', () => {
+    for (const variant of [BRAND_WORDMARK.light, BRAND_WORDMARK.dark]) {
+      const file = resolve(PUBLIC_DIR, variant.src.replace(/^\//, ''))
+      expect(sha256(file)).toBe(variant.sha256)
+    }
   })
 
-  it('favicon 的静态色值与品牌色常量一致，且不依赖 CSS 变量', () => {
-    const svg = text(FAVICON)
-    // 标签页图标在应用样式之外渲染，写 var() 会直接失效成透明或黑块。
-    expect(svg).not.toContain('var(')
-    const fills = [...svg.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map((match) =>
-      (match[1] ?? '').toLowerCase(),
-    )
-    expect(new Set(fills)).toEqual(new Set([BRAND_MARK_COLORS.tile, BRAND_MARK_COLORS.glyph]))
+  it('字标两版固有尺寸相同且等于声明值', () => {
+    for (const variant of [BRAND_WORDMARK.light, BRAND_WORDMARK.dark]) {
+      const file = resolve(PUBLIC_DIR, variant.src.replace(/^\//, ''))
+      expect(pngSize(file)).toEqual({
+        width: BRAND_WORDMARK_INTRINSIC.width,
+        height: BRAND_WORDMARK_INTRINSIC.height,
+      })
+    }
   })
 
-  it('品牌几何字面只允许出现在数据源，渲染方必须引用它', () => {
-    const holders = SOURCE_FILES.filter((file) => {
-      const source = code(file)
-      return (
-        source.includes(BRAND_MARK_GEOMETRY.star.d) ||
-        source.includes(BRAND_MARK_GEOMETRY.starSmall.d)
-      )
-    }).map((file) => relative(SRC_DIR, file))
-    // 几何只准有一份字面（lib/brand.ts）；渲染方复制字面即视为第二套标识。
+  it('深色版字标色值与深色主题令牌一致，不另立第三套色', () => {
+    const dark = tokenBlock(':root[data-theme="dark"] {')
+    expect(BRAND_WORDMARK_COLORS.dark.ink).toBe(dark['--as-color-text-primary'])
+    expect(BRAND_WORDMARK_COLORS.dark.accent).toBe(dark['--as-color-accent'])
+  })
+
+  it('浅色版深海军蓝是品牌专有色，不得被正文色令牌顶替', () => {
+    const light = tokenBlock(':root, :root[data-theme="light"] {')
+    expect(BRAND_WORDMARK_COLORS.light.ink).not.toBe(light['--as-color-text-primary'])
+  })
+
+  it('标签页图标与字标同源：文件在、尺寸一致、index.html 三条引用齐全', () => {
+    for (const icon of [BRAND_FAVICON.light, BRAND_FAVICON.dark, BRAND_FAVICON.touch]) {
+      const file = resolve(PUBLIC_DIR, icon.src.replace(/^\//, ''))
+      expect(sha256(file)).toBe(icon.sha256)
+      expect(pngSize(file)).toEqual({ width: icon.size, height: icon.size })
+    }
+    const html = text(INDEX_HTML)
+    for (const icon of [BRAND_FAVICON.light, BRAND_FAVICON.dark, BRAND_FAVICON.touch]) {
+      expect(html).toContain(`href="${icon.src}"`)
+    }
+    // 深浅两版必须按系统主题分流，否则深色浏览器栏上的海军蓝图形不可见。
+    expect(html).toContain('media="(prefers-color-scheme: dark)"')
+    expect(html).toContain('media="(prefers-color-scheme: light)"')
+  })
+
+  it('品牌位图只允许出现在 public/brand，别处不得再存第二套', () => {
+    const stray: string[] = []
+    const scan = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry)
+        if (full === BRAND_DIR) continue
+        if (statSync(full).isDirectory()) scan(full)
+        else if (/\.(png|jpe?g|webp|gif|svg)$/i.test(entry) && /brand|logo|favicon/i.test(entry)) {
+          stray.push(relative(PUBLIC_DIR, full))
+        }
+      }
+    }
+    scan(PUBLIC_DIR)
+    expect(stray).toEqual([])
+  })
+
+  it('资源路径只在数据源出现一次，渲染方必须引用常量', () => {
+    const holders = SOURCE_FILES.filter((file) =>
+      code(file).includes(BRAND_WORDMARK.light.src),
+    ).map((file) => relative(SRC_DIR, file))
     expect(holders).toEqual(['lib/brand.ts'])
     const renderer = code(RENDERER)
-    expect(renderer).toMatch(/BRAND_MARK_GEOMETRY/)
-    expect(renderer).toContain('G.star.d')
-    expect(renderer).toContain('G.starSmall.d')
+    expect(renderer).toMatch(/BRAND_WORDMARK\.light\.src/)
+    expect(renderer).toMatch(/BRAND_WORDMARK\.dark\.src/)
   })
 
-  it('不再存在位图字标资源，也没有任何地方引用它', () => {
-    const bitmaps = readdirSync(PUBLIC_DIR).filter((name) =>
-      /logo.*\.(png|jpe?g|webp)$/i.test(name),
-    )
-    expect(bitmaps).toEqual([])
-    const refs = SOURCE_FILES.filter((file) =>
-      /agentstudio_logo|logo_light|logo_dark/i.test(code(file)),
-    ).map((file) => relative(SRC_DIR, file))
-    expect(refs).toEqual([])
+  it('渲染方不写死色值、不靠滤镜兜底深色主题', () => {
+    const renderer = text(RENDERER)
+    expect(renderer).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+    expect(renderer).not.toMatch(/filter:\s*[^;]*(invert|hue-rotate)/i)
+    expect(renderer).toMatch(/data-brand-asset="light"/)
+    expect(renderer).toMatch(/data-brand-asset="dark"/)
   })
 
-  it('品牌不靠滤镜兜底深色主题', () => {
-    const filtered = SOURCE_FILES.filter((file) =>
-      /filter:\s*[^;]*(invert|hue-rotate)/i.test(code(file)),
-    ).map((file) => relative(SRC_DIR, file))
-    // 允许图片/图标做非品牌性滤镜的前提是不含品牌类选择器；品牌类已随位图删除。
-    expect(filtered.filter((file) => /brand|logo/i.test(text(file)))).toEqual([])
+  it('字标尺寸只走档位常量，且宽度按固有比例推导', () => {
+    expect(Object.values(BRAND_MARK_SIZES).every((value) => value > 0)).toBe(true)
+    expect(code(RENDERER)).toMatch(/BRAND_WORDMARK_INTRINSIC/)
   })
 
-  it('品牌名只有一种写法，界面文本不得写成 Agentstudio', () => {
+  it('品牌名只有一种写法，位图字标不再被文本重复拼接', () => {
     expect(BRAND_NAME).toBe('AgentStudio')
     const wrong = SOURCE_FILES.filter((file) =>
       /Agentstudio|agentStudio|AGENTSTUDIO/.test(code(file)),
     ).map((file) => relative(SRC_DIR, file))
     expect(wrong).toEqual([])
-  })
-
-  it('品牌图形不写假渐变：着色只走令牌', () => {
-    const mark = text(RENDERER)
-    expect(mark).not.toMatch(/linearGradient|radialGradient/)
-    expect(mark).toMatch(/var\(--as-color-accent-solid\)/)
-    expect(mark).toMatch(/var\(--as-color-text-on-accent\)/)
-    expect(mark).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+    // 位图已含产品名：渲染方若再拼一段文本，一行里会出现两次名称。
+    expect(code(RENDERER)).not.toContain('data-brand-wordmark')
   })
 })

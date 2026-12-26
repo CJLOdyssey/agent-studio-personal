@@ -23,7 +23,6 @@
   width: var(--as-sidebar-width-collapsed);
 }
 
-.sidebarCollapsed .brandName,
 .sidebarCollapsed .newChatLabel,
 .sidebarCollapsed .navLabel,
 .sidebarCollapsed .userLeft {
@@ -84,27 +83,12 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--as-space-12);
   min-width: 0;
 }
 
-.logoBox {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-}
-
-.brandName {
-  overflow: hidden;
-  color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-xl);
-  font-weight: var(--as-font-weight-semibold);
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* 字标位图已含产品名，这里只约束可用宽度，避免窄侧栏把图形压变形。 */
+.brandWordmark {
+  max-width: 100%;
 }
 
 .collapseBtn {
@@ -529,7 +513,6 @@
     width: var(--as-sidebar-width);
   }
 
-  .sidebarCollapsed .brandName,
   .sidebarCollapsed .newChatLabel,
   .sidebarCollapsed .navLabel,
   .sidebarCollapsed .userLeft {

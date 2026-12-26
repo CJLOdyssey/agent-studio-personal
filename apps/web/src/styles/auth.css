@@ -48,15 +48,6 @@
 .auth-brand [data-brand-lockup] {
   display: flex;
   align-items: center;
-  gap: var(--as-space-8);
-}
-
-.auth-brand [data-brand-wordmark] {
-  color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-2xl);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1;
 }
 
 .auth-view {

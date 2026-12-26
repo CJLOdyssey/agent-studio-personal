@@ -140,7 +140,11 @@ async function installStubs(
     }
     if (path.startsWith('/v1/knowledge-bases')) {
       if (slow) await delay(8000)
-      return json(route, { items: KNOWLEDGE_BASES, next_cursor: null, total: KNOWLEDGE_BASES.length })
+      return json(route, {
+        items: KNOWLEDGE_BASES,
+        next_cursor: null,
+        total: KNOWLEDGE_BASES.length,
+      })
     }
     if (path.startsWith('/v1/audit-logs')) {
       if (slow) await delay(8000)
@@ -183,7 +187,10 @@ const SKELETON_PROBE = () => {
     blockCount: blocks.length,
     srOnlyHiddenVisually: srOnlyVisible,
     hasSpinnerText: /正在加载[^…]*…/.test(
-      status.map((node) => node.textContent ?? '').join(' ').replace(/正在加载[^，。]*…/g, ''),
+      status
+        .map((node) => node.textContent ?? '')
+        .join(' ')
+        .replace(/正在加载[^，。]*…/g, ''),
     ),
   }
 }
@@ -191,18 +198,21 @@ const SKELETON_PROBE = () => {
 /** 品牌探针：只看渲染结果，不看源码。 */
 const BRAND_PROBE = () => {
   const lockups = [...document.querySelectorAll('[data-brand-lockup]')]
-  const mark = document.querySelector('svg[data-brand-mark]')
-  const wordmarks = [...document.querySelectorAll('[data-brand-wordmark]')]
-  const images = [...document.querySelectorAll('img')].filter((img) => /logo/i.test(img.src))
-  const markRect = mark?.getBoundingClientRect()
-  const wordmarkStyle = wordmarks[0] ? getComputedStyle(wordmarks[0]) : null
+  const assets = [...document.querySelectorAll('img[data-brand-asset]')].map((img) => {
+    const rect = img.getBoundingClientRect()
+    const style = getComputedStyle(img)
+    return {
+      variant: img.getAttribute('data-brand-asset'),
+      src: img.getAttribute('src'),
+      loaded: img.complete && img.naturalWidth > 0,
+      natural: `${img.naturalWidth}x${img.naturalHeight}`,
+      box: `${Math.round(rect.width)}x${Math.round(rect.height)}`,
+      visible: style.display !== 'none' && rect.width > 0 && rect.height > 0,
+    }
+  })
   return {
     lockups: lockups.length,
-    hasMark: Boolean(mark),
-    markSize: markRect ? `${Math.round(markRect.width)}x${Math.round(markRect.height)}` : null,
-    wordmarkText: wordmarks.map((node) => node.textContent?.trim() ?? ''),
-    wordmarkColor: wordmarkStyle?.color ?? null,
-    bitmapLogos: images.map((img) => img.getAttribute('src')),
+    assets,
     theme: document.documentElement.dataset.theme ?? 'light',
   }
 }
@@ -230,12 +240,19 @@ const SCENES = [
     viewport: { width: 1280, height: 800 },
     theme: 'light',
     probe: BRAND_PROBE,
-    assertions: (probe) => ({
-      lockup: probe.lockups === 1 && probe.hasMark,
-      wordmark: probe.wordmarkText.join('') === 'AgentStudio',
-      noBitmap: probe.bitmapLogos.length === 0,
-      markSized: probe.markSize === '34x34',
-    }),
+    assertions: (probe) => {
+      const light = probe.assets.find((asset) => asset.variant === 'light')
+      const dark = probe.assets.find((asset) => asset.variant === 'dark')
+      return {
+        lockup: probe.lockups === 1 && probe.assets.length === 2,
+        light: Boolean(
+          light?.visible && light.loaded && light.src.endsWith('agentstudio_wordmark.png'),
+        ),
+        darkHidden: Boolean(dark && !dark.visible),
+        intrinsic: Boolean(light && light.natural === '496x85'),
+        authSized: Boolean(light && light.box === '198x34'),
+      }
+    },
   },
   {
     id: 'login_brand_dark',
@@ -244,13 +261,19 @@ const SCENES = [
     viewport: { width: 390, height: 844 },
     theme: 'dark',
     probe: BRAND_PROBE,
-    assertions: (probe) => ({
-      lockup: probe.lockups === 1 && probe.hasMark,
-      wordmark: probe.wordmarkText.join('') === 'AgentStudio',
-      noBitmap: probe.bitmapLogos.length === 0,
-      darkWordmark: probe.wordmarkColor === 'rgb(244, 245, 248)',
-      theme: probe.theme === 'dark',
-    }),
+    assertions: (probe) => {
+      const light = probe.assets.find((asset) => asset.variant === 'light')
+      const dark = probe.assets.find((asset) => asset.variant === 'dark')
+      return {
+        lockup: probe.lockups === 1 && probe.assets.length === 2,
+        dark: Boolean(
+          dark?.visible && dark.loaded && dark.src.endsWith('agentstudio_wordmark_dark.png'),
+        ),
+        lightHidden: Boolean(light && !light.visible),
+        mobileSized: Boolean(dark && dark.box === '198x34'),
+        theme: probe.theme === 'dark',
+      }
+    },
   },
   {
     id: 'legal_brand_light',
@@ -259,11 +282,13 @@ const SCENES = [
     viewport: { width: 1280, height: 800 },
     theme: 'light',
     probe: BRAND_PROBE,
-    assertions: (probe) => ({
-      lockup: probe.lockups === 1 && probe.hasMark,
-      noBitmap: probe.bitmapLogos.length === 0,
-      compactMark: probe.markSize === '20x20',
-    }),
+    assertions: (probe) => {
+      const light = probe.assets.find((asset) => asset.variant === 'light')
+      return {
+        lockup: probe.lockups === 1,
+        compactMark: Boolean(light?.visible && light.box === '117x20'),
+      }
+    },
   },
   {
     id: 'knowledge_skeleton',
@@ -323,7 +348,9 @@ const SCENES = [
           const id = button.getAttribute('aria-describedby')
           if (!id) return null
           const target = document.getElementById(id)
-          return target ? { disabled: button.disabled, text: target.textContent?.trim() ?? '' } : null
+          return target
+            ? { disabled: button.disabled, text: target.textContent?.trim() ?? '' }
+            : null
         })
         .filter(Boolean)
       const style = reasons[0] ? getComputedStyle(reasons[0]) : null
@@ -386,7 +413,9 @@ try {
     await installStubs(page, scene)
     const errors = []
     page.on('pageerror', (error) => errors.push(String(error)))
-    await page.goto(`${BASE}${scene.url}`, { waitUntil: scene.slow ? 'domcontentloaded' : 'networkidle' })
+    await page.goto(`${BASE}${scene.url}`, {
+      waitUntil: scene.slow ? 'domcontentloaded' : 'networkidle',
+    })
     await page.waitForTimeout(scene.slow ? 600 : 500)
     const probe = await page.evaluate(scene.probe)
     const assertions = scene.assertions(probe)
@@ -429,7 +458,10 @@ const metaByFile = Object.fromEntries(
 )
 writeFileSync(join(OUT, 'meta.json'), `${JSON.stringify(metaByFile, null, 2)}\n`)
 
-writeFileSync(join(OUT, 'capture_meta.json'), `${JSON.stringify({ viewport: 'per-scene', source: 'vite preview build' }, null, 2)}\n`)
+writeFileSync(
+  join(OUT, 'capture_meta.json'),
+  `${JSON.stringify({ viewport: 'per-scene', source: 'vite preview build' }, null, 2)}\n`,
+)
 console.log(`\n${results.length - failed.length}/${results.length} scenes passed`)
 if (failed.length) {
   console.error('failed:', failed.map((item) => item.id).join(', '))

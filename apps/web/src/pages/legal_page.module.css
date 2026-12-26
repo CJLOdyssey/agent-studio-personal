@@ -13,16 +13,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--as-space-8);
   margin-bottom: var(--as-space-28);
-}
-
-.brand [data-brand-wordmark] {
-  color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-xl);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1;
 }
 
 .title {

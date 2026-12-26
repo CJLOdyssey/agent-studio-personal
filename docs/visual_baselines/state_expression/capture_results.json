@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T08:05:09.789Z",
+  "capturedAt": "2026-12-26T08:41:43.974Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -12,20 +12,32 @@
       "theme": "light",
       "probe": {
         "lockups": 1,
-        "hasMark": true,
-        "markSize": "34x34",
-        "wordmarkText": [
-          "AgentStudio"
+        "assets": [
+          {
+            "variant": "light",
+            "src": "/brand/agentstudio_wordmark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "198x34",
+            "visible": true
+          },
+          {
+            "variant": "dark",
+            "src": "/brand/agentstudio_wordmark_dark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "0x0",
+            "visible": false
+          }
         ],
-        "wordmarkColor": "rgb(31, 35, 41)",
-        "bitmapLogos": [],
         "theme": "light"
       },
       "assertions": {
         "lockup": true,
-        "wordmark": true,
-        "noBitmap": true,
-        "markSized": true
+        "light": true,
+        "darkHidden": true,
+        "intrinsic": true,
+        "authSized": true
       },
       "passed": true,
       "logoRequests": [],
@@ -41,20 +53,31 @@
       "theme": "dark",
       "probe": {
         "lockups": 1,
-        "hasMark": true,
-        "markSize": "34x34",
-        "wordmarkText": [
-          "AgentStudio"
+        "assets": [
+          {
+            "variant": "light",
+            "src": "/brand/agentstudio_wordmark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "0x0",
+            "visible": false
+          },
+          {
+            "variant": "dark",
+            "src": "/brand/agentstudio_wordmark_dark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "198x34",
+            "visible": true
+          }
         ],
-        "wordmarkColor": "rgb(244, 245, 248)",
-        "bitmapLogos": [],
         "theme": "dark"
       },
       "assertions": {
         "lockup": true,
-        "wordmark": true,
-        "noBitmap": true,
-        "darkWordmark": true,
+        "dark": true,
+        "lightHidden": true,
+        "mobileSized": true,
         "theme": true
       },
       "passed": true,
@@ -71,18 +94,28 @@
       "theme": "light",
       "probe": {
         "lockups": 1,
-        "hasMark": true,
-        "markSize": "20x20",
-        "wordmarkText": [
-          "AgentStudio"
+        "assets": [
+          {
+            "variant": "light",
+            "src": "/brand/agentstudio_wordmark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "117x20",
+            "visible": true
+          },
+          {
+            "variant": "dark",
+            "src": "/brand/agentstudio_wordmark_dark.png",
+            "loaded": true,
+            "natural": "496x85",
+            "box": "0x0",
+            "visible": false
+          }
         ],
-        "wordmarkColor": "rgb(31, 35, 41)",
-        "bitmapLogos": [],
         "theme": "light"
       },
       "assertions": {
         "lockup": true,
-        "noBitmap": true,
         "compactMark": true
       },
       "passed": true,

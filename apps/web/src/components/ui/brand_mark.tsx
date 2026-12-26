@@ -1,38 +1,53 @@
-import { BRAND_MARK_GEOMETRY, BRAND_NAME, BRAND_MARK_SIZES } from '../../lib/brand'
+import { BRAND_MARK_SIZES, BRAND_WORDMARK, BRAND_WORDMARK_INTRINSIC } from '../../lib/brand'
+import styles from './brand_mark.module.css'
 
-const G = BRAND_MARK_GEOMETRY
+const INTRINSIC = BRAND_WORDMARK_INTRINSIC
 
 /**
- * 品牌图形。几何取自 `lib/brand.ts`（与 `public/favicon.svg` 同一份数据），
- * 着色全部走设计令牌，因此深色主题自动继承，不需要第二份位图资源。
- * 纯装饰：可见名称由 `BrandLockup` 或调用方的文本承担，这里固定 aria-hidden。
+ * 正式品牌字标（图形标 + 字标一体，位图验收件）。
+ *
+ * 资源与色值取自 `lib/brand.ts`；深浅两版各自渲染并在 `[data-theme='dark']`
+ * 下切换显隐，因此不需要过滤器兜底、也不会出现「深色底上深海军蓝不可读」。
+ * 宽度按固有比例算出并同时写到 `width`/`height`，首屏不产生布局跳动。
+ * 纯装饰：可访问名称由外层链接的 `aria-label` 或相邻文本承担，故 aria-hidden。
  */
-export function BrandMark({ size = BRAND_MARK_SIZES.base }: { size?: number }) {
+export function BrandMark({
+  size = BRAND_MARK_SIZES.base,
+  className,
+}: {
+  size?: number
+  className?: string
+}) {
+  const width = Math.round((size * INTRINSIC.width) / INTRINSIC.height)
+  const dims = { width, height: size }
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={G.viewBox}
-      aria-hidden="true"
-      focusable="false"
-      data-brand-mark=""
-    >
-      <rect
-        width={G.tile.width}
-        height={G.tile.height}
-        rx={G.tile.radius}
-        fill="var(--as-color-accent-solid)"
+    <span className={[styles.lockup, className].filter(Boolean).join(' ')} data-brand-lockup="">
+      <img
+        className={`${styles.asset} ${styles.light}`}
+        src={BRAND_WORDMARK.light.src}
+        {...dims}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        data-brand-asset="light"
       />
-      <path d={G.star.d} fill="var(--as-color-text-on-accent)" />
-      <path d={G.starSmall.d} fill="var(--as-color-text-on-accent)" />
-    </svg>
+      <img
+        className={`${styles.asset} ${styles.dark}`}
+        src={BRAND_WORDMARK.dark.src}
+        {...dims}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        data-brand-asset="dark"
+      />
+    </span>
   )
 }
 
 /**
- * 图形 + 字标组合，用于登录注册页与任何需要完整品牌签名的位置。
- * 字标是文本而不是位图：位图字标会把大小写、字重与颜色三件事一起写死，
- * 主题或字体调整时无法跟随，历史上正是这样漂移出「Agentstudio」。
+ * 品牌签名位（登录注册页、协议页页头、壳层侧栏共用）。
+ * 字标本身已含产品名，因此这里不再拼接第二份文本，避免同一个名称在一行里
+ * 出现两次，也避免位图写「Agentstudio」与文本写「AgentStudio」并存。
  */
 export function BrandLockup({
   size = BRAND_MARK_SIZES.auth,
@@ -41,10 +56,5 @@ export function BrandLockup({
   size?: number
   className?: string
 }) {
-  return (
-    <span className={className} data-brand-lockup="">
-      <BrandMark size={size} />
-      <span data-brand-wordmark="">{BRAND_NAME}</span>
-    </span>
-  )
+  return <BrandMark size={size} className={className} />
 }

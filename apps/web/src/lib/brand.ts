@@ -1,49 +1,72 @@
 /**
  * 品牌单一源。
  *
- * 事实背景：改造前同一产品存在两套互不相干的品牌标识——登录/注册页用
- * `public/agentstudio_logo.png`（496×85 位图，字标写作「Agentstudio」，深蓝
- * 硬编码色），应用内壳层用内联 SVG 加文本「AgentStudio」；两者图形不同、
- * 大小写不同、着色体系不同（位图不受主题令牌控制）。浏览器标签页 favicon
- * 又是第三种几何。企业常规做法是单一品牌源：名称、几何、着色各只有一处
- * 定义，其余位置引用它。
+ * 事实背景：产品曾并存三套品牌视觉（496×85 位图字标、壳层内联 SVG、favicon
+ * 第三种几何），2026-12-26 统一时把位图整套删除、改为「SVG 图形 + 文本字标」。
+ * 但那份位图正是产品负责人在 2026-12-24 以「logo 用这个」上传并逐轮验收
+ * （黑→深海军蓝、橙→品牌蓝、字色改回深海军蓝）后的正式字标，删除属于误判。
  *
- * 这里只放与渲染无关的事实（名称、几何数据、尺寸档位、独立 SVG 需要的静态
- * 色值）；应用内着色走设计令牌，由 BrandMark 组件消费。`apps/web/public/
- * favicon.svg` 必须是同一份几何与同一份静态色值，由 `brand_mark_guard.test.ts`
- * 逐条比对。
+ * 因此这里的口径改为：位图字标是唯一正式品牌资产，深浅各一份（生成物不重绘、
+ * 不描摹，保证与验收件逐字节一致）；`public/brand/` 是唯一存放位置，渲染只在
+ * `components/ui/brand_mark.tsx` 一处，`index.html` 的标签页图标必须与它同源。
  *
- * 图形口径（当前版本）：实心品牌蓝圆角方块 + 主副四角星。斜轨道环在 16～32px
- * 尺寸下会糊成一条灰线，实底 + 单色星在 favicon、侧栏、认证页三处都能保住轮廓。
+ * 位图不受主题令牌控制，所以深浅两版的取值在此冻结并显式声明：深色版两项
+ * 必须等于深色主题的 `--as-color-text-primary` 与 `--as-color-accent`，由
+ * `brand_mark_guard.test.ts` 解析 `styles/tokens.css` 比对，不允许出现第三套手写色。
  */
 
 /** 产品对外名称，唯一正确写法。任何界面、文档、测试期望都不得写成其它形式。 */
 export const BRAND_NAME = 'AgentStudio'
 
-/** 字标尺寸档位（px），与 layout 刻度一致：32 是壳层默认，34 是认证页，20 是紧凑位。 */
-export const BRAND_MARK_SIZES = { compact: 20, base: 32, auth: 34 } as const
+/**
+ * 字标尺寸档位（px，按渲染高度）。字号刻度 20/24/34 分别对应协议页、壳层
+ * 侧栏与认证页三处历史高度，位图固有比例 496:85 ≈ 5.84 决定宽度。
+ */
+export const BRAND_MARK_SIZES = { compact: 20, base: 24, auth: 34 } as const
+
+/** 位图固有尺寸，用于给 `<img>` 写死 width/height，避免首屏布局跳动。 */
+export const BRAND_WORDMARK_INTRINSIC = { width: 496, height: 85 } as const
 
 /**
- * 品牌几何（viewBox 0 0 32 32）：圆角实底方块，主星偏左上、副星在右上角，
- * 两星同形不同尺寸，形成「主体 + 点缀」的单色构成。
+ * 正式字标资源（浅色 / 深色）。sha256 是验收件的冻结指纹：任何重绘、压缩、
+ * 换色都会改变指纹并触发守卫失败，改版必须同时改这里与资源本身。
  */
-export const BRAND_MARK_GEOMETRY = {
-  viewBox: '0 0 32 32',
-  tile: { width: 32, height: 32, radius: 9 },
-  /** 主星：中心 (15.2, 17)，四向半展 7.4 */
-  star: {
-    d: 'M15.2 9.6C16.1 13.6 18.9 16 22.6 17C18.9 18 16.1 20.4 15.2 24.4C14.3 20.4 11.5 18 7.8 17C11.5 16 14.3 13.6 15.2 9.6Z',
+export const BRAND_WORDMARK = {
+  light: {
+    src: '/brand/agentstudio_wordmark.png',
+    sha256: '1600d737bbbee99a3412df42291c7c88b19d969590ff69634326e140dca20e58',
   },
-  /** 副星：中心 (24.6, 8.4)，四向半展 2.6 */
-  starSmall: {
-    d: 'M24.6 5.8C24.9 7.2 25.8 8.1 27.2 8.4C25.8 8.7 24.9 9.6 24.6 11C24.3 9.6 23.4 8.7 22 8.4C23.4 8.1 24.3 7.2 24.6 5.8Z',
+  dark: {
+    src: '/brand/agentstudio_wordmark_dark.png',
+    sha256: '0c4fa7e251b742866f636f720b70fbddaf4a28099052924eaeeb908bda986785',
   },
 } as const
 
 /**
- * 独立 SVG（favicon、社交预览等脱离应用样式的位面）只能写静态色值。
- * 这两项是应用内令牌的冻结副本：`--as-color-accent-solid` 与
- * `--as-color-text-on-accent` 的浅色取值，白色图形在品牌蓝上的对比度是 5.9:1。
- * 令牌层不参与 favicon，因此由守卫断言两者数值一致，改一处必须改两处。
+ * 字标内部的两个色值（位图不参与令牌，故在此声明并受守卫保护）。
+ * 深色版两项与深色主题令牌同值；浅色版的深海军蓝是品牌专有色，不是
+ * `--as-color-text-primary`（#1f2329），不得被令牌值替换。
  */
-export const BRAND_MARK_COLORS = { tile: '#2156d0', glyph: '#ffffff' } as const
+export const BRAND_WORDMARK_COLORS = {
+  light: { ink: '#1f2a44', accent: '#4d6bfe' },
+  dark: { ink: '#f4f5f8', accent: '#7da4ff' },
+} as const
+
+/** 标签页图标（由字标左侧图形标裁切生成，非重绘）。 */
+export const BRAND_FAVICON = {
+  light: {
+    src: '/brand/favicon-32.png',
+    size: 32,
+    sha256: '15fa591f360d4121fc7fdd4c73424f7efd8d668ccaa9243dd1a1de02f426c569',
+  },
+  dark: {
+    src: '/brand/favicon-32-dark.png',
+    size: 32,
+    sha256: '267e635f67c29b6b19b286e168ad8d1aa68eb389fb1c97e91b3370f780f8c56e',
+  },
+  touch: {
+    src: '/brand/apple-touch-icon.png',
+    size: 180,
+    sha256: 'dc44aa5dcc0f1eca9531515242a28424514f21161edca5ccfd34dcb138a4a28d',
+  },
+} as const

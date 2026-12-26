@@ -21,7 +21,7 @@
 
 | ID | 守卫文件 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| SE-09~14 | `lib/brand_mark_guard.test.ts`（6 例） | favicon 几何与 `BRAND_MARK_GEOMETRY` 逐项一致；几何字面只在 `lib/brand.ts`；`public/` 无品牌位图、源码无位图引用；品牌不靠 `filter: invert` 兜底；品牌名唯一写法；不写假渐变且不出现字面色 | 6/6 通过 |
+| SE-09~14 | `lib/brand_mark_guard.test.ts`（10 例） | 字标两版指纹与 `BRAND_WORDMARK` 声明一致；两版固有尺寸等于 `BRAND_WORDMARK_INTRINSIC`；深色版色值等于深色主题令牌、浅色版品牌色不得被正文色顶替；标签页图标尺寸与 `index.html` 三条引用齐全（含 `prefers-color-scheme` 分流）；`public/brand` 外无品牌位图；资源路径只在 `lib/brand.ts`；渲染方无色值与滤镜；尺寸只走档位；品牌名唯一写法且不再被文本重复拼接 | 10/10 通过 |
 | SE-15~18 | `lib/skeleton_guard.test.ts`（4 例） | 首屏不得用 JSX 正文文本占位（`<[^>]*>\s*正在加载` 且排除 `label=`）；`SkeletonList` 必须传 label；动画只在 `no-preference` 下启用且不用 `var(--as-duration`；骨架无字面色 | 4/4 通过 |
 | SE-19~32 | `lib/format.test.ts`（14 例） | `formatBytes(0)==='0 B'`、1024 进位与去尾零、非法值 `—`；相对时间分档与 >7 天回落、跨年带年份、空值 `—`；金额 <0.01 保 4 位；`formatBytes/relativeTime/formatCost` 只有 `lib/format` 一处；组件不得裸调 `toLocaleString` | 14/14 通过 |
 | SE-33~37 | `src/i18n/i18n_guard.test.ts`（5 例） | locale 单点；`t()` 缺 key 回退为 key；`messages()` 保序；非 i18n 文件无 `'zh-CN'`；待办词表只有一处 | 5/5 通过 |
