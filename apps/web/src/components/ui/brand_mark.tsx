@@ -18,24 +18,13 @@ export function BrandMark({ size = BRAND_MARK_SIZES.base }: { size?: number }) {
       data-brand-mark=""
     >
       <rect
-        width={G.backdrop.width}
-        height={G.backdrop.height}
-        rx={G.backdrop.radius}
-        fill="var(--as-color-accent-soft)"
+        width={G.tile.width}
+        height={G.tile.height}
+        rx={G.tile.radius}
+        fill="var(--as-color-accent-solid)"
       />
-      <ellipse
-        cx={G.orbit.cx}
-        cy={G.orbit.cy}
-        rx={G.orbit.rx}
-        ry={G.orbit.ry}
-        fill="none"
-        stroke="var(--as-color-accent)"
-        strokeOpacity={G.orbit.strokeOpacity}
-        strokeWidth={G.orbit.strokeWidth}
-        transform={`rotate(${G.orbit.rotate} ${G.orbit.cx} ${G.orbit.cy})`}
-      />
-      <circle cx={G.node.cx} cy={G.node.cy} r={G.node.r} fill="var(--as-color-accent)" />
-      <path d={G.star.d} fill="var(--as-color-accent)" />
+      <path d={G.star.d} fill="var(--as-color-text-on-accent)" />
+      <path d={G.starSmall.d} fill="var(--as-color-text-on-accent)" />
     </svg>
   )
 }
