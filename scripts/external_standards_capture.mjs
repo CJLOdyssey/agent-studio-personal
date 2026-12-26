@@ -2,7 +2,7 @@
 /**
  * 外部规范复查证据采集（构建产物 + 桩驱动）。
  *
- * 用途：为 docs/external_standards_review_2026_12_25.md 的表格语义、滚动容器键盘可达、
+ * 用途：为 docs/archive/external_standards_review_2026_12_25.md 的表格语义、滚动容器键盘可达、
  * 路由级代码分割三项产出真实截图与实测数值。
  *
  * 与 feedback_ui_capture.mjs 的区别：本脚本跑在 `vite preview`（真实构建产物）上，

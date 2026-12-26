@@ -2,7 +2,7 @@
 /**
  * 反馈体系界面证据采集（桩驱动）。
  *
- * 用途：为 docs/test_cases_feedback_ui_2026_12_25.md 的界面对应用例产出真实截图与实测数值。
+ * 用途：为 docs/archive/test_cases_feedback_ui_2026_12_25.md 的界面对应用例产出真实截图与实测数值。
  * 所有接口由 page.route 桩返回，桩数据形状取自 apps/web/src/test/test_fixtures.ts 与
  * docs/openapi.yaml 的公开字段；因此这些截图证明的是「渲染 + 交互 + 反馈载体」，
  * 不是接口联调 —— 联调需要带数据库的预发环境。
