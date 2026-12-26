@@ -159,8 +159,10 @@ export function auditSheets(sheets: Array<{ path: string; css: string }>): strin
   return problems
 }
 
+// `color:` 只允许由「前景语义」驱动：文字层、图标层（图标与表面配对，见 icon_color_guard），
+// 以及强调/状态的前景色；表面令牌与裸 status solid 一律不许当字色。
 const TEXT_TOKEN =
-  /^--as-color-(?:text-[a-z-]+|accent|accent-hover|danger-text|success-text|warning-text|tone-[a-z]+-text)$/
+  /^--as-color-(?:text-[a-z-]+|icon-[a-z-]+|accent|accent-hover|danger-text|success-text|warning-text|tone-[a-z]+-text)$/
 
 /** `color:` must be driven by a text-semantic token, never by a surface or a bare status solid. */
 export function auditTextTokens(sheets: Array<{ path: string; css: string }>): string[] {
