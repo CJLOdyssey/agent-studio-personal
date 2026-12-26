@@ -24,6 +24,9 @@ const ICON_CONTROLS: Array<{ selector: string; file: string }> = [
   { selector: '.attachTrigger', file: 'features/chat/chat_page.module.css' },
   { selector: '.kbBack', file: 'features/chat/chat_page.module.css' },
   { selector: '.submitError button', file: 'features/agents/agent_trial_panel.module.css' },
+  { selector: '.collapseBtn', file: 'components/layout/app_shell.module.css' },
+  // 移动端主内容区顶部栏的抽屉入口；36px 视觉盒在粗指针下靠 ::after 扩到 56。
+  { selector: '.menuBtn', file: 'components/layout/app_shell.module.css' },
 ]
 
 const VISUAL_MIN = 24 // WCAG 2.5.8 floor

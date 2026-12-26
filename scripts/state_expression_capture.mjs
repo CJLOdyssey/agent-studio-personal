@@ -383,12 +383,30 @@ const SCENES = [
         (img) => getComputedStyle(img).display !== 'none',
       )
       const rect = visible[0]?.getBoundingClientRect()
+      const brandLink = rail?.querySelector('div > a')
+      const toggle = rail?.querySelector('div > button')
+      const brandBox = brandLink?.getBoundingClientRect()
+      const toggleBox = toggle?.getBoundingClientRect()
+      // 导轨里品牌链接与折叠按钮必须都还有真实可点面积，且两个盒子不得相交。
+      const intersects =
+        brandBox && toggleBox
+          ? !(
+              brandBox.right <= toggleBox.left ||
+              toggleBox.right <= brandBox.left ||
+              brandBox.bottom <= toggleBox.top ||
+              toggleBox.bottom <= brandBox.top
+            )
+          : null
       return {
         railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : null,
         visibleCount: visible.length,
         variant: visible[0]?.getAttribute('data-brand-variant') ?? null,
         loaded: visible.every((img) => img.complete && img.naturalWidth === 64),
         box: rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : null,
+        brandWidth: brandBox ? Math.round(brandBox.width) : 0,
+        toggleLabel: toggle?.getAttribute('aria-label') ?? null,
+        toggleInRail: Boolean(toggleBox && toggleBox.right <= (rail?.getBoundingClientRect().right ?? 0)),
+        intersects,
         overflows: rail ? rail.scrollWidth > rail.clientWidth + 1 : null,
       }
     },
@@ -398,6 +416,9 @@ const SCENES = [
       glyph: probe.variant === 'glyph',
       loaded: probe.loaded,
       sized: probe.box === '24x24',
+      brandClickable: probe.brandWidth >= 24,
+      expandInRail: probe.toggleLabel === '展开侧栏' && probe.toggleInRail === true,
+      noOverlap: probe.intersects === false,
       noOverflow: probe.overflows === false,
     }),
   },

@@ -29,12 +29,17 @@
   display: none;
 }
 
+/* 64px 导轨里图形标(24)+折叠按钮(36)+间距放不进一行：改为竖排，
+   否则品牌链接会被压成 0 宽（点不到），按钮还会压在图形标上。 */
 .sidebarCollapsed .sideHead {
+  flex-direction: column;
+  gap: var(--as-space-4);
   justify-content: center;
-  padding-inline: var(--as-space-8);
+  padding: var(--as-space-8) var(--as-space-8);
 }
 
 .sidebarCollapsed .brand {
+  flex: none;
   justify-content: center;
 }
 
@@ -92,6 +97,7 @@
 }
 
 .collapseBtn {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -105,6 +111,30 @@
   transition:
     color var(--as-duration-fast) var(--as-ease-standard),
     background var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.collapseBtn::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: var(--as-radius-sm);
+}
+
+.menuBtn::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--as-tap-expand-sm));
+  border-radius: var(--as-radius-sm);
+}
+
+@media (pointer: coarse) {
+  .collapseBtn::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
+
+  .menuBtn::after {
+    inset: calc(-1 * var(--as-tap-expand-md));
+  }
 }
 
 .collapseBtn:hover {
@@ -382,6 +412,7 @@
 
 .menuBtn {
   display: none;
+  position: relative;
   align-items: center;
   justify-content: center;
   flex: none;

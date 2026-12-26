@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T09:30:25.257Z",
+  "capturedAt": "2026-12-26T10:31:52.293Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -247,6 +247,10 @@
         "variant": "glyph",
         "loaded": true,
         "box": "24x24",
+        "brandWidth": 24,
+        "toggleLabel": "展开侧栏",
+        "toggleInRail": true,
+        "intersects": false,
         "overflows": false
       },
       "assertions": {
@@ -255,6 +259,9 @@
         "glyph": true,
         "loaded": true,
         "sized": true,
+        "brandClickable": true,
+        "expandInRail": true,
+        "noOverlap": true,
         "noOverflow": true
       },
       "passed": true,

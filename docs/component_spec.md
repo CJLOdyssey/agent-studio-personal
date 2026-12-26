@@ -148,6 +148,7 @@
     - 标签页图标由字标左侧图形标裁切生成（`brand/favicon-32.png`、`brand/favicon-32-dark.png`、`brand/apple-touch-icon.png`），不重绘；`index.html` 必须按 `prefers-color-scheme` 分流引用，缺深色版会让深色浏览器栏上的海军蓝图形不可见。
     - 字标内含产品名，因此签名位不再拼接第二段文本：一行里出现两次名称、或位图写 `Agentstudio` 而文本写 `AgentStudio`，都是必须拦下的漂移。
     - 窄位放不下整条字标时（桌面侧栏折叠成 64px 导轨），用同一字标左侧图形标裁切出的方形件 `agentstudio_glyph.png` / `agentstudio_glyph_dark.png`（64×64，`BRAND_GLYPH` / `BRAND_GLYPH_INTRINSIC`），经 `BrandMark variant="glyph"` 渲染，尺寸取 `BRAND_MARK_SIZES.rail`（24，须满足 `rail*2 < 64` 以便两侧留边）；折叠态不得把整块品牌位隐藏起来，那等于导航里没有品牌。
+    - 折叠导轨头部竖排：64px 放不下「图形标 24 + 间距 + 折叠按钮 36」（含两侧 8px 内边距需 72），横排会把品牌链接压成 0 宽（点不到）并让按钮压在图形标上，故 `.sidebarCollapsed .sideHead` 改 `flex-direction: column`、`gap: space-4`，品牌链接 `flex: none`；断言见采集场景 `sidebar_collapsed_glyph` 的 `brandClickable` 与 `noOverlap`。
     - 对话空态正中的品牌位同样用这枚图形标（`BRAND_MARK_SIZES.hero` = 40），禁止再放与品牌无关的星形/几何装饰替代；空态图形标属页面内容，不占导航标识的「一处」名额。
     - 位图尺寸必须由属性 `width/height` 与固有比例共同决定，CSS 只给 `display: block`：给 `.asset` 写 `width: auto; max-width: 100%` 会在 shrink-to-fit 容器（折叠导轨、空态正方块）里把宽度算成 0，实测出现 `0x24` 的隐形品牌位。
     - 品牌名唯一写法为 `AgentStudio`（不得出现 `Agentstudio` / `FastGPT` 等），文案守卫与品牌守卫各拦一处。

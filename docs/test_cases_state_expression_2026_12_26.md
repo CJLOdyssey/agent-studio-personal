@@ -11,7 +11,7 @@
 | SE-01 | P0 | 登录页 | 未登录桩（`/v1/auth/refresh` 401） | 打开 `/login` | 品牌区为验收位图字标 496×85（34px 档渲染 198×34），浅色版可见、深色版 `display:none` | `lockup=true, light=true, darkHidden=true, intrinsic=true, authSized=true`，`logoRequests=0` | `state_expression/login_brand_light.png` |
 | SE-02 | P0 | 登录页 | 同上，主题 dark | 打开 `/login` 并切深色 | 切到深色字标副本（`agentstudio_wordmark_dark.png`），浅色版隐藏，固有尺寸不变 | `lockup/dark/lightHidden/mobileSized/theme` 五项为 true，`logoRequests=0` | `state_expression/login_brand_dark.png`（390×844） |
 | SE-03 | P1 | 协议页 | 未登录桩 | 打开 `/legal/privacy` | 同一字标走紧凑档（20px→117×20），与登录页同一源，不再拼文本字标 | `lockup=true, compactMark=true` | `state_expression/legal_brand_light.png` |
-| SE-08b | P0 | 会话侧栏（折叠） | 已登录桩，`agentstudio.sidebar_collapsed=1` | 打开 `/chat`（1280 宽） | 64px 导轨内仍有品牌：显示图形标 24×24（非整块隐藏），导轨无横向溢出 | `rail=true, oneAsset=true, glyph=true, loaded=true, sized=true, noOverflow=true` | `state_expression/sidebar_collapsed_glyph.png` |
+| SE-08b | P0 | 会话侧栏（折叠） | 已登录桩，`agentstudio.sidebar_collapsed=1` | 打开 `/chat`（1280 宽） | 64px 导轨内仍有品牌（图形标 24×24）与可点的「展开侧栏」按钮，两者盒子不相交，导轨无横向溢出 | `rail=true, oneAsset=true, glyph=true, loaded=true, sized=true, brandClickable=true, expandInRail=true, noOverlap=true, noOverflow=true` | `state_expression/sidebar_collapsed_glyph.png` |
 | SE-04 | P0 | 知识库列表 | 已登录桩，列表接口挂起 | 打开 `/knowledge` | 首屏出现与卡片同尺的骨架块，容器 `role=status aria-busy=true`，可读文案在 `.sr-only` | `status=true, label=true, blocks=true, srOnlyHidden=true` | `state_expression/knowledge_skeleton.png` |
 | SE-05 | P1 | 操作记录 | 已登录桩，审计接口挂起 | 打开 `/settings/audit`（深色） | 表格骨架按列宽铺开，非「spinner + 一行正在加载」 | `status=true, label=true, blocks=true` | `state_expression/audit_skeleton.png` |
 | SE-06 | P1 | 会话侧栏 | 100 条会话桩 | 打开 `/chat` | 列表打 `data-long-list="row"`，子项 ≥100 且 `content-visibility:auto`、`contain-intrinsic-size` 含 56px | 五项断言全 true | `state_expression/long_list_conversations.png` |
@@ -51,3 +51,5 @@
 | D-SE-07 | 桌面侧栏折叠后 64px 导轨内完全没有品牌（`display: none`） | 整条 140px 字标放不进 64px，早期按「放不下就隐藏」处理 | 从同一字标裁出 64×64 图形标，折叠态渲染 `variant="glyph"`（24px），新增第 11 例守卫与 `sidebar_collapsed_glyph` 场景 |
 | D-SE-08 | 图形标首采实测盒为 `0x24`，肉眼几乎不可见 | `.asset { width: auto; max-width: 100% }` 在 shrink-to-fit 容器里把宽度算成 0 | `.asset` 只保留 `display: block; flex: none`，宽度由属性与固有比例决定，复采 `24x24` |
 | D-SE-09 | 折叠场景断言在加入空态图形标后转红（`oneAsset=false`） | 探针在全页计品牌资产，空态那枚也被计入 | 探针收敛到导轨 `[aria-label="侧栏"]` 作用域内计数，同时给对话场景加 `homeBrand` 断言 |
+| D-SE-10 | 折叠导轨里品牌链接实测 `24x24` 的图挂在 **0 宽** 的 `<a>` 上，且面板按钮压在图形标右侧 12px | 64px 内一行放不下 24+12+36（加内边距需 72），`.brand` 无 `flex: none` 被压成 0 宽；先前只断言「只 1 张可见资产 + 无横向溢出」，量与 0 宽都测不出来 | 头部改竖排（`flex-direction: column`、`gap: space-4`），`.brand { flex: none }`；探针增加 `brandWidth`、`toggleInRail`、盒子相交三项断言 |
+| D-SE-11 | 主内容区顶部栏的移动端抽屉按钮与桌面折叠按钮都没有 `::after` 热区，粗指针下仅 36×36 | 两个按钮不在 `hit_target_guard` 的登记表里，守卫按登记表跑，等于没被覆盖 | 两个按钮补 `::after`（浅 `tap-expand-sm` 48px、粗指针 `tap-expand-md` 56px）并登记进守卫，触控热区口径对全部图标按钮生效 |
