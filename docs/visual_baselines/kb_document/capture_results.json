@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-26T22:34:37.372Z",
+  "results": [
+    {
+      "name": "kb_list_shows_one_kb",
+      "ok": true,
+      "detail": {
+        "hasKb": true,
+        "cards": 2
+      }
+    },
+    {
+      "name": "kb_detail_matches_prototype_table",
+      "ok": true,
+      "detail": {
+        "rowCount": 3,
+        "headers": [
+          "",
+          "文件名称",
+          "处理模式",
+          "分块数",
+          "创建时间",
+          "更新时间",
+          "状态",
+          "启用",
+          "操作"
+        ],
+        "tabs": [
+          "文件（3）",
+          "测试"
+        ],
+        "hasSwitch": 3,
+        "sideText": "产品手册售前与实施共用的产品说明知识库 IDkb-1索引模型BGE-M3文本理解不指定DeepSeek Chat图片理解不指定DeepSeek Chat文档 / 分块3 / 24应用1",
+        "hasBackLink": true,
+        "hasBreadcrumb": false,
+        "selectAllBox": {
+          "w": 16,
+          "h": 16
+        },
+        "tableBoxWidth": {
+          "client": 780,
+          "scroll": 780
+        },
+        "thWidths": [
+          46,
+          166,
+          92,
+          62,
+          100,
+          100,
+          100,
+          60,
+          54
+        ]
+      }
+    },
+    {
+      "name": "document_data_card_matches_prototype",
+      "ok": true,
+      "detail": {
+        "title": "产品手册_v3.2.pdf",
+        "hasDialog": false,
+        "countText": "8 组数据，8 组索引",
+        "metaLabelCount": 12,
+        "metaLabels": [
+          "集合 ID",
+          "来源",
+          "文件名称",
+          "来源大小",
+          "创建时间",
+          "更新时间",
+          "PDF 增强解析",
+          "原文长度",
+          "处理模式",
+          "将标题加入索引",
+          "分块大小",
+          "索引大小"
+        ],
+        "chunkCount": 8,
+        "firstSeq": "#1",
+        "hasExport": true
+      }
+    },
+    {
+      "name": "search_test_two_column_layout",
+      "ok": true,
+      "detail": {
+        "emptyState": true,
+        "label": true,
+        "hasHistory": true,
+        "hasConfigButton": true,
+        "testButton": true
+      }
+    }
+  ]
+}
