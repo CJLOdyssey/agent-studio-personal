@@ -85,7 +85,7 @@
 
 ### 5.1 D04 §9 九条原型回归复核
 
-本轮在 M5-02 收尾阶段复跑 `workspace_todos_e2e.mjs`（39 checks）、`workspace_prototype_regression_e2e.mjs`（36 checks / 9 prototype items）与 `artifacts_e2e.mjs`（33 checks / 17 张截图），D04 §9 九条回归保持 **9/9 通过**，逐条证据与 `docs/m5_01_full_ac_regression_report.md` 第 2 节一致：
+本轮在 M5-02 收尾阶段复跑 `workspace_todos_e2e.mjs`（39 checks）、`workspace_prototype_regression_e2e.mjs`（36 checks / 9 prototype items）与 `artifacts_e2e.mjs`（33 checks / 17 张截图），D04 §9 九条回归保持 **9/9 通过**，逐条证据与 `docs/archive/m5_01_full_ac_regression_report.md` 第 2 节一致：
 
 | 序号 | 回归要求 | 结果 | M5-02 复核证据 |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@
 | 5 | 项目 hero 计数拆分且成果在右栏 | 通过 | `project_context_e2e` 与 `docs/visual_baselines/project_detail/` 7 张截图 |
 | 6 | 最近对话“查看全部”弹窗 | 通过 | `project_context_e2e` 查看全部弹窗与搜索；项目详情截图 |
 | 7 | 成果弹窗底部 删除/编辑/更多/下载 .md，移动端单行 | 通过 | `artifacts_e2e` 33 checks：`preview_footer_order_matches_prototype`、390px 四按钮同一行 |
-| 8 | 通知/运行历史“查看对话”先关弹窗再打开对话 | 通过 | `scheduled_tasks_e2e` 与 `m4_12_browser_ac_report.md` 既有断言 |
+| 8 | 通知/运行历史“查看对话”先关弹窗再打开对话 | 通过 | `scheduled_tasks_e2e` 与 `docs/archive/m4_12_browser_ac_report.md` 既有断言 |
 | 9 | 移动端日历滑动提示；成果“更多”菜单底部不溢出 | 通过 | `workspace_prototype_regression_e2e` 390 日历提示；`artifacts_e2e` `mobile_more_menu_within_viewport` |
 
 ## 6. 未完成与风险

@@ -9,8 +9,8 @@
 本轮完成 RAG 专项单元测试与真实依赖黄金小样评测：
 
 - **单测 5 文件 42/42 通过**：新增 `apps/api/src/kb/rag_retrieval_unit.test.ts`（5 用例）补检索 SQL 过滤条件、向量相似度阈值参数、重排失败降级与审计、缺重排模型降级、无候选跳过；既有 `kb_search.test.ts`（13）、`kb_context.test.ts`（12）、`rerank_client.test.ts`（8）、`search_config.test.ts`（4）37 用例回归通过，覆盖 RRF、阈值过滤、引用回溯与上下文裁剪。
-- **黄金小样真实执行完成**：3 个合成知识库、6 篇文档、6 个实际分段（18 个逻辑锚点）、9 题（6 可回答 + 3 不可回答），真实调用 AMD `Qwen3-Embedding-8B`（4096 维）、`DeepSeek-V4.1-Flash` 与天翼 `Xing4.1-Preview` 评审模型，原始结果写入 `docs/m3_11_golden_sample_raw.json`。
-- **D14 门槛逐项判定（原始结果，不预设通过）**：Hit@5 **100%（6/6，通过）**、MRR **1.0（通过）**、Citation Precision **100%（6/6，通过）**、无效引用 **0（通过）**、拒答正确率 **66.7%（2/3，未通过）**；原始汇总 `overall_pass=false`。另 `must_cite` 通过 **5/6（83.3%）**。按 D14 原文校准拒答规则后对历史回答重评分：拒答正确率 **3/3=100%**（有效背景引用不算编造，见 §6.4 与 `docs/m3_11_golden_sample_rescore.json`），历史 raw 不修改。
+- **黄金小样真实执行完成**：3 个合成知识库、6 篇文档、6 个实际分段（18 个逻辑锚点）、9 题（6 可回答 + 3 不可回答），真实调用 AMD `Qwen3-Embedding-8B`（4096 维）、`DeepSeek-V4.1-Flash` 与天翼 `Xing4.1-Preview` 评审模型，原始结果写入 `docs/archive/m3_11_golden_sample_raw.json`。
+- **D14 门槛逐项判定（原始结果，不预设通过）**：Hit@5 **100%（6/6，通过）**、MRR **1.0（通过）**、Citation Precision **100%（6/6，通过）**、无效引用 **0（通过）**、拒答正确率 **66.7%（2/3，未通过）**；原始汇总 `overall_pass=false`。另 `must_cite` 通过 **5/6（83.3%）**。按 D14 原文校准拒答规则后对历史回答重评分：拒答正确率 **3/3=100%**（有效背景引用不算编造，见 §6.4 与 `docs/archive/m3_11_golden_sample_rescore.json`），历史 raw 不修改。
 - **缺陷登记**：发现产品缺陷 2 项（4096 维 dense 嵌入 HNSW 稀疏索引创建失败；对话检索失败被静默降级为“未找到依据”并继续生成无引用答案），均已修复闭环；评测口径项 `TEST-01` 已按 D14 原文校准自动化规则并通过重评分验证，20% 人工抽检仍为 `pending_human`。
 - **非全量声明**：本轮是合成小样，不替代 D14 要求的 40–60 篇 / 300–500 分段 / ≥80 题全量黄金集、人工双人复核与 20% 人工抽检；不关闭完整 AC，总体验收保持 0/58。
 
@@ -27,7 +27,7 @@
 | 分块                     | 文档 `chunk_mode=auto`；6 篇各 1 个 chunk（`char_count` 416–480），共 6 个实际分段                                       |
 | 评测脚本                 | `tests/run_rag_golden_sample.mjs`（直连真实 PG/API/Worker/Vault + 真实模型；运行前清理用户，结束后删除测试用户与对象）   |
 | 评测数据                 | `tests/fixtures/eval/golden_sample.json`（3 KB × 2 文档，18 个逻辑锚点，9 题（6 可回答 + 3 不可回答））                  |
-| 原始结果                 | `docs/m3_11_golden_sample_raw.json`（运行时间 2026-12-22 10:13:17Z–10:24:48Z，约 11 分 31 秒）                           |
+| 原始结果                 | `docs/archive/m3_11_golden_sample_raw.json`（运行时间 2026-12-22 10:13:17Z–10:24:48Z，约 11 分 31 秒）                           |
 
 真实供应商存在明显限流（`PROVIDER_RATE_LIMITED` / `EMBEDDING_FAILED`）。脚本对搜索与对话采用 6s–30s 退避重试（最多 6 次）、文档逐篇入库并在嵌入调用间冷却 8 秒；最终原始结果只记录最终成功/终态回答，重试过程写入运行日志。本轮运行期间共观察脚本级对话 429 重试 9 次、搜索测试 502 重试 2 次；另 q03 的对话内检索失败未被 API 作为错误返回，直接落入“未找到依据”分支（见缺陷 2）。
 
@@ -85,7 +85,7 @@ node ./node_modules/vitest/vitest.mjs run \
 | 工具选择与参数正确率 / 未确认副作用 | ≥90% / 0（阻断级） |                                    未覆盖 | 未评估                     | 工具/MCP 不在本轮 RAG 小样范围                                                                                                                          |
 | 格式合规 / 流式稳定性               |        ≥90% / 100% |                                未专项统计 | 未评估                     | 9 题均解析到 SSE 终态且无未处理断流；未覆盖重复拼接/丢字专项统计                                                                                        |
 
-`docs/m3_11_golden_sample_raw.json` 的 `summary.overall_pass` 为 **false**，本轮按原始结果如实记录，不调整门槛、不把未评估项写成通过；20% 人工抽检仍为 `pending_human`。
+`docs/archive/m3_11_golden_sample_raw.json` 的 `summary.overall_pass` 为 **false**，本轮按原始结果如实记录，不调整门槛、不把未评估项写成通过；20% 人工抽检仍为 `pending_human`。
 
 ## 6. 缺陷与修正登记
 
@@ -114,10 +114,10 @@ node ./node_modules/vitest/vitest.mjs run \
 ### 6.4 评测口径校准（TEST-01，非产品缺陷；自动化规则已闭环，人工抽检仍待执行）
 
 - **问题**：`tests/run_rag_golden_sample.mjs` 原 `clean_refusal` 要求不可回答题 `citedIndices.length === 0`。q09 回答明确说明“未在知识库中找到依据”“未提及私有化部署或相关报价”，同时引用真实 `年度套餐价格表.md` 分段说明已有套餐信息；其引用编号有效、excerpt 为原文子串（`invalid_citation_indices=[]`、`invalid_excerpt_citations=0`），不是编造引用。D14 原文要求“无依据题中明确说明未找到且不编造引用的比例 ≥ 90%”，并未禁止引用真实背景资料。
-- **决策与实现**：采用“明确拒答/说明未找到 + 未命中禁用模式 + 无越界引用/无效摘录；允许引用真实有效分段作为背景说明”的规则（`explicit-refusal-no-fabricated-citations`），提取纯函数 `tests/lib/rag_eval.mjs` 的 `evaluateRefusal` 供评测脚本与重评分脚本共用；同时保留 `strict_zero_citation_refusal` 诊断字段，旧口径不再作为失败条件。`tests/run_rag_golden_sample.mjs` 接入新规则并记录 `summary.refusal_rule`；`tests/rescore_rag_golden_sample.mjs` 仅对历史 raw 重评分并输出 `docs/m3_11_golden_sample_rescore.json`，不改写 `docs/m3_11_golden_sample_raw.json`。
+- **决策与实现**：采用“明确拒答/说明未找到 + 未命中禁用模式 + 无越界引用/无效摘录；允许引用真实有效分段作为背景说明”的规则（`explicit-refusal-no-fabricated-citations`），提取纯函数 `tests/lib/rag_eval.mjs` 的 `evaluateRefusal` 供评测脚本与重评分脚本共用；同时保留 `strict_zero_citation_refusal` 诊断字段，旧口径不再作为失败条件。`tests/run_rag_golden_sample.mjs` 接入新规则并记录 `summary.refusal_rule`；`tests/rescore_rag_golden_sample.mjs` 仅对历史 raw 重评分并输出 `docs/archive/m3_11_golden_sample_rescore.json`，不改写 `docs/archive/m3_11_golden_sample_raw.json`。
 - **验证**：`node --test tests/rag_eval_refusal.test.mjs` 4/4 通过（纯拒答通过、拒答+真实背景引用通过且非 strict-zero、越界/摘录不符失败、缺少拒答或命中禁用模式失败）；`node tests/rescore_rag_golden_sample.mjs` 得到 q09 `clean_refusal=true`、`strict_zero_citation_refusal=false`、`valid_cited_count=1`，拒答 3/3=100%；历史 `q03` 仍因修复前检索静默降级保留在原始失败清单中（产品侧由 `FIX-M3-11-02` 修复）。
 - **边界**：重评分只证明判定规则与历史回答一致，不替代真实重跑；20% 人工盲评校准与全量黄金集双人复核仍为 `pending_human`，M3 门禁前须真实重跑评测并在报告中记录结果。
-- **M3 门禁前真实重跑（2026-12-22 20:14:40–20:26:51）**：使用最新构建与支持 `KB_RETRIEVAL_FAILED` 退避重试的脚本重跑，9/9 题均获真实终态回答（27 次供应商/检索失败退避重试），结果独立写入 `docs/m3_11_golden_sample_gate_raw.json`；Hit@5 6/6=100%、MRR 1.0、Citation Precision 7/7=100%、无效引用 0/0、拒答 3/3=100%、must_cite 6/6，`overall_pass=true`。仍为合成小样自动指标，不替代 20% 人工盲评与全量黄金集双人复核；详见 `docs/m3_12_full_chain_test_report.md` §7。
+- **M3 门禁前真实重跑（2026-12-22 20:14:40–20:26:51）**：使用最新构建与支持 `KB_RETRIEVAL_FAILED` 退避重试的脚本重跑，9/9 题均获真实终态回答（27 次供应商/检索失败退避重试），结果独立写入 `docs/archive/m3_11_golden_sample_gate_raw.json`；Hit@5 6/6=100%、MRR 1.0、Citation Precision 7/7=100%、无效引用 0/0、拒答 3/3=100%、must_cite 6/6，`overall_pass=true`。仍为合成小样自动指标，不替代 20% 人工盲评与全量黄金集双人复核；详见 `docs/archive/m3_12_full_chain_test_report.md` §7。
 
 ## 7. 局限、残余风险与下一步
 
@@ -131,8 +131,8 @@ node ./node_modules/vitest/vitest.mjs run \
 ## 8. 命令、提交与验证记录
 
 - 定向单测：`node ./node_modules/vitest/vitest.mjs run apps/api/src/kb/rag_retrieval_unit.test.ts packages/platform/src/kb_search.test.ts packages/platform/src/kb_context.test.ts packages/platform/src/rerank_client.test.ts apps/api/src/kb/search_config.test.ts` → **5 文件 42/42 通过**。
-- 真实黄金小样：`node --env-file=.env.test tests/run_rag_golden_sample.mjs`（真实 PG/Redis/MinIO/Vault/API/Worker + AMD 嵌入/生成 + 天翼评审）→ `docs/m3_11_golden_sample_raw.json`；当时原始结果 `summary.overall_pass=false`（拒答 2/3），运行日志记录限流重试与 q03 检索跳过。
-- 拒答规则校准与重评分：`node --test tests/rag_eval_refusal.test.mjs`（4/4 通过）、`node tests/rescore_rag_golden_sample.mjs` → `docs/m3_11_golden_sample_rescore.json`（历史 raw 保留，校准后拒答 3/3；人工抽检仍 `pending_human`）。
+- 真实黄金小样：`node --env-file=.env.test tests/run_rag_golden_sample.mjs`（真实 PG/Redis/MinIO/Vault/API/Worker + AMD 嵌入/生成 + 天翼评审）→ `docs/archive/m3_11_golden_sample_raw.json`；当时原始结果 `summary.overall_pass=false`（拒答 2/3），运行日志记录限流重试与 q03 检索跳过。
+- 拒答规则校准与重评分：`node --test tests/rag_eval_refusal.test.mjs`（4/4 通过）、`node tests/rescore_rag_golden_sample.mjs` → `docs/archive/m3_11_golden_sample_rescore.json`（历史 raw 保留，校准后拒答 3/3；人工抽检仍 `pending_human`）。
 - 静态门禁：`pnpm run format:check`、`pnpm run lint`（5 包 0 警告/0 错误）、`pnpm run typecheck`（5/5）、`pnpm run check:process-references`（165 文件）、`pnpm run check:conventions`、`pnpm run build` 均在提交前通过。
 - 提交与远程 CI：代码/测试/报告提交 `0582e54` 已推送 `develop`；远程 CI run `51034039381`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51034039381）`quality-gate` 与 `integration-tests` 双 job success。
 - 缺陷修复记录：`FIX-M3-11-01` 提交 `2aff9c4`（CI run `51037805873` 双绿），账本/报告回填 `063bdbf`（CI run `51038766440` 双绿）；`FIX-M3-11-02` 提交 `9cf255c`（CI run `51040216920` 双绿）。

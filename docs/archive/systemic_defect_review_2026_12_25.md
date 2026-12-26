@@ -420,11 +420,11 @@ cd apps/web/src && grep -rn -A25 "catch" pages features --include="*.tsx" | grep
 | `vite preview --port 3000` | `/` 200、`/legal/privacy` 200、`/agentstudio_logo_dark.png` 200 |
 | 浏览器冒烟（3 张截图，`docs/visual_baselines/release_smoke/`） | 登录桌面深色 / 登录移动浅色 / 协议桌面深色；`pageErrors=[]`、`failedRequests=[]`、`title=AgentStudio`、深色下深色字标 `display:block`、浅色下 `display:none` |
 
-**证据边界**：只证明构建产物可启动、静态资源可获取、主题与字标切换正确；不含接口联调、登录流程与权限，这些需要带数据库的预发环境（步骤见 `docs/release_handoff_2026_12_25.md` 第 2 节）。
+**证据边界**：只证明构建产物可启动、静态资源可获取、主题与字标切换正确；不含接口联调、登录流程与权限，这些需要带数据库的预发环境（步骤见 `docs/archive/release_handoff_2026_12_25.md` 第 2 节）。
 
 ## 10. 反馈体系界面用例执行（2026-12-25 补）
 
-用户要求「先写测试用例、涉及界面的必须截图」，因此本轮先落 `docs/test_cases_feedback_ui_2026_12_25.md`（19 条），再用 Playwright 在真实 dev server 上桩驱动执行，截图落 `docs/visual_baselines/feedback_ui/`（15 张，全部登记进 `manifest.json` 并以 `automated` 签署）。
+用户要求「先写测试用例、涉及界面的必须截图」，因此本轮先落 `docs/archive/test_cases_feedback_ui_2026_12_25.md`（19 条），再用 Playwright 在真实 dev server 上桩驱动执行，截图落 `docs/visual_baselines/feedback_ui/`（15 张，全部登记进 `manifest.json` 并以 `automated` 签署）。
 
 ### 10.1 实测结论
 

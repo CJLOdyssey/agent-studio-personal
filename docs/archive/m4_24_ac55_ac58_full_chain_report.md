@@ -80,15 +80,15 @@
 | --- | --- | --- |
 | `apps/api/src/chat/chat_tool_loop.integration.test.ts`（真实 PG/Redis/Vault + 真实工具 HTTP/本地模型边界） | **16/16** 通过（37.44s，含新增 8 轮上限与连续 3 次失败终止） | 本轮日志 `/tmp/m424_chat_tool_loop.log`；报告 §2.1/§2.2/§2.3 |
 | `apps/worker/src/m4_07_scheduled_tasks.integration.test.ts -t "executes read-only scheduled tools automatically"` | **1/1** 通过（7.08s；9 项其他用例按过滤跳过） | 本轮日志 `/tmp/m424_scheduled_tool_blocked.log`；报告 §2.4 |
-| `apps/api/src/tools/sandbox_security.integration.test.ts`（真实 ECS gVisor mTLS） | **11/11** 通过（72.97s） | `docs/m4_23_security_test_report.md` §3 |
-| `apps/api/src/tools/tool_quota.integration.test.ts`（真实 Redis） | **4/4** 通过（8.83s） | `docs/m4_23_security_test_report.md` §3 |
-| `apps/api/src/tools/tool_runner.integration.test.ts`（真实 API→ECS） | **5/5** 通过（95.13s） | `docs/m4_23_security_test_report.md` §3 |
-| `apps/api/src/resources/resources_tool_mcp.integration.test.ts`（真实 PG/Redis/Vault + 真实工具 HTTP） | **6/6** 通过（37.63s） | `docs/m4_23_security_test_report.md` §3 |
-| `apps/api/src/mcp/mcp_connection.integration.test.ts`（真实 OAuth/MCP 端点） | **7/7** 通过（33.53s） | `docs/m4_23_security_test_report.md` §3 |
-| 安全/执行器/边界单测 5 文件 | **37/37** 通过（42.07s） | `docs/m4_23_security_test_report.md` §3 |
-| 沙箱 runner 单测 5 文件 | **23/23** 通过（20.69s） | `docs/m4_23_security_test_report.md` §3 |
-| 浏览器全链路 E2E（M4-21 归档） | **72/72** checks，23 张截图，`results.json` `ok:true` | `docs/m4_21_full_chain_report.md` §2.3；`docs/visual_baselines/full_chain_e2e/` |
-| 浏览器资源/对话 E2E（M4-18 归档） | **48/48** checks，9 张截图 | `docs/m4_18_tools_mcp_browser_e2e_report.md` §2 |
+| `apps/api/src/tools/sandbox_security.integration.test.ts`（真实 ECS gVisor mTLS） | **11/11** 通过（72.97s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| `apps/api/src/tools/tool_quota.integration.test.ts`（真实 Redis） | **4/4** 通过（8.83s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| `apps/api/src/tools/tool_runner.integration.test.ts`（真实 API→ECS） | **5/5** 通过（95.13s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| `apps/api/src/resources/resources_tool_mcp.integration.test.ts`（真实 PG/Redis/Vault + 真实工具 HTTP） | **6/6** 通过（37.63s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| `apps/api/src/mcp/mcp_connection.integration.test.ts`（真实 OAuth/MCP 端点） | **7/7** 通过（33.53s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| 安全/执行器/边界单测 5 文件 | **37/37** 通过（42.07s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| 沙箱 runner 单测 5 文件 | **23/23** 通过（20.69s） | `docs/archive/m4_23_security_test_report.md` §3 |
+| 浏览器全链路 E2E（M4-21 归档） | **72/72** checks，23 张截图，`results.json` `ok:true` | `docs/archive/m4_21_full_chain_report.md` §2.3；`docs/visual_baselines/full_chain_e2e/` |
+| 浏览器资源/对话 E2E（M4-18 归档） | **48/48** checks，9 张截图 | `docs/archive/m4_18_tools_mcp_browser_e2e_report.md` §2 |
 | 静态检查（本轮改动） | `tsc -p apps/api --noEmit`、API `oxlint`（0 error，4 既有 warning）、Prettier check、`check:process-references`（251 文件）、`git diff --check` 通过 | 本轮执行日志 |
 | 远程 CI | `004fede`（新增循环限制测试）run `51355710639`、报告/账本提交 `454fa72` run `51356530684` 均 quality-gate + integration-tests 双 job success；此前 `b47c597` run `51353338205`、`b9eaf66` run `51354324602` 均双 job success | https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51355710639 |
 

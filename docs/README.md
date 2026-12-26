@@ -1,13 +1,13 @@
 # AgentStudio 个人版 · 开发前文档包
 
-> 文档版本：v1.3　|　日期：2026-12-21　|　状态：开发前事实基线与生产规格（已完成八轮复查；执行层已切换方案 A 进度驱动）
+> 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算五份体系规范，并把过程证据归档）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
-> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`（共 37 个文件，含 3 份 AI 执行辅助文件与 2 份工程规范）
+> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（42 份 Markdown + `openapi.yaml` + `design_tokens.json` + `visual_baselines/`）；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（60 份 Markdown + 8 份 JSON），见第 7 节
 > 事实来源：`/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`（19,662 行，单文件 HTML/CSS/JS，已发布 release `7721546572681464762`）
 
 ## 1. 先看结论
 
-1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`）。物理文件共 **37 个**：D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `style_guide.md` 两个文件组成，加上索引、原型基线、追踪矩阵、2 份工程规范、N01–N03 与 3 份执行辅助文件共 37 个文件。
+1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **5 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `style_guide.md` 两个文件组成；根目录共 42 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
 2. 高保真 HTML 是**交互与视觉基线，不是生产事实基线**。原型中模型回复、知识库检索/分段、定时任务、工具调用、登录、部分导入导出、用量价格均为本地演示或硬编码；生产必须按本包替换，禁止带演示逻辑上线。
 3. 相比原型，上线前必须补齐的关键缺口是：真实账号与会话、服务端持久化、密钥托管与加密、模型 API 适配与流式输出、真实解析/嵌入/混合检索/引用、后台调度与重试、真实用量账本、结构化审计、文件对象存储、限流与成本硬上限、法务与备案材料；以及**真实 HTTP/OpenAPI 工具、MCP（Streamable HTTP/SSE）、代码沙箱（gVisor）、副作用人工确认、SSRF 出站校验、凭据加密与配额审计**。
 4. 若只能先做最小单一纵向切片：**邮箱登录 → 配置供应商与模型 → 创建知识库并上传解析 → 创建智能体并绑定知识库 → 对话流式问答与引用 → 保存成果 → 用量与审计 → 隐私与账号注销**。注意：这是开发顺序上的最小切片，不改变 P0 范围；**工具/MCP/代码沙箱首发完整真实开放**（用户决定 A，见 D01 P-04、D13 v1.4），不得以“首发关闭/隐藏”方式实现；不支持持久化 VM/桌面环境与 stdio MCP。
@@ -51,6 +51,14 @@
 | E01 | `ai_execution_prompt.md` | AI 自主执行提示词（进度拉动/定时心跳版，含前后端开发与单元测试 Skill 按需启用） | 执行 AI/项目负责人 |
 | E02 | `execution_progress.md` | AI 执行进度账本（任务、证据、阻塞与下一步） | 执行 AI/项目负责人 |
 | E03 | `task_breakdown.md` | M0–M5 里程碑任务拆分（75 项）、依赖、AC 映射与逐任务验收标准 | 执行 AI/项目负责人/测试 |
+| T01 | `color_system_spec.md` | 颜色体系：调色板色阶、语义层、文字层级与表面对应关系 | 设计/前端/测试 |
+| T02 | `layout_scale_spec.md` | 布局刻度体系：断点、图标、间距、圆角档位与定位值约束 | 设计/前端/测试 |
+| T03 | `long_list_spec.md` | 长列表渲染策略（CSS 级虚拟化）与阈值 | 前端/测试 |
+| T04 | `i18n_spec.md` | 国际化基础层与边界（文案键、日期与数字格式化） | 前端/测试 |
+| T05 | `performance_budget.md` | 前端体积预算与超限处置 | 前端/测试/运维 |
+| L01 | `test_case_catalog.md` | 全项目测试用例目录与覆盖矩阵（现行台账） | 测试/研发 |
+| L02 | `release_external_blockers_register.md` | 发布外部阻塞项登记（现行台账） | 项目负责人/运维 |
+| L03 | `human_action_checklist.html` | 上线人工动作清单（控制台/域名/凭据等不可自动化步骤） | 项目负责人/运维 |
 
 **推荐阅读顺序**：G00 → S01/S02（工程规范）→ G01 → D01 → D02/D03 → D07/D08 → D09–D14 → D15–D20 → D21–D24。
 
@@ -132,3 +140,21 @@
 - **账号、数据与接口**：D06 账号字段与验证码流程、D07 `users`（`phone_e164/phone_hash` → `email/email_hash`）、D08 `api_contract.md` 与 `openapi.yaml`（`/auth/sms/send|verify` → `/auth/email/send|verify`，User `phone_masked` → `email_masked`，OpenAPI v1.2.0）、D04 AC-01～AC-03、D02 登录/账号页面、D19/D21/D22/D23 脱敏与测试口径同步为邮箱验证码；掩码示例统一为 `a***@example.com`。
 - **环境与治理**：D10 环境变量 `PHONE_HMAC_KEY/SMS_PROVIDER_CONFIG` → `EMAIL_HMAC_KEY/MAIL_PROVIDER_CONFIG/MAIL_FROM_ADDRESS`；D13/D24/N01/N02/N03/E01/E03/G01 同步为邮件发信与发信域名 SPF/DKIM 合规；PRD 中“任务通知邮件/短信/Webhook”仍列为非目标，D03/D21 的敏感内容过滤仍检测对话中的手机号（用户内容 PII，与登录方式无关）。
 - **验证**：`openapi.yaml` 保持 94 paths / 134 operations / 52 schemas、无缺失 `$ref`；全库 grep 检查剩余“手机号/短信”仅保留在敏感过滤、非目标通知与变更说明语境。
+
+## 7. 目录结构与过程证据归档
+
+根目录只保留**现行规范与治理材料**，凡属"某一次交付的验收记录"的文档一律归档，避免与现行口径混读。归档目录 `docs/archive/` 的定位是**历史证据**：可追溯当时做了什么、依据什么门禁，但**不能作为实现依据**；与根目录文档冲突时，以根目录现行规范为准。
+
+| 归档类别 | 内容 | 数量 |
+|---|---|---|
+| 里程碑验收与实施报告 | `m2_*_report`、`m3_*_report`、`m4_*_report`、`m5_*_report`、`agents_ui_report`、`artifacts_ui_report`、`resources_ui_report`、`workspace_*_report`、`scheduled_tasks_ui_report`、`settings_audit_ui_report`、`tools_mcp_resources_ui_report`、`agent_trial_notifications_ui_report`、`tool_runner_sandbox_report`、`core_modules_test_report`、`full_test_execution_report`、`feedback_system_alignment_report`、`eval_report_2026_12_22`、`release_go_no_go_report`、`release_handoff_2026_12_25` | 46 |
+| 一次性体系复查 | `systemic_defect_review_2026_12_25`、`external_standards_review_2026_12_25`、`color_system_review_round2_2026_12_25`、`layout_scale_review_2026_12_26` | 4 |
+| 一次性用例集 | `test_cases_color_system_2026_12_25`、`test_cases_color_surfaces_2026_12_26`、`test_cases_external_standards_2026_12_25`、`test_cases_feedback_ui_2026_12_25`、`test_cases_floating_overlay_2026_12_26`、`test_cases_layout_scale_2026_12_26`、`test_cases_positioning_2026_12_26`、`test_cases_state_expression_2026_12_26`、`test_cases_typography_2026_12_25`、`test_quality_retrospective` | 10 |
+| 一次性评测与门禁数据 | `m3_11_golden_sample_{raw,gate_raw,rescore}.json`、`m5_03_{golden_dataset_readiness,performance_baseline}.json`、`m5_04_{image_scan,release_gate_scan,restore_drill_local}.json` | 8 |
+
+归档使用规则：
+
+- 现行接口、字段、页面、验收口径只在根目录文档里定义；归档报告里的路由清单、字段表、页面结构均按当时状态记录，**不再维护**。
+- 归档报告引用的截图仍留在 `docs/visual_baselines/` 对应子目录，供追溯。
+- 已被后续改造取代的界面描述（例如早前知识库详情"文件 / 搜索测试 / 设置"三页签、分段预览弹窗）以 D02 `page_inventory.md` 与代码现状为准；归档报告保留原文不改写。
+- 一次性预览样张（登录注册页静态预览）随生产页面落地已无追溯价值，已从仓库删除；需要时由页面代码重新生成。

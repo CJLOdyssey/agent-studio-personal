@@ -28,11 +28,11 @@
 | 质量门禁 | 通过 | CI run `51700183119`；`quality-gate` 约 1m17s；6 个包/应用 lint 0 warning / 0 error；`536 passed / 194 skipped (730)` | 194 条跳过为真实依赖集成用例，移交独立 job |
 | 真实依赖集成 | 通过 | `integration-tests` 约 3m37s；37 个集成文件执行项全部通过，195 条执行记录（PostgreSQL 19 / pgvector / Redis / MinIO / Vault） | 2 个沙箱集成文件需真实 gVisor 节点，保持 blocked |
 | 浏览器 / 视觉 / 无障碍 | 通过（有残项） | `browser-e2e` 约 6m19s；29 场景 × 5 视口，overflow 0、axe serious/critical 0、keyboard 5/5、console/page/HTTP 0 | axe moderate 24 登记治理，不阻断 |
-| 原型回归 9 条 | 通过 | `docs/m5_01_full_ac_regression_report.md` 9/9 | 7/9 已补齐成果“更多”菜单等差异 |
-| 真实依赖安全扫描 | 通过 | `docs/m5_04_release_gate_scan.json`：OSV 561 包 0；secret 287 文件 0；生产构建 249 文件 0 禁止词 / 0 敏感日志；`automated_checks_passed=true` | 该字段只代表依赖/镜像/secret/构建四项自动化门禁 |
-| 镜像扫描 | 通过（构建方式待补） | `docs/m5_04_image_scan.json`：api / worker / tool-runner / web 四镜像 Trivy 0 Critical/High/Medium/Low/Unknown、0 secrets | 本机 cgroup 只读，采用 Buildah + chroot 等价构建；原生 `docker buildx build` 与 Registry digest 待补 |
-| 本地恢复演练 | 通过（仅本地证据） | `docs/m5_04_restore_drill_local.json`：RTO 1.294s、RPO 0.096s、对象校验一致 | 明确不等于 AC-52 预发证据 |
-| 全量 AC 回归 | 部分通过 | `docs/m5_01_full_ac_regression_report.md`、`docs/m5_02_visual_a11y_audit_report.md` | 56/58 闭环；AC-52、AC-54 blocked |
+| 原型回归 9 条 | 通过 | `docs/archive/m5_01_full_ac_regression_report.md` 9/9 | 7/9 已补齐成果“更多”菜单等差异 |
+| 真实依赖安全扫描 | 通过 | `docs/archive/m5_04_release_gate_scan.json`：OSV 561 包 0；secret 287 文件 0；生产构建 249 文件 0 禁止词 / 0 敏感日志；`automated_checks_passed=true` | 该字段只代表依赖/镜像/secret/构建四项自动化门禁 |
+| 镜像扫描 | 通过（构建方式待补） | `docs/archive/m5_04_image_scan.json`：api / worker / tool-runner / web 四镜像 Trivy 0 Critical/High/Medium/Low/Unknown、0 secrets | 本机 cgroup 只读，采用 Buildah + chroot 等价构建；原生 `docker buildx build` 与 Registry digest 待补 |
+| 本地恢复演练 | 通过（仅本地证据） | `docs/archive/m5_04_restore_drill_local.json`：RTO 1.294s、RPO 0.096s、对象校验一致 | 明确不等于 AC-52 预发证据 |
+| 全量 AC 回归 | 部分通过 | `docs/archive/m5_01_full_ac_regression_report.md`、`docs/archive/m5_02_visual_a11y_audit_report.md` | 56/58 闭环；AC-52、AC-54 blocked |
 
 ## 3. D24 上线检查单逐域状态
 

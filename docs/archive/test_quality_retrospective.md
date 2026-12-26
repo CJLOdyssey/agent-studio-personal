@@ -1,7 +1,7 @@
 # 全项目测试质量复盘
 
 - 复盘日期：2026-12-25（Asia/Shanghai）
-- 复盘范围：本轮全项目测试用例生成、执行、修复与远程 CI 验证（`develop@168de8f`，代码 `83d640e`）；历史证据引用 `docs/m5_01_full_ac_regression_report.md`、`docs/m5_02_visual_a11y_audit_report.md`、`docs/m5_04_release_gate_precheck_report.md`
+- 复盘范围：本轮全项目测试用例生成、执行、修复与远程 CI 验证（`develop@168de8f`，代码 `83d640e`）；历史证据引用 `docs/archive/m5_01_full_ac_regression_report.md`、`docs/archive/m5_02_visual_a11y_audit_report.md`、`docs/archive/m5_04_release_gate_precheck_report.md`
 - 复盘对象：测试资产、流水线门禁、缺陷与稳定性、发布就绪度
 - 结论口径：只统计已有日志 / 报告能证明的数字；无法量化的指标明确标注，不估算、不编造
 
@@ -17,12 +17,12 @@
 | 质量门禁用例 | 536 passed / 194 skipped（共 730） | CI run `51698940357` 日志 | 536 = 523 条静态命名 + 13 条 `it.each` 实例 |
 | 集成测试执行 | 37 个文件执行项全部通过，195 条测试执行记录 | CI `integration-tests` 日志 | 真实 PostgreSQL / pgvector / Redis / MinIO / Vault；2 个 gVisor 沙箱文件未在托管 CI 执行 |
 | 用例目录 | 714 条静态用例索引 + 16 条参数化/条件实例 + 360 条 E2E 检查项 | `docs/test_case_catalog.md` | 覆盖 9 个测试维度、13 个模块 |
-| 新增测试 | 14 个文件 / 90 条用例 | 提交 `693e1a4`；`docs/full_test_execution_report.md` | 本地定向 90/90；远程 `quality-gate` 通过 |
+| 新增测试 | 14 个文件 / 90 条用例 | 提交 `693e1a4`；`docs/archive/full_test_execution_report.md` | 本地定向 90/90；远程 `quality-gate` 通过 |
 | 浏览器 / 视觉 / 无障碍 | 29 场景 × 5 视口 = 145 次检查全部通过；console 0 / page 0 / HTTP 0 | CI `browser-e2e` 日志 | axe serious/critical 0；axe moderate 24 已登记 |
 | 静态检查 | 8 条 oxlint warning 修复为 0；6 个包/应用 0 warning / 0 error | CI `quality-gate` Lint | 含控制字符与主机前缀等价重构 |
-| 缺陷状态 | P0 = 0、P1 = 0；P2 = 3 项书面接受（P2-22-01/02/03） | `docs/m5_01_full_ac_regression_report.md`、`docs/m4_22_security_acceptance_report.md` | 本轮无新增产品功能缺陷；修复的是静态检查与测试稳定性问题 |
-| AC 验收 | 56/58 闭环；AC-52、AC-54 blocked | `docs/m5_01_full_ac_regression_report.md`、`docs/m5_02_visual_a11y_audit_report.md`、`docs/m5_04_release_gate_precheck_report.md` | AC-53 由 M5-02 关闭；AC-52/54 不伪造通过 |
-| 发布门禁 | `NO-GO` | `docs/release_go_no_go_report.md` | 阻断项见 `docs/release_external_blockers_register.md` |
+| 缺陷状态 | P0 = 0、P1 = 0；P2 = 3 项书面接受（P2-22-01/02/03） | `docs/archive/m5_01_full_ac_regression_report.md`、`docs/archive/m4_22_security_acceptance_report.md` | 本轮无新增产品功能缺陷；修复的是静态检查与测试稳定性问题 |
+| AC 验收 | 56/58 闭环；AC-52、AC-54 blocked | `docs/archive/m5_01_full_ac_regression_report.md`、`docs/archive/m5_02_visual_a11y_audit_report.md`、`docs/archive/m5_04_release_gate_precheck_report.md` | AC-53 由 M5-02 关闭；AC-52/54 不伪造通过 |
+| 发布门禁 | `NO-GO` | `docs/archive/release_go_no_go_report.md` | 阻断项见 `docs/release_external_blockers_register.md` |
 | CI 稳定性 | 最近三轮（`51697643419`、`51698940357`、`51700183119`）均三 job success | GitHub Actions | 最新 `51700183119` 为文档提交，代码与其一致 |
 
 ## 3. 有效做法（保留）

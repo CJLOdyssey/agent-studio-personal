@@ -121,5 +121,5 @@ TOOLS_MCP_E2E_OUT="$PWD/docs/visual_baselines/full_chain_e2e" \
 - `apps/web/src/features/resources/tool_editor_modal.tsx`、`apps/web/src/features/chat/message_item.tsx`、`apps/web/src/api/endpoints.ts`、`apps/web/src/api/api_types.ts`；
 - `apps/web/src/features/agents/agents_pages.test.tsx`、`apps/web/src/features/chat/tool_call_cards.test.tsx`、`apps/api/src/chat/chat_tool_loop.integration.test.ts`；
 - `scripts/tools_mcp_browser_e2e.mjs`、`docs/visual_baselines/full_chain_e2e/`；
-- `docs/api_contract.md`、`docs/business_rules.md`、`docs/data_dictionary.md`、`docs/scheduled_jobs_async_spec.md`、`docs/m4_11_integration_test_report.md` 同步最终工具语义；
-- `docs/m4_21_full_chain_report.md`：本报告；`docs/execution_progress.md`：进度与执行日志更新。
+- `docs/api_contract.md`、`docs/business_rules.md`、`docs/data_dictionary.md`、`docs/scheduled_jobs_async_spec.md`、`docs/archive/m4_11_integration_test_report.md` 同步最终工具语义；
+- `docs/archive/m4_21_full_chain_report.md`：本报告；`docs/execution_progress.md`：进度与执行日志更新。

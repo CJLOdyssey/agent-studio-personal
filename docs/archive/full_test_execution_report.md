@@ -92,6 +92,6 @@ browser-e2e:     SUMMARY {"scenarios":29,"viewport_checks":145,"overflow_failure
 
 ## 7. 后续发布门禁产物
 
-- `docs/release_go_no_go_report.md`：发布候选 go/no-go 判定与 D24 逐域门禁状态（当前 `NO-GO`）。
+- `docs/archive/release_go_no_go_report.md`：发布候选 go/no-go 判定与 D24 逐域门禁状态（当前 `NO-GO`）。
 - `docs/release_external_blockers_register.md`：外部阻塞项、责任角色、最小人类输入与关闭判定证据。
-- `docs/test_quality_retrospective.md`：本轮测试质量度量、有效做法、不足与改进行动。
+- `docs/archive/test_quality_retrospective.md`：本轮测试质量度量、有效做法、不足与改进行动。

@@ -22,7 +22,7 @@
 | 本轮截图         | `docs/visual_baselines/m3_12/production_*.png`                                                                                                                                                                                                      | 18 张生产截图（1440 亮色 + 1 张 390 亮色），与 `visual_checks` 逐一对应；未归档调试残留图/临时上传文件                                                                                                                                                                                                                                                           |
 | 既有界面 E2E     | `docs/visual_baselines/m3_04/e2e_results.json`                                                                                                                                                                                                      | 24/24 checks：空名、重名 409、无嵌入模型不跳转与草稿恢复、非法文件前端拒绝、上传/创建/索引/分段、搜索测试、重建失败可见/恢复重试、删除文档/知识库等                                                                                                                                                                                                              |
 | 真实依赖集成     | `apps/api/src/kb/m3_06_authorization_flow.integration.test.ts` 4/4、`m3_03_embedding_index.integration.test.ts` 9/9、`m3_09_citations.integration.test.ts` 6/6、`m3_10_lifecycle.integration.test.ts` 3/3、`m3_05_pipeline.integration.test.ts` 4/4 | 越权/RLS/文件夹、停用过滤/搜索配置/重排/重建阻断、SSE 引用/检索失败可重试、生命周期/删除取消/级联、8 格式解析与失败路径                                                                                                                                                                                                                                          |
-| RAG 专项         | `docs/eval_report_2026_12_22.md`、`docs/m3_11_golden_sample_raw.json`、`docs/m3_11_golden_sample_rescore.json`                                                                                                                                      | 单测 5 文件 42/42；真实黄金小样 3 KB/6 篇/6 分段/9 题；D14 口径校准与历史重评分；人工抽检仍 `pending_human`                                                                                                                                                                                                                                                      |
+| RAG 专项         | `docs/archive/eval_report_2026_12_22.md`、`docs/archive/m3_11_golden_sample_raw.json`、`docs/archive/m3_11_golden_sample_rescore.json`                                                                                                                                      | 单测 5 文件 42/42；真实黄金小样 3 KB/6 篇/6 分段/9 题；D14 口径校准与历史重评分；人工抽检仍 `pending_human`                                                                                                                                                                                                                                                      |
 
 **真实依赖与注入边界**：嵌入调用、KB 入库/重建 Worker、检索 SQL、SSE/消息/引用持久化、权限/RLS、对象存储与 KMS 均为真实链路；仅 chat 生成与 rerank 调用通过公开传输接口连接本地契约服务，以隔离第三方限流并稳定断言引用与分数融合。M3-08 已披露真实第三方 rerank 供应商 Key 不在本地环境。
 
@@ -58,7 +58,7 @@
 
 ## 5. V-01 视觉对照与差异清单
 
-对照基线：高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`；既有同状态矩阵见 `docs/m3_04_knowledge_ui_report.md` §5（列表/创建/详情/上传/搜索测试 × 1440/390 × 亮暗共 45 张含原型）、`docs/m3_07_search_config_report.md` §5 与 `docs/m3_08_rerank_search_report.md` §5。本轮为 M3-12 新增真实业务状态补拍生产截图 18 张，全部沿用已登记设计规范与页面结构。
+对照基线：高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`；既有同状态矩阵见 `docs/archive/m3_04_knowledge_ui_report.md` §5（列表/创建/详情/上传/搜索测试 × 1440/390 × 亮暗共 45 张含原型）、`docs/archive/m3_07_search_config_report.md` §5 与 `docs/archive/m3_08_rerank_search_report.md` §5。本轮为 M3-12 新增真实业务状态补拍生产截图 18 张，全部沿用已登记设计规范与页面结构。
 
 ### 5.1 本轮生产截图矩阵
 
@@ -111,7 +111,7 @@
 
 ## 7. 门禁前 D14 黄金小样真实重跑
 
-- **执行**：2026-12-22 20:14:40–20:26:51（Asia/Shanghai，约 12 分 11 秒），真实 API `127.0.0.1:18082`（最新构建）+ KB Worker + 真实 PG19/pgvector/Redis/MinIO/Vault + AMD `Qwen3-Embedding-8B`（4096 维）+ `DeepSeek-V4.1-Flash` 生成 + 天翼 `Xing4.1-Preview` 评审；输出独立文件 `docs/m3_11_golden_sample_gate_raw.json`（历史原始结果 `docs/m3_11_golden_sample_raw.json` 与重评分文件保留）。
+- **执行**：2026-12-22 20:14:40–20:26:51（Asia/Shanghai，约 12 分 11 秒），真实 API `127.0.0.1:18082`（最新构建）+ KB Worker + 真实 PG19/pgvector/Redis/MinIO/Vault + AMD `Qwen3-Embedding-8B`（4096 维）+ `DeepSeek-V4.1-Flash` 生成 + 天翼 `Xing4.1-Preview` 评审；输出独立文件 `docs/archive/m3_11_golden_sample_gate_raw.json`（历史原始结果 `docs/archive/m3_11_golden_sample_raw.json` 与重评分文件保留）。
 - **限流退避与重试**：真实供应商仍存在 `PROVIDER_RATE_LIMITED` / `EMBEDDING_FAILED`，对话流内检索失败按 `KB_RETRIEVAL_FAILED` 可重试错误返回；脚本对供应商错误与检索失败共进行 27 次退避重试，所有问题最终获得真实终态回答（无错误事件、无空回答）。
 - **自动指标（D14 小样 9 题）**：Hit@5 **6/6=100%**（门槛 ≥85%）、MRR **1.0**（≥0.65）、Citation Precision **7/7=100%**（≥95%）、无效引用编号/摘录 **0/0**（阻断阈值 0）、拒答正确率 **3/3=100%**（≥90%，`strict_zero_citation_passed=2`，q09 为明确拒答+真实背景引用）；`must_cite` **6/6**；`overall_pass=true`。
 - **产品缺陷回归验证**：`FIX-M3-11-01` 4096 维 binary HNSW + 精确 cosine 重排在真实嵌入下完成 6 篇文档入库与全部检索；`FIX-M3-11-02` 对话检索失败不再被静默降级，`KB_RETRIEVAL_FAILED` 经退避重试后恢复真实引用（q03 等题恢复 `must_cite` 通过）。
@@ -126,5 +126,5 @@ PATH=/opt/nodejs/24/bin:$PATH node scripts/m3_12_full_chain_e2e.mjs
 ```
 
 - 本轮脚本已通过 `scripts/m3_12_full_chain_e2e.mjs` 实跑；结果与截图归档见 `docs/visual_baselines/m3_12/`。
-- 既有专项复跑证据见各报告：`docs/m3_04_knowledge_ui_report.md`、`docs/m3_05_pipeline_test_report.md`、`docs/m3_06_authorization_flow_test_report.md`、`docs/m3_07_search_config_report.md`、`docs/m3_08_rerank_search_report.md`、`docs/m3_09_citations_report.md`、`docs/m3_10_lifecycle_test_report.md`、`docs/eval_report_2026_12_22.md`。
+- 既有专项复跑证据见各报告：`docs/archive/m3_04_knowledge_ui_report.md`、`docs/archive/m3_05_pipeline_test_report.md`、`docs/archive/m3_06_authorization_flow_test_report.md`、`docs/archive/m3_07_search_config_report.md`、`docs/archive/m3_08_rerank_search_report.md`、`docs/archive/m3_09_citations_report.md`、`docs/archive/m3_10_lifecycle_test_report.md`、`docs/archive/eval_report_2026_12_22.md`。
 - 静态检查、提交与远程 CI 结果记录在 `docs/execution_progress.md` 本轮任务行与轮次日志中。

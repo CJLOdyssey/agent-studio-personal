@@ -7,7 +7,7 @@
 
 现行认证页基线请用 `../token_migration/login_{desktop,mobile}_{light,dark}.png`（2× DPR，1440 / 390 视口）。
 
-原因记录见 `docs/systemic_defect_review_2026_12_25.md` 第 7.4 节。
+原因记录见 `docs/archive/systemic_defect_review_2026_12_25.md` 第 7.4 节。
 
 ## 机制化
 

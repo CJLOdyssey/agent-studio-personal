@@ -120,5 +120,5 @@ systemctl is-active agentstudio-tool-runner -> active
 - `apps/api/src/tools/tool_loop_runtime.test.ts`：新增脱敏单元测试。
 - `apps/api/src/tools/tool_runner_sandbox.test.ts`：补充截断标记断言。
 - `apps/api/src/chat/chat_tool_loop.integration.test.ts`：新增沙箱确认、拒绝/过期/停止/断连、超时恢复、截断与原子领取集成用例。
-- `docs/m4_20_sandbox_confirmation_report.md`：本报告。
+- `docs/archive/m4_20_sandbox_confirmation_report.md`：本报告。
 - `docs/execution_progress.md`：进度账本、技术决策与执行日志更新。

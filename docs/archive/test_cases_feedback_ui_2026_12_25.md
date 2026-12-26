@@ -5,7 +5,7 @@
 - 依据：`docs/component_spec.md`（2.7 反馈载体、第 3 节第 9–15 条）、`docs/frontend_engineering_spec.md`、`docs/test_quality_spec.md`
 - 执行环境：本机 dev server `http://127.0.0.1:5199`；Playwright Chromium（headless shell）；接口用 `page.route` 桩，桩数据来自 `apps/web/src/test/test_fixtures.ts`
 - 证据目录：`docs/visual_baselines/feedback_ui/`
-- **重要边界**：桩驱动的用例证明的是「渲染、交互与反馈载体」，不是接口联调；带真实数据库的联调仍需预发环境（见 `docs/release_handoff_2026_12_25.md`）。本文件所有「实际结果」只写本轮真实观察到的内容。
+- **重要边界**：桩驱动的用例证明的是「渲染、交互与反馈载体」，不是接口联调；带真实数据库的联调仍需预发环境（见 `docs/archive/release_handoff_2026_12_25.md`）。本文件所有「实际结果」只写本轮真实观察到的内容。
 
 ## 1. 用例清单
 

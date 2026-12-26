@@ -1,7 +1,7 @@
 # M5-03 D22 性能与容量基线报告（D14 全量评测待人工门禁）
 
 - 执行时间：2026-12-23T20:34:25.276Z ～ 2026-12-23T20:45:04.794Z（UTC；10 分钟混合负载实测 602.17 秒）
-- 证据文件：`docs/m5_03_performance_baseline.json`（原始汇总）、`docs/m5_03_golden_dataset_readiness.json`（D14 就绪检查）、本报告
+- 证据文件：`docs/archive/m5_03_performance_baseline.json`（原始汇总）、`docs/archive/m5_03_golden_dataset_readiness.json`（D14 就绪检查）、本报告
 - 结论：**D22 自动化性能/容量基线在本机环境完成且 13 项延迟预算全部通过；D14 全量模型/RAG 评测未执行，因全量黄金集缺少人工标注与双人复核（就绪检查 `ready=false`，15 项缺口）。M5-03 不能标记 `done`，账本记为 `blocked`（human-blocked），未伪造通过结论。**
 
 ## 1. 环境与方法
@@ -60,7 +60,7 @@
 # 1) 启动本地依赖与 ECS 隧道（仅压测环境）；2) 启动 API 压测驱动
 node --env-file=.env.test scripts/m5_03_perf_api_harness.mjs
 # 3) 执行 10 分钟 D22 基线（默认 600 秒；输出 JSON 与报告证据）
-PERF_LOAD_SECONDS=600 PERF_LATENCY_SAMPLES=20 PERF_OUTPUT=docs/m5_03_performance_baseline.json \
+PERF_LOAD_SECONDS=600 PERF_LATENCY_SAMPLES=20 PERF_OUTPUT=docs/archive/m5_03_performance_baseline.json \
   node --env-file=.env.test scripts/m5_03_performance_baseline.mjs
 # 4) 校验 D14 黄金集就绪状态
 node scripts/m5_03_check_golden_dataset.mjs

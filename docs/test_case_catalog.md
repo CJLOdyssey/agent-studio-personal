@@ -12,7 +12,7 @@
 | 单元 / 组件 / 契约 | Vitest 文件与用例 | 90 个文件 / 536 条（523 条静态命名 + 13 条 `it.each` 实例） | 本地定向；远程 CI `quality-gate` 全量，536 passed |
 | 真实依赖集成 | PostgreSQL 19 + pgvector + Redis + MinIO + Vault | 37 个文件 / 194 条（191 条静态命名 + 3 条条件实例） | 远程 CI `integration-tests` 执行真实依赖集成；2 个沙箱文件的 3 条 full-run 条件用例需真实 gVisor 节点 |
 | 浏览器 E2E | Playwright 脚本断言 | 11 个脚本 / 360 条检查 | 4 个在远程 CI `browser-e2e`；其余有历史执行证据，环境依赖见第 6 节 |
-| 视觉 / 无障碍 | M5-02 视觉与 axe 审计 | 29 场景 × 5 视口 = 145 次检查 | 远程 CI `browser-e2e`；报告 `docs/m5_02_visual_a11y_audit_report.md` |
+| 视觉 / 无障碍 | M5-02 视觉与 axe 审计 | 29 场景 × 5 视口 = 145 次检查 | 远程 CI `browser-e2e`；报告 `docs/archive/m5_02_visual_a11y_audit_report.md` |
 | 外部 / 人工门禁 | 预发 PITR、D14 人工黄金集、Docker buildx、外部渗透/法务/运营 | 见第 7 节 | 不可用自动化伪造，保持 `blocked` |
 
 ## 2. 多维度测试模型
@@ -26,7 +26,7 @@
 | 契约与兼容 | OpenAPI、Zod schema、类型漂移、严格字段、错误码 | 单元、契约 | 3 个 contracts 测试 + API 校验 schema |
 | 真实依赖与数据一致性 | 真实 PG/Redis/MinIO/Vault/KMS 与 Worker 队列 | 集成 | CI integration job（当前已覆盖 M1–M4） |
 | UI / 响应式 / 无障碍 | 桌面与移动端布局、键盘焦点、axe、主题与反馈 | 组件、E2E、视觉审计 | 前端纯工具边界 + CI 视觉审计 |
-| 性能与容量 | 延迟预算、限额、配额、超时与熔断 | 基线脚本、集成 | `docs/m5_03_performance_baseline_report.md` |
+| 性能与容量 | 延迟预算、限额、配额、超时与熔断 | 基线脚本、集成 | `docs/archive/m5_03_performance_baseline_report.md` |
 | 审计与可观测 | 审计过滤、留存、脱敏、请求追踪、错误可定位 | 单元、集成 | `audit_filter.test.ts`、设置校验 |
 | 恢复与发布 | 备份导入导出、PITR、镜像扫描、回滚清单 | 集成、外部演练 | 本地 PITR 演练报告；预发实测仍 blocked |
 
@@ -71,7 +71,7 @@
 | `packages/contracts/src/sandbox.test.ts` | 4 | UTF-8 字节上限、代理对、严格协议字段 | 通过（本地定向） |
 | `packages/contracts/src/scheduling.test.ts` | 5 | 调度时区、严格大于、周末/月末/跨年、非法规则 | 通过（本地定向） |
 
-本轮新增 14 个文件 / 90 条用例；未新增依赖、未改动业务契约。详细命令与结果见 `docs/full_test_execution_report.md`。
+本轮新增 14 个文件 / 90 条用例；未新增依赖、未改动业务契约。详细命令与结果见 `docs/archive/full_test_execution_report.md`。
 
 ## 5. 自动化单元 / 组件 / 契约 / 集成用例静态命名索引（714 条）
 
@@ -1475,18 +1475,18 @@
 
 | 脚本 | 检查数 | 当前 CI | 历史证据 | 依赖与说明 |
 |---|---:|---|---|---|
-| `scripts/agent_trial_notifications_e2e.mjs` | 35 | 未在当前 workflow 重跑 | `docs/agent_trial_notifications_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/artifacts_e2e.mjs` | 33 | 已接入 browser-e2e | `docs/artifacts_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/chat_safety_e2e.mjs` | 21 | 未在当前 workflow 重跑 | `docs/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/data_rights_e2e.mjs` | 17 | 未在当前 workflow 重跑 | `docs/settings_audit_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/m3_04_browser_e2e.mjs` | 24 | 未在当前 workflow 重跑 | `docs/m3_04_knowledge_ui_report.md` | 需真实嵌入供应商配置 |
-| `scripts/m3_12_full_chain_e2e.mjs` | 51 | 未在当前 workflow 重跑 | `docs/m3_12_full_chain_test_report.md` | 需外部嵌入配置；对话/重排由本地协议服务注入 |
-| `scripts/project_context_e2e.mjs` | 17 | 已接入 browser-e2e | `docs/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/scheduled_tasks_e2e.mjs` | 32 | 未在当前 workflow 重跑 | `docs/scheduled_tasks_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/tools_mcp_browser_e2e.mjs` | 72 | 未在当前 workflow 重跑 | `docs/m4_18_tools_mcp_browser_e2e_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/workspace_prototype_regression_e2e.mjs` | 30 | 已接入 browser-e2e | `docs/workspace_prototype_regression_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/workspace_todos_e2e.mjs` | 28 | 已接入 browser-e2e | `docs/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
-| `scripts/m5_02_visual_a11y_audit.mjs` | 29 场景 × 5 视口 = 145 次检查 | 已接入 browser-e2e | `docs/m5_02_visual_a11y_audit_report.md` | 视觉基线、键盘焦点、响应式溢出、axe A/AA/best-practice |
+| `scripts/agent_trial_notifications_e2e.mjs` | 35 | 未在当前 workflow 重跑 | `docs/archive/agent_trial_notifications_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/artifacts_e2e.mjs` | 33 | 已接入 browser-e2e | `docs/archive/artifacts_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/chat_safety_e2e.mjs` | 21 | 未在当前 workflow 重跑 | `docs/archive/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/data_rights_e2e.mjs` | 17 | 未在当前 workflow 重跑 | `docs/archive/settings_audit_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/m3_04_browser_e2e.mjs` | 24 | 未在当前 workflow 重跑 | `docs/archive/m3_04_knowledge_ui_report.md` | 需真实嵌入供应商配置 |
+| `scripts/m3_12_full_chain_e2e.mjs` | 51 | 未在当前 workflow 重跑 | `docs/archive/m3_12_full_chain_test_report.md` | 需外部嵌入配置；对话/重排由本地协议服务注入 |
+| `scripts/project_context_e2e.mjs` | 17 | 已接入 browser-e2e | `docs/archive/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/scheduled_tasks_e2e.mjs` | 32 | 未在当前 workflow 重跑 | `docs/archive/scheduled_tasks_ui_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/tools_mcp_browser_e2e.mjs` | 72 | 未在当前 workflow 重跑 | `docs/archive/m4_18_tools_mcp_browser_e2e_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/workspace_prototype_regression_e2e.mjs` | 30 | 已接入 browser-e2e | `docs/archive/workspace_prototype_regression_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/workspace_todos_e2e.mjs` | 28 | 已接入 browser-e2e | `docs/archive/m4_12_browser_ac_report.md` | 依赖预置 API/Web/Worker 或脚本自托管 API |
+| `scripts/m5_02_visual_a11y_audit.mjs` | 29 场景 × 5 视口 = 145 次检查 | 已接入 browser-e2e | `docs/archive/m5_02_visual_a11y_audit_report.md` | 视觉基线、键盘焦点、响应式溢出、axe A/AA/best-practice |
 
 ### 6.1 历史未接入 CI 脚本的边界说明
 
@@ -1897,8 +1897,8 @@
 | 门禁 | 关联 AC / 依据 | 当前状态 | 证据或阻塞 |
 |---|---|---|---|
 | 预发 PostgreSQL PITR + 对象存储恢复实测（RTO/RPO） | AC-52；`docs/release_rollback_runbook.md` | blocked | 无预发托管 PITR 与对象存储环境；本地演练不等于预发证据 |
-| D14 全量黄金集双人复核与人工盲评 | `docs/m5_03_golden_dataset_readiness.json` | blocked | 需人工复核 15 项缺口；不得以自动评测替代 |
-| Docker buildx 原生镜像构建验证 | `docs/m5_04_release_gate_precheck_report.md` | blocked | 当前主机无 Docker，需在具备 buildx 的环境执行 |
+| D14 全量黄金集双人复核与人工盲评 | `docs/archive/m5_03_golden_dataset_readiness.json` | blocked | 需人工复核 15 项缺口；不得以自动评测替代 |
+| Docker buildx 原生镜像构建验证 | `docs/archive/m5_04_release_gate_precheck_report.md` | blocked | 当前主机无 Docker，需在具备 buildx 的环境执行 |
 | 外部渗透测试、法务协议、生成式 AI 合规、运营上线检查单与回滚收尾 | AC-54；安全/上线门禁 | 外部阻塞 | P2-22-03 及 T38 合规/运营事项；不在代码测试范围伪造 |
 | ECS 沙箱节点容量/PIDs 语义、SSH 运维路径与 root 密码轮换 | P2-22-01/02 | 人工运维项 | 需自有 ECS 侧操作与轮换确认 |
 | 真实第三方 OAuth / 公网 Tavily 联调 | P2-22-03 | 外部阻塞 | 需第三方账号与网络条件，本地不伪造 OAuth 成功 |
@@ -1915,4 +1915,4 @@
 
 ## 9. 执行报告
 
-本轮实际执行命令、定向测试明细、远程 CI run 链接与结果见 `docs/full_test_execution_report.md`（最终 CI run `51698940357`，提交 `83d640e`，三 job 全绿）。
+本轮实际执行命令、定向测试明细、远程 CI run 链接与结果见 `docs/archive/full_test_execution_report.md`（最终 CI run `51698940357`，提交 `83d640e`，三 job 全绿）。
