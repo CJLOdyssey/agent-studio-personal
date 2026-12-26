@@ -15,12 +15,7 @@ import {
   type TrialUsage,
 } from './use_agent_trial'
 import { ICON_SIZE } from '../../lib/icon_size'
-
-function formatDuration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return '—'
-  if (ms < 1000) return `${ms} ms`
-  return `${(ms / 1000).toFixed(1)} 秒`
-}
+import { formatDuration } from '../../lib/format'
 
 function formatTokens(usage: TrialUsage): string {
   return `${usage.input_tokens + usage.output_tokens} tokens${usage.usage_estimated ? '（估算）' : ''}`

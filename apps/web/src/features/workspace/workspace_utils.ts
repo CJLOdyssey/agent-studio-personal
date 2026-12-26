@@ -1,20 +1,21 @@
 import type { TodoItem, TodoScope } from '../../api/endpoints'
 import { fieldIssues } from '../../lib/errors'
+import { t } from '../../i18n'
 
 export const TODO_STATUSES = ['todo', 'doing', 'done'] as const
 export const TODO_PRIORITIES = ['high', 'medium', 'low'] as const
 export const TODO_REPEATS = ['none', 'daily', 'weekly', 'monthly'] as const
 
 export const TODO_STATUS_LABEL: Record<TodoItem['status'], string> = {
-  todo: '待处理',
-  doing: '进行中',
-  done: '已完成',
+  todo: t('todo.status.todo'),
+  doing: t('todo.status.doing'),
+  done: t('todo.status.done'),
 }
 
 export const TODO_PRIORITY_LABEL: Record<TodoItem['priority'], string> = {
-  high: '高',
-  medium: '中',
-  low: '低',
+  high: t('todo.priority.high'),
+  medium: t('todo.priority.medium'),
+  low: t('todo.priority.low'),
 }
 
 export const TODO_REPEAT_LABEL: Record<TodoItem['repeat'], string> = {

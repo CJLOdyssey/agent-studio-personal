@@ -1,0 +1,42 @@
+{
+  "login_brand_light.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "login_brand_dark.png": {
+    "viewport": "390x844@2x",
+    "theme": "dark",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "legal_brand_light.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "knowledge_skeleton.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "audit_skeleton.png": {
+    "viewport": "1280x800@2x",
+    "theme": "dark",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "long_list_conversations.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "models_disabled_reason.png": {
+    "viewport": "1280x900@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  },
+  "chat_send_blocked_reason.png": {
+    "viewport": "1280x800@2x",
+    "theme": "light",
+    "source": "state_expression_capture.mjs @ vite preview"
+  }
+}

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { AUTH_LEGAL_VERSION, LEGAL_DOCUMENTS } from '../lib/auth_config'
-import { cn } from '../lib/cn'
+import { BRAND_MARK_SIZES } from '../lib/brand'
+import { BrandLockup } from '../components/ui/brand_mark'
 import styles from './legal_page.module.css'
 
 interface LegalSection {
@@ -182,13 +183,7 @@ export function LegalPage() {
   return (
     <main className={styles.page}>
       <article className={styles.column} aria-labelledby="legal-title">
-        <img className={styles.logo} src="/agentstudio_logo.png" alt="AgentStudio" />
-        <img
-          className={cn(styles.logo, styles.logoDark)}
-          src="/agentstudio_logo_dark.png"
-          alt=""
-          aria-hidden="true"
-        />
+        <BrandLockup className={styles.brand} size={BRAND_MARK_SIZES.compact} />
         <h1 id="legal-title" className={styles.title}>
           {doc.title}
         </h1>

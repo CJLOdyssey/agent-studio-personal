@@ -17,10 +17,11 @@ import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { isApiError } from '../../lib/errors'
 import { revealFormFeedbackOnNextFrame } from '../../lib/form_feedback'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatNumber } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 interface ArtifactsTabProps {
   projects: Project[]
@@ -237,9 +238,7 @@ export function ArtifactsTab({
   return (
     <>
       {listQuery.isLoading ? (
-        <div className={styles.loadingCard} role="status">
-          成果加载中…
-        </div>
+        <SkeletonList rows={4} label="成果加载中…" />
       ) : listQuery.isError ? (
         <div className={styles.errorCard} role="alert">
           <Icon name="alert" size={ICON_SIZE.md} />
@@ -313,7 +312,7 @@ export function ArtifactsTab({
               </button>
             </div>
           ) : (
-            <div className={styles.artifactGrid} aria-label="成果列表">
+            <div className={styles.artifactGrid} aria-label="成果列表" data-long-list="grid">
               {visibleArtifacts.map((artifact) => (
                 <button
                   key={artifact.id}
@@ -459,7 +458,7 @@ function ArtifactEditorModal({
     if (!name.trim()) nextErrors.name = '请输入成果名称'
     if (!content.trim()) nextErrors.content = '请输入成果内容'
     else if (contentChars > ARTIFACT_CONTENT_MAX) {
-      nextErrors.content = `成果正文不能超过 ${ARTIFACT_CONTENT_MAX.toLocaleString('zh-CN')} 个字符`
+      nextErrors.content = `成果正文不能超过 ${formatNumber(ARTIFACT_CONTENT_MAX)} 个字符`
     }
     setErrors(nextErrors)
     setFormError(null)
@@ -636,8 +635,7 @@ function ArtifactEditorModal({
               <span className={ui.required}>必填</span>
             </label>
             <span className={styles.artifactCharCount} aria-live="polite">
-              {contentChars.toLocaleString('zh-CN')} /{' '}
-              {ARTIFACT_CONTENT_MAX.toLocaleString('zh-CN')} 字符
+              {formatNumber(contentChars)} / {formatNumber(ARTIFACT_CONTENT_MAX)} 字符
             </span>
           </div>
           <textarea
@@ -826,9 +824,7 @@ function ArtifactPreviewModal({
       }
     >
       {detailQuery.isLoading ? (
-        <div className={styles.loadingCard} role="status">
-          成果加载中…
-        </div>
+        <SkeletonList rows={4} variant="detail" label="成果加载中…" />
       ) : detailQuery.isError || !artifact ? (
         <div className={styles.errorCard} role="alert">
           <Icon name="alert" size={ICON_SIZE.md} />
@@ -941,9 +937,7 @@ function ArtifactHistoryModal({
       }
     >
       {versionsQuery.isLoading ? (
-        <div className={styles.loadingCard} role="status">
-          版本历史加载中…
-        </div>
+        <SkeletonList rows={3} label="版本历史加载中…" />
       ) : versionsQuery.isError ? (
         <div className={styles.errorCard} role="alert">
           <Icon name="alert" size={ICON_SIZE.md} />
@@ -991,7 +985,7 @@ function ArtifactHistoryModal({
                       {formatDateTime(version.created_at)}
                     </span>
                     <span className={styles.artifactPill}>
-                      {version.content_chars.toLocaleString('zh-CN')} 字符
+                      {formatNumber(version.content_chars)} 字符
                     </span>
                   </div>
                   <p className={styles.artifactHistorySnippet}>

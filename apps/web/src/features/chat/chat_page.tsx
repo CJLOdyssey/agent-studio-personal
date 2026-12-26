@@ -19,6 +19,7 @@ import { LiveExchangeItem, ServerMessageItem } from './message_item'
 import { useChatStream } from './use_chat_stream'
 import styles from './chat_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -281,6 +282,13 @@ export function ChatPage() {
                 !loadingModels &&
                 (!projectContextId || Boolean(projectContext && !projectArchived))
               }
+              sendBlockedReason={
+                loadingModels
+                  ? '正在加载可用模型…'
+                  : noModels
+                    ? '还没有可用模型，请先在「模型服务」中配置并启用一个模型'
+                    : undefined
+              }
               isStreaming={isStreaming}
               submitError={submitError}
               onDismissError={stream.dismissSubmitError}
@@ -322,9 +330,7 @@ export function ChatPage() {
                   aria-live="polite"
                 >
                   {conversationId && messagesQuery.isLoading && (
-                    <p className={styles.loadingHint} role="status">
-                      正在加载消息…
-                    </p>
+                    <SkeletonList rows={4} variant="detail" label="正在加载消息…" />
                   )}
                   {conversationId && messagesQuery.isError && !live && (
                     <div className={styles.stateBox} role="alert">
@@ -389,6 +395,13 @@ export function ChatPage() {
                 onModelChange={setTempModelId}
                 agentName={conversationQuery.data?.agent_name_snapshot ?? null}
                 canSend={!noModels && !loadingModels}
+                sendBlockedReason={
+                  loadingModels
+                    ? '正在加载可用模型…'
+                    : noModels
+                      ? '还没有可用模型，请先在「模型服务」中配置并启用一个模型'
+                      : undefined
+                }
                 isStreaming={isStreaming}
                 submitError={submitError}
                 onDismissError={stream.dismissSubmitError}

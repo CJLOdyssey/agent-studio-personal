@@ -20,12 +20,11 @@ import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { TODO_STATUS_LABEL } from './workspace_utils'
 
-const PROJECT_TODO_STATUS: Record<string, string> = {
-  todo: '待处理',
-  doing: '进行中',
-  done: '已完成',
-}
+// 状态词表不再本页自建：与工作台看板共用同一份，避免同一状态两套措辞。
+const PROJECT_TODO_STATUS: Record<string, string> = TODO_STATUS_LABEL
 
 function projectErrorText(error: unknown, fallback: string): string {
   if (isApiError(error)) {
@@ -294,9 +293,7 @@ export function ProjectDetailPage() {
     return (
       <div className={styles.page}>
         <ShellPlaceholder title="项目详情" description="正在加载项目上下文…">
-          <div className={styles.loadingCard} role="status">
-            项目加载中…
-          </div>
+          <SkeletonList rows={3} variant="detail" label="项目加载中…" />
         </ShellPlaceholder>
       </div>
     )
@@ -479,7 +476,7 @@ export function ProjectDetailPage() {
               </button>
             </div>
             {todosQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载待办…</p>
+              <SkeletonList rows={3} label="正在加载待办…" />
             ) : todos.length === 0 ? (
               <p className={styles.detailEmpty}>还没有关联待办任务。</p>
             ) : (
@@ -516,7 +513,7 @@ export function ProjectDetailPage() {
               </button>
             </div>
             {conversationsQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载对话…</p>
+              <SkeletonList rows={3} label="正在加载对话…" />
             ) : conversations.length === 0 ? (
               <p className={styles.detailEmpty}>
                 还没有关联对话，点击「在此项目中对话」开始第一条。
@@ -575,7 +572,7 @@ export function ProjectDetailPage() {
               </p>
             )}
             {filesQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载资料…</p>
+              <SkeletonList rows={3} label="正在加载资料…" />
             ) : files.length === 0 ? (
               <p className={styles.detailEmpty}>还没有上传项目资料。</p>
             ) : (
@@ -638,7 +635,7 @@ export function ProjectDetailPage() {
               </p>
             )}
             {memoriesQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载记忆…</p>
+              <SkeletonList rows={3} label="正在加载记忆…" />
             ) : memories.length === 0 ? (
               <p className={styles.detailEmpty}>还没有项目记忆。</p>
             ) : (
@@ -686,7 +683,7 @@ export function ProjectDetailPage() {
               </p>
             )}
             {kbQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载知识库…</p>
+              <SkeletonList rows={3} label="正在加载知识库…" />
             ) : knowledgeBases.length === 0 ? (
               <p className={styles.detailEmpty}>还没有可关联的知识库。</p>
             ) : (
@@ -734,7 +731,7 @@ export function ProjectDetailPage() {
               </button>
             </div>
             {artifactsQuery.isLoading ? (
-              <p className={styles.detailEmpty}>正在加载成果…</p>
+              <SkeletonList rows={3} label="正在加载成果…" />
             ) : artifacts.length === 0 ? (
               <p className={styles.detailEmpty}>还没有项目成果。</p>
             ) : (

@@ -17,11 +17,19 @@ import { Icon } from '../../components/ui/icon'
 import { useToast } from '../../components/ui/toast'
 import { errorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
-import { formatDateTime, formatNumber, formatPercent, formatTokenCount } from '../../lib/format'
+import {
+  formatDateTime,
+  formatNumber,
+  formatPercent,
+  formatTokenCount,
+  formatCurrency,
+} from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
 import { BudgetCard } from '../models/budget_card'
 import styles from './usage_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { formatLocale } from '../../i18n'
 
 const RANGE_OPTIONS: Array<{ value: UsageRange; label: string; desc: string }> = [
   { value: 'month', label: '本月', desc: '按本月自然月汇总 Token 消耗' },
@@ -76,12 +84,6 @@ function statusLabel(status: string): string {
   if (status === 'failed') return '失败'
   if (status === 'blocked') return '拦截'
   return status
-}
-
-function formatCost(value: number): string {
-  if (!Number.isFinite(value)) return '¥0.00'
-  if (value > 0 && value < 0.01) return `¥${value.toFixed(4)}`
-  return `¥${value.toFixed(2)}`
 }
 
 function exportResultOf(job: DataJob | null): {
@@ -181,7 +183,7 @@ export function UsagePage() {
     for (const row of summary?.by_model ?? []) {
       if (typeof row.model_name === 'string') names.add(row.model_name)
     }
-    return Array.from(names).sort((left, right) => left.localeCompare(right, 'zh-CN'))
+    return Array.from(names).sort((left, right) => left.localeCompare(right, formatLocale()))
   }, [modelsQuery.data, summary?.by_model])
   const eventItems = useMemo(
     () => eventRows(eventsQuery.data?.pages.flatMap((page) => page.items)),
@@ -415,10 +417,7 @@ export function UsagePage() {
         )}
 
         {summaryQuery.isLoading ? (
-          <div className={styles.stateCard} role="status" aria-busy="true">
-            <span className={ui.spinner} aria-hidden="true" />
-            <span>正在加载用量统计…</span>
-          </div>
+          <SkeletonList rows={4} variant="grid" label="正在加载用量统计…" />
         ) : summaryQuery.isError ? (
           <div className={styles.stateCard} role="alert">
             <span className={styles.stateIcon} aria-hidden="true">
@@ -468,7 +467,7 @@ export function UsagePage() {
                   <span>估算费用</span>
                   <span className={cn(ui.badge, ui.badgeGray)}>估算</span>
                 </div>
-                <div className={styles.kpiValue}>{formatCost(totalCost)}</div>
+                <div className={styles.kpiValue}>{formatCurrency(totalCost)}</div>
                 <div className={styles.kpiSub}>按已配置估算单价计算，非供应商账单</div>
               </article>
             </section>
@@ -653,7 +652,7 @@ export function UsagePage() {
                                   </small>
                                 </span>
                               </td>
-                              <td data-label="估算费用">{formatCost(row.cost)}</td>
+                              <td data-label="估算费用">{formatCurrency(row.cost)}</td>
                               <td data-label="占比">
                                 <div className={styles.share}>
                                   <div
@@ -679,10 +678,7 @@ export function UsagePage() {
                     </tbody>
                   </table>
                 ) : eventsQuery.isLoading ? (
-                  <div className={styles.inlineState} role="status" aria-busy="true">
-                    <span className={ui.spinner} aria-hidden="true" />
-                    <span>正在加载调用记录…</span>
-                  </div>
+                  <SkeletonList rows={5} variant="table" label="正在加载调用记录…" />
                 ) : eventsQuery.isError ? (
                   <div className={styles.inlineState} role="alert">
                     <span>调用记录加载失败：{errorMessage(eventsQuery.error)}</span>
@@ -740,7 +736,7 @@ export function UsagePage() {
                                 </span>
                               </td>
                               <td data-label="估算费用">
-                                {formatCost(row.cost_estimate)}
+                                {formatCurrency(row.cost_estimate)}
                                 {row.usage_estimated && (
                                   <span className={cn(ui.badge, ui.badgeGray, styles.estBadge)}>
                                     估算

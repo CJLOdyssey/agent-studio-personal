@@ -42,6 +42,7 @@ import {
   todoErrorText,
 } from './workspace_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 type WorkspaceTab = 'tasks' | 'projects' | 'scheduled' | 'artifacts'
 type TodoView = 'list' | 'board' | 'calendar'
@@ -763,9 +764,7 @@ export function WorkspacePage() {
             </div>
 
             {tasksInitialLoading || tasksFilteredLoading ? (
-              <div className={styles.loadingCard} role="status">
-                待办任务加载中…
-              </div>
+              <SkeletonList rows={5} label="待办任务加载中…" />
             ) : tasksError ? (
               <div className={styles.errorCard} role="alert">
                 <Icon name="alert" size={ICON_SIZE.md} />
@@ -1238,9 +1237,7 @@ export function WorkspacePage() {
               </div>
             </div>
             {projectsQuery.isLoading ? (
-              <div className={styles.loadingCard} role="status">
-                项目加载中…
-              </div>
+              <SkeletonList rows={4} variant="grid" label="项目加载中…" />
             ) : projectsQuery.isError ? (
               <div className={styles.errorCard} role="alert">
                 <Icon name="alert" size={ICON_SIZE.md} />

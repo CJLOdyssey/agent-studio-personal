@@ -29,6 +29,8 @@ import ui from '../../components/ui/ui.module.css'
 import styles from './workspace.module.css'
 import { newIdempotencyKey } from './workspace_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { t } from '../../i18n'
 
 interface ScheduledTabProps {
   projects: Project[]
@@ -45,11 +47,11 @@ interface EditorState {
 }
 
 const RUN_STATUS_LABEL: Record<ScheduledTaskRun['status'], string> = {
-  queued: '排队中',
-  running: '运行中',
-  succeeded: '已完成',
-  failed: '失败',
-  canceled: '已取消',
+  queued: t('run.status.queued'),
+  running: t('run.status.running'),
+  succeeded: t('run.status.succeeded'),
+  failed: t('run.status.failed'),
+  canceled: t('run.status.canceled'),
 }
 
 const RUN_TRIGGER_LABEL: Record<ScheduledTaskRun['trigger'], string> = {
@@ -270,9 +272,7 @@ export function ScheduledTab({
   return (
     <>
       {tasksQuery.isLoading ? (
-        <div className={styles.loadingCard} role="status">
-          定时任务加载中…
-        </div>
+        <SkeletonList rows={4} label="定时任务加载中…" />
       ) : tasksQuery.isError ? (
         <div className={styles.errorCard} role="alert">
           <Icon name="alert" size={ICON_SIZE.md} />
@@ -442,9 +442,7 @@ export function ScheduledTab({
           }
         >
           {runsQuery.isLoading ? (
-            <div className={styles.loadingCard} role="status">
-              运行历史加载中…
-            </div>
+            <SkeletonList rows={3} variant="table" label="运行历史加载中…" />
           ) : runsQuery.isError ? (
             <div className={styles.errorCard} role="alert">
               <Icon name="alert" size={ICON_SIZE.md} />

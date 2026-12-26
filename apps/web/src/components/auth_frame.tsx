@@ -2,23 +2,15 @@ import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from '../lib/cn'
 import { LEGAL_DOCUMENTS } from '../lib/auth_config'
+import { BRAND_MARK_SIZES, BRAND_NAME } from '../lib/brand'
+import { BrandLockup } from './ui/brand_mark'
 
 export function AuthFrame({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <main className="auth-page">
       <div className={cn('auth-column', wide && 'auth-column-wide')}>
-        <Link className="auth-brand" to="/login" aria-label="AgentStudio 登录">
-          <img
-            className="auth-brand-logo auth-brand-logo-light"
-            src="/agentstudio_logo.png"
-            alt="AgentStudio"
-          />
-          <img
-            className="auth-brand-logo auth-brand-logo-dark"
-            src="/agentstudio_logo_dark.png"
-            alt=""
-            aria-hidden="true"
-          />
+        <Link className="auth-brand" to="/login" aria-label={`${BRAND_NAME} 登录`}>
+          <BrandLockup size={BRAND_MARK_SIZES.auth} />
         </Link>
         {children}
       </div>

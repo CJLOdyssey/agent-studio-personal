@@ -91,7 +91,9 @@ describe('password login page', () => {
     const user = userEvent.setup()
     renderApp('/login?next=%2Fworkspace%3Ftab%3Dmine')
 
-    expect(screen.getByAltText('AgentStudio')).toBeInTheDocument()
+    // 品牌改为单一源后不再有位图 alt，改断言链接可访问名与字标文本。
+    expect(screen.getByRole('link', { name: 'AgentStudio 登录' })).toBeInTheDocument()
+    expect(screen.getAllByText('AgentStudio').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: '《用户协议》' })).toHaveAttribute(
       'href',
       '/legal/terms',

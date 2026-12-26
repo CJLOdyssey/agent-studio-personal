@@ -1,0 +1,227 @@
+{
+  "capturedAt": "2026-12-26T03:02:10.926Z",
+  "base": "http://127.0.0.1:5199",
+  "results": [
+    {
+      "id": "login_brand_light",
+      "url": "/login",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "lockups": 1,
+        "hasMark": true,
+        "markSize": "34x34",
+        "wordmarkText": [
+          "AgentStudio"
+        ],
+        "wordmarkColor": "rgb(31, 35, 41)",
+        "bitmapLogos": [],
+        "theme": "light"
+      },
+      "assertions": {
+        "lockup": true,
+        "wordmark": true,
+        "noBitmap": true,
+        "markSized": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "login_brand_dark",
+      "url": "/login",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "dark",
+      "probe": {
+        "lockups": 1,
+        "hasMark": true,
+        "markSize": "34x34",
+        "wordmarkText": [
+          "AgentStudio"
+        ],
+        "wordmarkColor": "rgb(244, 245, 248)",
+        "bitmapLogos": [],
+        "theme": "dark"
+      },
+      "assertions": {
+        "lockup": true,
+        "wordmark": true,
+        "noBitmap": true,
+        "darkWordmark": true,
+        "theme": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "legal_brand_light",
+      "url": "/legal/privacy",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "lockups": 1,
+        "hasMark": true,
+        "markSize": "20x20",
+        "wordmarkText": [
+          "AgentStudio"
+        ],
+        "wordmarkColor": "rgb(31, 35, 41)",
+        "bitmapLogos": [],
+        "theme": "light"
+      },
+      "assertions": {
+        "lockup": true,
+        "noBitmap": true,
+        "compactMark": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "knowledge_skeleton",
+      "url": "/knowledge",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "statusCount": 1,
+        "labels": [
+          "正在加载知识库…"
+        ],
+        "blockCount": 18,
+        "srOnlyHiddenVisually": true,
+        "hasSpinnerText": false
+      },
+      "assertions": {
+        "status": true,
+        "label": true,
+        "blocks": true,
+        "srOnlyHidden": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "audit_skeleton",
+      "url": "/settings/audit",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "probe": {
+        "statusCount": 1,
+        "labels": [
+          "正在加载操作记录…"
+        ],
+        "blockCount": 18,
+        "srOnlyHiddenVisually": true,
+        "hasSpinnerText": false
+      },
+      "assertions": {
+        "status": true,
+        "label": true,
+        "blocks": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "long_list_conversations",
+      "url": "/chat",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "listCount": 1,
+        "kind": "row",
+        "childCount": 100,
+        "childContentVisibility": "auto",
+        "childContainIntrinsic": "auto 56px"
+      },
+      "assertions": {
+        "list": true,
+        "kind": true,
+        "many": true,
+        "virtualized": true,
+        "intrinsic": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "models_disabled_reason",
+      "url": "/models",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "theme": "light",
+      "probe": {
+        "reasonCount": 1,
+        "reasons": [
+          "供应商密钥已停用，请先启用"
+        ],
+        "linked": [
+          {
+            "disabled": true,
+            "text": "供应商密钥已停用，请先启用"
+          }
+        ],
+        "reasonColor": "rgb(84, 95, 110)",
+        "reasonFontSize": "12px"
+      },
+      "assertions": {
+        "visible": true,
+        "text": true,
+        "describedBy": true,
+        "tokenColor": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    },
+    {
+      "id": "chat_send_blocked_reason",
+      "url": "/chat",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "probe": {
+        "hasSend": true,
+        "disabled": true,
+        "describedBy": "chat-send-blocked-reason",
+        "reasonText": "还没有可用模型，请先在「模型服务」中配置并启用一个模型"
+      },
+      "assertions": {
+        "disabled": true,
+        "linked": true,
+        "reason": true
+      },
+      "passed": true,
+      "logoRequests": [],
+      "errors": []
+    }
+  ]
+}

@@ -45,25 +45,18 @@
   text-decoration: none;
 }
 
-.auth-brand-logo {
-  display: block;
-  width: auto;
-  height: 34px;
-  max-width: 100%;
+.auth-brand [data-brand-lockup] {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
 }
 
-/* 深色主题使用独立字标资源（白字 + 浅蓝标记）。用切图而不是 invert 滤镜：
-   滤镜作用在抗锯齿边缘上会产生毛刺，且会把品牌蓝偏移成脏色。 */
-.auth-brand-logo-dark {
-  display: none;
-}
-
-:root[data-theme='dark'] .auth-brand-logo-light {
-  display: none;
-}
-
-:root[data-theme='dark'] .auth-brand-logo-dark {
-  display: block;
+.auth-brand [data-brand-wordmark] {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-2xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
 }
 
 .auth-view {
@@ -454,10 +447,6 @@
 
   .auth-brand {
     margin-bottom: var(--as-space-40);
-  }
-
-  .auth-brand-logo {
-    height: 31px;
   }
 
   .auth-input-wrap {

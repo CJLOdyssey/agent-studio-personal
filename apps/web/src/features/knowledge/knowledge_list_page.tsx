@@ -21,6 +21,7 @@ import {
   type KbCreateDraft,
 } from './knowledge_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 type KbSort = 'updated_at:desc' | 'updated_at:asc' | 'created_at:desc'
 
@@ -262,8 +263,8 @@ export function KnowledgeListPage() {
                 根目录
               </button>
               {foldersQuery.isLoading && (
-                <span className={styles.folderLoading} role="status">
-                  正在加载文件夹…
+                <span className={styles.folderLoading}>
+                  <SkeletonList rows={2} label="正在加载文件夹…" />
                 </span>
               )}
               {folders.map((folder) => (
@@ -325,10 +326,7 @@ export function KnowledgeListPage() {
         </div>
 
         {kbQuery.isLoading ? (
-          <div className={styles.stateCard} role="status" aria-busy="true">
-            <span className={ui.spinner} aria-hidden="true" />
-            <span>正在加载知识库…</span>
-          </div>
+          <SkeletonList rows={6} variant="grid" label="正在加载知识库…" />
         ) : kbQuery.isError ? (
           <div className={styles.stateCard} role="alert">
             <span className={styles.stateIcon} aria-hidden="true">
@@ -400,7 +398,7 @@ export function KnowledgeListPage() {
           </div>
         ) : (
           <>
-            <div className={styles.grid}>
+            <div className={styles.grid} data-long-list="grid">
               {items.map((kb) => (
                 <article key={kb.id} className={styles.kbCard}>
                   <Link to={`/knowledge/${kb.id}`} className={styles.kbCardLink}>

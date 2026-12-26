@@ -7,6 +7,7 @@ import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { formatBytes, kbErrorText } from './knowledge_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 interface ChunkPreviewModalProps {
   document: KbDocument
@@ -91,10 +92,7 @@ export function ChunkPreviewModal({ document, onClose }: ChunkPreviewModalProps)
       }
     >
       {loading && chunks.length === 0 ? (
-        <div className={styles.stateCard} role="status" aria-busy="true">
-          <span className={ui.spinner} aria-hidden="true" />
-          <span>正在加载分段…</span>
-        </div>
+        <SkeletonList rows={4} label="正在加载分段…" />
       ) : error && chunks.length === 0 ? (
         <div className={styles.bannerError} role="alert">
           <Icon name="alert" size={ICON_SIZE.md} />
@@ -117,7 +115,7 @@ export function ChunkPreviewModal({ document, onClose }: ChunkPreviewModalProps)
           <span>该文档尚未生成分段，可能仍在解析或解析失败</span>
         </div>
       ) : (
-        <div className={styles.chunkList}>
+        <div className={styles.chunkList} data-long-list="row">
           {chunks.map((chunk) => {
             const label = metaLabel(chunk)
             return (

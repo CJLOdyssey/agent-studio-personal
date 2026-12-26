@@ -36,6 +36,7 @@ import {
   type AgentDraft,
 } from './agents_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 const AUTOSAVE_DELAY_MS = 420
 
@@ -275,10 +276,7 @@ export function AgentDetailPage() {
     return (
       <ShellPlaceholder title="智能体详情" description="配置角色、模型、参数与知识库绑定">
         <div className={styles.page}>
-          <div className={styles.stateCard} role="status">
-            <span className={ui.spinner} aria-hidden="true" />
-            正在加载智能体…
-          </div>
+          <SkeletonList rows={4} variant="detail" label="正在加载智能体…" />
         </div>
       </ShellPlaceholder>
     )
@@ -765,7 +763,7 @@ export function AgentDetailPage() {
                   </button>
                 </div>
               ) : kbsQuery.isPending ? (
-                <p className={ui.hint}>正在加载知识库…</p>
+                <SkeletonList rows={3} label="正在加载知识库…" />
               ) : allKbs.length === 0 ? (
                 <div className={styles.emptyInline}>
                   <p className={ui.hint}>暂无可绑定的知识库。</p>
@@ -847,7 +845,7 @@ export function AgentDetailPage() {
                 <h2 className={styles.sectionTitle}>技能绑定</h2>
               </div>
               {skillsQuery.isPending ? (
-                <p className={ui.hint}>正在加载技能…</p>
+                <SkeletonList rows={3} label="正在加载技能…" />
               ) : skillsQuery.isError ? (
                 <p className={ui.error} role="alert">
                   技能加载失败：{errorMessage(skillsQuery.error, '请稍后重试')}
@@ -913,7 +911,7 @@ export function AgentDetailPage() {
                   </p>
                 )}
               {toolsQuery.isPending || mcpsQuery.isPending ? (
-                <p className={ui.hint}>正在加载工具与 MCP 服务…</p>
+                <SkeletonList rows={3} label="正在加载工具与 MCP 服务…" />
               ) : toolsQuery.isError || mcpsQuery.isError ? (
                 <p className={ui.error} role="alert">
                   工具/MCP 加载失败：

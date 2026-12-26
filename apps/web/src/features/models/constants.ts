@@ -1,4 +1,5 @@
 import type { Model, Provider } from '../../api/endpoints'
+import { formatTokenCount } from '../../lib/format'
 
 export type VendorOption =
   'deepseek' | 'qwen' | 'zhipu' | 'moonshot' | 'openai' | 'anthropic' | 'custom_openai_compatible'
@@ -68,17 +69,11 @@ export function modelSpecText(model: Model): string {
   const caps = model.capabilities ?? {}
   const bits: string[] = []
   if (typeof caps.context_window === 'number')
-    bits.push(`上下文 ${formatTokens(caps.context_window)}`)
+    bits.push(`上下文 ${formatTokenCount(caps.context_window)}`)
   if (typeof caps.max_output_tokens === 'number')
-    bits.push(`输出 ${formatTokens(caps.max_output_tokens)}`)
+    bits.push(`输出 ${formatTokenCount(caps.max_output_tokens)}`)
   if (caps.supports_vision === true) bits.push('支持图片理解')
   return bits.length ? bits.join(' · ') : '未配置'
-}
-
-function formatTokens(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`
-  if (value >= 1_000) return `${(value / 1_000).toFixed(value % 1_000 === 0 ? 0 : 1)}K`
-  return String(value)
 }
 
 export function typeBadgeTone(type: Model['type']): 'accent' | 'amber' | 'gray' {

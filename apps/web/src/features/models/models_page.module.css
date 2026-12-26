@@ -1624,3 +1624,13 @@
     min-height: 44px;
   }
 }
+
+/* 禁用原因：可见文本，配合 aria-describedby 关联被禁用控件。
+   title 只作 hover 辅助，触屏与屏读读不到，不能作为唯一原因载体。 */
+.linkHint {
+  display: block;
+  max-width: 160px;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  line-height: 1.4;
+}

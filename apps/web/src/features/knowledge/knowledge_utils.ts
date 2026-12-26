@@ -1,6 +1,9 @@
 import { ApiError } from '../../auth_store'
 import { errorMessage, fieldError } from '../../lib/errors'
 import type { KbDocument, KnowledgeBase, Model, Provider } from '../../api/endpoints'
+import { formatBytes } from '../../lib/format'
+
+export { formatBytes }
 
 export const KB_CREATE_DRAFT_KEY = 'agentstudio.kb_create_draft'
 
@@ -59,14 +62,6 @@ export function clearKbCreateDraft(): void {
   } catch {
     // ignore
   }
-}
-
-export function formatBytes(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return '—'
-  if (value < 1024) return `${Math.max(1, Math.round(value))} B`
-  if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`
-  if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`
-  return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`
 }
 
 export function isUsableModel(model: Model, providers: Provider[]): boolean {

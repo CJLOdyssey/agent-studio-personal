@@ -13,6 +13,7 @@ import ui from '../../components/ui/ui.module.css'
 import styles from './agents.module.css'
 import { CreateAgentModal } from './create_agent_modal'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 function agentIcon(agent: Agent): string {
   return agent.icon?.trim() || Array.from(agent.name.trim())[0] || '智'
@@ -129,10 +130,7 @@ export function AgentsListPage() {
             </button>
           </div>
         ) : agentsQuery.isPending ? (
-          <div className={styles.stateCard} role="status">
-            <span className={ui.spinner} aria-hidden="true" />
-            正在加载智能体…
-          </div>
+          <SkeletonList rows={5} label="正在加载智能体…" />
         ) : agents.length === 0 ? (
           <div className={styles.stateCard}>
             <div className={styles.stateIcon} aria-hidden="true">

@@ -35,6 +35,8 @@ import {
   vendorLabel,
 } from './constants'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { DisabledReason, disabledReasonId } from '../../components/ui/disabled_reason'
 
 type ModelTypeFilter = 'all' | Model['type']
 
@@ -430,10 +432,7 @@ export function ModelsPage() {
       </div>
 
       {loading ? (
-        <div className={styles.stateCard} role="status" aria-busy="true">
-          <span className={ui.spinner} aria-hidden="true" />
-          <span>正在加载模型服务…</span>
-        </div>
+        <SkeletonList rows={4} variant="grid" label="正在加载模型服务…" />
       ) : fatalError ? (
         <div className={styles.stateCard} role="alert">
           <span className={styles.stateIcon} aria-hidden="true">
@@ -722,6 +721,11 @@ export function ModelsPage() {
                                 type="button"
                                 className={styles.linkBtn}
                                 title={testDisabledReason}
+                                aria-describedby={
+                                  testDisabledReason
+                                    ? disabledReasonId('model-test', model.id)
+                                    : undefined
+                                }
                                 disabled={
                                   testDisabledReason !== undefined || testModelMutation.isPending
                                 }
@@ -729,6 +733,12 @@ export function ModelsPage() {
                               >
                                 {testPending ? '测试中…' : '测试'}
                               </button>
+                              <DisabledReason
+                                id={disabledReasonId('model-test', model.id)}
+                                className={styles.linkHint}
+                              >
+                                {testDisabledReason}
+                              </DisabledReason>
                               <button
                                 type="button"
                                 className={styles.linkBtn}
@@ -879,6 +889,11 @@ export function ModelsPage() {
                             type="button"
                             className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
                             title={verifyDisabled ? '密钥已停用，请先更新或启用密钥' : undefined}
+                            aria-describedby={
+                              verifyDisabled
+                                ? disabledReasonId('provider-verify', provider.id)
+                                : undefined
+                            }
                             disabled={verifyDisabled || verifyProviderMutation.isPending}
                             onClick={() => verifyProviderMutation.mutate(provider)}
                           >
@@ -890,6 +905,12 @@ export function ModelsPage() {
                               '测试连接'
                             )}
                           </button>
+                          <DisabledReason
+                            id={disabledReasonId('provider-verify', provider.id)}
+                            className={styles.linkHint}
+                          >
+                            {verifyDisabled ? '密钥已停用，请先更新或启用密钥' : null}
+                          </DisabledReason>
                           <button
                             type="button"
                             className={cn(ui.btn, ui.btnSm, ui.btnOutline)}

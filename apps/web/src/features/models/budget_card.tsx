@@ -12,6 +12,7 @@ import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 const STATUS_META = {
   normal: { label: '预算正常', tone: styles.badgeNormal },
@@ -47,9 +48,7 @@ export function BudgetCard({
   if (query.isLoading) {
     return (
       <section className={styles.budgetCard} aria-busy="true" aria-label="本月预算">
-        <div className={styles.sectionLoading} role="status">
-          <span className={ui.spinner} aria-hidden="true" /> 正在加载本月预算…
-        </div>
+        <SkeletonList rows={2} label="正在加载本月预算…" />
       </section>
     )
   }
@@ -283,9 +282,7 @@ function BudgetModal({
       >
         <form className={styles.modalForm} onSubmit={submit} noValidate>
           {settingsQuery.isLoading ? (
-            <div className={styles.sectionLoading} role="status">
-              <span className={ui.spinner} aria-hidden="true" /> 正在加载当前设置…
-            </div>
+            <SkeletonList rows={3} label="正在加载当前设置…" />
           ) : settingsQuery.isError ? (
             <div className={ui.formError} role="alert">
               <span>当前设置加载失败：{errorMessage(settingsQuery.error)}</span>

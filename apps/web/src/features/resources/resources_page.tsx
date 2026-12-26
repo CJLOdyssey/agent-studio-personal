@@ -28,6 +28,7 @@ import {
   type ResourceType,
 } from './resources_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 type SupportedResource = ResourceItem & { type: ResourceType }
 
@@ -368,10 +369,7 @@ export function ResourcesPage() {
               </button>
             </div>
           ) : resourcesQuery.isPending ? (
-            <div className={styles.stateCard} role="status">
-              <span className={ui.spinner} aria-hidden="true" />
-              正在加载资源…
-            </div>
+            <SkeletonList rows={5} label="正在加载资源…" />
           ) : activeResources.length === 0 ? (
             <div className={styles.stateCard}>
               <div className={styles.stateIcon} aria-hidden="true">
@@ -671,10 +669,7 @@ export function ResourcesPage() {
         }
       >
         {referencesQuery.isPending ? (
-          <div className={styles.referenceState} role="status">
-            <span className={ui.spinner} aria-hidden="true" />
-            正在加载引用智能体…
-          </div>
+          <SkeletonList rows={3} label="正在加载引用智能体…" />
         ) : referencesQuery.isError ? (
           <div className={styles.bannerError} role="alert">
             <span className={styles.bannerBody}>

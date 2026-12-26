@@ -128,3 +128,19 @@ a {
 .skip-link:focus {
   transform: translateY(0);
 }
+
+/* 长列表虚拟化（CSS 级）：分页累积型列表项默认跳过屏外渲染与布局，
+   用 contain-intrinsic-size 预估占位高度避免滚动条跳动。
+   判据见 docs/long_list_spec.md：单页成员超过 200 个时才需要 JS 窗口化。 */
+[data-long-list] > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+[data-long-list][data-long-list='row'] > * {
+  contain-intrinsic-size: auto 56px;
+}
+
+[data-long-list][data-long-list='table'] > * {
+  contain-intrinsic-size: auto 44px;
+}

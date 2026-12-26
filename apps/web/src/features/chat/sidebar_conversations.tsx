@@ -12,20 +12,21 @@ import { useToast } from '../../components/ui/toast'
 import uiStyles from '../../components/ui/ui.module.css'
 import styles from './sidebar_conversations.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { formatExactDateTime, formatRelativeTime } from '../../lib/format'
 
-function relativeTime(value: string | null): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const diff = Date.now() - date.getTime()
-  const minute = 60_000
-  const hour = 60 * minute
-  const day = 24 * hour
-  if (diff < minute) return '刚刚'
-  if (diff < hour) return `${Math.floor(diff / minute)} 分钟前`
-  if (diff < day) return `${Math.floor(diff / hour)} 小时前`
-  if (diff < 7 * day) return `${Math.floor(diff / day)} 天前`
-  return `${date.getMonth() + 1}月${date.getDate()}日`
+/**
+ * 会话时间：显示相对时间，`title` 给出精确到秒的绝对时间，`<time>` 带机器可读的
+ * dateTime。相对时间单独出现时无法定位具体时刻（「3 天前」跨月就说不清），
+ * 企业后台的常规做法是相对 + 绝对两种精度并存。
+ */
+function ConversationTime({ conversation }: { conversation: Conversation }) {
+  const iso = conversation.last_message_at ?? conversation.updated_at ?? null
+  return (
+    <time dateTime={iso ?? undefined} title={formatExactDateTime(iso)}>
+      {formatRelativeTime(iso)}
+    </time>
+  )
 }
 
 export function SidebarConversations({
@@ -164,7 +165,9 @@ export function SidebarConversations({
           查看全部
         </button>
       </div>
-      {conversationsQuery.isLoading && <p className={styles.hint}>正在加载对话…</p>}
+      {conversationsQuery.isLoading && (
+        <SkeletonList rows={5} label="正在加载对话…" className={styles.skeletonList} />
+      )}
       {conversationsQuery.isError && (
         <p className={styles.error} role="alert">
           {errorMessage(conversationsQuery.error)}
@@ -180,7 +183,7 @@ export function SidebarConversations({
       {!conversationsQuery.isLoading && !conversationsQuery.isError && items.length === 0 && (
         <p className={styles.hint}>{debouncedSearch ? '没有匹配的对话' : '还没有对话'}</p>
       )}
-      <ul className={styles.list}>
+      <ul className={styles.list} data-long-list="row">
         {items.map((conversation) => {
           const active = conversation.id === activeId
           return (
@@ -197,7 +200,7 @@ export function SidebarConversations({
                     <span className={styles.title}>{conversation.title || '未命名对话'}</span>
                   </span>
                   <span className={styles.sub}>
-                    {relativeTime(conversation.last_message_at ?? conversation.updated_at ?? null)}
+                    <ConversationTime conversation={conversation} />
                     {(conversation.message_count ?? 0) > 0
                       ? ` · ${conversation.message_count} 条消息`
                       : ''}
@@ -283,7 +286,7 @@ export function SidebarConversations({
           />
         </div>
         {allConversationsQuery.isLoading ? (
-          <p className={styles.hint}>正在加载对话…</p>
+          <SkeletonList rows={6} label="正在加载对话…" className={styles.skeletonList} />
         ) : allConversationsQuery.isError ? (
           <p className={styles.error} role="alert">
             {errorMessage(allConversationsQuery.error)}
@@ -291,7 +294,7 @@ export function SidebarConversations({
         ) : (allConversationsQuery.data?.items.length ?? 0) === 0 ? (
           <p className={styles.hint}>{allSearch.trim() ? '没有匹配的对话' : '还没有对话'}</p>
         ) : (
-          <ul className={styles.allList}>
+          <ul className={styles.allList} data-long-list="row">
             {allConversationsQuery.data?.items.map((conversation) => (
               <li key={conversation.id}>
                 <Link
@@ -304,7 +307,7 @@ export function SidebarConversations({
                     <span className={styles.title}>{conversation.title || '未命名对话'}</span>
                   </span>
                   <span className={styles.sub}>
-                    {relativeTime(conversation.last_message_at ?? conversation.updated_at ?? null)}
+                    <ConversationTime conversation={conversation} />
                     {(conversation.message_count ?? 0) > 0
                       ? ` · ${conversation.message_count} 条消息`
                       : ''}

@@ -19,6 +19,7 @@ import { cn } from '../lib/cn'
 import ui from '../components/ui/ui.module.css'
 import styles from './audit_page.module.css'
 import { ICON_SIZE } from '../lib/icon_size'
+import { SkeletonList } from '../components/ui/skeleton'
 
 type AuditRange = NonNullable<AuditListQuery['range']>
 
@@ -386,9 +387,7 @@ export function AuditPage() {
           aria-busy={auditQuery.isLoading}
         >
           {auditQuery.isLoading ? (
-            <div className={styles.stateBox} role="status">
-              <span className={ui.spinner} aria-hidden="true" /> 正在加载操作记录…
-            </div>
+            <SkeletonList rows={6} variant="table" label="正在加载操作记录…" />
           ) : auditQuery.isError ? (
             <div className={styles.stateBox} role="alert">
               <Icon name="alert" size={ICON_SIZE.xl} />
@@ -426,7 +425,7 @@ export function AuditPage() {
                       <th scope="col">结果</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody data-long-list="table">
                     {items.map((item) => {
                       const meta = formatMetadata(item)
                       return (

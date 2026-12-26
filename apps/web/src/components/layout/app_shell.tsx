@@ -6,6 +6,8 @@ import { chatApi, settingsApi, todosApi } from '../../api/endpoints'
 import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
 import { useLogoutFlow } from '../../lib/logout'
+import { BRAND_NAME, BRAND_MARK_SIZES } from '../../lib/brand'
+import { BrandMark } from '../ui/brand_mark'
 import { cn } from '../../lib/cn'
 import { FloatingPanel } from '../ui/floating_panel'
 import { Icon, type IconName } from '../ui/icon'
@@ -58,37 +60,6 @@ function readCollapsed(): boolean {
   } catch {
     return false
   }
-}
-
-function BrandLogo() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="as-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--as-color-accent-soft)" />
-          <stop offset="1" stopColor="var(--as-color-accent-soft)" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#as-logo-gradient)" />
-      <ellipse
-        cx="16"
-        cy="16.5"
-        rx="12"
-        ry="4.8"
-        fill="none"
-        stroke="var(--as-color-accent)"
-        strokeOpacity="0.25"
-        strokeWidth="1.1"
-        transform="rotate(-28 16 16.5)"
-      />
-      <circle cx="25.5" cy="9.5" r="2" fill="var(--as-color-accent)" />
-      <circle cx="6.5" cy="22.5" r="1.4" fill="var(--as-color-accent)" opacity="0.65" />
-      <path
-        d="M16 11.5 C16.5 14.5 17.3 16.5 20.5 16.5 C17.3 16.5 16.5 18.5 16 21.5 C15.5 18.5 14.7 16.5 11.5 16.5 C14.7 16.5 15.5 14.5 16 11.5 Z"
-        fill="var(--as-color-accent)"
-      />
-    </svg>
-  )
 }
 
 export function AppShell() {
@@ -224,11 +195,11 @@ export function AppShell() {
         )}
       >
         <div className={styles.sideHead}>
-          <NavLink to="/chat" className={styles.brand} aria-label="AgentStudio 对话首页">
+          <NavLink to="/chat" className={styles.brand} aria-label={`${BRAND_NAME} 对话首页`}>
             <span className={styles.logoBox}>
-              <BrandLogo />
+              <BrandMark size={BRAND_MARK_SIZES.base} />
             </span>
-            <span className={styles.brandName}>AgentStudio</span>
+            <span className={styles.brandName}>{BRAND_NAME}</span>
           </NavLink>
           <button
             type="button"

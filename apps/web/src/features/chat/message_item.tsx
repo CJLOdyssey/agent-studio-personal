@@ -8,12 +8,7 @@ import { formatRunStepLabel } from './chat_format'
 import type { LiveAttachment, LiveExchange, LiveToolCall } from './use_chat_stream'
 import styles from './chat_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
+import { formatBytes } from '../../lib/format'
 
 function AssistantAvatar() {
   return (

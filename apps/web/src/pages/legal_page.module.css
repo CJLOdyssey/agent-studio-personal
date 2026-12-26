@@ -10,24 +10,19 @@
   margin: 0 auto;
 }
 
-.logo {
-  display: block;
-  width: auto;
-  height: 30px;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-8);
   margin-bottom: var(--as-space-28);
 }
 
-/* 同 auth.css：深色主题切换到独立字标资源，避免滤镜在边缘产生毛刺。 */
-.logoDark {
-  display: none;
-}
-
-:root[data-theme='dark'] .logo {
-  display: none;
-}
-
-:root[data-theme='dark'] .logoDark {
-  display: block;
+.brand [data-brand-wordmark] {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
 }
 
 .title {

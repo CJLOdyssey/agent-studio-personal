@@ -1,0 +1,142 @@
+/* 骨架屏视觉。着色只走令牌，深浅主题自动继承；动画在 reduced-motion 下停止。 */
+
+.block {
+  display: block;
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-surface-pressed);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-12);
+  width: 100%;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-12);
+}
+
+/* 行：头像是固定直径，正文两行，整体高度贴近真实列表项，避免数据到达时跳动。 */
+.row .item {
+  padding: var(--as-space-12) var(--as-space-16);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+}
+
+.avatar {
+  flex: none;
+  width: var(--as-space-32);
+  height: var(--as-space-32);
+  border-radius: var(--as-radius-full);
+}
+
+.itemBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--as-space-8);
+  min-width: 0;
+}
+
+.title {
+  width: 38%;
+  height: 12px;
+}
+
+.subtitle {
+  width: 64%;
+  height: 10px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-8);
+}
+
+.line {
+  height: 10px;
+}
+
+.lineShort {
+  width: 62%;
+}
+
+/* 表格：四列等宽节奏，首列更宽，与审计/用量/操作记录的实际表格列宽同序。 */
+.table .item {
+  padding: var(--as-space-12) 0;
+  border-bottom: 1px solid var(--as-color-border-subtle);
+}
+
+.cell {
+  flex: 1;
+  height: 12px;
+}
+
+.cellWide {
+  flex: 2;
+}
+
+.cellNarrow {
+  flex: 0 0 72px;
+}
+
+/* 卡片网格：与知识库/资源库卡片列表一致的自动填充节奏。 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--as-space-16);
+}
+
+.grid .item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--as-space-8);
+  padding: var(--as-space-16);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+}
+
+.cardTitle {
+  width: 54%;
+  height: 14px;
+}
+
+.cardLine {
+  width: 100%;
+  height: 10px;
+}
+
+/* 详情页：标题 + 段落，用于整页加载而不是局部列表。 */
+.detail .item {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--as-space-8);
+  padding: 0;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  .item:nth-child(2n) .block {
+    animation-delay: 0.2s;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}

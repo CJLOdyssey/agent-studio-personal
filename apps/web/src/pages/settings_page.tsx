@@ -26,6 +26,7 @@ import { cn } from '../lib/cn'
 import ui from '../components/ui/ui.module.css'
 import styles from './settings_page.module.css'
 import { ICON_SIZE } from '../lib/icon_size'
+import { SkeletonList } from '../components/ui/skeleton'
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; description: string }> = [
   { value: 'light', label: '浅色', description: '始终使用明亮界面' },
@@ -563,11 +564,7 @@ export function SettingsPage() {
         </aside>
 
         <div className={styles.stack}>
-          {query.isLoading && (
-            <div className={styles.loading} role="status" aria-busy="true">
-              <span className={ui.spinner} aria-hidden="true" /> 正在加载设置…
-            </div>
-          )}
+          {query.isLoading && <SkeletonList rows={3} variant="detail" label="正在加载设置…" />}
           {query.isError && (
             <div className={ui.formError} role="alert">
               <Icon name="alert" size={ICON_SIZE.md} />
@@ -708,7 +705,7 @@ export function SettingsPage() {
                     <span className={styles.fieldLabel}>记忆列表（{memories.length} / 20）</span>
                   </div>
                   {memoriesQuery.isLoading ? (
-                    <p className={styles.muted}>正在加载长期记忆…</p>
+                    <SkeletonList rows={3} label="正在加载长期记忆…" />
                   ) : memoriesQuery.isError ? (
                     <p className={ui.formError} role="alert">
                       {errorMessage(memoriesQuery.error)}

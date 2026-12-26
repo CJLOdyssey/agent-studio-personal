@@ -10,6 +10,7 @@ import { formatDateTime } from '../../lib/format'
 import { isApiError } from '../../lib/errors'
 import styles from './notifications_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
 
 type NotificationFilter = 'all' | 'unread' | 'success' | 'info' | 'warning' | 'danger'
 
@@ -201,11 +202,7 @@ export function NotificationsPage() {
           </span>
         </div>
 
-        {notificationsQuery.isLoading && (
-          <div className={styles.state} role="status">
-            正在加载消息…
-          </div>
-        )}
+        {notificationsQuery.isLoading && <SkeletonList rows={6} label="正在加载消息…" />}
 
         {notificationsQuery.isError && (
           <div className={styles.state} role="alert">
@@ -232,7 +229,7 @@ export function NotificationsPage() {
         )}
 
         {items.length > 0 && (
-          <ul className={styles.list}>
+          <ul className={styles.list} data-long-list="row">
             {items.map((item) => {
               const meta = TYPE_META[item.type]
               const unread = item.read_at === null

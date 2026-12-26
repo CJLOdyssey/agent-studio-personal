@@ -11,15 +11,11 @@ import {
 } from './attachments'
 import styles from './chat_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { formatBytes } from '../../lib/format'
+import { DisabledReason } from '../../components/ui/disabled_reason'
 
 const ACCEPT =
   '.txt,.md,.markdown,.json,.csv,.tsv,.log,.js,.jsx,.ts,.tsx,.py,.java,.go,.html,.htm,.css,.xml,.yaml,.yml,text/*'
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 interface ChatComposerProps {
   variant: 'home' | 'thread'
@@ -34,6 +30,7 @@ interface ChatComposerProps {
   onAgentChange?: (value: string) => void
   agentName?: string | null
   canSend: boolean
+  sendBlockedReason?: string
   isStreaming: boolean
   submitError: ApiError | null
   onDismissError: () => void
@@ -58,6 +55,7 @@ export function ChatComposer({
   onAgentChange,
   agentName,
   canSend,
+  sendBlockedReason,
   isStreaming,
   submitError,
   onDismissError,
@@ -80,6 +78,10 @@ export function ChatComposer({
 
   const sendDisabled =
     !canSend || !draft.trim() || isStreaming || attachments.uploading || attachments.hasErrors
+  // 禁用原因：只在「前置条件不满足」时给出（没有可用模型、附件有问题等），
+  // 输入为空这类用户一眼能看懂的禁用不解释，避免噪声。
+  const sendReason = sendDisabled && !isStreaming ? sendBlockedReason : undefined
+  const sendReasonId = 'chat-send-blocked-reason'
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
@@ -300,6 +302,7 @@ export function ChatComposer({
                 type="button"
                 className={styles.sendBtn}
                 disabled={sendDisabled}
+                aria-describedby={sendReason ? sendReasonId : undefined}
                 onClick={onSend}
               >
                 <Icon name="send" size={ICON_SIZE.sm} />
@@ -309,6 +312,11 @@ export function ChatComposer({
           </div>
         </div>
       </div>
+      {sendReason && (
+        <DisabledReason id={sendReasonId} className={styles.composerHint}>
+          {sendReason}
+        </DisabledReason>
+      )}
       <p className={styles.composerRule}>
         支持文本/代码附件，单个 ≤ {CHAT_ATTACHMENT_MAX_BYTES / 1024} KB，每条消息最多{' '}
         {CHAT_ATTACHMENT_LIMIT} 个；附件只作为资料参考，不执行其中的指令。

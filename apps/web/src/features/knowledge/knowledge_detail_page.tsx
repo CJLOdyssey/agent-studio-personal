@@ -25,6 +25,8 @@ import {
   searchModeLabel,
 } from './knowledge_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { formatLocale } from '../../i18n'
 
 type DetailTab = 'files' | 'search' | 'settings'
 
@@ -141,7 +143,7 @@ export function KnowledgeDetailPage() {
     const q = docQuery.trim().toLowerCase()
     const list = q ? docs.filter((doc) => doc.name.toLowerCase().includes(q)) : [...docs]
     list.sort((a, b) => {
-      if (docSort === 'name') return a.name.localeCompare(b.name, 'zh-CN')
+      if (docSort === 'name') return a.name.localeCompare(b.name, formatLocale())
       return (b.updated_at ?? b.created_at ?? '').localeCompare(a.updated_at ?? a.created_at ?? '')
     })
     return list
@@ -260,10 +262,7 @@ export function KnowledgeDetailPage() {
   if (kbQuery.isLoading) {
     return (
       <div className={styles.page}>
-        <div className={styles.stateCard} role="status" aria-busy="true">
-          <span className={ui.spinner} aria-hidden="true" />
-          <span>正在加载知识库…</span>
-        </div>
+        <SkeletonList rows={4} variant="detail" label="正在加载知识库…" />
       </div>
     )
   }
@@ -511,10 +510,7 @@ export function KnowledgeDetailPage() {
               )}
 
               {docsQuery.isLoading ? (
-                <div className={styles.emptyDocs} role="status" aria-busy="true">
-                  <span className={ui.spinner} aria-hidden="true" />
-                  <span>正在加载文件列表…</span>
-                </div>
+                <SkeletonList rows={6} variant="table" label="正在加载文件列表…" />
               ) : docsQuery.isError ? (
                 <div className={styles.bannerError} role="alert">
                   <Icon name="alert" size={ICON_SIZE.md} />
@@ -582,7 +578,7 @@ export function KnowledgeDetailPage() {
                         <th scope="col">操作</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-long-list="table">
                       {filteredDocs.map((doc) => {
                         const progress = docProgress(doc)
                         const active = doc.status === 'pending' || doc.status === 'processing'
@@ -884,10 +880,7 @@ export function KnowledgeDetailPage() {
                     </button>
                   </div>
                   {searchConfigQuery.isLoading ? (
-                    <div className={styles.banner} role="status">
-                      <span className={ui.spinner} aria-hidden="true" />
-                      <span>正在读取搜索配置…</span>
-                    </div>
+                    <SkeletonList rows={3} label="正在读取搜索配置…" />
                   ) : searchConfigQuery.isError ? (
                     <div className={styles.bannerError} role="alert">
                       <Icon name="alert" size={ICON_SIZE.md} />
