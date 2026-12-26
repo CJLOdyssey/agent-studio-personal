@@ -102,6 +102,7 @@ export interface KnowledgeBase {
   reindex_job_id?: string | null
   document_count?: number
   chunk_count?: number
+  agent_count?: number
   created_at?: string
   updated_at?: string
 }
@@ -1361,7 +1362,7 @@ export interface operations {
   }
   'GET /knowledge-bases': {
     path: {}
-    query: { folder_id?: string | "root"; q?: string; sort?: "updated_at:desc" | "updated_at:asc" | "created_at:desc"; cursor?: string; limit?: number }
+    query: { folder_id?: string | "root"; q?: string; sort?: "updated_at:desc" | "updated_at:asc" | "created_at:desc" | "created_at:asc"; cursor?: string; limit?: number }
     headers: {}
     body: undefined
     response: {

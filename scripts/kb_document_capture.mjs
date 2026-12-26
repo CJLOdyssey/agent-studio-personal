@@ -94,9 +94,35 @@ const KB = {
   reindex_from_model_id: null,
   document_count: 3,
   chunk_count: 24,
+  agent_count: 2,
   created_at: '2026-12-10T08:00:00.000Z',
   updated_at: '2026-12-24T08:00:00.000Z',
 }
+const KB_LIST = [
+  KB,
+  {
+    ...KB,
+    id: 'kb-2',
+    name: '帮助中心文档',
+    description: '常见问题与使用指南，按模块整理',
+    document_count: 5,
+    chunk_count: 46,
+    agent_count: 1,
+    created_at: '2026-12-06T08:00:00.000Z',
+    updated_at: '2026-12-21T09:30:00.000Z',
+  },
+  {
+    ...KB,
+    id: 'kb-3',
+    name: '个人笔记',
+    description: null,
+    document_count: 0,
+    chunk_count: 0,
+    agent_count: 0,
+    created_at: '2026-12-02T08:00:00.000Z',
+    updated_at: '2026-12-05T02:10:00.000Z',
+  },
+]
 const SEARCH_CONFIG = {
   search_mode: 'mixed',
   embedding_weight: 0.5,
@@ -208,7 +234,7 @@ async function stub(page) {
     if (path === '/v1/settings/memories') return json(route, { items: [] })
     if (path === '/v1/providers') return json(route, { items: [PROVIDER] })
     if (path === '/v1/models' || path === '/v1/models/models') return json(route, { items: MODELS })
-    if (path === '/v1/knowledge-bases') return json(route, { items: [KB], next_cursor: null })
+    if (path === '/v1/knowledge-bases') return json(route, { items: KB_LIST, next_cursor: null })
     if (path === '/v1/knowledge-bases/kb-1') return json(route, KB)
     if (path === '/v1/knowledge-bases/kb-1/agents')
       return json(route, { items: [{ id: 'agent-1', name: '售前顾问' }] })
@@ -258,15 +284,101 @@ try {
     localStorage.setItem('agentstudio.sidebar_collapsed', '0')
   })
 
-  // 1) 知识库列表
+  // 1) 知识库列表：单行头部（标题+搜索+排序）、批量管理、新建分裂按钮、3 卡
   await page.goto(`${BASE}/knowledge`, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(400)
-  const listProbe = await page.evaluate(() => ({
-    hasKb: document.body.innerText.includes('产品手册'),
-    cards: document.querySelectorAll('[class*="kbCard"]').length,
-  }))
-  record('kb_list_shows_one_kb', listProbe.hasKb, listProbe)
+  await page.waitForTimeout(500)
+  const listProbe = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('[class*="kbCardProto"]')]
+    const text = document.body.innerText
+    const rect = (selector) => {
+      const node = document.querySelector(selector)
+      if (!node) return null
+      const box = node.getBoundingClientRect()
+      return { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width) }
+    }
+    return {
+      cardCount: cards.length,
+      names: cards.map(
+        (card) => card.querySelector('[class*="kbCardName"]')?.textContent?.trim() ?? '',
+      ),
+      appLabels: cards.map(
+        (card) => card.querySelector('[class*="kbCardApps"]')?.textContent?.trim() ?? '',
+      ),
+      footTimes: cards.map(
+        (card) => card.querySelector('[class*="kbCardTime"]')?.textContent?.trim() ?? '',
+      ),
+      hasSearch: Boolean(document.querySelector('input[aria-label="搜索知识库名称"]')),
+      hasSort: text.includes('最近修改'),
+      hasBatchToggle: [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === '批量管理',
+      ),
+      hasCreateSplit: Boolean(document.querySelector('button[aria-label="新建与导入选项"]')),
+      menuButtons: cards.map(
+        (card) =>
+          card.querySelector('button[aria-haspopup="menu"]')?.getAttribute('aria-label') ?? '',
+      ),
+      headerTitle: rect('[class*="listTitle"]'),
+      searchBox: rect('input[aria-label="搜索知识库名称"]'),
+    }
+  })
+  record(
+    'kb_list_matches_prototype',
+    listProbe.cardCount === 3 &&
+      listProbe.names.join(',') === '产品手册,帮助中心文档,个人笔记' &&
+      listProbe.appLabels.join(',') === '应用 2,应用 1,应用 0' &&
+      listProbe.hasSearch &&
+      listProbe.hasSort &&
+      listProbe.hasBatchToggle &&
+      listProbe.hasCreateSplit &&
+      listProbe.menuButtons.every((label) => label.startsWith('更多操作')) &&
+      listProbe.headerTitle !== null &&
+      Math.abs(listProbe.headerTitle.y - listProbe.searchBox.y) <= 16,
+    listProbe,
+  )
   await page.screenshot({ path: join(OUT, 'kb_list_light.png') })
+
+  // 1.1) 批量态：勾选框 + 底部悬浮条
+  await page.getByRole('button', { name: '批量管理' }).click()
+  await page.waitForTimeout(200)
+  await page.getByRole('checkbox', { name: '选择知识库 帮助中心文档' }).click()
+  await page.waitForTimeout(200)
+  const batchProbe = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('[class*="kbCardProto"]')]
+    const bar = document.querySelector('[role="region"][aria-label="批量管理操作栏"]')
+    return {
+      checkboxes: document.querySelectorAll('[role="checkbox"][aria-label^="选择知识库"]').length,
+      selectedCards: document.querySelectorAll('[class*="kbCardSelected"]').length,
+      barText: bar?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      barFixed: bar ? getComputedStyle(bar).position : '',
+    }
+  })
+  record(
+    'kb_list_batch_state',
+    batchProbe.checkboxes === 3 &&
+      batchProbe.selectedCards === 1 &&
+      batchProbe.barText.includes('已选 1 项') &&
+      batchProbe.barText.includes('移动到') &&
+      batchProbe.barText.includes('批量删除'),
+    batchProbe,
+  )
+  await page.screenshot({ path: join(OUT, 'kb_list_batch_light.png') })
+
+  // 1.2) 新建分裂按钮下拉
+  await page.getByRole('button', { name: '批量管理' }).click()
+  await page.getByRole('button', { name: '新建与导入选项' }).click()
+  await page.waitForTimeout(200)
+  const createMenuProbe = await page.evaluate(() => {
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map(
+      (item) => item.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    )
+    return { items }
+  })
+  record(
+    'kb_list_create_split_menu',
+    createMenuProbe.items.some((item) => item.includes('新建文件夹')),
+    createMenuProbe,
+  )
+  await page.screenshot({ path: join(OUT, 'kb_list_create_menu_light.png') })
 
   // 2) 单知识库详情：两 tab + 9 列文件表 + 信息卡
   await page.goto(`${BASE}/knowledge/kb-1`, { waitUntil: 'networkidle' })

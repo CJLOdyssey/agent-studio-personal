@@ -19,7 +19,7 @@ const SRC_ROOT = new URL('..', import.meta.url).pathname
 /** Scrollable wrappers that hold a wide data table: file that renders it + wrapper class. */
 const SCROLL_WRAPPERS: Array<{ file: string; className: string; label: string }> = [
   {
-    file: 'features/knowledge/knowledge_detail_page.tsx',
+    file: 'features/knowledge/kb_documents_tab.tsx',
     className: 'styles.tableScroll',
     label: '知识库文件列表，可横向滚动',
   },

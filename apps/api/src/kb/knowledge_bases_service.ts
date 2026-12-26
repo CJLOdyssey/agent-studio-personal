@@ -160,6 +160,7 @@ export interface KnowledgeBaseView {
   reindex_job_id: string | null
   document_count: number
   chunk_count: number
+  agent_count: number
   created_at: string
   updated_at: string
 }
@@ -281,6 +282,7 @@ interface KnowledgeBaseRow {
   reindex_job_id: string | null
   document_count: number | string
   chunk_count: number | string
+  agent_count: number | string
   created_at: Date
   updated_at: Date
 }
@@ -326,6 +328,8 @@ const KB_COLUMNS = `
      WHERE d.kb_id = kb.id AND d.user_id = kb.user_id) AS document_count,
   (SELECT COALESCE(sum(d.chunk_count), 0)::int FROM kb_documents d
      WHERE d.kb_id = kb.id AND d.user_id = kb.user_id) AS chunk_count,
+  (SELECT count(*)::int FROM agents a
+     WHERE a.user_id = kb.user_id AND kb.id = ANY(a.kb_ids)) AS agent_count,
   kb.created_at, kb.updated_at`
 
 const DOCUMENT_COLUMNS = `
@@ -431,6 +435,7 @@ function mapKnowledgeBase(row: KnowledgeBaseRow): KnowledgeBaseView {
     reindex_job_id: row.reindex_job_id,
     document_count: Number(row.document_count),
     chunk_count: Number(row.chunk_count),
+    agent_count: Number(row.agent_count),
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
   }
@@ -946,7 +951,9 @@ export class KnowledgeBasesService {
       ])
     }
     const sort = typeof query.sort === 'string' ? query.sort : 'updated_at:desc'
-    if (!['updated_at:desc', 'updated_at:asc', 'created_at:desc'].includes(sort)) {
+    if (
+      !['updated_at:desc', 'updated_at:asc', 'created_at:desc', 'created_at:asc'].includes(sort)
+    ) {
       throw new AppError(400, 'VALIDATION_ERROR', '排序参数不支持', [
         { field: 'sort', reason: 'invalid' },
       ])

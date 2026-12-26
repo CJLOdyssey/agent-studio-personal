@@ -14,6 +14,7 @@ import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
+import { downloadCsv } from '../../lib/download_csv'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { SearchConfigModal } from './search_config_modal'
@@ -289,20 +290,7 @@ export function KnowledgeDetailPage() {
         doc.updated_at ?? '',
       ])
     }
-    const body = rows
-      .map((row) =>
-        row.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(','),
-      )
-      .join('\r\n')
-    const blob = new Blob([`\uFEFF${body}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${kb.name}-文件清单.csv`
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    URL.revokeObjectURL(url)
+    downloadCsv(`${kb.name}-文件清单.csv`, rows)
     toast('已导出文件清单', 'success')
   }
 

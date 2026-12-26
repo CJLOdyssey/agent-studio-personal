@@ -7,6 +7,7 @@ import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { formatDateTime, formatNumber } from '../../lib/format'
+import { downloadCsv } from '../../lib/download_csv'
 import { ICON_SIZE } from '../../lib/icon_size'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
@@ -27,24 +28,6 @@ function chunkModeLabel(mode: string | undefined): string {
   if (mode === 'custom') return '自定义分段'
   if (mode === 'qa') return '问答对提取'
   return '自动分段'
-}
-
-function csvCell(value: string | number | null | undefined): string {
-  const text = value == null ? '' : String(value)
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-function downloadCsv(filename: string, rows: Array<Array<string | number | null | undefined>>) {
-  const body = rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
-  const blob = new Blob([`\uFEFF${body}`], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
 }
 
 interface Props {

@@ -701,7 +701,7 @@
 }
 
 .docTable td {
-  padding: var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8);
   border-top: 1px solid var(--as-color-border-subtle);
   color: var(--as-color-text-primary);
   vertical-align: middle;
@@ -1879,8 +1879,8 @@
 
 .toggleThumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: var(--as-space-2);
+  left: var(--as-space-2);
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -1891,10 +1891,11 @@
 .toggleOn {
   border-color: var(--as-color-accent-solid);
   background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
 }
 
 .toggleOn .toggleThumb {
-  transform: translateX(16px);
+  transform: translateX(var(--as-space-16));
   background: var(--as-color-text-on-accent);
 }
 
@@ -1915,6 +1916,7 @@
 .checkOn {
   border-color: var(--as-color-accent-solid);
   background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
 }
 
 .check:focus-visible {
@@ -2264,7 +2266,7 @@
 }
 
 .metaMono {
-  font-family: var(--as-font-family-mono, ui-monospace, monospace);
+  font-family: var(--as-font-mono);
 }
 
 /* —— 测试分栏 —— */
@@ -2382,6 +2384,16 @@
   cursor: pointer;
 }
 
+.folderPickOn {
+  border-color: var(--as-color-accent);
+  background: var(--as-color-accent-soft);
+}
+
+.folderPickHint {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+}
+
 .sideSelect {
   margin-top: var(--as-space-4);
   width: 100%;
@@ -2394,5 +2406,534 @@
 
   .testLayout {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 知识库列表页（原型 fg-list-head / fg-kb-grid） ---------- */
+
+.listHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-12);
+  min-height: 36px;
+}
+
+.listTitleBox {
+  flex: none;
+}
+
+.listTitle {
+  margin: 0;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-2xl);
+  font-weight: var(--as-font-weight-bold);
+}
+
+.listCrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  font-size: var(--as-font-size-2xl);
+  font-weight: var(--as-font-weight-bold);
+}
+
+.listCrumbLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--as-color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.listCrumbLink:hover {
+  color: var(--as-color-accent);
+}
+
+.listCrumbSep {
+  color: var(--as-color-text-muted);
+  font-weight: var(--as-font-weight-regular);
+}
+
+.listCrumbCurrent {
+  overflow: hidden;
+  color: var(--as-color-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listFilters {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+}
+
+.listSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  width: 250px;
+  height: 36px;
+  padding: 0 var(--as-space-8);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-muted);
+}
+
+.listSearch:focus-within {
+  border-color: var(--as-color-accent);
+  box-shadow: var(--as-focus-ring);
+}
+
+.listSearch input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--as-color-text-primary);
+  font: inherit;
+  font-size: var(--as-font-size-base);
+  outline: none;
+}
+
+.listSearchClear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.filterWrap {
+  position: relative;
+}
+
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  height: 36px;
+  padding: 0 var(--as-space-12);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-surface-card);
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-base);
+  cursor: pointer;
+}
+
+.filterBtn:hover {
+  border-color: var(--as-color-border-strong);
+}
+
+.filterTitle {
+  color: var(--as-color-text-muted);
+}
+
+.filterDiv {
+  width: 1px;
+  height: 14px;
+  background: var(--as-color-border);
+}
+
+.filterValue {
+  color: var(--as-color-text-primary);
+}
+
+.menuItemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-12);
+}
+
+.menuItemStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-2);
+  width: 100%;
+  padding: var(--as-space-8) var(--as-space-8);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItemStack:hover {
+  background: var(--as-color-surface-hover);
+}
+
+.menuItemStack small {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+}
+
+.listSpacer {
+  flex: 1;
+}
+
+.listActions {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+}
+
+.createSplit {
+  display: inline-flex;
+  align-items: stretch;
+  position: relative;
+}
+
+.createCaret {
+  padding: 0 var(--as-space-8);
+  border-left: 1px solid var(--as-color-accent-hover);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.createSplit > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.createSplit > button {
+  border-radius: var(--as-radius-sm);
+}
+
+.batchToggleOn {
+  border-color: var(--as-color-accent);
+  color: var(--as-color-accent);
+}
+
+.folderShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--as-space-12);
+}
+
+.folderShellSplit {
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+
+.listMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-12);
+}
+
+.kbGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--as-space-20);
+}
+
+.kbCardProto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  padding: var(--as-space-20) var(--as-space-20) var(--as-space-12);
+  border: 1px solid var(--as-color-border);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-sm);
+  transition:
+    border-color var(--as-duration-fast) var(--as-ease-standard),
+    box-shadow var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.kbCardProto:hover {
+  border-color: var(--as-color-accent-border);
+  box-shadow: var(--as-shadow-md);
+}
+
+.kbCardSelecting {
+  cursor: pointer;
+}
+
+.kbCardSelected {
+  border-color: var(--as-color-accent);
+  background: var(--as-color-accent-soft);
+  box-shadow: none;
+}
+
+.kbCardHit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.kbCardHit:focus-visible {
+  outline: none;
+  box-shadow: var(--as-focus-ring);
+}
+
+.kbCardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.kbCardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  min-width: 0;
+}
+
+.kbCardAvatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--as-radius-sm);
+  background: var(--as-color-accent-solid);
+  color: var(--as-color-text-on-accent);
+  font-size: var(--as-font-size-sm);
+  font-weight: var(--as-font-weight-semibold);
+}
+
+.kbCardName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-lg);
+  font-weight: var(--as-font-weight-regular);
+  line-height: var(--as-line-height-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbCardTopRight {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  pointer-events: auto;
+}
+
+.kbCardIntro {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  margin: var(--as-space-12) 0;
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+  line-height: var(--as-line-height-normal);
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.kbCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--as-space-8);
+  height: 24px;
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-base);
+  font-weight: var(--as-font-weight-medium);
+}
+
+.kbCardFootRight {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--as-space-2);
+  pointer-events: auto;
+}
+
+/* 原型：常态隐藏，悬停或键盘聚焦时出现「更多」入口 */
+.kbCardMore {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  color: var(--as-color-icon-muted);
+  transition: opacity var(--as-duration-fast) var(--as-ease-standard);
+}
+
+.kbCardMore::after {
+  position: absolute;
+  inset: calc(-1 * var(--as-space-6));
+  content: '';
+}
+
+.kbCardProto:hover .kbCardMore,
+.kbCardProto:focus-within .kbCardMore {
+  opacity: 1;
+}
+
+.kbCardMore:hover {
+  background: var(--as-color-surface-hover);
+}
+
+.kbCardApps,
+.kbCardTime {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-4);
+}
+
+.batchBar {
+  position: fixed;
+  bottom: var(--as-space-24);
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-16);
+  padding: var(--as-space-8) var(--as-space-16);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+  box-shadow: var(--as-shadow-lg);
+  transform: translateX(-50%);
+}
+
+.batchAll {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+}
+
+.batchCount {
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+}
+
+.batchActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-8);
+}
+
+.listEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--as-space-8);
+  padding: var(--as-space-48) var(--as-space-16);
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+  text-align: center;
+}
+
+.listEmpty b {
+  color: var(--as-color-text-primary);
+  font-size: var(--as-font-size-base);
+}
+
+.listEmptyIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--as-radius-full);
+  background: var(--as-color-surface-raised);
+  color: var(--as-color-text-muted);
+}
+
+.folderPanel {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-space-8);
+  padding: var(--as-space-16);
+  border: 1px solid var(--as-color-border-subtle);
+  border-radius: var(--as-radius-lg);
+  background: var(--as-color-surface-card);
+}
+
+.folderPanelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-8);
+  color: var(--as-color-text-primary);
+}
+
+.folderPanelName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--as-font-size-base);
+  font-weight: var(--as-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folderPanelIntro {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+}
+
+.folderPanelDiv {
+  height: 1px;
+  background: var(--as-color-border-subtle);
+}
+
+.folderPanelLabel {
+  color: var(--as-color-text-muted);
+  font-size: var(--as-font-size-sm);
+}
+
+.folderPanelDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--as-space-6);
+  padding: var(--as-space-6) var(--as-space-8);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-color-danger-text);
+  font-size: var(--as-font-size-sm);
+  cursor: pointer;
+}
+
+.folderPanelDanger:hover {
+  background: var(--as-color-danger-soft);
+}
+
+.confirmHint {
+  margin: 0 0 var(--as-space-8);
+  color: var(--as-color-text-secondary);
+  font-size: var(--as-font-size-sm);
+}
+
+.fieldError {
+  margin: var(--as-space-8) 0 0;
+  color: var(--as-color-danger-text);
+  font-size: var(--as-font-size-sm);
+}
+
+@media (max-width: 1023px) {
+  .folderShellSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listSearch {
+    width: 100%;
+  }
+
+  .listFilters {
+    flex: 1 1 100%;
   }
 }

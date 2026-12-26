@@ -69,6 +69,7 @@ const listKb = vi.mocked(kbApi.list)
 const createKb = vi.mocked(kbApi.create)
 const getKb = vi.mocked(kbApi.get)
 const removeKb = vi.mocked(kbApi.remove)
+const updateKb = vi.mocked(kbApi.update)
 const reindexKb = vi.mocked(kbApi.reindex)
 const listDocuments = vi.mocked(kbApi.listDocuments)
 const getSearchConfig = vi.mocked(kbApi.getSearchConfig)
@@ -170,6 +171,7 @@ const baseKb: KnowledgeBase = {
   reindex_from_model_id: null,
   document_count: 1,
   chunk_count: 3,
+  agent_count: 2,
   created_at: '2026-12-20T08:00:00.000Z',
   updated_at: '2026-12-21T09:30:00.000Z',
 }
@@ -294,7 +296,8 @@ describe('KnowledgeListPage', () => {
   it('rejects empty name and duplicate name, and filters vision models by capability', async () => {
     const user = userEvent.setup()
     renderAt('/knowledge')
-    await screen.findByRole('heading', { name: '产品手册' })
+    await screen.findByText('产品手册')
+    expect(screen.getByText('应用 2')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /新建知识库/ }))
     const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
@@ -332,23 +335,28 @@ describe('KnowledgeListPage', () => {
   })
 
   it('navigates folders and creates, edits, and deletes folders with real API calls', async () => {
-    listFolders.mockResolvedValue({ items: [productFolder] })
     const updatedFolder = { ...productFolder, name: '产品资料库' }
+    listFolders
+      .mockResolvedValueOnce({ items: [productFolder] })
+      .mockResolvedValue({ items: [updatedFolder] })
     updateFolder.mockResolvedValueOnce(updatedFolder)
     createFolder.mockResolvedValueOnce(customerFolder)
     deleteFolder.mockResolvedValueOnce(undefined)
     const user = userEvent.setup()
     renderAt('/knowledge')
-    await screen.findByRole('heading', { name: '产品手册' })
-    await screen.findByRole('button', { name: /产品资料/ })
+    await screen.findByText('产品手册')
+    await screen.findByRole('button', { name: '打开文件夹 产品资料' })
 
     listKb.mockClear()
-    await user.click(screen.getByRole('button', { name: /产品资料/ }))
+    await user.click(screen.getByRole('button', { name: '打开文件夹 产品资料' }))
     await waitFor(() =>
       expect(listKb).toHaveBeenCalledWith(expect.objectContaining({ folder_id: productFolder.id })),
     )
+    expect(await screen.findByRole('complementary', { name: '文件夹信息' })).toHaveTextContent(
+      '产品与方案资料',
+    )
 
-    await user.click(screen.getByRole('button', { name: '编辑文件夹' }))
+    await user.click(screen.getByRole('button', { name: '编辑信息' }))
     const editDialog = await screen.findByRole('dialog', { name: '编辑文件夹' })
     expect(within(editDialog).getByLabelText('文件夹名称')).toHaveValue('产品资料')
     await user.clear(within(editDialog).getByLabelText('文件夹名称'))
@@ -362,7 +370,10 @@ describe('KnowledgeListPage', () => {
     )
     expect(await screen.findByText('文件夹已更新')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '新建文件夹' }))
+    await user.click(screen.getByRole('button', { name: '我的知识库' }))
+    await user.click(await screen.findByRole('button', { name: '打开文件夹 产品资料库' }))
+    await user.click(screen.getByRole('button', { name: '新建与导入选项' }))
+    await user.click(await screen.findByRole('menuitem', { name: /新建文件夹/ }))
     const createDialog = await screen.findByRole('dialog', { name: '新建文件夹' })
     await user.click(within(createDialog).getByRole('button', { name: '创建文件夹' }))
     expect(await within(createDialog).findByText('请输入文件夹名称')).toBeInTheDocument()
@@ -382,9 +393,65 @@ describe('KnowledgeListPage', () => {
     expect(confirmDialog).toHaveTextContent('其中的 2 个知识库会移回根目录')
     await user.click(within(confirmDialog).getByRole('button', { name: '确认删除' }))
     await waitFor(() => expect(deleteFolder).toHaveBeenCalledWith(productFolder.id))
+    expect(await screen.findByRole('heading', { name: '我的知识库' })).toBeInTheDocument()
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true'),
+      expect(listKb).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ folder_id: 'folder-1' }),
+      ),
     )
+  })
+
+  it('sorts and batch deletes knowledge bases from the prototype toolbar', async () => {
+    const user = userEvent.setup()
+    renderAt('/knowledge')
+    await screen.findByText('产品手册')
+    expect(screen.getByText('应用 2')).toBeInTheDocument()
+
+    listKb.mockClear()
+    await user.click(screen.getByRole('button', { name: /排序/ }))
+    await user.click(await screen.findByRole('menuitemradio', { name: '最早创建' }))
+    await waitFor(() =>
+      expect(listKb).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'created_at:asc' })),
+    )
+
+    await user.click(screen.getByRole('button', { name: '批量管理' }))
+    const bar = await screen.findByRole('region', { name: '批量管理操作栏' })
+    expect(within(bar).getByText('批量删除')).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: '选择知识库 产品手册' }))
+    expect(within(bar).getByText(/已选/)).toHaveTextContent('已选 1 项')
+    expect(within(bar).getByText('批量删除')).toBeEnabled()
+
+    await user.click(within(bar).getByText('批量删除'))
+    const confirmDialog = await screen.findByRole('dialog', { name: '删除 1 个知识库' })
+    const confirmButton = within(confirmDialog).getByRole('button', { name: '确认删除' })
+    expect(confirmButton).toBeDisabled()
+    await user.type(within(confirmDialog).getByLabelText('输入删除确认批量删除'), '删除')
+    expect(confirmButton).toBeEnabled()
+    await user.click(confirmButton)
+    await waitFor(() => expect(removeKb).toHaveBeenCalledWith('kb-1'))
+    expect(await screen.findByText('知识库「产品手册」已删除')).toBeInTheDocument()
+  })
+
+  it('edits knowledge base info from the card menu', async () => {
+    updateKb.mockResolvedValueOnce({ ...baseKb, name: '产品手册库' })
+    const user = userEvent.setup()
+    renderAt('/knowledge')
+    await screen.findByText('产品手册')
+
+    await user.click(screen.getByRole('button', { name: '更多操作 产品手册' }))
+    await user.click(await screen.findByRole('menuitem', { name: '编辑信息' }))
+    const dialog = await screen.findByRole('dialog', { name: '编辑信息' })
+    expect(within(dialog).getByLabelText('名称')).toHaveValue('产品手册')
+    await user.clear(within(dialog).getByLabelText('名称'))
+    await user.type(within(dialog).getByLabelText('名称'), '产品手册库')
+    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+    await waitFor(() =>
+      expect(updateKb).toHaveBeenCalledWith('kb-1', {
+        name: '产品手册库',
+        description: '售前与售后文档',
+      }),
+    )
+    expect(await screen.findByText('知识库信息已更新')).toBeInTheDocument()
   })
 
   it('assigns the selected folder when creating a knowledge base', async () => {
@@ -397,7 +464,7 @@ describe('KnowledgeListPage', () => {
     })
     const user = userEvent.setup()
     renderAt('/knowledge')
-    await screen.findByRole('heading', { name: '产品手册' })
+    await screen.findByText('产品手册')
     await user.click(screen.getByRole('button', { name: /新建知识库/ }))
     const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
     await waitFor(() =>
@@ -427,7 +494,8 @@ describe('KnowledgeListPage', () => {
     listKb.mockResolvedValue({ items: [], next_cursor: null })
     const user = userEvent.setup()
     const view = renderAt('/knowledge')
-    await screen.findByText('还没有知识库')
+    await screen.findByRole('button', { name: '打开文件夹 产品资料' })
+    expect(screen.queryByText('还没有知识库')).not.toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: /新建知识库/ })[0]!)
     const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
