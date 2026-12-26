@@ -158,7 +158,7 @@
   width: 100%;
   min-height: 84px;
   max-height: 200px;
-  padding: var(--as-space-14, 14px) var(--as-space-16) var(--as-space-8);
+  padding: var(--as-space-12, 12px) var(--as-space-16) var(--as-space-8);
   border: 0;
   outline: none;
   resize: none;
@@ -271,7 +271,7 @@
   height: 32px;
   min-width: 0;
   max-width: 280px;
-  padding: 0 var(--as-space-8) 0 var(--as-space-10);
+  padding: 0 var(--as-space-8) 0 var(--as-space-8);
   border: 1px solid transparent;
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-pressed);
@@ -325,7 +325,7 @@
   gap: var(--as-space-6);
   height: 32px;
   max-width: 220px;
-  padding: 0 var(--as-space-10);
+  padding: 0 var(--as-space-8);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-pressed);
   color: var(--as-color-text-secondary);
@@ -344,7 +344,7 @@
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-raised);
-  box-shadow: var(--as-shadow-md, 0 12px 32px color-mix(in srgb, #172033 18%, transparent));
+  box-shadow: var(--as-shadow-md);
   animation: composerPop var(--as-duration-fast) ease-out;
 }
 
@@ -384,7 +384,7 @@
   align-items: center;
   gap: var(--as-space-8);
   width: 100%;
-  padding: var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -449,7 +449,7 @@
   gap: var(--as-space-6);
   width: 100%;
   height: 32px;
-  padding: 0 var(--as-space-10);
+  padding: 0 var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -481,7 +481,7 @@
 }
 
 .pickerEmptyDesc {
-  margin: var(--as-space-4) 0 var(--as-space-10);
+  margin: var(--as-space-4) 0 var(--as-space-8);
   color: var(--as-color-text-muted);
   font-size: 11px;
   line-height: 1.5;
@@ -521,7 +521,7 @@
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-lg);
   background: var(--as-color-surface-raised);
-  box-shadow: var(--as-shadow-md, 0 12px 32px color-mix(in srgb, #172033 18%, transparent));
+  box-shadow: var(--as-shadow-md);
   animation: composerPop var(--as-duration-fast) ease-out;
 }
 
@@ -531,7 +531,7 @@
   gap: var(--as-space-8);
   width: 100%;
   height: 36px;
-  padding: 0 var(--as-space-10);
+  padding: 0 var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -626,7 +626,7 @@
   align-items: flex-start;
   gap: var(--as-space-8);
   width: 100%;
-  padding: var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8);
   border: 0;
   border-radius: var(--as-radius-sm);
   background: transparent;
@@ -705,14 +705,14 @@
 }
 
 .kbError {
-  padding: var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8);
   color: var(--as-color-danger-text);
   font-size: var(--as-font-size-sm);
 }
 
 .kbProjectNote {
   margin: var(--as-space-6) var(--as-space-4) 0;
-  padding: var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8);
   border-radius: var(--as-radius-sm);
   background: var(--as-color-accent-soft);
   color: var(--as-color-text-secondary);
@@ -953,7 +953,7 @@
   min-width: 200px;
   height: 56px;
   flex: none;
-  padding: var(--as-space-8) var(--as-space-8) var(--as-space-8) var(--as-space-10);
+  padding: var(--as-space-8) var(--as-space-8) var(--as-space-8) var(--as-space-8);
   border: 1px solid var(--as-color-border);
   border-radius: var(--as-radius-md);
   background: var(--as-color-surface-card);
