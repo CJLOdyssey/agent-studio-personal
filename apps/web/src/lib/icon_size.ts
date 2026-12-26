@@ -9,7 +9,6 @@ export const ICON_SIZE = {
   md: 16,
   lg: 20,
   xl: 24,
-  xxl: 32,
 } as const
 
 export type IconSize = (typeof ICON_SIZE)[keyof typeof ICON_SIZE]

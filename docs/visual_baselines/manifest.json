@@ -15,7 +15,7 @@
     "state_expression",
     "composer_attachments"
   ],
-  "generated_at": "2026-12-26T09:21:32.508Z",
+  "generated_at": "2026-12-26T09:30:26.792Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -751,7 +751,7 @@
     },
     {
       "path": "state_expression/audit_skeleton.png",
-      "sha256": "2b4f99265f31ba6a4159ad9377a846848dbbdc5164fb29b6afff354718a84c9c",
+      "sha256": "5618ea8435e684ad93a1d62d2a6b0bf4b495a68ab964b4666f476d06dca071a9",
       "viewport": "1280x800@2x",
       "theme": "dark",
       "captured_at": "2026-12-26",
