@@ -11,6 +11,7 @@
  * 期望值全部取自注册表与磁盘的真实状态，不从被测代码反推。
  */
 import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -99,5 +100,27 @@ describe('visual pages registry', () => {
 
   it('像素阈值与容差与文档口径一致（0.1% / 12 每通道）', () => {
     expect(manifest.threshold).toEqual({ tolerance_per_channel: 12, ratio: 0.001 })
+  })
+
+  it('采集链路自身的改动按全屏复验', () => {
+    const map = (files: string) =>
+      JSON.parse(
+        execFileSync(process.execPath, ['scripts/visual_screens.mjs', '--screens-for', files], {
+          cwd: REPO,
+          encoding: 'utf8',
+        }),
+      ) as { screens: string[]; reason: string }
+    const all = registry.screens.map((screen) => screen.name)
+    expect(map('scripts/visual_screens.mjs').screens).toEqual(all)
+    expect(map('apps/web/src/styles/base.css').screens).toEqual(all)
+    expect(map('docs/ui_system_spec.md').screens).toEqual([])
+  })
+
+  it('浏览器二进制按版本推导，不写死缓存绝对路径', () => {
+    const source = readFileSync(join(REPO, 'scripts/visual_screens.mjs'), 'utf8')
+    expect(source, '不得写死某个机器上的浏览器绝对路径').not.toContain(
+      '/home/user/.cache/ms-playwright',
+    )
+    expect(source, '必须锚定 headless shell 同源二进制').toContain('chromium_headless_shell-')
   })
 })

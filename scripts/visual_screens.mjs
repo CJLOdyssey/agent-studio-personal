@@ -10,6 +10,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,6 +31,16 @@ export function loadRegistry() {
  * 宁可慢一点，也不允许「改了却没人比」。
  */
 export function screensForFiles(files, registry = loadRegistry()) {
+  // 采集链路自身（渲染环境、采集参数、像素比对）一变，所有 golden 的可得性都变，
+  // 必须全屏复验——2026-12-27 的假阳性就是「只改脚本、脚本把浏览器换了」引起的。
+  const tooling = files.filter((file) => /^scripts\/visual_/.test(file))
+  if (tooling.length) {
+    return {
+      screens: registry.screens.map((screen) => screen.name),
+      reason: `采集链路改动：${tooling.join('、')}`,
+      unmapped: [],
+    }
+  }
   const webFiles = files
     .filter((file) => file.startsWith('apps/web/src/'))
     .map((file) => file.slice('apps/web/src/'.length))
@@ -323,4 +334,17 @@ function findHeadlessShell(chromium) {
   const exact = candidates.find((item) => item.version === defaultVersion)
   if (exact) return exact.binary
   return candidates.sort((a, b) => b.version - a.version)[0].binary
+}
+
+// 供守卫调用：`node scripts/visual_screens.mjs --screens-for a/b.ts,scripts/visual_x.mjs`
+// 打印映射结果。守卫必须能验证「哪些改动会触发哪些屏」，而映射逻辑只在这里实现一次。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const index = process.argv.indexOf('--screens-for')
+  if (index >= 0) {
+    const files = (process.argv[index + 1] ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    console.log(JSON.stringify(screensForFiles(files)))
+  }
 }
