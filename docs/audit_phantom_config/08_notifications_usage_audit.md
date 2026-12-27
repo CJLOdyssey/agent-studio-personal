@@ -1,6 +1,6 @@
 # 08 · 通知 / 用量 / 操作记录 配置真实性核验
 
-**结论**：0 处配置不成立，16 个字段行已确认真实。三个模块都以"只读视图 + 服务端筛选"为主，几乎不存在可配项，假配置风险天然低。仅有一处"来源档位永远为空"的显示层瑕疵，根因在 01 的 K2，不在本模块。
+**结论**：0 处配置不成立，16 个字段行已确认真实。三个模块都以"只读视图 + 服务端筛选"为主，几乎不存在可配项，假配置风险天然低。仅有一处"来源档位永远为空"的显示层瑕疵，根因在 01 的 01-1，不在本模块。
 
 **入口**：`/notifications`、`/usage`、`/settings/audit`
 **代码**：`apps/web/src/features/notifications/*`、`apps/web/src/features/usage/*`、`apps/web/src/pages/audit_page.tsx`、`apps/api/src/notifications/*`、`apps/api/src/audit/*`、`apps/api/src/settings/{settings.controller,settings.service,settings_validation}.ts`
@@ -22,7 +22,7 @@ grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 | 标记已读 / 全部已读 | 有 | 落 `read_at`（单条 `:198-199`） | 未读数随之变化 | 真实 |
 | 通知产出与幂等 | 由 worker 写（定时任务成功/失败、账号风险等） | `idempotency_key` 唯一，重跑不刷屏（`apps/worker/src/scheduled_tasks_executor.ts:337/1839/1976`） | 通知中心可见，`link` 可跳成果/任务 | 真实 |
 
-注：本模块**没有**"通知偏好 / 免打扰 / 渠道选择"之类的设置项，因此不存在对应假开关；将来要加，必须先有消费点（如执行器按偏好跳过推送），否则会立刻变成 K1 那类问题。
+注：本模块**没有**"通知偏好 / 免打扰 / 渠道选择"之类的设置项，因此不存在对应假开关；将来要加，必须先有消费点（如执行器按偏好跳过推送），否则会立刻变成 07-1 那类问题。
 
 ## 二、用量（6 项真实 + 1 处显示瑕疵）
 
@@ -34,7 +34,7 @@ grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 | 明细分页 `cursor` / `limit`（1–100，默认 20） | 同上（`apps/api/src/settings/settings_validation.ts:63-67`） | keyset 分页（`apps/api/src/settings/settings.service.ts:686`） | 真实 |
 | 用量导出（CSV） | 有（`apps/api/src/settings/settings_validation.ts:71-77`） | 生成真实 CSV，审计留 `usage/export` 记录 | 真实 |
 | 汇总卡片（调用数/输入输出 token/估算标记/按模型/按日） | 只读 | 全部服务端聚合，`usage_estimated` 单独计数（`apps/api/src/settings/settings.service.ts:593-635`） | 真实 |
-| 「来源」下拉里的 `kb_query_optimize` | 前端有选项（`apps/web/src/features/usage/usage_page.tsx:49`），后端枚举也注册（`apps/api/src/settings/settings_validation.ts:35`） | **永远为 0**：知识库问题优化未接线（01 的 K2） | 显示瑕疵（根因不在本模块） |
+| 「来源」下拉里的 `kb_query_optimize` | 前端有选项（`apps/web/src/features/usage/usage_page.tsx:49`），后端枚举也注册（`apps/api/src/settings/settings_validation.ts:35`） | **永远为 0**：知识库问题优化未接线（01 的 01-1） | 显示瑕疵（根因不在本模块） |
 
 ## 三、操作记录 / 审计（7 项真实）
 
@@ -58,13 +58,13 @@ grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 
 ## 五、守卫建议
 
-1. **来源枚举与写入点对齐**：`usageSources`（`apps/api/src/settings/settings_validation.ts:26-36`）每个枚举值必须至少有一个写入点；`kb_query_optimize` 在 01 的 K2 处置完成后，要么有真实写入，要么从枚举移除——加一条测试读枚举与写入点清单做差集。
+1. **来源枚举与写入点对齐**：`usageSources`（`apps/api/src/settings/settings_validation.ts:26-36`）每个枚举值必须至少有一个写入点；`kb_query_optimize` 在 01 的 01-1 处置完成后，要么有真实写入，要么从枚举移除——加一条测试读枚举与写入点清单做差集。
 2. **服务端筛选断言**：审计/用量各一条集成用例，验证"改筛选条件 → 结果集变化"。
 3. **通知幂等**：同一 `idempotency_key` 重复投递只落一条（已有唯一索引，补用例固化）。
 
 ## 六、闭环自检
 
-- 计数：字段行 16 行（通知 3 + 用量 6 + 审计 7）全部真实；另有 1 处显示瑕疵（`kb_query_optimize` 永远为 0），根因归 01 的 K2，不在本模块计数。
+- 计数：字段行 16 行（通知 3 + 用量 6 + 审计 7）全部真实；另有 1 处显示瑕疵（`kb_query_optimize` 永远为 0），根因归 01 的 01-1，不在本模块计数。
 - 结构：无"不成立"项，因此不存在缺处置/缺验收的问题；纠正面（`result` 不是筛选字段）已单列并给出可选功能缺口说明，避免被误读为假配置。
-- 归属：`kb_query_optimize` 随 01 的 K2 一起处置（K2 若选择接线，则该来源立刻有数据；若选择下线，则从枚举移除）。
-- 交叉引用：K2 ↔ 01；预算卡片 ↔ 07。
+- 归属：`kb_query_optimize` 随 01 的 01-1 一起处置（01-1 后端接线后，该来源立刻有数据）。
+- 交叉引用：01-1 ↔ 01；预算卡片 ↔ 07。

@@ -1,6 +1,6 @@
 # 06 · 工作台模块配置真实性核验（项目 / 待办 / 成果 / 定时任务）
 
-**结论**：0 处配置不成立；1 处白名单缺口（W2，P2，项目资料上传未声明可接受类型）；21 个字段行已确认真实。这一块几乎所有字段都进了 prompt 装配或调度执行，属于"看起来花哨但底下真跑"的类型。
+**结论**：0 处配置不成立；1 处白名单缺口（06-W2，P2，项目资料上传未声明可接受类型）；21 个字段行已确认真实。这一块几乎所有字段都进了 prompt 装配或调度执行，属于"看起来花哨但底下真跑"的类型。
 
 **入口**：`/`（工作台：今日/看板/日历）、`/projects/:id`（项目详情：资料/记忆/知识库/对话/成果/定时）、`/todos`、`/artifacts`、`/scheduled`
 **代码**：`apps/web/src/features/workspace/*`、`apps/api/src/{projects,todos,artifacts,scheduled}/*`、`apps/api/src/chat/project_context.ts`、`apps/worker/src/scheduled_tasks_executor.ts`
@@ -24,7 +24,7 @@ grep -n "function buildProjectBlock" -A 30 apps/worker/src/scheduled_tasks_execu
 | 项目记忆（增删） | 有 | `project_memories` | 每次对话与定时任务都注入，随机边界包裹（`apps/api/src/chat/project_context.ts:45-51`；`apps/worker/src/scheduled_tasks_executor.ts:563-573`） | 真实 |
 | 项目资料（`file_id`） | 有 | `project_files` | 上传时抽取正文（≤6000 字符，`apps/api/src/files/files_validation.ts:33`），对话注入摘要（`apps/api/src/chat/project_context.ts:53-67`） | 真实 |
 | 项目知识库 `kb_ids` | 有 | `project_kbs` | 与输入区所选库合并检索（`apps/api/src/chat/chat.service.ts:1165`（`mergeKbIds` 合并项目库，检索在 `:1200`）；定时任务 `apps/worker/src/scheduled_tasks_executor.ts:574-597`） | 真实 |
-| 项目资料上传的类型声明 | 前端 `<input type=file>` **无 `accept`**（`apps/web/src/features/workspace/project_detail_page.tsx:557-565`） | 后端 20 项扩展名 + 512 KB + 最多 10 个（`apps/api/src/files/files_validation.ts:31-34`） | — | **白名单缺口 W2** |
+| 项目资料上传的类型声明 | 前端 `<input type=file>` **无 `accept`**（`apps/web/src/features/workspace/project_detail_page.tsx:557-565`） | 后端 20 项扩展名 + 512 KB + 最多 10 个（`apps/api/src/files/files_validation.ts:31-34`） | — | **白名单缺口 06-W2** |
 
 ## 二、待办（6 项真实）
 
@@ -53,15 +53,17 @@ grep -n "function buildProjectBlock" -A 30 apps/worker/src/scheduled_tasks_execu
 
 ---
 
-## 四、白名单缺口 W2：项目资料上传未声明类型（P2 · 类型④）
+## 四、白名单缺口 06-W2：项目资料上传未声明类型（P2 · 类型④）
 
 - **现象**：项目详情「上传资料」按钮不带 `accept`，任意文件都能选中；后端只收 20 种文本/代码扩展名、单文件 512 KB、最多 10 个。用户选中 `.docx` 或 5 MB 文本后才收到"不支持/过大"。
 - **证据链**：`apps/web/src/features/workspace/project_detail_page.tsx:243-257`（handler 直接 `filesApi.uploadProjectFile`，无前置校验）与 `:557-565`（`<input type="file">` 无 `accept`）；后端 `apps/api/src/files/files_validation.ts:31-34`（`PROJECT_FILE_MAX_BYTES=512KB`、`PROJECT_FILE_MAX_COUNT=10`、`PROJECT_FILE_EXTENSIONS = CHAT_ATTACHMENT_EXTENSIONS`）。
 - **三问判定**：请求体 ✓ / schema ✓ / 落库 ✓ —— 断在"前端声明范围 > 后端白名单"，类型④（声明缺失形态）。
-- **影响面**：与 W1 同源，但这里连"可选范围"都没声明，用户会拿 Office 文档来试，失败后才意识到只支持文本。
-- **处置（批次 C）**：加 `accept`（由共享扩展名常量生成）+ 选择时前置校验，复用 `validateAttachmentFile` 的文案；后端保持原校验作为兜底；顺带在按钮旁给一行"支持文本/代码文件，单个 ≤512 KB"。
-- **验收**：选择器只列出可接受类型；拖动超限文件立即提示、不发请求；单测断言 `PROJECT_FILE_EXTENSIONS === CHAT_ATTACHMENT_EXTENSIONS` 且 `accept` 由同一常量生成。
-- **守卫**：`PROJECT_FILE_ACCEPT_SINGLE_SOURCE` 用例（与 W1 共用契约常量，防止将来被拆成两份）。
+- **影响面**：与 05 的 05-W1 同源，但这里连"可选范围"都没声明，用户会拿 Office 文档来试，失败后才意识到只支持文本。
+- **处置（待拍板；按"前端不动"默认走 A）**：
+  - A. **后端兜底（不改前端）**：维持现状，后端拒收时把现有错误文案改成明确列出"支持 20 种文本/代码扩展名，单个 ≤512 KB"，用户第一次失败即可知道规则。
+  - B. **补 `accept` 属性**：仅在项目详情页 `<input type="file">` 补 `accept`（由共享扩展名常量生成）+ 选文件时前置校验；不改布局、不加可见元素，但确实要动前端一行属性，须你点头。
+- **验收**：选 A → 上传 `.docx` 后错误文案包含支持范围与大小上限，界面零改动；选 B → 选择器只列出可接受类型、超限文件立即提示且不发请求。
+- **守卫**：`PROJECT_FILE_ACCEPT_SINGLE_SOURCE` 用例（与 05-W1 共用契约常量；选 A 时只断言后端常量与错误文案一致）。
 
 ---
 
@@ -85,7 +87,7 @@ grep -n "function buildProjectBlock" -A 30 apps/worker/src/scheduled_tasks_execu
 
 ## 七、闭环自检
 
-- 计数：字段行 21 行全真实（项目 6 + 待办 6 + 成果/定时 9）；W2 是表格第 22 行（白名单缺口），单列不计入字段行，也不计入"配置不成立"。
-- 结构：W2 含 现象 / 证据链 / 三问 / 影响 / 处置 / 验收 / 守卫；项目块双实现作为"结构风险"单列并给出处置与守卫。
-- 归属：W2 → 批次 C；项目块单源 → 批次 C（可与 W2 同一次提交）。
-- 交叉引用：W2 ↔ 05 的 W1（同一后端常量）；`timezone` 声明 ↔ DB CHECK 一致。
+- 计数：字段行 21 行全真实（项目 6 + 待办 6 + 成果/定时 9）；06-W2 是表格第 22 行（白名单缺口），单列不计入字段行，也不计入"配置不成立"。
+- 结构：06-W2 含 现象 / 证据链 / 三问 / 影响 / 处置 / 验收 / 守卫；项目块双实现作为"结构风险"单列并给出处置与守卫。
+- 归属：06-W2 → 待拍板（A 后端兜底／B 补属性）；项目块单源 → 批次 3（纯后端重构，可与 06-W2 同一次提交）。
+- 交叉引用：06-W2 ↔ 05 的 05-W1（同一后端常量）；`timezone` 声明 ↔ DB CHECK 一致。

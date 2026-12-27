@@ -1,6 +1,6 @@
 # 02 · 智能体模块配置真实性核验
 
-**结论**：3 处配置不成立（K4 推理强度/上下文档位 P1、K5 历史轮数 P1、K6 提示词绑定 P2——与 04 文档同源，全局只计一次），9 个字段行已确认真实。这个模块是"校验越严格越像真的"的典型：档位与轮数都过了逐档白名单，装配请求时一个都没带上。
+**结论**：本模块登记 2 处配置不成立（02-1 推理强度/上下文档位 P1、02-2 历史轮数 P1），另 1 处与 04 同源（`prompt_id`，编号归 04-1，本文只列本模块侧的改动点）；9 个字段行已确认真实。这个模块是"校验越严格越像真的"的典型：档位与轮数都过了逐档白名单，装配请求时一个都没带上。
 
 **入口**：`/agents` → `/agents/:id`（基础信息 / 模型参数 / 知识库 / 技能 / 工具 / MCP / 试运行面板）
 **代码**：`apps/web/src/features/agents/*`、`apps/api/src/agents/*`、`apps/api/src/chat/chat.service.ts`、`apps/api/src/tools/tool_loop_runtime.ts`
@@ -24,49 +24,49 @@ grep -rn "prompt_id" apps/web/src | grep -v api_types
 | `model_id` | 模型选择 | 有 | 落库，且须为本人可用对话模型 | `apps/api/src/chat/chat.service.ts:1688` → `resolveChatModel` | 真实 |
 | `model_params.temperature` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:238`） | 落 JSONB（`apps/api/src/agents/agents_service.ts:424`） | `apps/api/src/chat/chat.service.ts:1590-1596`（`supports_temperature` 为真才透传） | 真实 |
 | `model_params.max_tokens` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:242-244`） | 同上 | `apps/api/src/chat/chat.service.ts:1597-1607`，按 `max_output_tokens` 裁剪 | 真实 |
-| `model_params.thinking_level`（推理强度） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:234`） | `apps/api/src/agents/agents_validation.ts:238-273` 逐档校验后落库 | **不读**：`extractAgentModelParams` 返回类型只有 temperature/max_tokens（`apps/api/src/chat/chat.service.ts:1584-1609`） | **不成立 K4** |
-| `model_params.context_tier`（上下文档位） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:246`） | `apps/api/src/agents/agents_validation.ts:337-360` 按模型 `context_tiers` 校验后落库 | **不读**：同上；`context_tiers` 只出现在选项来源与校验里 | **不成立 K4** |
-| `history_turns`（0–50） | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:268`） | `apps/api/src/agents/agents_service.ts:425` 落库 | **不读**：历史装载写死 `HISTORY_LIMIT = 20`（`apps/api/src/chat/chat.service.ts:233/1064`），字段仅被 select（`:1670`） | **不成立 K5** |
+| `model_params.thinking_level`（推理强度） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:234`） | `apps/api/src/agents/agents_validation.ts:238-273` 逐档校验后落库 | **不读**：`extractAgentModelParams` 返回类型只有 temperature/max_tokens（`apps/api/src/chat/chat.service.ts:1584-1609`） | **不成立 02-1** |
+| `model_params.context_tier`（上下文档位） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:246`） | `apps/api/src/agents/agents_validation.ts:337-360` 按模型 `context_tiers` 校验后落库 | **不读**：同上；`context_tiers` 只出现在选项来源与校验里 | **不成立 02-1** |
+| `history_turns`（0–50） | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:268`） | `apps/api/src/agents/agents_service.ts:425` 落库 | **不读**：历史装载写死 `HISTORY_LIMIT = 20`（`apps/api/src/chat/chat.service.ts:233/1064`），字段仅被 select（`:1670`） | **不成立 02-2** |
 | `kb_ids` | 知识库绑定 | 有 | 落库 | 试运行检索（`apps/api/src/chat/chat.service.ts:1690-1691`）；定时任务与项目库合并（`apps/worker/src/scheduled_tasks_executor.ts:597`） | 真实 |
 | `skill_ids` | 技能绑定 | 有 | 落库 | 拼 `[已绑定技能]` 块并做 8000 字符预算截断（`apps/api/src/chat/chat.service.ts:1693-1719`，常量 `:245`） | 真实 |
 | `tool_ids` / `mcp_ids` | 工具 / MCP 绑定 | 有 | 落库 | `loadToolCatalogForAgent`（`apps/api/src/chat/chat.service.ts:962`）→ `toolLoop.loadCatalog`；模型不支持工具则显式报错（`apps/api/src/tools/tool_loop_runtime.ts:485`） | 真实 |
-| `prompt_id`（提示词模板） | **无界面入口** | 仅 API 可写 | `apps/api/src/agents/agents_validation.ts:120` 收、`apps/api/src/agents/agents_service.ts:368-373` 校验归属、`:430` 落库 | **零消费**：装配处无渲染（`apps/api/src/chat/chat.service.ts:1670-1671` 只 select） | **不成立 K6（详见 04）** |
+| `prompt_id`（提示词模板） | **无界面入口** | 仅 API 可写 | `apps/api/src/agents/agents_validation.ts:120` 收、`apps/api/src/agents/agents_service.ts:368-373` 校验归属、`:430` 落库 | **零消费**：装配处无渲染（`apps/api/src/chat/chat.service.ts:1670-1671` 只 select） | **不成立 04-1（详见 04）** |
 | 试运行面板（整块能力） | `/agents/:id` | `POST /v1/agents/:id/trial` | — | 真实模型调用 + KB + 技能 + 工具；记录仅存当前浏览器标签页（面板明示 `apps/web/src/features/agents/agent_trial_panel.tsx:226`） | 真实（整块能力，按 1 行计） |
 
 ---
 
 ## 二、不成立项（每条给出唯一结局与验收）
 
-### K4 · 推理强度 / 上下文档位：校验最严，却不上请求（P1 · 类型②）
+### 02-1 · 推理强度 / 上下文档位：校验最严，却不上请求（P1 · 类型②）
 
 - **现象**：选「高」推理强度，上游请求体里没有任何 reasoning 字段；选 32K 档，上下文预算与不选完全一样。
 - **证据链**：`apps/api/src/agents/agents_validation.ts:238-384`（已知键集合、逐档白名单、非法档位返回 `thinking_level_unsupported`/`context_tier_unsupported`）→ `apps/api/src/agents/agents_service.ts:424`（写 `model_params` JSONB）→ `apps/api/src/chat/chat.service.ts:1584-1609`（返回类型只有 `temperature`/`max_tokens`）→ `apps/api/src/models/provider_adapter.ts:610-614`（请求体只有 `stream`/`stream_options`/`max_tokens`/`temperature`）。
 - **三问判定**：请求体有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取 ✗ → ②。
 - **连带**：前端 `temperature_requires_reasoning_off` 规则（`apps/web/src/features/agents/agents_utils.ts:248-253` 会删 temperature）因此失去意义——推理档位没生效，删不删 temperature 都一样。
 - **影响面**：用户按界面档位调优，实际输出与耗时毫无变化，且无从判断是模型不行还是配置没生效。
-- **处置**（二选一，不留中间态）：
-  - **接线（批次 B）**：`extractAgentModelParams` 增加 `thinking_level → reasoning_effort`（按 vendor 白名单映射，未知 vendor 不注入）、`context_tier → 上下文 token 预算上限`（替代写死的 20 条历史）；补请求体断言。
-  - **下线（批次 A）**：两个下拉 + 校验分支一起删，`knownKeys` 收敛为 temperature/max_tokens。
-- **验收**：接线 → mock 上游断言 payload 含档位字段；`thinking_level` 由 high 改 low，固定输入下输出长度或首 token 延迟出现可观察差异。下线 → 详情页无两个下拉，`grep -rn thinking_level apps` 零命中。
+- **处置（后端接线，批次 1；前端不动）**：`extractAgentModelParams` 增加 `thinking_level → reasoning_effort`（按 vendor 白名单映射，未知 vendor 不注入）、`context_tier → 上下文 token 预算上限`（与 03-1 的 `context_window` 一并实现上下文硬上限）；补请求体断言。两个下拉与校验分支保持原样。
+- **验收**：mock 上游断言 payload 含档位字段；`thinking_level` 由 high 改 low，固定输入下输出长度或首 token 延迟出现可观察差异。
 - **守卫**：`model_params` 键 → 请求体键映射表测试（`PAYLOAD_KEY_ASSERT`），新增键不写断言即红。
 
-### K5 · 历史轮数不生效（P1 · 类型②）
+### 02-2 · 历史轮数不生效（P1 · 类型②）
 
 - **现象**：历史轮数从 6 调到 2 或 50，对话始终带最近 20 条消息（约 10 轮）。
 - **证据链**：提交 `apps/web/src/features/agents/agents_utils.ts:268` → 落库 `apps/api/src/agents/agents_service.ts:425` → select `apps/api/src/chat/chat.service.ts:1670` → **再无引用**；`loadHistoryBefore` 用模块常量 `HISTORY_LIMIT = 20`（`:233` 定义、`:1064` 作为 SQL `LIMIT` 参数）。
 - **三问判定**：请求体有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取 ✗ → ②。
 - **影响面**：多轮依赖型任务的成本与上下文占用无法按智能体调整；调小以为省 token，实际不变。
-- **处置（批次 B）**：`loadHistoryBefore` 改显式 `limit` 入参；有 `agent_id` 时按 `history_turns × 2`（user+assistant 各一条），无 agent 用默认 10 轮；仍受 50 轮上限与 token 预算双重截断。
+- **处置（后端接线，批次 1；前端不动）**：`loadHistoryBefore` 改显式 `limit` 入参；有 `agent_id` 时按 `history_turns × 2`（user+assistant 各一条），无 agent 用默认 10 轮；仍受 50 轮上限与 token 预算双重截断。
 - **验收**：单测断言 `history_turns=3` 时 SQL `LIMIT = 6`；集成测试断言第 4 轮之前的消息不进入 prompt。
 - **守卫**：`loadHistoryBefore` 签名必须含 `limit`（无默认值），禁止模块级常量进 SQL。
 
-### K6 · 提示词模板无人消费（P2 · 类型③ · 与 04 同源）
+### 跨模块同源项（归 04-1）· 提示词模板无人消费（P2 · 类型③）
+
+> 本项在资源库模块（`04_resources.md`）登记为 **04-1**，这里只写智能体侧的事实，不另编号，避免同一件事在全局数两遍。
 
 - **现象**：资源库能建「提示词」、支持 `{{变量}}` 校验，但智能体详情页没有绑定入口；即便用 API 绑上 `prompt_id`，试运行也不会渲染。
 - **证据链**：前端 `grep -rn prompt_id apps/web/src` 只有 `apps/web/src/api/api_types.ts` 类型与测试夹具，无表单控件；后端 `apps/api/src/agents/agents_validation.ts:120` 收、`apps/api/src/agents/agents_service.ts:368-430` 校验并落库、`apps/api/src/chat/chat.service.ts:1671` 只 select。
 - **三问判定**：请求体（API 层）有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取 ✗ → ③（界面无写入入口，属"只能看着有"）。
-- **处置**：见 04 文档 K6 三选一，本文不重复决策，只标注本模块侧改动点——接线则加绑定选择器 + 渲染；下线则 `prompt_id` 从 `AgentUpdateBody` 与 `agents` 写入分支移除。
-- **验收**：见 04 文档 K6（同一验收标准，避免两套口径）。
+- **处置**：见 04 文档 04-1（二选一，需拍板：允许加模板选择器则后端渲染；否则只在 API 侧渲染 `prompt_id`）。本文只标注本模块侧改动点：`chat.service.ts:1671` select 到的 `prompt_id` 要真正参与 system 装配。
+- **验收**：见 04 文档 04-1（同一验收标准，避免两套口径）。
 - **守卫**：`AgentUpdateBody` 每个键必须有 UI 写入入口或显式 `api_only` 标注；测试断言"无 UI 的键 ∈ api_only 名单"。
 
 ---
@@ -87,7 +87,7 @@ grep -rn "prompt_id" apps/web/src | grep -v api_types
 
 ## 五、闭环自检
 
-- 计数：字段行 13 行 ＝ 真实 9 + 不成立 4 行（→ 3 处；K6 与 04 同源，全局去重只计一次）；试运行面板作为整块能力占 1 行，已含在 13 内。
-- 结构：K4/K5/K6 均含 现象 / 证据链 / 三问 / 影响 / 处置 / 验收 / 守卫；K6 的处置与验收指向 04，两侧口径一致。
-- 归属：K4（B 或 A）、K5（B）、K6（见 04：A 或 B）。
-- 交叉引用：K6 ↔ 04；K4 的 `context_tier` 与 03 的 `context_tiers` 能力声明同源，两侧结论一致（声明存在、运行时不用）。
+- 计数：字段行 13 行 ＝ 真实 9 + 不成立 4 行（→ 3 处：本模块编号 2 处 02-1／02-2，另 1 处 `prompt_id` 归 04-1）；试运行面板作为整块能力占 1 行，已含在 13 内。
+- 结构：02-1／02-2 含完整八段（处置均为后端接线、前端不动）；`prompt_id` 同源项只写本模块侧证据，处置与验收指向 04-1，两侧口径一致。
+- 归属：02-1 → 批次 1、02-2 → 批次 1（只改后端）；`prompt_id` 同源项 → 见 04-1（需拍板）。
+- 交叉引用：`prompt_id` ↔ 04-1；02-1 的 `context_tier` 与 03 的 `context_tiers` 能力声明同源，两侧结论一致（声明存在、运行时不用）。

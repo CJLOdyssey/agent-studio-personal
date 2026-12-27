@@ -1,6 +1,6 @@
 # 05 · 对话模块配置真实性核验
 
-**结论**：0 处配置不成立；1 处白名单差集（W1，P2，可选但必拒）；1 处外部能力空挂（视觉相关，归 01 的 K3 / 03 的 `supports_vision`）。对话主链路的每个可配项都有真实读取点，是本项目最稳的一段。
+**结论**：0 处配置不成立；1 处白名单差集（05-W1，P2，可选但必拒）；1 处外部能力空挂（视觉相关，归 01 的 01-2 / 03 的 `supports_vision`）。对话主链路的每个可配项都有真实读取点，是本项目最稳的一段。
 
 **入口**：`/`（首页输入区）、`/chat/:id`（会话）、项目内对话、智能体试运行
 **代码**：`apps/web/src/features/chat/*`、`apps/api/src/chat/*`、`apps/api/src/files/*`
@@ -33,22 +33,20 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 
 | 项 | 现象 | 判定 |
 |---|---|---|
-| 附件 `accept` 声明 | `ACCEPT` 末尾带 `text/*`（`apps/web/src/features/chat/chat_composer.tsx:14-15`），后端是 20 项固定扩展名 | **白名单差集 W1（④弱）** |
+| 附件 `accept` 声明 | `ACCEPT` 末尾带 `text/*`（`apps/web/src/features/chat/chat_composer.tsx:14-15`），后端是 20 项固定扩展名 | **白名单差集 05-W1（④弱）** |
 | 图片输入 | 无入口；`supports_vision` 仅在知识库侧被用于下拉过滤，对话不接受图片 | 外部能力空挂（归 01/03） |
 
 ---
 
-## 二、白名单差集 W1：附件 `accept` 大于可提交集合（P2 · 类型④）
+## 二、白名单差集 05-W1：附件 `accept` 大于可提交集合（P2 · 类型④）
 
 - **现象**：选择器能选到 `.sh`、`.sql`、`.toml`、`.ini`、`.conf`、`.bat` 等（它们都属 `text/*`），选完在附件卡上能预览，上传时才收到"不支持的文件类型"。
 - **证据链**：`apps/web/src/features/chat/chat_composer.tsx:14-15` 的 `ACCEPT` 末尾 `text/*`；后端 `apps/api/src/files/files_validation.ts:8-29` 是 20 项固定集合（txt/md/markdown/json/csv/tsv/log/js/jsx/ts/tsx/py/java/go/html/htm/css/xml/yaml/yml）；前端选择前校验用同一 20 项集合（`apps/web/src/features/chat/attachments.ts:8-29`，校验点 `:41-54`）。后端 `isAllowedAttachmentMime` 虽放行 `text/*`，但扩展名检查先于 MIME 生效（`apps/api/src/files/files_validation.ts:99-112`），所以拒绝是确定的。
 - **三问判定**：请求体 ✓ / schema ✓ / 落库 ✓ —— 断在"前端声明范围 > 后端白名单"，即类型④。逐文件上传，单文件被拒，不会整批失败。
 - **影响面**：浪费一次拖拽 + 一次失败提示；用户会怀疑"这个平台连 txt 之外都不收"。
-- **处置（批次 C，契约守卫）**：删掉 `text/*`，`accept` 由共享扩展名常量生成（常量上移到 `@agentstudio/contracts`）；前端选择时对未知扩展名立即拒绝，复用现有 toast 通道，不新增 UI。
-- **验收**：选择器不再列出后端不收的扩展名；拖拽 `.sh` 立即提示"不支持的文件类型"，不发起上传；单测断言 `accept.split(',') 集合 === 后端扩展名集合`。
-- **守卫**：`ATTACHMENT_ACCEPT_SINGLE_SOURCE` 用例（前后端集合相等），任一侧扩张即红。
-
----
+- **处置（后端追前端，批次 2；前端不动）**：前端 `accept` 含 `text/*` 是已验收的界面，保持原样；后端 `apps/api/src/files/files_validation.ts` 的 `validateChatAttachment` 在 20 项固定扩展名之外增加 `text/*` 分支（按 MIME 或扩展名判为文本类即放行），并把 20 项集合上移到 `@agentstudio/contracts` 供两侧同源引用；大小上限与内容解码（`decodeAttachmentText`）照旧作为兜底。
+- **验收**：`.sh`/`.sql`/`.toml`/`.ini`/`.conf`/`.bat` 在对话附件里能选、能传、能预览；单测断言"`accept` 声明的每一类都被后端接受"（当前基线：`text/*` + 20 项）；超限或二进制伪装文件仍被拒。
+- **守卫**：`ATTACHMENT_ACCEPT_SINGLE_SOURCE` 用例——后端白名单覆盖面 ⊇ 前端 `accept` 声明，前端再扩张而后端没跟上即红。
 
 ## 三、已确认真实的关键点（回归基线）
 
@@ -68,7 +66,7 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 
 ## 五、闭环自检
 
-- 计数：字段行 10 行全真实；另有 1 处白名单差集（W1）、1 处外部空挂（不计入本模块不成立数）。
-- 结构：W1 含 现象 / 证据链 / 三问 / 影响 / 处置 / 验收 / 守卫。
-- 归属：W1 → 批次 C（契约守卫）。
-- 交叉引用：视觉空挂 ↔ 01 的 K3、03 的 `supports_vision`；预算读取点 ↔ 07；记忆注入机制 ↔ 07 的 K1 建议。
+- 计数：字段行 10 行全真实；另有 1 处白名单差集（05-W1）、1 处外部空挂（不计入本模块不成立数）。
+- 结构：05-W1 含 现象 / 证据链 / 三问 / 影响 / 处置 / 验收 / 守卫。
+- 归属：05-W1 → 批次 2（后端追前端，前端不动）。
+- 交叉引用：视觉空挂 ↔ 01 的 01-2、03 的 `supports_vision`；预算读取点 ↔ 07；记忆注入机制 ↔ 07 的 07-1 建议。
