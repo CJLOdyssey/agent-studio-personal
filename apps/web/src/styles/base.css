@@ -12,7 +12,7 @@ body,
 }
 
 html {
-  background: var(--as-color-surface-raised);
+  background: var(--as-color-surface);
   color: var(--as-color-text-primary);
   font-family: var(--as-font-sans);
   font-size: 100%;
@@ -24,7 +24,7 @@ body {
   font-size: var(--as-font-size-base);
   line-height: var(--as-line-height-normal);
   color: var(--as-color-text-primary);
-  background: var(--as-color-surface-raised);
+  background: var(--as-color-surface);
   -webkit-font-smoothing: antialiased;
 }
 

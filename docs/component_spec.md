@@ -170,21 +170,22 @@
 
 | 表面令牌 | 浅色 | 深色 | 允许用途 |
 |---|---|---|---|
-| `surface` | `#ffffff` | `#141518` | 页面/卡片主底 |
+| `surface` | `#ffffff` | `#141518` | 页面壳 / 侧栏 / 卡片主底（页面级底色只用这一档） |
 | `surface-card` | `#ffffff` | `#1e2025` | 卡片、输入区、白底描边控件 |
-| `surface-raised` | `#f7f8fa` | `#1e2025` | 静态分区底色：表头、看板列、代码块、引用块、骨架块、进度轨道 |
+| `surface-raised` | `#f7f8fa` | `#1e2025` | 近白次级面：表头、看板列、代码块、引用块、骨架块、进度轨道、徽标；**不得做页面壳或卡片主底** |
 | `surface-sidebar` | `#ffffff`（= `surface`） | `#141518`（= `surface`） | 侧栏与折叠导轨：与主内容同表面，靠 1px `border-divider` 分隔 |
 | `surface-hover` | `#f2f3f5` | `#24262c` | **仅** `:hover` 状态 |
 | `surface-pressed` | `#e5e6eb` | `#2b2e35` | **仅** `:active` / `[aria-pressed]` 等按下态 |
 
 口径：
 
-1. 没有状态伪类（`:hover`/`:active`/`:focus`/`:disabled`/`:checked`/`[aria-*]`/`::`）的规则，**不得**把 `surface-hover` / `surface-pressed` 当 `background`；静态分区一律 `surface-raised` 或 `surface-card` + 1px `border`。这条取代此前 69 处把悬停/按下灰当实体填充的写法。
-2. 可交互的圆形/胶囊控件（`+` 附件、模型/助手选择器、发送按钮）用白底 + `border` + 灰字，不用实心灰块；禁用态同样保持白底描边、只弱化文字色（`text-muted`），因为「禁用」不等于「灰块」。
-3. 「已完成/已读」这类语义优先用划线、弱化字色、图标表达，不加整块灰底；若需要极浅提示，只能 `color-mix(surface-raised 60%, transparent)` 量级。
-4. 侧栏（含折叠后的 64px 导轨、设置页主题预览）与主内容同表面（浅色 `#ffffff`、深色 `#141518`），层级由 `border-right` 分隔线承担，不做「侧栏一块灰」；侧栏内的搜索框改 1px `border` 描边成型，不靠灰填充。
-4. 灰仍保留在：文字层级（`text-*`）、描边（`border*`）、禁用文字（`text-disabled`）、悬停与按下反馈、骨架（`skeleton`）、遮罩。
-5. 守卫：`lib/neutral_surface_guard.test.ts` 扫描全部 CSS，断言「无状态选择器的规则不出现 `surface-hover`/`surface-pressed` 背景」「hover/pressed/raised 三档令牌仍在」「`.sendBtn:disabled`、`.attachTrigger`、`.pickerTrigger` 为白底 + 描边」。
+1. 没有状态伪类（`:hover`/`:active`/`:focus`/`:disabled`/`:checked`/`[aria-*]`/`::`）的规则，**不得**把 `surface-hover` / `surface-pressed` 当 `background`。这条取代此前 69 处把悬停/按下灰当实体填充的写法。
+2. 页面级底色只有一档：`html`、`body`、壳层 `.shell` 以及任何整屏容器一律用 `surface`（浅色白、深色 `#141518`），层级交给 1px `border` 与阴影；`surface-raised` 只用于表头、代码块、引用块、骨架、徽标这类近白次级面。「页面壳是近白灰、卡片是白」会让主区与卡片同时失去层次。
+3. 可交互的圆形/胶囊控件（`+` 附件、模型/助手选择器、发送按钮）用白底 + `border` + 灰字，不用实心灰块；禁用态同样保持白底描边、只弱化文字色（`text-muted`），因为「禁用」不等于「灰块」。
+4. 「已完成/已读」这类语义优先用划线、弱化字色、图标表达，不加整块灰底；若需要极浅提示，只能 `color-mix(surface-raised 60%, transparent)` 量级。
+5. 侧栏（含折叠后的 64px 导轨、设置页主题预览）与主内容同表面（浅色 `#ffffff`、深色 `#141518`），层级由 `border-right` 分隔线承担，不做「侧栏一块灰」；侧栏内的搜索框改 1px `border` 描边成型，不靠灰填充。
+6. 灰仍保留在：文字层级（`text-*`）、描边（`border*`）、禁用文字（`text-disabled`）、悬停与按下反馈、骨架（`skeleton`）、遮罩。
+7. 守卫：`lib/neutral_surface_guard.test.ts` 扫描全部 CSS，断言「无状态选择器的规则不出现 `surface-hover`/`surface-pressed` 背景」「`html`/`body`/`.shell` 必须用 `surface`，且不得出现 raised/hover/pressed」「任何整屏容器（`height`/`min-height` 取 `100dvh` 一类）不得用灰面作背景，遮罩与蒙层豁免」「hover/pressed/raised 三档令牌仍在」「`.sendBtn:disabled`、`.attachTrigger`、`.pickerTrigger` 为白底 + 描边」。
 
 ### 2.10 图标按钮交互态契约（六态）
 

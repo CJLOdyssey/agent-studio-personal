@@ -49,7 +49,7 @@ DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 
 | U-06 | 图标按钮六态齐备 | 静/悬停/按下/展开/选中/禁用 | `interaction_state_guard` |
 | U-07 | 触控热区达标 | 指针精细 ≥36、粗指针 ≥44 | `hit_target_guard` |
 | U-08 | 浮层统一入口 | `role=menu/listbox` 只经 `FloatingPanel`；层级 `modal < popover < toast` | `floating_overlay_guard`、`floating_layout` |
-| U-09 | 静态分区不用灰 | 灰只留文字层级、描边、禁用、悬停反馈、骨架、遮罩 | `neutral_surface_guard` |
+| U-09 | 静态分区不用灰 | 页面壳 / 侧栏 / 卡片主底只用 `surface`；整屏容器不得用灰面；灰只留文字层级、描边、禁用、悬停反馈、骨架、遮罩 | `neutral_surface_guard` |
 | U-10 | 无常驻说明文案 | 输入卡片外不得出现静态说明行；同一阻断原因只说一次 | `copy_noise_guard` |
 | U-11 | 容器间距单一来源 | 弹窗内「页签 + 面板」这类相邻两段的缝只由父容器 `gap` 给出，页签不再叠一份 `margin` | `overlay_spacing_guard` |
 | U-12 | 结构性死白禁令 | 弹窗、面板、抽屉类根规则不得用 `min-height` 撑高（只允许 `0`/`auto`/`100%`） | `overlay_spacing_guard` |

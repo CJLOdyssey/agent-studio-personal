@@ -1,7 +1,7 @@
 .shell {
   display: flex;
   min-height: 100dvh;
-  background: var(--as-color-surface-raised);
+  background: var(--as-color-surface);
 }
 
 .sidebar {
