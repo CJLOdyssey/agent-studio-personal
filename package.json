@@ -13,6 +13,7 @@
     "tokens:build": "node scripts/generate_tokens.mjs",
     "tokens:check": "node scripts/generate_tokens.mjs --check",
     "check:prototype-baseline": "node scripts/check_prototype_baseline.mjs",
+    "verify:changed": "node scripts/verify_changed.mjs",
     "check:process-references": "node scripts/check_process_references.mjs",
     "check:commit-message": "node scripts/check_commit_message.mjs",
     "check:ac-traceability": "node scripts/check_ac_traceability.mjs",

@@ -7,7 +7,7 @@
 
 ## 1. 先看结论
 
-1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **6 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`、T06 `ui_system_spec.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `ui_system_spec.md` 两个文件组成；根目录共 42 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
+1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **6 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`、T06 `ui_system_spec.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）、**1 份改动验证分级**（L04 `change_verification_playbook.md`）。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `ui_system_spec.md` 两个文件组成；根目录共 43 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
 2. 高保真 HTML 是**交互与视觉基线，不是生产事实基线**。原型中模型回复、知识库检索/分段、定时任务、工具调用、登录、部分导入导出、用量价格均为本地演示或硬编码；生产必须按本包替换，禁止带演示逻辑上线。
 3. 相比原型，上线前必须补齐的关键缺口是：真实账号与会话、服务端持久化、密钥托管与加密、模型 API 适配与流式输出、真实解析/嵌入/混合检索/引用、后台调度与重试、真实用量账本、结构化审计、文件对象存储、限流与成本硬上限、法务与备案材料；以及**真实 HTTP/OpenAPI 工具、MCP（Streamable HTTP/SSE）、代码沙箱（gVisor）、副作用人工确认、SSRF 出站校验、凭据加密与配额审计**。
 4. 若只能先做最小单一纵向切片：**邮箱登录 → 配置供应商与模型 → 创建知识库并上传解析 → 创建智能体并绑定知识库 → 对话流式问答与引用 → 保存成果 → 用量与审计 → 隐私与账号注销**。注意：这是开发顺序上的最小切片，不改变 P0 范围；**工具/MCP/代码沙箱首发完整真实开放**（用户决定 A，见 D01 P-04、D13 v1.4），不得以“首发关闭/隐藏”方式实现；不支持持久化 VM/桌面环境与 stdio MCP。
@@ -60,6 +60,7 @@
 | L01 | `test_case_catalog.md` | 全项目测试用例目录与覆盖矩阵（现行台账） | 测试/研发 |
 | L02 | `release_external_blockers_register.md` | 发布外部阻塞项登记（现行台账） | 项目负责人/运维 |
 | L03 | `human_action_checklist.html` | 上线人工动作清单（控制台/域名/凭据等不可自动化步骤） | 项目负责人/运维 |
+| L04 | `change_verification_playbook.md` | 改动验证分级与快速路径：按改动范围跑最小检查，全量留给 CI | 全员/研发/测试 |
 
 **推荐阅读顺序**：G00 → S01/S02（工程规范）→ G01 → D01 → D02/D03 → D07/D08 → D09–D14 → D15–D20 → D21–D24。
 
