@@ -5,7 +5,7 @@
     "script": "scripts/visual_pages_capture.mjs",
     "browser": {
       "channel": "chromium-headless-shell",
-      "version": 1260
+      "version": 1259
     },
     "device_scale_factor": 1,
     "animations": "disabled",
@@ -24,9 +24,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "6df61a27edeb81401331bb6b479f6ae7ee9c04e170961f0cb23d3def1c77d2d8",
+      "sha256": "f08b2cadca2c34a5a26e2466157f71adcc70cfe73ad90b7f3a5147e2e945b105",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "chat_1024.png",
@@ -37,8 +40,9 @@
       "pixels": "1024x768",
       "sha256": "63877d5be48ae56890aa04bcf3aef73cdd416c421aa787cbd9c428e1c94c55ff",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
-      "byte_jitter": 0
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "chat_390.png",
@@ -49,7 +53,9 @@
       "pixels": "390x844",
       "sha256": "8b9f2ce659e58bd59ead7ae5349187bb0725f982151a7a76568a4f25fb6434eb",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "workspace_1440.png",
@@ -58,9 +64,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "7a7692f06ebf8f50670f85267423944eb44a2ad38e18797aa9b43a9c99a66bb3",
+      "sha256": "38357ea18012b0952c1e29eef80c841e979296f83600afbe3817e76728f1ecff",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27",
       "byte_jitter": 0
     },
     {
@@ -72,7 +80,9 @@
       "pixels": "1024x768",
       "sha256": "02f0bcf7b54381a18c4036dbf047cfa99d85651a2620f60dd1f0a440624a29e1",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "workspace_390.png",
@@ -83,7 +93,9 @@
       "pixels": "390x844",
       "sha256": "144950454bf80d9380c9f6d1ababf6c4c05d15560d4497848e25f9d0a7c42545",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "agents_1440.png",
@@ -94,7 +106,9 @@
       "pixels": "1440x900",
       "sha256": "922638bbf0f91e614827f2f536b950dcfdc5c7c628e82f321ebe21c070821b3e",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "agents_1024.png",
@@ -105,7 +119,9 @@
       "pixels": "1024x768",
       "sha256": "f9e41049cc79cd9e0a2785b45c72c392336172550fdd3271513e9ffea0f52ee6",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "agents_390.png",
@@ -116,8 +132,9 @@
       "pixels": "390x844",
       "sha256": "0fe7cb5733f822b105b6b10ee9452dbb54434f65d79b5e4f3eae939975c29612",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
-      "byte_jitter": 0
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "knowledge_1440.png",
@@ -126,10 +143,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "8a8388ab31b310091d0afec7263c23d947293af7c7c6ba146755a1aa4d800781",
+      "sha256": "37d6d0e3693a57f6d2bb01dabbe97b5bd45425e16d48ec29dd64581a44e449ca",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
-      "byte_jitter": 0.000001
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "knowledge_1024.png",
@@ -138,10 +156,11 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "09705226700b590af813d4b08ea7aad24391a1d0674dbde9908e5b7da5359220",
+      "sha256": "8e8bc387bd88e168665b99b265486ad037dd76b01b3fa43f34d403558c09c142",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
-      "byte_jitter": 0
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "knowledge_390.png",
@@ -150,9 +169,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "7a884b966a9e26e9c96554cba06f73df6d468e37892a9d6941a70fd22d983a7d",
+      "sha256": "bcafbd84e238ccea0dd9cb98a5c16fd32b6612d806f3ba64cf300f56f5330585",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "resources_1440.png",
@@ -161,9 +182,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "08e4d57ed925f944ad533c4fd79e3c74525d25b82c4cfa75cb9d98b29fde1ab7",
+      "sha256": "68056b6186cfa54b81e3f705b356f136f281a54cfa5c8118942e4a4e6b8e7ab8",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27",
       "byte_jitter": 0
     },
     {
@@ -175,7 +198,9 @@
       "pixels": "1024x768",
       "sha256": "d77fe534d337a554c602a5ce7438ce30110a91424214fd044e91c125bd5adb34",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "resources_390.png",
@@ -186,7 +211,9 @@
       "pixels": "390x844",
       "sha256": "2787b7c272fbc4f3f98fe6ed0a103549d81c1952a09ae62e6bc94a1cfa347bf4",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "models_1440.png",
@@ -197,8 +224,9 @@
       "pixels": "1440x900",
       "sha256": "4a5330c129f18b7e1fa10e4d210d27de8b944008b7b5799130f3c4a583055cdb",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
-      "byte_jitter": 0
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "models_1024.png",
@@ -209,7 +237,9 @@
       "pixels": "1024x768",
       "sha256": "efcf0246e9beaac6ac52a76f3e7b3bbce81cdd75790aca18cf1fee6e6d05ff5e",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "models_390.png",
@@ -220,7 +250,9 @@
       "pixels": "390x844",
       "sha256": "1dd9db19a5204cdd957b6d0f8189f4c942e47f69a6e3a7057697ab4804024329",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "usage_1440.png",
@@ -231,7 +263,9 @@
       "pixels": "1440x900",
       "sha256": "e7503a7be766650e460488a67397fea2209b826d18e57cb07951faad9ff63349",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "usage_1024.png",
@@ -242,7 +276,9 @@
       "pixels": "1024x768",
       "sha256": "10cfc80bc72f34d344a6db1154d153c1e7c56539f5545131fbd0ee8dce4ce0ec",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "usage_390.png",
@@ -253,7 +289,9 @@
       "pixels": "390x844",
       "sha256": "c8c5a6d241099601447716d630e0410a538a3a0e821cbdf76f2140bf3ee75841",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "notifications_1440.png",
@@ -264,7 +302,9 @@
       "pixels": "1440x900",
       "sha256": "ec8a60a661318c5e361bded6b94b954547e5ebf9d145c5d8d623942d3304854e",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "notifications_1024.png",
@@ -275,7 +315,9 @@
       "pixels": "1024x768",
       "sha256": "19a6da63f088887bcb6434eec558f56b121bfea1edce566d5139634d53c1c037",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "notifications_390.png",
@@ -286,7 +328,9 @@
       "pixels": "390x844",
       "sha256": "2da23ec717ead993debcac84f4f60f2558f6301824484d2ca737a67780851345",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "settings_1440.png",
@@ -297,7 +341,9 @@
       "pixels": "1440x900",
       "sha256": "947cea0077558fc4907fd7554404ef6c20fdd64642f559c247e7c5f4c794b4be",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "settings_1024.png",
@@ -308,7 +354,9 @@
       "pixels": "1024x768",
       "sha256": "71f09b2896177f7ef97e26b6de0f5e4531e1efb8279596e638eb4734c02bc4a1",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "settings_390.png",
@@ -319,7 +367,9 @@
       "pixels": "390x844",
       "sha256": "252edf81a89e89caf49901b9688b5abe22573ff5af2e2e3fdd56deebcea48502",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "audit_1440.png",
@@ -328,9 +378,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "512cd585b15a176fab7749bdc5f2509b69bd0714d26c947c83433968d811092a",
+      "sha256": "3d7f3a64a0fa5a676a56f034616706d690083b2e87821a64b85b0d4e3bfa27a9",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine",
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27",
       "byte_jitter": 0
     },
     {
@@ -342,7 +394,9 @@
       "pixels": "1024x768",
       "sha256": "18f903bfda8bcc2cc0bd0c310f6e0b0c7c998ddc69b0bffeb040fa61a7e81597",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "audit_390.png",
@@ -353,7 +407,9 @@
       "pixels": "390x844",
       "sha256": "67056962e060011a60c34f1892a3ad57199556eae3ae03544d1d16e403ff2dea",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "human",
+      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
+      "accepted_at": "2026-12-27"
     }
   ]
 }

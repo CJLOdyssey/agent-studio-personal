@@ -8,11 +8,20 @@
  * 为什么不做全站：全站 30 张要 60+ 秒采集，而一次改动通常只碰一屏；全站跑会让每个 PR
  * 都付出同样的时间，最后大家就会想办法绕开它。全站留给发布前的显式重采（--all）。
  *
+ * 两种比对目标，用途不同：
+ *  - **对 golden**（默认）：`docs/visual_baselines/pages` 是人工签署过的像素基线，只在
+ *    与采集机同源的环境里有意义（本机/云主机）。
+ *  - **对基线版本的截图**（`--against`）：把同一份 CI 环境里「基线提交」与「当前提交」各采一遍
+ *    再比。这条路不吃字体/浏览器/Freetype 的环境差异——两端由同一台机器画出来，字形噪声互相
+ *    抵消；CI 用它，才不会被「CI 装 Noto CJK、采集机装文泉驿」这类基建差异刷成一片假阳性。
+ *
  * 用法：
- *   node scripts/visual_diff_changed.mjs --check           # 只打印受影响屏（CI 用它决定要不要装浏览器）
- *   node scripts/visual_diff_changed.mjs                   # 检测 + 采集 + 比对
+ *   node scripts/visual_diff_changed.mjs --check            # 只打印受影响屏（CI 用它决定要不要装浏览器）
+ *   node scripts/visual_diff_changed.mjs                    # 检测 + 采集 + 与 golden 比对
  *   node scripts/visual_diff_changed.mjs --base origin/main # 指定基线引用
- *   node scripts/visual_diff_changed.mjs --all             # 忽略变更检测，全屏比对
+ *   node scripts/visual_diff_changed.mjs --all              # 忽略变更检测，全屏比对
+ *   node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/head
+ *   node scripts/visual_diff_changed.mjs --against tmp/visual_diff/base --out tmp/visual_diff/head
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -28,6 +37,9 @@ const readFlag = (name, fallback) => {
 }
 const checkOnly = args.includes('--check')
 const all = args.includes('--all')
+const captureOnly = args.includes('--capture-only')
+const compareOnly = args.includes('--compare-only')
+const againstDir = readFlag('--against', null)
 const tolerance = Number(readFlag('--tolerance', '12'))
 // 0.1% 是量出来的：同机连采两次的最大噪声是 0.003%（容差 12/255 下），而 P3 里最小的一次
 // 真实视觉变化（知识库 1100 档 0.14%）必须能被抓到，所以阈值取两者之间。
@@ -47,6 +59,92 @@ function resolveBase() {
 }
 
 const registry = loadRegistry()
+
+/**
+ * 只比对两份已经采好的截图（两个目录），采集端由 CI 分两次跑。
+ * 这条路是给「基线提交 vs 当前提交」用的：两端由同一台机器、同一份字体画出来，
+ * 字体/Freetype 的环境差异互相抵消，噪声floor 是 0（实测 30 张 maxΔ=0）。
+ */
+if (compareOnly) {
+  const left = readFlag('--against', null)
+  const right = readFlag('--out', null)
+  if (!left || !right) {
+    console.error('--compare-only 需要 --against <基线截图目录> 与 --out <当前截图目录>')
+    process.exit(64)
+  }
+  const only = (readFlag('--screens', '') ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  const names = only.length ? only : registry.screens.map((screen) => screen.name)
+  const diffDir = join(right, 'diff')
+  const rows = []
+  for (const name of names) {
+    for (const width of registry.widths) {
+      const expected = join(left, `${name}_${width}.png`)
+      const actual = join(right, `${name}_${width}.png`)
+      const row = { screen: name, width, expected, actual, ratio: null }
+      if (!existsSync(expected) || !existsSync(actual)) {
+        row.status = 'missing'
+        rows.push(row)
+        console.log(
+          `  ${`${name}_${width}`.padEnd(20)} 缺图（基线 ${existsSync(expected)}／当前 ${existsSync(actual)}），按失败处理`,
+        )
+        continue
+      }
+      const diff = diffPixels(decodePng(readFileSync(expected)), decodePng(readFileSync(actual)), {
+        tolerance,
+        diffImage: true,
+      })
+      row.ratio = Number(diff.ratio.toFixed(6))
+      row.changed_pixels = diff.changed
+      row.total_pixels = diff.total
+      row.max_delta = diff.maxDelta
+      row.bbox = diff.bbox
+      row.size_mismatch = diff.sizeMismatch
+      row.status = diff.ratio > threshold ? 'changed' : 'same'
+      if (diff.image) {
+        mkdirSync(diffDir, { recursive: true })
+        writeFileSync(join(diffDir, `${name}_${width}.png`), encodePng(diff.image))
+      }
+      console.log(
+        `  ${`${name}_${width}`.padEnd(20)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
+          `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${row.status}`,
+      )
+      rows.push(row)
+    }
+  }
+  const bad = rows.filter((row) => row.status !== 'same')
+  writeFileSync(
+    join(right, 'compare_report.json'),
+    `${JSON.stringify(
+      {
+        generated_at: new Date().toISOString(),
+        mode: 'against-base-commit',
+        baseline_shots: left,
+        current_shots: right,
+        tolerance,
+        threshold,
+        total: rows.length,
+        changed: rows.filter((row) => row.status === 'changed').length,
+        failed: bad.length,
+        results: rows,
+      },
+      null,
+      2,
+    )}\n`,
+  )
+  console.log(
+    `\n比对 ${rows.length} 张（基线与当前两版截图，同机同字体）：` +
+      `变化 ${rows.filter((row) => row.status === 'changed').length} 张，失败 ${bad.length} 张` +
+      `（阈值 ${(threshold * 100).toFixed(2)}%，容差 ${tolerance}/255）`,
+  )
+  if (bad.length) {
+    console.log(`差异图：${diffDir}/`)
+    process.exit(1)
+  }
+  process.exit(0)
+}
 let changedFiles = []
 let base = null
 if (all) {
@@ -95,7 +193,10 @@ console.log(
 )
 
 mkdirSync(outDir, { recursive: true })
-const actualDir = join(outDir, 'actual')
+// --capture-only / --against 下 outDir 就是截图目录本身（两端各自一个目录）；
+// 对 golden 的路径保持 tmp/visual_diff/actual，历史证据目录不变。
+const flat = captureOnly || Boolean(againstDir)
+const actualDir = flat ? outDir : join(outDir, 'actual')
 const diffDir = join(outDir, 'diff')
 mkdirSync(actualDir, { recursive: true })
 
@@ -107,7 +208,13 @@ console.log(`browser: ${launch.executablePath ?? 'playwright-default'}`)
 const manifest = JSON.parse(readFileSync(join(PAGES_DIR, 'manifest.json'), 'utf8'))
 const recorded = manifest.capture?.browser
 const current = browserStamp(launch)
-if (recorded && (recorded.version !== current.version || recorded.channel !== current.channel)) {
+// 对 golden 才要求浏览器同源：golden 是别的环境画的。两端都在本机现采时（--against），
+// 版本一致由构造保证，不需要也不应该再拿清单里的戳去卡。
+if (
+  !flat &&
+  recorded &&
+  (recorded.version !== current.version || recorded.channel !== current.channel)
+) {
   console.error(
     `浏览器不同源：golden 由 ${recorded.channel}@${recorded.version} 采集，当前 ${current.channel}@${current.version}。` +
       '跨版本比较只会得到假阳性，先对齐浏览器版本再跑（清单见 docs/visual_baselines/pages/manifest.json）。',
@@ -123,12 +230,23 @@ try {
       const height = registry.heights[String(width)] ?? 900
       const file = join(actualDir, `${name}_${width}.png`)
       const { layout, errors } = await captureScreen(browser, screen, width, height, file)
-      const golden = join(PAGES_DIR, `${name}_${width}.png`)
+      if (captureOnly) {
+        const overflow = layout.scrollWidth > layout.innerWidth + 1
+        results.push({ screen: name, width, actual: file, horizontal_overflow: overflow, errors })
+        console.log(
+          `  ${`${name}_${width}`.padEnd(20)} 已采 → ${file} scroll=${layout.scrollWidth}` +
+            ` overflow=${overflow} errors=${errors.length}`,
+        )
+        continue
+      }
+      const golden = join(againstDir ?? PAGES_DIR, `${name}_${width}.png`)
       const result = {
         screen: name,
         width,
-        golden: `docs/visual_baselines/pages/${name}_${width}.png`,
-        actual: `tmp/visual_diff/actual/${name}_${width}.png`,
+        golden: againstDir
+          ? `${againstDir}/${name}_${width}.png`
+          : `docs/visual_baselines/pages/${name}_${width}.png`,
+        actual: `${actualDir}/${name}_${width}.png`,
         horizontal_overflow: layout.scrollWidth > layout.innerWidth + 1,
         errors,
       }
@@ -163,6 +281,15 @@ try {
   }
 } finally {
   await browser.close()
+}
+
+if (captureOnly) {
+  const over = results.filter((item) => item.horizontal_overflow)
+  const errs = results.filter((item) => item.errors.length)
+  console.log(
+    `\n采集 ${results.length} 张 → ${actualDir}（横向溢出 ${over.length} 张，控制台错误 ${errs.length} 张）`,
+  )
+  process.exit(0)
 }
 
 const baseUrl = BASE_URL()

@@ -123,4 +123,24 @@ describe('visual pages registry', () => {
     )
     expect(source, '必须锚定 headless shell 同源二进制').toContain('chromium_headless_shell-')
   })
+
+  it('浏览器版本对不上时不许拿「已装的最高版本」顶替', () => {
+    // 负向探针：曾经这里留了「找不到同版本就取最高版本」的兜底，本地 1260 顶替了锁文件的
+    // 1259，golden 盖上 1260 的戳，CI 用 1259 采出来整屏 1%~5% 假阳性。兜底会把环境不一致
+    // 伪装成视觉回归，所以这条兜底必须消失，让上层报「不同源」。
+    const source = readFileSync(join(REPO, 'scripts/visual_screens.mjs'), 'utf8')
+    expect(source, '不得按高版本兜底').not.toMatch(/sort\(\(a, b\) => b\.version - a\.version\)/)
+  })
+
+  it('CI 的像素门禁两端同机采集，不拿 golden 当基准', () => {
+    // golden 是云主机画的；runner 的字体与她不同，拿 golden 进 CI 只会得到整屏假阳性。
+    // 门禁的正确形状：基线提交采一遍、当前提交采一遍，同一台机器上再比。
+    const workflow = readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')
+    expect(workflow, '必须采基线提交的截图').toContain('--capture-only --out tmp/visual_diff/base')
+    expect(workflow, '必须采当前提交的截图').toContain('--capture-only --out tmp/visual_diff/head')
+    expect(workflow, '必须两端对比').toContain('--compare-only')
+    expect(workflow, 'CI 里不得直接比 golden').not.toMatch(
+      /node scripts\/visual_diff_changed\.mjs\s*$/m,
+    )
+  })
 })

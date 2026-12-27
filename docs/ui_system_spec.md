@@ -56,7 +56,7 @@ DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 
 | U-13 | 弹窗三段契约 | 页签 `margin: 0`、面板可滚且 `min-height: 0`、页脚不滚；面板高度随内容 | `overlay_spacing_guard` |
 | U-14 | 层叠只由 `@layer` 决定 | 每个样式文件都被层包裹；层顺序声明唯一且先于样式表；全仓 `!important` 为 0 | `cascade_layer_guard` |
 | U-15 | 组件自适应用容器查询 | 试点清单内的页面不得出现窗口宽度查询，清单外的页面不得出现 `@container`；档位只许取 `layout.container` 令牌；容器名必须是 `page` 且确实声明了 `container-type` | `container_query_guard` |
-| U-16 | 像素基线可比对 | 屏注册表里的每一屏每一档都有 golden 且 sha256 与清单一致；CI 只对「改动命中的屏」跑像素 diff，超 0.1% / 容差 12 即红；golden 字节变化必须先 `--accept` 说明理由 | `visual_pages_guard`、`check:visual-pages`、CI `visual-diff` |
+| U-16 | 像素基线可比对 | 屏注册表里每一屏每一档都有 golden 且 sha256 与清单一致；CI 只对「改动命中的屏」跑像素 diff，**两端是基线提交与当前提交在同一台 runner 上各采一版**（不拿 golden 当基准），超 0.1% / 容差 12 即红；本次提交改了 golden 则视为已走签署流程、跳过门禁；golden 字节变化必须先 `--accept` 说明理由 | `visual_pages_guard`、`check:visual-pages`、CI `visual-diff` |
 
 ## 4. 待落地约束（本文件新增，随分期实施）
 
@@ -70,7 +70,7 @@ DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 
 | P1 | `@layer` 分层 + 禁 `!important` | 层叠顺序断言；全站截图 0 变化 |
 | P2 | `oklch` 色彩重算 + APCA 双轨判据 | 已落地（见 5.3）：逐令牌色差报告；AA 138/138 仍全过；最大 ΔE 1.0 ≤ 5 |
 | P3 | 容器查询替换组件内媒体查询 | 已落地（见 5.4）：试点两屏按内容区宽度换档，其余页面保持窗口三档；48 张中 42 张逐字节相同、6 张逐条说明 |
-| P4 | PostCSS 守卫插件 + 像素基线 | 像素基线已落地（见 5.5）：屏注册表 + 30 张 golden + CI 只对改动屏 diff；PostCSS 守卫由 `container_query_guard` / `visual_pages_guard` 的等价断言承接 |
+| P4 | PostCSS 守卫插件 + 像素基线 | 像素基线已落地（见 5.5）：屏注册表 + 30 张 golden + CI 只对改动屏 diff（两端同机现采）；PostCSS 守卫由 `container_query_guard` / `visual_pages_guard` 的等价断言承接 |
 
 分期纪律：P0、P1 是**形态零变化**的底层换代，可先行；P2、P3 会动视觉，必须逐屏比对后才签署。
 
@@ -157,9 +157,15 @@ P4 只做「改动的屏」，不做整站重采：一次改动通常只碰一�
 | 只采改动屏 | `features/knowledge/**` → 只比知识库 3 张；`styles/`、`components/`、`lib/`、`app.tsx` 等共享层 → 全屏；web 源码里出现未登记目录 → 全屏并在报告里点名；非 web 改动 → 直接跳过（0 张） |
 | 负向探针真的会红 | 在知识库 `.page` 注入 18px 上内距后：`knowledge_1440` 2.18%、`knowledge_1024` 3.58%、`knowledge_390` 8.58%，其余 27 张 0.000%，退出码 1，差异图落 `tmp/visual_diff/diff/` 并把差异像素涂红 |
 | golden 不能自己变绿 | `scripts/visual_pages_manifest.mjs` 记录每张 sha256；字节变化直接拒写，必须 `--accept "理由"` 才升到 human，否则守卫与 `check:visual-pages` 双红 |
-| CI 有 10 分钟上限 | 新 job `visual-diff`：`timeout-minutes: 10`，先跑变更检测，命中才 `pnpm install`／装 CJK 字体／装 Chromium／构建 web／起 preview／比对；无命中时整段跳过 |
+| 门禁抓得住真实变化 | 同机自证：给知识库标题加 `letter-spacing: 0.02em` 后，`knowledge_1440` 0.204%／`knowledge_1024` 0.315%／`knowledge_390` 0.224%，其余 27 张 0.000%，退出码 1；撤销后 30/30 `maxΔ=0` |
+| 静态检查不吃环境 | `check:visual-pages` 只校验「清单记了采集浏览器 + 30 条指纹/尺寸/已签署」，浏览器同源断言留在采集端——CI 的 quality-gate 不装浏览器，要求它判断同源就只能是红 |
+| CI 有 10 分钟上限 | 新 job `visual-diff`：`timeout-minutes: 10`，先跑变更检测，命中才 `pnpm install`／装 Chromium／构 web／采当前提交／拨回基线提交再构再采／两端比对；无命中时整段跳过 |
 
-两条口径：**golden 跨机器可比的前提是字体一致**——CI 必须装 `fonts-noto-cjk`，否则中文回落字形会让整屏位移，diff 红成一片假阳性；**「显式重签」在这里指 golden 的字节变化要走 `--accept`**，它和 95 条人工签署的分工不变：那份回答「这张图还代表产品吗」，这份回答「这张图还是上一张吗」。
+两条口径：
+
+**一、golden 只在采集它的那台机器上可比。** 2026-12-27 实测：golden 在云主机上采（中文落到文泉驿正黑），runner 装 `fonts-noto-cjk`，同一份代码整屏差 1%~5%（`maxΔ` 到 224）——比真实视觉回归（0.14%）大一个量级。装 CJK 字体、钉浏览器版本都压不住这类基建差，所以 CI 改成**两端同机现采**：基线提交一版、当前提交一版，在同一台 runner 上比。同机噪声 floor 是 0（30 张 `maxΔ=0`，字节级也一致），阈值 0.1% 全部留给真实变化。
+
+**二、「显式重签」在这里指 golden 的字节变化要走 `--accept`。** 它和 95 条人工签署的分工不变：那份回答「这张图还代表产品吗」，这份回答「这张图还是上一张吗」。CI 里如果本次提交动了 `docs/visual_baselines/pages`，说明有人重采过并登记了理由，门禁直接跳过并打印一行说明——否则任何一次合法的视觉改动都会把 CI 永久染红。
 
 ## 6. 主题与对比度口径
 

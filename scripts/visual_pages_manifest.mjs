@@ -153,8 +153,14 @@ if (checkOnly) {
   const problems = []
   const current = browserStamp(launchOptions(loadPlaywright()))
   const recorded = report.capture.browser
+  // 静态检查跑在没有浏览器的环境里（例如 CI 的 quality-gate 只装依赖、不装浏览器），
+  // 此时 current.version 为 null：只校验「清单记了版本」，同源的严格断言留在采集端
+  // （visual_diff_changed.mjs 比到不同源直接 exit 2），否则静态检查会因为环境没浏览器而红。
   if (!recorded) problems.push('清单没有记录采集用的浏览器版本，无法判断是否同源')
-  else if (recorded.version !== current.version || recorded.channel !== current.channel)
+  else if (
+    current.version !== null &&
+    (recorded.version !== current.version || recorded.channel !== current.channel)
+  )
     problems.push(
       `浏览器不同源：清单记录 ${recorded.channel}@${recorded.version}，当前环境 ` +
         `${current.channel}@${current.version}——像素门禁只在同版本下成立，请先对齐再比`,

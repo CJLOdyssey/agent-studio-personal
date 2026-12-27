@@ -8,7 +8,7 @@
  *   3. 本地要能复跑出与 CI 相同的结果，否则 CI 红了没法定位。
  * 所以 /v1/** 全部在这里应答固定夹具，页面只负责渲染。
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -309,31 +309,38 @@ export function launchOptions(chromium) {
 }
 
 /**
- * 找出本机装好的 headless shell 二进制：优先与默认 chromium 同版本，其次取已安装的最高版本。
- * 不写死绝对路径——本机与 CI 的缓存根不同（本机 `/opt/vm/preinstall/ms-playwright` 与
- * `~/.cache/ms-playwright` 并存，CI 只有后者）。
+ * 找出本机装好的 headless shell 二进制：**只接受与默认 chromium 同版本的那一个**。
+ *
+ * 曾经在这里留了「找不到就取已安装的最高版本」的兜底，结果本地缓存里的 1260 顶替了锁文件
+ * 对应的 1259，golden 盖上 1260 的戳，CI 用 1259 采出来整屏 1%~5% 的假阳性——兜底会把
+ * 「环境不一致」伪装成「视觉回归」，所以这里宁可不返回，让上层明确报不同源。
+ *
+ * 缓存根按 Playwright 自己的顺序找：`PLAYWRIGHT_BROWSERS_PATH` → `$XDG_CACHE_HOME/ms-playwright`
+ * → `~/.cache/ms-playwright`。本机三种根并存（预装 1259 的 chromium、XDG 下新装的 1259 shell、
+ * home 下旧的 1260 shell），CI 只有 home 下的一种。
  */
 function findHeadlessShell(chromium) {
-  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), '.cache/ms-playwright')]
+  const roots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    process.env.XDG_CACHE_HOME && join(process.env.XDG_CACHE_HOME, 'ms-playwright'),
+    join(homedir(), '.cache/ms-playwright'),
+  ]
     .filter(Boolean)
     .filter((root, index, list) => list.indexOf(root) === index)
-  const candidates = []
-  for (const root of roots) {
-    if (!existsSync(root)) continue
-    for (const entry of readdirSync(root)) {
-      const matched = /^chromium_headless_shell-(\d+)$/.exec(entry)
-      if (!matched) continue
-      const binary = join(root, entry, 'chrome-headless-shell-linux64/chrome-headless-shell')
-      if (existsSync(binary)) candidates.push({ version: Number(matched[1]), binary })
-    }
-  }
-  if (!candidates.length) return undefined
   const defaultVersion = Number(
     /chromium-(\d+)\//.exec(chromium?.executablePath?.() ?? '')?.[1] ?? Number.NaN,
   )
-  const exact = candidates.find((item) => item.version === defaultVersion)
-  if (exact) return exact.binary
-  return candidates.sort((a, b) => b.version - a.version)[0].binary
+  if (!Number.isFinite(defaultVersion)) return undefined
+  for (const root of roots) {
+    if (!existsSync(root)) continue
+    const binary = join(
+      root,
+      `chromium_headless_shell-${defaultVersion}`,
+      'chrome-headless-shell-linux64/chrome-headless-shell',
+    )
+    if (existsSync(binary)) return binary
+  }
+  return undefined
 }
 
 /**
