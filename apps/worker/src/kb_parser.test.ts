@@ -229,6 +229,21 @@ describe('kb_parser', () => {
     expect(parsedCsv.text).toBe('名称,数量\n苹果,3\n\n梨,5')
     expect(parsedCsv.metadata.row_count).toBe(3)
 
+    const atLimit = path.join(dir, 'at_limit.csv')
+    await writeFile(
+      atLimit,
+      ['问题,答案', ...Array.from({ length: 10_000 }, (_, i) => `问${i},答${i}`)].join('\n'),
+    )
+    const parsedLimitCsv = await parseDocumentFile(atLimit, 'csv')
+    expect(parsedLimitCsv.metadata.row_count).toBe(10_001)
+
+    const overLimit = path.join(dir, 'over_limit.csv')
+    await writeFile(
+      overLimit,
+      ['问题,答案', ...Array.from({ length: 10_001 }, (_, i) => `问${i},答${i}`)].join('\n'),
+    )
+    await expectParseError(overLimit, 'csv', 'PARSE_LIMIT_EXCEEDED')
+
     const md = path.join(dir, 'doc.md')
     await writeFile(md, '# 标题\n\n\n\n\n正文\u0000内容')
     const parsedMd = await parseDocumentFile(md, 'md')

@@ -33,6 +33,9 @@ import {
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,64}$/
 
+/** 模板 CSV 导入的体积上限（契约：≤10MB，行数上限由解析阶段按 10000 行校验）。 */
+const CSV_IMPORT_MAX_BYTES = 10 * 1024 * 1024
+
 const createKbSchema = z
   .object({
     name: z.string().max(200),
@@ -1262,6 +1265,48 @@ export class KnowledgeBasesService {
     rawIdempotencyKey: string | undefined,
     context: RequestContext,
   ): Promise<DocumentView> {
+    const { document } = await this.createDocumentInternal(
+      userId,
+      kbId,
+      rawBody,
+      rawIdempotencyKey,
+      context,
+      'upload',
+    )
+    return document
+  }
+
+  /**
+   * 模板 CSV 导入（POST /knowledge-bases/{id}/documents/import-csv）。
+   * 与普通上传共用建档与入队链路，差异只在：仅接受 .csv、体积 ≤10MB、source_type 记为 csv_import，
+   * 并对调用方返回入库任务（202 Job），便于前端按任务轮询导入结果。
+   */
+  async importCsvDocument(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    rawIdempotencyKey: string | undefined,
+    context: RequestContext,
+  ): Promise<JobView> {
+    const { job } = await this.createDocumentInternal(
+      userId,
+      kbId,
+      rawBody,
+      rawIdempotencyKey,
+      context,
+      'csv_import',
+    )
+    return job
+  }
+
+  private async createDocumentInternal(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    rawIdempotencyKey: string | undefined,
+    context: RequestContext,
+    variant: 'upload' | 'csv_import',
+  ): Promise<{ document: DocumentView; job: JobView }> {
     const idempotencyKey = parseIdempotencyKey(rawIdempotencyKey)
     if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     const parsed = createDocumentSchema.safeParse(rawBody)
@@ -1305,10 +1350,10 @@ export class KnowledgeBasesService {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
         `${userId}:kb-documents:${idempotencyKey}`,
       ])
-      const existingJob = await client.query<{
-        payload: { document_id?: string; request_hash?: string }
-      }>(
-        `SELECT payload
+      const existingJob = await client.query<JobRow & { payload: Record<string, unknown> }>(
+        `SELECT id, type::text AS type, status::text AS status, progress, attempt, max_attempts,
+                run_after, started_at, finished_at, error_code, error_message, result,
+                created_at, updated_at, payload
          FROM async_jobs
          WHERE user_id = $1 AND type = 'kb_ingest'
            AND payload->>'idempotency_key' = $2
@@ -1319,10 +1364,11 @@ export class KnowledgeBasesService {
       )
       const priorJob = existingJob.rows[0]
       if (priorJob) {
-        if (priorJob.payload.request_hash !== requestHash) {
+        const priorPayload = priorJob.payload as { document_id?: string; request_hash?: string }
+        if (priorPayload.request_hash !== requestHash) {
           throw new AppError(409, 'CONFLICT', '幂等键已用于不同请求')
         }
-        const priorId = priorJob.payload.document_id
+        const priorId = priorPayload.document_id
         if (!priorId || !isUuid(priorId)) {
           throw new AppError(409, 'CONFLICT', '幂等请求对应的文档不存在')
         }
@@ -1339,7 +1385,7 @@ export class KnowledgeBasesService {
             '幂等请求对应的文档已不存在，请使用新的 Idempotency-Key',
           )
         }
-        return { document: mapDocument(prior.rows[0]), created: false }
+        return { document: mapDocument(prior.rows[0]), job: mapJob(priorJob), created: false }
       }
 
       const kb = await client.query<{ id: string }>(
@@ -1365,6 +1411,18 @@ export class KnowledgeBasesService {
         throw new AppError(400, 'VALIDATION_ERROR', '文件不存在、已失效或不可用', [
           { field: 'file_id', reason: 'unavailable' },
         ])
+      }
+      if (variant === 'csv_import') {
+        if (!file.original_name.toLowerCase().endsWith('.csv')) {
+          throw new AppError(400, 'VALIDATION_ERROR', '模板导入仅支持 CSV 文件', [
+            { field: 'file_id', reason: 'unsupported_type' },
+          ])
+        }
+        if (Number(file.size_bytes) > CSV_IMPORT_MAX_BYTES) {
+          throw new AppError(400, 'VALIDATION_ERROR', '模板文件不得超过 10MB', [
+            { field: 'file_id', reason: 'file_too_large' },
+          ])
+        }
       }
       const linked = await client.query(
         'SELECT id FROM kb_documents WHERE file_id = $1 AND user_id = $2',
@@ -1393,13 +1451,14 @@ export class KnowledgeBasesService {
           `INSERT INTO kb_documents
              (user_id, kb_id, file_id, name, source_type, size_bytes, status, enabled,
               chunk_mode, chunk_size, chunk_overlap)
-           VALUES ($1, $2, $3, $4, 'upload', $5, 'pending', true, $6, $7, $8)
+           VALUES ($1, $2, $3, $4, $5::document_source_type, $6, 'pending', true, $7, $8, $9)
            RETURNING ${DOCUMENT_COLUMNS}`,
           [
             userId,
             kbId,
             file.id,
             finalName,
+            variant,
             Number(file.size_bytes),
             chunkMode,
             chunkSize,
@@ -1435,23 +1494,31 @@ export class KnowledgeBasesService {
          VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
         [doc.id, JSON.stringify({ job_id: jobId, document_id: doc.id, kb_id: kbId })],
       )
-      return { document: mapDocument(doc), created: true }
+      const jobRow = await client.query<JobRow>(
+        `SELECT id, type::text AS type, status::text AS status, progress, attempt, max_attempts,
+                run_after, started_at, finished_at, error_code, error_message, result,
+                created_at, updated_at
+         FROM async_jobs
+         WHERE id = $1 AND user_id = $2`,
+        [jobId, userId],
+      )
+      return { document: mapDocument(doc), job: mapJob(jobRow.rows[0]!), created: true }
     })
 
     if (result.created) {
       await this.audit.log({
         userId,
         category: '知识库与资源',
-        action: 'kb.document.create',
+        action: variant === 'csv_import' ? 'kb.document.import_csv' : 'kb.document.create',
         result: 'success',
         requestId: context.requestId,
         target: result.document.name,
         ip: context.ip,
         userAgent: context.userAgent,
-        metadata: { kb_id: kbId, document_id: result.document.id },
+        metadata: { kb_id: kbId, document_id: result.document.id, source_type: variant },
       })
     }
-    return result.document
+    return { document: result.document, job: result.job }
   }
 
   async listDocuments(

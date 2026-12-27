@@ -872,6 +872,117 @@ describe.skipIf(!enabled)('M3-01 KB upload, validation, storage and ownership', 
     expectStatus(unknownField, 400)
   })
 
+  it('imports template CSV as kb_ingest job and rejects non-csv files', async () => {
+    const csvContent = '问题,答案,来源\n如何退款,联系客服,帮助中心\n'
+    const csvRes = await upload(tokenA, {
+      name: 'faq_template.csv',
+      mime: 'text/csv',
+      content: csvContent,
+    })
+    expectStatus(csvRes, 201)
+    const csvFile = csvRes.json() as FileBody
+    expect(csvFile.purpose).toBe('kb_document')
+
+    const importCsv = (
+      targetKbId: string,
+      payload: Record<string, unknown>,
+      idempotencyKey?: string,
+    ): Promise<InjectResult> =>
+      inject('POST', `/v1/knowledge-bases/${targetKbId}/documents/import-csv`, {
+        payload,
+        headers: authHeaders(tokenA, {
+          'content-type': 'application/json',
+          ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}),
+        }),
+      })
+
+    const idemKey = `m301-csv-${stamp}-1`
+    const first = await importCsv(kbId, { file_id: csvFile.id }, idemKey)
+    expectStatus(first, 202)
+    const job = first.json() as {
+      id: string
+      type: string
+      status: string
+      progress: number
+      attempt: number
+      max_attempts: number
+      created_at: string
+    }
+    expect(job.type).toBe('kb_ingest')
+    expect(job.status).toBe('queued')
+    expect(job.progress).toBe(0)
+    expect(job.attempt).toBe(0)
+    expect(job.max_attempts).toBe(3)
+
+    const csvDoc = await adminPool.query<{
+      id: string
+      source_type: string
+      status: string
+      file_id: string
+      name: string
+    }>('SELECT id, source_type, status, file_id, name FROM kb_documents WHERE file_id = $1', [
+      csvFile.id,
+    ])
+    expect(csvDoc.rows[0]).toMatchObject({
+      source_type: 'csv_import',
+      status: 'pending',
+      file_id: csvFile.id,
+      name: 'faq_template.csv',
+    })
+    const csvDocId = csvDoc.rows[0]!.id
+    docIds.push(csvDocId)
+
+    const jobRow = await adminPool.query<{ type: string; status: string }>(
+      'SELECT type, status FROM async_jobs WHERE id = $1',
+      [job.id],
+    )
+    expect(jobRow.rows[0]).toMatchObject({ type: 'kb_ingest', status: 'queued' })
+
+    const audit = await adminPool.query<{ action: string; metadata: Record<string, unknown> }>(
+      `SELECT action, metadata FROM audit_logs
+       WHERE user_id = $1 AND action LIKE 'kb.document%'
+       ORDER BY ts DESC LIMIT 5`,
+      [userAId],
+    )
+    const csvAudit = audit.rows.find((row) => row.action === 'kb.document.import_csv')
+    expect(csvAudit).toBeTruthy()
+    expect(csvAudit?.metadata).toMatchObject({
+      kb_id: kbId,
+      document_id: csvDocId,
+      source_type: 'csv_import',
+    })
+
+    const repeat = await importCsv(kbId, { file_id: csvFile.id }, idemKey)
+    expectStatus(repeat, 202)
+    expect((repeat.json() as { id: string }).id).toBe(job.id)
+    const repeatCount = await adminPool.query<{ docs: string; jobs: string }>(
+      `SELECT
+         (SELECT count(*) FROM kb_documents WHERE file_id = $1)::text AS docs,
+         (SELECT count(*) FROM async_jobs WHERE payload->>'document_id' = $2)::text AS jobs`,
+      [csvFile.id, csvDocId],
+    )
+    expect(repeatCount.rows[0]).toEqual({ docs: '1', jobs: '1' })
+
+    const conflict = await importCsv(kbId, { file_id: csvFile.id }, `${idemKey}-other`)
+    expectStatus(conflict, 409)
+
+    const notCsv = await importCsv(kbId, { file_id: parserFileId }, `m301-csv-${stamp}-2`)
+    expectStatus(notCsv, 400)
+    const notCsvBody = notCsv.json() as ErrorBody
+    expect(notCsvBody.error.code).toBe('VALIDATION_ERROR')
+    expect(notCsvBody.error.message).toBe('模板导入仅支持 CSV 文件')
+    const notCsvDetails = notCsvBody.error.details as Array<{ field: string; reason: string }>
+    expect(notCsvDetails[0]).toMatchObject({ field: 'file_id', reason: 'unsupported_type' })
+
+    const missingKey = await importCsv(kbId, { file_id: csvFile.id })
+    expectStatus(missingKey, 400)
+    const missingDetails = (missingKey.json() as ErrorBody).error.details as Array<{
+      field: string
+      reason: string
+    }>
+    expect(missingDetails[0]).toMatchObject({ field: 'Idempotency-Key', reason: 'required' })
+  })
+
   it('enforces ownership on download/delete and cleans up object storage with compensation audit', async () => {
     const download = await inject('GET', `/v1/files/${parserFileId}/download`, {
       headers: authHeaders(tokenA),

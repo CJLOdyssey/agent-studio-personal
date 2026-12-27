@@ -32,7 +32,7 @@ import {
   type EmbedTextsFn,
   type KmsConfig,
 } from './kb_embedding.js'
-import { chunkDocument, type KbChunkMode } from './kb_chunker.js'
+import { chunkCsvQaRows, chunkDocument, type KbChunkMode } from './kb_chunker.js'
 import { connectionFromUrl } from './worker.js'
 
 const DEFAULT_PARSE_TIMEOUT_MS = 30 * 60 * 1000
@@ -832,9 +832,10 @@ export async function processKbIngestJob(input: {
         chunk_mode: KbChunkMode
         chunk_size: number | null
         chunk_overlap: number | null
+        source_type: string
       }>(
         `SELECT kb.embedding_model_id, d.chunk_mode::text AS chunk_mode,
-                d.chunk_size, d.chunk_overlap
+                d.chunk_size, d.chunk_overlap, d.source_type::text AS source_type
          FROM kb_documents d
          JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
          WHERE d.id = $1 AND d.user_id = $2 AND d.generation = $3`,
@@ -852,14 +853,20 @@ export async function processKbIngestJob(input: {
         errorCode: 'CANCELED',
       }
     }
-    const chunks = chunkDocument(parsed.text, {
-      mode: indexConfig.chunk_mode,
-      chunkSize: indexConfig.chunk_size,
-      chunkOverlap: indexConfig.chunk_overlap,
-      extension,
-      metadata: parsed.metadata,
-    })
+    const chunks =
+      indexConfig.source_type === 'csv_import'
+        ? chunkCsvQaRows(parsed.text)
+        : chunkDocument(parsed.text, {
+            mode: indexConfig.chunk_mode,
+            chunkSize: indexConfig.chunk_size,
+            chunkOverlap: indexConfig.chunk_overlap,
+            extension,
+            metadata: parsed.metadata,
+          })
     if (chunks.length === 0) {
+      if (indexConfig.source_type === 'csv_import') {
+        throw new IngestFailure('CSV_TEMPLATE_INVALID', undefined, true)
+      }
       throw new IngestFailure('PARSE_EMPTY_TEXT', undefined, true)
     }
     await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 40 })

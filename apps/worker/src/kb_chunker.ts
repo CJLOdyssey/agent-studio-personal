@@ -351,22 +351,23 @@ function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '_')
 }
 
-function chunkQaRows(text: string): KbChunkDraft[] {
-  const rows = parseCsvRows(text)
-  if (rows.length === 0) return []
-  const header = rows[0]!.map(normalizeHeader)
-  const questionIndex = header.findIndex(
-    (cell) => ['question', '问题', 'q', 'question_'].includes(cell) || cell.includes('question'),
+const CSV_QUESTION_HEADERS = ['question', '问题', 'q', 'question_']
+const CSV_ANSWER_HEADERS = ['answer', '答案', 'a']
+const CSV_SOURCE_HEADERS = ['source', '来源']
+
+function matchHeader(header: string[], candidates: string[]): number {
+  return header.findIndex(
+    (cell) => candidates.includes(cell) || candidates.some((name) => cell.includes(name)),
   )
-  const answerIndex = header.findIndex(
-    (cell) => ['answer', '答案', 'a'].includes(cell) || cell.includes('answer'),
-  )
-  const sourceIndex = header.findIndex((cell) => ['source', '来源'].includes(cell))
-  const hasHeader = questionIndex >= 0 && answerIndex >= 0
-  const qIndex = hasHeader ? questionIndex : 0
-  const aIndex = hasHeader ? answerIndex : 1
-  const sIndex = hasHeader ? sourceIndex : 2
-  const dataRows = hasHeader ? rows.slice(1) : rows
+}
+
+function qaRowsToDrafts(
+  dataRows: string[][],
+  qIndex: number,
+  aIndex: number,
+  sIndex: number,
+  firstDataRowNumber: number,
+): KbChunkDraft[] {
   const drafts: KbChunkDraft[] = []
   dataRows.forEach((row, index) => {
     const question = (row[qIndex] ?? '').trim()
@@ -374,7 +375,7 @@ function chunkQaRows(text: string): KbChunkDraft[] {
     if (!question || !answer) return
     const source = sIndex >= 0 ? (row[sIndex] ?? '').trim() : ''
     const baseMetadata: Record<string, unknown> = {
-      row: hasHeader ? index + 2 : index + 1,
+      row: firstDataRowNumber + index,
       qa_question: question,
     }
     if (source) baseMetadata.source = source
@@ -398,6 +399,36 @@ function chunkQaRows(text: string): KbChunkDraft[] {
     })
   })
   return drafts
+}
+
+function chunkQaRows(text: string): KbChunkDraft[] {
+  const rows = parseCsvRows(text)
+  if (rows.length === 0) return []
+  const header = rows[0]!.map(normalizeHeader)
+  const questionIndex = matchHeader(header, CSV_QUESTION_HEADERS)
+  const answerIndex = matchHeader(header, CSV_ANSWER_HEADERS)
+  const sourceIndex = header.findIndex((cell) => CSV_SOURCE_HEADERS.includes(cell))
+  const hasHeader = questionIndex >= 0 && answerIndex >= 0
+  return hasHeader
+    ? qaRowsToDrafts(rows.slice(1), questionIndex, answerIndex, sourceIndex, 2)
+    : qaRowsToDrafts(rows, 0, 1, 2, 1)
+}
+
+/**
+ * 模板 CSV 导入专用切分：表头必须含 question/answer（可含 source），每行一个分段；
+ * 表头缺列或没有有效问答行时返回空数组（由调用方判失败），不回退成按字符硬切。
+ */
+export function chunkCsvQaRows(text: string): KbChunkDraft[] {
+  const normalized = normalizeInput(text).trim()
+  if (!normalized) return []
+  const rows = parseCsvRows(normalized)
+  if (rows.length < 2) return []
+  const header = rows[0]!.map(normalizeHeader)
+  const questionIndex = matchHeader(header, CSV_QUESTION_HEADERS)
+  const answerIndex = matchHeader(header, CSV_ANSWER_HEADERS)
+  if (questionIndex < 0 || answerIndex < 0) return []
+  const sourceIndex = header.findIndex((cell) => CSV_SOURCE_HEADERS.includes(cell))
+  return qaRowsToDrafts(rows.slice(1), questionIndex, answerIndex, sourceIndex, 2)
 }
 
 export function chunkDocument(text: string, options: ChunkDocumentOptions): KbChunkDraft[] {

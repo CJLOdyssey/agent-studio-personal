@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTO_CHUNK_TOKENS, MAX_CHUNK_CHARS, chunkDocument } from './kb_chunker.js'
+import { AUTO_CHUNK_TOKENS, MAX_CHUNK_CHARS, chunkCsvQaRows, chunkDocument } from './kb_chunker.js'
 
 describe('chunkDocument', () => {
   it('returns no chunks for blank input', () => {
@@ -71,5 +71,38 @@ describe('chunkDocument', () => {
     const fallback = chunkDocument('# 标题\n普通文本，不是问答 CSV。', { mode: 'qa' })
     expect(fallback.length).toBeGreaterThan(0)
     expect(fallback[0]?.content).toContain('普通文本')
+  })
+})
+
+describe('chunkCsvQaRows', () => {
+  it('turns each question/answer row into one chunk with source metadata', () => {
+    const csv =
+      'question,answer,source\n如何退款?,联系客服申请。,帮助中心\n多久到账?,"1-3 个工作日,含节假日",政策页'
+    const chunks = chunkCsvQaRows(csv)
+    expect(chunks).toHaveLength(2)
+    expect(chunks[0]?.content).toBe('如何退款?\n联系客服申请。')
+    expect(chunks[0]?.metadata).toMatchObject({
+      row: 2,
+      qa_question: '如何退款?',
+      source: '帮助中心',
+    })
+    expect(chunks[1]?.content).toBe('多久到账?\n1-3 个工作日,含节假日')
+    expect(chunks[1]?.metadata).toMatchObject({ row: 3, source: '政策页' })
+  })
+
+  it('skips incomplete rows and returns empty when the template is invalid', () => {
+    const holes = 'question,answer\n只有问题,\n,只有答案\n有效问题,有效答案'
+    const chunks = chunkCsvQaRows(holes)
+    expect(chunks).toHaveLength(1)
+    expect(chunks[0]?.content).toBe('有效问题\n有效答案')
+
+    expect(chunkCsvQaRows('name,value\n苹果,3')).toEqual([])
+    expect(chunkCsvQaRows('   ')).toEqual([])
+  })
+
+  it('does not fall back to plain text splitting like chunkDocument does', () => {
+    const notQa = '# 标题\n普通文本，不是问答 CSV，也不是问答行。'
+    expect(chunkDocument(notQa, { mode: 'qa' }).length).toBeGreaterThan(0)
+    expect(chunkCsvQaRows(notQa)).toEqual([])
   })
 })

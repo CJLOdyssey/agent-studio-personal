@@ -21,11 +21,16 @@ export const SUPPORTED_KB_EXTENSIONS = [
 
 export type SupportedKbExtension = (typeof SUPPORTED_KB_EXTENSIONS)[number]
 
+/** 模板 CSV 导入的数据行上限（不含表头），与 openapi 契约一致。 */
+const CSV_MAX_ROWS = 10_000
+
 export const KB_PARSE_ERROR_MESSAGES: Record<string, string> = {
   PARSE_EMPTY_TEXT: '未读取到可用文本（可能是扫描件，当前版本不支持 OCR）',
   PARSE_CORRUPTED: '文件已损坏或受密码保护，无法解析',
   UNSUPPORTED_FILE_TYPE: '不支持的文件类型',
-  PARSE_LIMIT_EXCEEDED: '文件内容超过解析限制（最多 50 个工作表，单表不超过 100 万单元格）',
+  PARSE_LIMIT_EXCEEDED:
+    '文件内容超过解析限制（最多 50 个工作表、单表 100 万单元格，CSV 最多 10000 行）',
+  CSV_TEMPLATE_INVALID: 'CSV 模板需含 question/answer 列且至少一行有效问答',
   INGEST_TIMEOUT: '文档处理超时，请重试或拆分文件',
   STORAGE_ERROR: '文件读取失败，请稍后重试',
   EMBEDDING_MODEL_UNAVAILABLE: '嵌入模型当前不可用，请稍后重试或在知识库设置中更换模型',
@@ -465,7 +470,10 @@ function parsePlainText(raw: string, ext: string): ParsedDocument {
   if (!cleaned.text) throw new KbParseError('PARSE_EMPTY_TEXT')
   const metadata: Record<string, unknown> = {}
   if (ext === 'csv') {
-    metadata.row_count = cleaned.text.split('\n').filter((line) => line.trim().length > 0).length
+    const rowCount = cleaned.text.split('\n').filter((line) => line.trim().length > 0).length
+    // 契约：模板导入数据行上限 10000（含表头行），超限按 PARSE_LIMIT_EXCEEDED 失败。
+    if (rowCount > CSV_MAX_ROWS + 1) throw new KbParseError('PARSE_LIMIT_EXCEEDED')
+    metadata.row_count = rowCount
   }
   return { text: cleaned.text, metadata }
 }

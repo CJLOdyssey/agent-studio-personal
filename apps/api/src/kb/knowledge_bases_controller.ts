@@ -126,6 +126,23 @@ export class KnowledgeBasesController {
     )
   }
 
+  @Post('knowledge-bases/:id/documents/import-csv')
+  @HttpCode(202)
+  async importCsvDocument(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.importCsvDocument(
+      userId,
+      id,
+      body,
+      getHeader(req, 'idempotency-key'),
+      requestContext(req),
+    )
+  }
+
   @Get('knowledge-bases/:id/agents')
   async listKnowledgeBaseAgents(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
