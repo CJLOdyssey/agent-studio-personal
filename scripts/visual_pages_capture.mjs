@@ -44,7 +44,9 @@ const useWidths = widths.length ? widths : registry.widths
 mkdirSync(outDir, { recursive: true })
 
 const chromium = loadPlaywright()
-const browser = await chromium.launch(launchOptions())
+const launch = launchOptions(chromium)
+console.log(`browser: ${launch.executablePath ?? 'playwright-default'}`)
+const browser = await chromium.launch(launch)
 const results = []
 try {
   for (const screen of screens) {

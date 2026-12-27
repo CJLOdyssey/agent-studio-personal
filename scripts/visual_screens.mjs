@@ -8,7 +8,8 @@
  *   3. 本地要能复跑出与 CI 相同的结果，否则 CI 红了没法定位。
  * 所以 /v1/** 全部在这里应答固定夹具，页面只负责渲染。
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -57,7 +58,11 @@ export function screensForFiles(files, registry = loadRegistry()) {
       unmapped,
     }
   }
-  return { screens: [...screens], reason: screens.size ? '按归属屏命中' : '无 web 源码改动', unmapped }
+  return {
+    screens: [...screens],
+    reason: screens.size ? '按归属屏命中' : '无 web 源码改动',
+    unmapped,
+  }
 }
 
 const USER = {
@@ -276,10 +281,46 @@ export function loadPlaywright() {
   return chromium
 }
 
-/** 本地缓存里的 headless shell 优先，CI 上退回 Playwright 自己解析的浏览器 */
-export function launchOptions() {
-  const local =
-    '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
-  const executablePath = process.env.PLAYWRIGHT_EXEC ?? (existsSync(local) ? local : undefined)
-  return executablePath ? { executablePath } : {}
+/**
+ * 两端必须跑同一份浏览器二进制，否则字形栅格化不同，任何 golden 都会假阳性。
+ *
+ * 实测（2026-12-27）：同一台机器、同一份 golden，只把浏览器从 headless shell 换成完整
+ * Chromium，`knowledge_1440` 就有 1.27% 像素变化、单通道最大差 224——比真实视觉回归
+ * （0.14%）大一个量级。所以这里不猜“哪个更好”，一律钉到 Playwright 锁文件对应的
+ * headless shell：从 `chromium.executablePath()` 推出同版本 shell 路径，本地与 CI 同源。
+ * `PLAYWRIGHT_EXEC` 保留为逃生口。
+ */
+export function launchOptions(chromium) {
+  const override = process.env.PLAYWRIGHT_EXEC
+  if (override) return { executablePath: override }
+  const shell = findHeadlessShell(chromium)
+  return shell ? { executablePath: shell } : {}
+}
+
+/**
+ * 找出本机装好的 headless shell 二进制：优先与默认 chromium 同版本，其次取已安装的最高版本。
+ * 不写死绝对路径——本机与 CI 的缓存根不同（本机 `/opt/vm/preinstall/ms-playwright` 与
+ * `~/.cache/ms-playwright` 并存，CI 只有后者）。
+ */
+function findHeadlessShell(chromium) {
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), '.cache/ms-playwright')]
+    .filter(Boolean)
+    .filter((root, index, list) => list.indexOf(root) === index)
+  const candidates = []
+  for (const root of roots) {
+    if (!existsSync(root)) continue
+    for (const entry of readdirSync(root)) {
+      const matched = /^chromium_headless_shell-(\d+)$/.exec(entry)
+      if (!matched) continue
+      const binary = join(root, entry, 'chrome-headless-shell-linux64/chrome-headless-shell')
+      if (existsSync(binary)) candidates.push({ version: Number(matched[1]), binary })
+    }
+  }
+  if (!candidates.length) return undefined
+  const defaultVersion = Number(
+    /chromium-(\d+)\//.exec(chromium?.executablePath?.() ?? '')?.[1] ?? Number.NaN,
+  )
+  const exact = candidates.find((item) => item.version === defaultVersion)
+  if (exact) return exact.binary
+  return candidates.sort((a, b) => b.version - a.version)[0].binary
 }

@@ -99,9 +99,12 @@ const actualDir = join(outDir, 'actual')
 const diffDir = join(outDir, 'diff')
 mkdirSync(actualDir, { recursive: true })
 
-const { BASE_URL, captureScreen, launchOptions, loadPlaywright } = await import('./visual_screens.mjs')
+const { BASE_URL, captureScreen, launchOptions, loadPlaywright } =
+  await import('./visual_screens.mjs')
 const chromium = loadPlaywright()
-const browser = await chromium.launch(launchOptions())
+const launch = launchOptions(chromium)
+console.log(`browser: ${launch.executablePath ?? 'playwright-default'}`)
+const browser = await chromium.launch(launch)
 const results = []
 try {
   for (const name of affected.screens) {
