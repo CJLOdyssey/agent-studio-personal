@@ -536,7 +536,8 @@ jobs:
             sleep 1
           done
           curl -sf http://127.0.0.1:5299/ >/dev/null
-          node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/head --base "$VISUAL_DIFF_BASE"
+          node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/head \
+            --screens "${{ steps.affected.outputs.screens }}"
 
       # 把工作区拨回基线提交再编一遍、采一遍。只动被 git 跟踪的文件：
       # dist/ 与 node_modules/ 是忽略项，不会被清掉，省掉第二次 install。
@@ -559,7 +560,8 @@ jobs:
             sleep 1
           done
           curl -sf http://127.0.0.1:5299/ >/dev/null
-          node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/base --base "$VISUAL_DIFF_BASE"
+          node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/base \
+            --screens "${{ steps.affected.outputs.screens }}"
 
       # 采集两段照跑，只有「要不要红」取决于本次提交有没有改 golden：
       # 改了就说明有人重采过并登记了理由，视觉变化已走签署流程，这里只打印不拦。
@@ -569,9 +571,18 @@ jobs:
           set -euo pipefail
           git reset --hard "${{ github.sha }}"
           git clean -fd -- apps/web/src packages
-          if node scripts/visual_diff_changed.mjs --compare-only \
+          set +e
+          node scripts/visual_diff_changed.mjs --compare-only \
             --against tmp/visual_diff/base --out tmp/visual_diff/head \
-            --screens "${{ steps.affected.outputs.screens }}"; then
+            --screens "${{ steps.affected.outputs.screens }}"
+          status=$?
+          set -e
+          # 3 = 缺图，说明采集段没跑成功。这跟「有没有登记视觉变化」无关，不能豁免。
+          if [ "$status" -eq 3 ]; then
+            echo "采集缺图：先修采集链路，再看视觉。" >&2
+            exit 3
+          fi
+          if [ "$status" -eq 0 ]; then
             exit 0
           fi
           if [ "${{ steps.affected.outputs.goldens_changed }}" = "true" ]; then

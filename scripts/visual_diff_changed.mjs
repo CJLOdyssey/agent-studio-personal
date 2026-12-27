@@ -59,6 +59,10 @@ function resolveBase() {
 }
 
 const registry = loadRegistry()
+const explicitScreens = (readFlag('--screens', '') ?? '')
+  .split(',')
+  .map((item) => item.trim())
+  .filter(Boolean)
 
 /**
  * 只比对两份已经采好的截图（两个目录），采集端由 CI 分两次跑。
@@ -72,11 +76,9 @@ if (compareOnly) {
     console.error('--compare-only 需要 --against <基线截图目录> 与 --out <当前截图目录>')
     process.exit(64)
   }
-  const only = (readFlag('--screens', '') ?? '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-  const names = only.length ? only : registry.screens.map((screen) => screen.name)
+  const names = explicitScreens.length
+    ? explicitScreens
+    : registry.screens.map((screen) => screen.name)
   const diffDir = join(right, 'diff')
   const rows = []
   for (const name of names) {
@@ -139,6 +141,13 @@ if (compareOnly) {
       `变化 ${rows.filter((row) => row.status === 'changed').length} 张，失败 ${bad.length} 张` +
       `（阈值 ${(threshold * 100).toFixed(2)}%，容差 ${tolerance}/255）`,
   )
+  const missing = rows.filter((row) => row.status === 'missing')
+  if (missing.length) {
+    // 缺图说明采集那一段没跑成功（目录空、屏幕名打错、构建失败）。
+    // 这不是视觉回归，必须用独立退出码报出来，否则会被「本次改了 golden」的豁免吞掉。
+    console.error(`缺 ${missing.length} 张截图，比对不成立——先修采集，再看视觉。`)
+    process.exit(3)
+  }
   if (bad.length) {
     console.log(`差异图：${diffDir}/`)
     process.exit(1)
@@ -161,9 +170,11 @@ if (all) {
     .filter(Boolean)
 }
 
-const affected = all
-  ? { screens: registry.screens.map((screen) => screen.name), reason: '--all 指定全屏' }
-  : screensForFiles(changedFiles, registry)
+const affected = explicitScreens.length
+  ? { screens: explicitScreens, reason: '--screens 显式指定' }
+  : all
+    ? { screens: registry.screens.map((screen) => screen.name), reason: '--all 指定全屏' }
+    : screensForFiles(changedFiles, registry)
 
 if (checkOnly) {
   console.log(

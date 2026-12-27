@@ -143,4 +143,23 @@ describe('visual pages registry', () => {
       /node scripts\/visual_diff_changed\.mjs\s*$/m,
     )
   })
+
+  it('两段采集都显式传屏名，缺图按失败处理', () => {
+    // 负向探针：基线提交那一段工作区是干净的，而采集端默认按「工作区相对基线改了哪些文件」
+    // 反推屏名 —— 反推结果为空，脚本 exit 0 一张不采，比对端只看到「30 张全缺」，
+    // 再被「本次提交改了 golden」的豁免吞掉，整条门禁形同没跑。所以屏名必须由上层显式传入。
+    // 换行续行符先抹平，否则断言只是在测 yaml 的缩进。
+    const workflow = readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')
+      .replace(/\\\n\s*/g, ' ')
+      .replace(/\s+/g, ' ')
+    for (const side of ['head', 'base']) {
+      expect(workflow, `${side} 采集必须显式传屏名`).toMatch(
+        new RegExp(
+          `--capture-only --out tmp/visual_diff/${side} --screens "\\$\\{\\{ steps\\.affected\\.outputs\\.screens \\}\\}"`,
+        ),
+      )
+    }
+    // 缺图是采集坏掉，不是视觉回归：必须走独立退出码，不能被 golden 豁免吃掉。
+    expect(workflow, '缺图要单独失败').toMatch(/-eq 3/)
+  })
 })
