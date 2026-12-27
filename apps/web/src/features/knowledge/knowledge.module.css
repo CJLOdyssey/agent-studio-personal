@@ -1755,8 +1755,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sideCard {
-    order: -1;
+  .navbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--as-space-6);
+    padding: var(--as-space-8) var(--as-space-12);
+  }
+
+  .navRight {
+    display: none;
+  }
+
+  .tabs {
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1;
   }
 }
 
@@ -3054,7 +3068,13 @@
   }
 
   .testLayout {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+  }
+
+  .testLeft {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--as-color-border-subtle);
   }
 }
 
