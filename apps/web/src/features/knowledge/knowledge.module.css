@@ -1063,7 +1063,7 @@
 .docTime {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--as-space-hairline);
   color: var(--as-color-text-muted);
   font-size: var(--as-font-size-sm);
   line-height: 1.55;
@@ -1074,7 +1074,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--as-space-4);
-  padding: 1px var(--as-space-6);
+  padding: var(--as-space-hairline) var(--as-space-6);
   border-radius: var(--as-radius-full);
   font-size: var(--as-font-size-sm);
   font-weight: var(--as-font-weight-medium);
@@ -2699,7 +2699,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--as-space-4);
-  padding: 2px var(--as-space-8);
+  padding: var(--as-space-2) var(--as-space-8);
   border: 1px solid var(--as-color-border-subtle);
   border-radius: var(--as-radius-xs);
   background: var(--as-color-surface-card);
@@ -2727,7 +2727,7 @@
   top: var(--as-space-8);
   right: var(--as-space-8);
   z-index: 1;
-  padding: 2px var(--as-space-8);
+  padding: var(--as-space-2) var(--as-space-8);
   border-radius: var(--as-radius-xs);
   background: var(--as-color-success-soft);
   color: var(--as-color-success-text);
@@ -2791,7 +2791,7 @@
 .chunkDelPop {
   position: absolute;
   right: var(--as-space-8);
-  bottom: 40px;
+  bottom: var(--as-space-40);
   z-index: 3;
   width: 210px;
   padding: var(--as-space-12);

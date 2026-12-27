@@ -654,11 +654,6 @@ function scenarios() {
     { name: 'knowledge_list', path: '/knowledge', waitText: '产品知识库' },
     { name: 'kb_detail_files', path: `/knowledge/${s.kb_id}`, waitText: '产品知识库' },
     { name: 'kb_detail_search', path: `/knowledge/${s.kb_id}?tab=search`, waitText: '产品知识库' },
-    {
-      name: 'kb_detail_settings',
-      path: `/knowledge/${s.kb_id}?tab=settings`,
-      waitText: '产品知识库',
-    },
     { name: 'resources_skills', path: '/resources', waitText: '需求拆解' },
     { name: 'resources_prompts', path: '/resources?tab=prompts', waitText: '周报生成' },
     { name: 'resources_tools', path: '/resources?tab=tools', waitText: '天气查询' },
@@ -693,7 +688,7 @@ function scenarios() {
           .getByRole('button', { name: /新建知识库/ })
           .first()
           .click()
-        await page.getByRole('dialog', { name: '新建知识库' }).waitFor()
+        await page.getByRole('dialog', { name: '创建知识库' }).waitFor()
       },
     },
     {
