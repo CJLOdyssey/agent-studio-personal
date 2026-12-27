@@ -336,6 +336,19 @@ function findHeadlessShell(chromium) {
   return candidates.sort((a, b) => b.version - a.version)[0].binary
 }
 
+/**
+ * golden 的“戳”：哪一版浏览器画的。像素门禁只有在两端同版本时才成立，
+ * 所以版本必须记进清单，比对时对不上就明确报基建不一致，而不是报视觉回归。
+ */
+export function browserStamp(launch) {
+  const binary = launch?.executablePath ?? ''
+  const matched = /chromium_headless_shell-(\d+)/.exec(binary)
+  return {
+    channel: matched ? 'chromium-headless-shell' : 'playwright-default',
+    version: matched ? Number(matched[1]) : null,
+  }
+}
+
 // 供守卫调用：`node scripts/visual_screens.mjs --screens-for a/b.ts,scripts/visual_x.mjs`
 // 打印映射结果。守卫必须能验证「哪些改动会触发哪些屏」，而映射逻辑只在这里实现一次。
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

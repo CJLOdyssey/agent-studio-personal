@@ -102,7 +102,8 @@ function operationType(path, method, op) {
   const query = []
   const headers = []
   for (const p of params) {
-    const target = p.in === 'path' ? pathParams : p.in === 'query' ? query : p.in === 'header' ? headers : null
+    const target =
+      p.in === 'path' ? pathParams : p.in === 'query' ? query : p.in === 'header' ? headers : null
     if (!target) continue
     const key = propKey(p.name)
     const optional = p.required ? '' : '?'

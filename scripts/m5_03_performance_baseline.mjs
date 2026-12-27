@@ -23,7 +23,10 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const API = (process.env.API_BASE_URL ?? 'http://127.0.0.1:18082').replace(/\/$/, '')
 const LOAD_SECONDS = Number(process.env.PERF_LOAD_SECONDS ?? 600)
 const SAMPLES = Number(process.env.PERF_LATENCY_SAMPLES ?? 20)
-const OUTPUT = path.resolve(REPO_ROOT, process.env.PERF_OUTPUT ?? 'docs/m5_03_performance_baseline.json')
+const OUTPUT = path.resolve(
+  REPO_ROOT,
+  process.env.PERF_OUTPUT ?? 'docs/m5_03_performance_baseline.json',
+)
 const USER_COUNT = 50
 const TOOL_DELAY_MS = 200
 const EMBED_DIM = 256
@@ -40,16 +43,21 @@ function signJwt(userId, sessionId) {
   const now = Math.floor(Date.now() / 1000)
   const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
   const body = b64url(JSON.stringify({ sub: userId, sid: sessionId, iat: now, exp: now + 7200 }))
-  const sig = createHmac('sha256', env('JWT_SIGNING_KEY')).update(`${header}.${body}`).digest('base64url')
+  const sig = createHmac('sha256', env('JWT_SIGNING_KEY'))
+    .update(`${header}.${body}`)
+    .digest('base64url')
   return `${header}.${body}.${sig}`
 }
 async function encryptEmail(email) {
   const base = env('VAULT_ADDR').replace(/\/$/, '')
-  const response = await fetch(`${base}/v1/transit/encrypt/${encodeURIComponent(env('KMS_KEY_ID'))}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-vault-token': env('VAULT_TOKEN') },
-    body: JSON.stringify({ plaintext: Buffer.from(email, 'utf8').toString('base64') }),
-  })
+  const response = await fetch(
+    `${base}/v1/transit/encrypt/${encodeURIComponent(env('KMS_KEY_ID'))}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-vault-token': env('VAULT_TOKEN') },
+      body: JSON.stringify({ plaintext: Buffer.from(email, 'utf8').toString('base64') }),
+    },
+  )
   if (!response.ok) throw new Error(`vault encrypt failed: ${response.status}`)
   return (await response.json())?.data?.ciphertext
 }
@@ -83,8 +91,18 @@ async function api(token, method, pathname, body, headers = {}, timeoutMs = 30_0
   })
   const text = await response.text()
   let json = null
-  try { json = text ? JSON.parse(text) : null } catch { json = null }
-  return { status: response.status, json, text, ms: performance.now() - started, headers: response.headers }
+  try {
+    json = text ? JSON.parse(text) : null
+  } catch {
+    json = null
+  }
+  return {
+    status: response.status,
+    json,
+    text,
+    ms: performance.now() - started,
+    headers: response.headers,
+  }
 }
 async function readSse(response, started) {
   const reader = response.body.getReader()
@@ -111,15 +129,32 @@ async function readSse(response, started) {
       }
       if (!dataLines.length) continue
       let data
-      try { data = JSON.parse(dataLines.join('\n')) } catch { data = { raw: dataLines.join('\n') } }
+      try {
+        data = JSON.parse(dataLines.join('\n'))
+      } catch {
+        data = { raw: dataLines.join('\n') }
+      }
       const now = performance.now()
       events.push({ event: name, data })
-      if (name === 'delta' && firstDeltaMs === null) { firstDeltaMs = now - started; firstDeltaAt = now }
-      if (name === 'delta') { lastDeltaAt = now; chunkCount += 1 }
+      if (name === 'delta' && firstDeltaMs === null) {
+        firstDeltaMs = now - started
+        firstDeltaAt = now
+      }
+      if (name === 'delta') {
+        lastDeltaAt = now
+        chunkCount += 1
+      }
     }
   }
-  const chunkTailOverheadMs = chunkCount > 1 ? (lastDeltaAt - firstDeltaAt) / (chunkCount - 1) - 50 : null
-  return { events, ttftMs: firstDeltaMs, totalMs: performance.now() - started, chunkCount, chunkTailOverheadMs }
+  const chunkTailOverheadMs =
+    chunkCount > 1 ? (lastDeltaAt - firstDeltaAt) / (chunkCount - 1) - 50 : null
+  return {
+    events,
+    ttftMs: firstDeltaMs,
+    totalMs: performance.now() - started,
+    chunkCount,
+    chunkTailOverheadMs,
+  }
 }
 async function chatStream(token, payload, timeoutMs = 60_000) {
   const started = performance.now()
@@ -134,21 +169,32 @@ async function chatStream(token, payload, timeoutMs = 60_000) {
     signal: AbortSignal.timeout(timeoutMs),
   })
   if (response.status !== 200) {
-    return { status: response.status, error: (await response.text()).slice(0, 300), started, ...(await readErrorBody(response.text ? response : null).catch(() => ({}))) }
+    return {
+      status: response.status,
+      error: (await response.text()).slice(0, 300),
+      started,
+      ...(await readErrorBody(response.text ? response : null).catch(() => ({}))),
+    }
   }
   const parsed = await readSse(response, started)
   const errorEvent = parsed.events.find((e) => e.event === 'error')
   const meta = parsed.events.find((e) => e.event === 'meta')
   return { status: 200, ...parsed, errorEvent: errorEvent?.data ?? null, meta: meta?.data ?? null }
 }
-async function readErrorBody() { return {} }
+async function readErrorBody() {
+  return {}
+}
 async function waitForPendingCall(token, payload, timeoutMs = 30_000) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(`${API}/v1/chat/stream`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'idempotency-key': `perf-confirm-${randomUUID()}` },
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        'idempotency-key': `perf-confirm-${randomUUID()}`,
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     })
@@ -167,11 +213,21 @@ async function waitForPendingCall(token, payload, timeoutMs = 30_000) {
         const event = /(?:^|\n)event:\s*(.+)/.exec(block)?.[1]?.trim()
         const data = /(?:^|\n)data:\s*(.+)/.exec(block)?.[1]?.trim()
         if (event === 'tool_call_pending' && data) {
-          try { const parsed = JSON.parse(data); if (parsed.call_id) { await reader.cancel().catch(() => undefined); return parsed.call_id } } catch {}
+          try {
+            const parsed = JSON.parse(data)
+            if (parsed.call_id) {
+              await reader.cancel().catch(() => undefined)
+              return parsed.call_id
+            }
+          } catch {}
         }
       }
     }
-  } catch { return null } finally { clearTimeout(timer) }
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 const pool = new Pool({ connectionString: env('MIGRATION_DATABASE_URL'), max: 8 })
@@ -209,16 +265,26 @@ async function seedUserInfra(user, index) {
     api_key: `sk-perf-${index}-${stamp}-abcdef123456`,
     verify: false,
   })
-  if (provider.status !== 201) throw new Error(`provider create ${provider.status}: ${provider.text.slice(0, 200)}`)
-  await pool.query("UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1", [provider.json.id])
+  if (provider.status !== 201)
+    throw new Error(`provider create ${provider.status}: ${provider.text.slice(0, 200)}`)
+  await pool.query(
+    "UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1",
+    [provider.json.id],
+  )
   const model = await api(user.token, 'POST', '/v1/models', {
     name: `性能对话-${index}`,
     provider_id: provider.json.id,
     model_key: 'perf-chat',
     type: 'chat',
-    capabilities: { supports_streaming: true, supports_tools: true, context_window: 8192, max_output_tokens: 256 },
+    capabilities: {
+      supports_streaming: true,
+      supports_tools: true,
+      context_window: 8192,
+      max_output_tokens: 256,
+    },
   })
-  if (model.status !== 201) throw new Error(`model create ${model.status}: ${model.text.slice(0, 200)}`)
+  if (model.status !== 201)
+    throw new Error(`model create ${model.status}: ${model.text.slice(0, 200)}`)
   user.providerId = provider.json.id
   user.modelId = model.json.id
 }
@@ -236,14 +302,24 @@ async function seedTool(user, name) {
         description: '性能测试回显工具',
         method: 'POST',
         path: '/api/echo',
-        parameters_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false },
+        parameters_schema: {
+          type: 'object',
+          properties: { text: { type: 'string' } },
+          required: ['text'],
+          additionalProperties: false,
+        },
       },
       {
         name: 'write_item',
         description: '性能测试写入工具',
         method: 'POST',
         path: '/api/write',
-        parameters_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'], additionalProperties: false },
+        parameters_schema: {
+          type: 'object',
+          properties: { name: { type: 'string' } },
+          required: ['name'],
+          additionalProperties: false,
+        },
       },
     ],
   })
@@ -265,8 +341,14 @@ async function runLatencySuite(primary) {
         failures.push(String(err.message ?? err).slice(0, 200))
       }
     }
-    results[name] = { ...stat(samples), failures: failures.length, failure_samples: failures.slice(0, 3) }
-    console.log(`latency ${name}: p95=${results[name].p95}ms n=${samples.length} failures=${failures.length}`)
+    results[name] = {
+      ...stat(samples),
+      failures: failures.length,
+      failure_samples: failures.slice(0, 3),
+    }
+    console.log(
+      `latency ${name}: p95=${results[name].p95}ms n=${samples.length} failures=${failures.length}`,
+    )
   }
   await measure('crud_list_resources', async () => {
     const r = await api(primary.token, 'GET', '/v1/resources?limit=20')
@@ -277,62 +359,98 @@ async function runLatencySuite(primary) {
     return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}` }) }
   })
   await measure('crud_patch_resource', async (i) => {
-    const r = await api(primary.token, 'PATCH', `/v1/resources/${primary.toolId}`, { description: `perf-update-${i}` })
-    return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 100)}` }) }
+    const r = await api(primary.token, 'PATCH', `/v1/resources/${primary.toolId}`, {
+      description: `perf-update-${i}`,
+    })
+    return {
+      ms: r.ms,
+      ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 100)}` }),
+    }
   })
   await measure('search_filter_list', async () => {
     const r = await api(primary.token, 'GET', '/v1/resources?q=perf&limit=20')
     return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}` }) }
   })
-  await measure('auth_refresh', async () => {
-    const csrf = randomBytes(16).toString('base64url')
-    const r = await api(null, 'POST', '/v1/auth/refresh', undefined, {
-      cookie: `refresh_token=${primary.refreshToken}; csrf_token=${csrf}`,
-      'x-csrf-token': csrf,
-      origin: API,
-    })
-    if (r.status !== 200) return { ms: r.ms, failed: `${r.status}:${r.text.slice(0, 120)}` }
-    primary.token = r.json.access_token
-    const raw = r.headers.getSetCookie?.() ?? []
-    for (const c of raw) {
-      const match = /refresh_token=([^;]+)/.exec(c)
-      if (match) primary.refreshToken = decodeURIComponent(match[1])
-    }
-    return { ms: r.ms }
-  }, Math.min(SAMPLES, 10))
+  await measure(
+    'auth_refresh',
+    async () => {
+      const csrf = randomBytes(16).toString('base64url')
+      const r = await api(null, 'POST', '/v1/auth/refresh', undefined, {
+        cookie: `refresh_token=${primary.refreshToken}; csrf_token=${csrf}`,
+        'x-csrf-token': csrf,
+        origin: API,
+      })
+      if (r.status !== 200) return { ms: r.ms, failed: `${r.status}:${r.text.slice(0, 120)}` }
+      primary.token = r.json.access_token
+      const raw = r.headers.getSetCookie?.() ?? []
+      for (const c of raw) {
+        const match = /refresh_token=([^;]+)/.exec(c)
+        if (match) primary.refreshToken = decodeURIComponent(match[1])
+      }
+      return { ms: r.ms }
+    },
+    Math.min(SAMPLES, 10),
+  )
   await measure('usage_summary_30d', async () => {
     const r = await api(primary.token, 'GET', '/v1/usage/summary?range=30d')
     return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}` }) }
   })
   await measure('kb_search_test', async () => {
-    const r = await api(primary.token, 'POST', `/v1/knowledge-bases/${primary.kbId}/search-test`, { query: '整机保修期限' })
-    return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }) }
+    const r = await api(primary.token, 'POST', `/v1/knowledge-bases/${primary.kbId}/search-test`, {
+      query: '整机保修期限',
+    })
+    return {
+      ms: r.ms,
+      ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }),
+    }
   })
   const mcp = await api(primary.token, 'POST', '/v1/resources', {
-    type: 'mcp', name: `性能MCP-${stamp}`, url: 'https://example.com/mcp', transport: 'streamable_http',
+    type: 'mcp',
+    name: `性能MCP-${stamp}`,
+    url: 'https://example.com/mcp',
+    transport: 'streamable_http',
     auth: { type: 'api_key', location: 'header', key_name: 'X-API-Key', value: 'perf-mcp-secret' },
   })
   if (mcp.status !== 201) throw new Error(`mcp create ${mcp.status}: ${mcp.text.slice(0, 300)}`)
-  await measure('mcp_test_and_tools_list', async () => {
-    const r = await api(primary.token, 'POST', `/v1/resources/${mcp.json.id}/mcp/refresh-tools`, {})
-    return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }) }
-  }, Math.min(SAMPLES, 10))
+  await measure(
+    'mcp_test_and_tools_list',
+    async () => {
+      const r = await api(
+        primary.token,
+        'POST',
+        `/v1/resources/${mcp.json.id}/mcp/refresh-tools`,
+        {},
+      )
+      return {
+        ms: r.ms,
+        ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }),
+      }
+    },
+    Math.min(SAMPLES, 10),
+  )
   await measure('tool_debug_end_to_end_200ms_contract', async () => {
     const r = await api(primary.token, 'POST', `/v1/resources/${primary.toolId}/tools/test`, {
-      tool_name: 'echo', arguments: { text: `perf-${randomUUID().slice(0, 8)}` },
+      tool_name: 'echo',
+      arguments: { text: `perf-${randomUUID().slice(0, 8)}` },
     })
     if (r.status !== 200) return { ms: r.ms, failed: `${r.status}:${r.text.slice(0, 160)}` }
     results.tool_debug_platform_overhead = results.tool_debug_platform_overhead ?? []
     results.tool_debug_platform_overhead.push(Math.max(0, r.ms - TOOL_DELAY_MS))
     return { ms: r.ms }
   })
-  results.tool_platform_overhead_estimate = { ...stat(results.tool_debug_platform_overhead ?? []), note: 'end-to-end debug call minus 200ms contract service delay' }
+  results.tool_platform_overhead_estimate = {
+    ...stat(results.tool_debug_platform_overhead ?? []),
+    note: 'end-to-end debug call minus 200ms contract service delay',
+  }
   delete results.tool_debug_platform_overhead
   // SSE TTFT and configurable mock stream: 200ms first token, 20 tokens/s.
   const sseSamples = []
   const sseChunkOverheads = []
   for (let i = 0; i < Math.min(SAMPLES, 10); i += 1) {
-    const r = await chatStream(primary.token, { model_id: primary.modelId, content: `性能基线问题 ${i}` })
+    const r = await chatStream(primary.token, {
+      model_id: primary.modelId,
+      content: `性能基线问题 ${i}`,
+    })
     if (r.status !== 200 || r.errorEvent) {
       sseSamples.push({ failed: r.errorEvent?.code ?? r.status })
       continue
@@ -340,36 +458,91 @@ async function runLatencySuite(primary) {
     sseSamples.push(r.ttftMs ?? 0)
     if (r.chunkTailOverheadMs !== null) sseChunkOverheads.push(Math.max(0, r.chunkTailOverheadMs))
   }
-  results.sse_ttft_ms = { ...stat(sseSamples.filter((x) => typeof x === 'number')), failed: sseSamples.filter((x) => typeof x !== 'number').length, note: 'first delta event; mock upstream waits 200ms before first token' }
-  results.sse_chunk_forwarding_overhead_ms = { ...stat(sseChunkOverheads), note: 'client-observed mean interval between 40 deltas minus upstream 50ms token interval; includes network/event-loop scheduling' }
+  results.sse_ttft_ms = {
+    ...stat(sseSamples.filter((x) => typeof x === 'number')),
+    failed: sseSamples.filter((x) => typeof x !== 'number').length,
+    note: 'first delta event; mock upstream waits 200ms before first token',
+  }
+  results.sse_chunk_forwarding_overhead_ms = {
+    ...stat(sseChunkOverheads),
+    note: 'client-observed mean interval between 40 deltas minus upstream 50ms token interval; includes network/event-loop scheduling',
+  }
   // Confirm endpoint latency: mock tool model returns one tool_call, deny without external request.
   const toolModel = await api(primary.token, 'POST', '/v1/models', {
-    name: '性能工具模型', provider_id: primary.providerId, model_key: 'perf-tool-chat', type: 'chat',
-    capabilities: { supports_streaming: true, supports_tools: true, context_window: 8192, max_output_tokens: 256 },
+    name: '性能工具模型',
+    provider_id: primary.providerId,
+    model_key: 'perf-tool-chat',
+    type: 'chat',
+    capabilities: {
+      supports_streaming: true,
+      supports_tools: true,
+      context_window: 8192,
+      max_output_tokens: 256,
+    },
   })
-  if (toolModel.status !== 201) throw new Error(`tool model create ${toolModel.status}: ${toolModel.text.slice(0, 200)}`)
+  if (toolModel.status !== 201)
+    throw new Error(`tool model create ${toolModel.status}: ${toolModel.text.slice(0, 200)}`)
   const agent = await api(primary.token, 'POST', '/v1/agents', { name: `性能确认代理-${stamp}` })
-  if (agent.status !== 201) throw new Error(`agent create ${agent.status}: ${agent.text.slice(0, 200)}`)
+  if (agent.status !== 201)
+    throw new Error(`agent create ${agent.status}: ${agent.text.slice(0, 200)}`)
   const patched = await api(primary.token, 'PATCH', `/v1/agents/${agent.json.id}`, {
-    system_prompt: '你是性能基线代理。', model_id: toolModel.json.id, tool_ids: [primary.toolId], model_params: { temperature: 0.2, max_tokens: 128 },
+    system_prompt: '你是性能基线代理。',
+    model_id: toolModel.json.id,
+    tool_ids: [primary.toolId],
+    model_params: { temperature: 0.2, max_tokens: 128 },
   })
-  if (patched.status !== 200) throw new Error(`agent patch ${patched.status}: ${patched.text.slice(0, 200)}`)
-  await measure('tool_confirm_deny', async () => {
-    const callId = await waitForPendingCall(primary.token, { agent_id: agent.json.id, content: `请写入一条记录 ${randomUUID()}` })
-    if (!callId) return { ms: 0, failed: 'no tool_call_pending event' }
-    const confirm = await api(primary.token, 'POST', `/v1/tool-calls/${callId}/confirm`, { decision: 'deny' })
-    return { ms: confirm.ms, ...(confirm.status === 200 ? {} : { failed: `${confirm.status}:${confirm.text.slice(0, 120)}` }) }
-  }, Math.min(SAMPLES, 10))
+  if (patched.status !== 200)
+    throw new Error(`agent patch ${patched.status}: ${patched.text.slice(0, 200)}`)
+  await measure(
+    'tool_confirm_deny',
+    async () => {
+      const callId = await waitForPendingCall(primary.token, {
+        agent_id: agent.json.id,
+        content: `请写入一条记录 ${randomUUID()}`,
+      })
+      if (!callId) return { ms: 0, failed: 'no tool_call_pending event' }
+      const confirm = await api(primary.token, 'POST', `/v1/tool-calls/${callId}/confirm`, {
+        decision: 'deny',
+      })
+      return {
+        ms: confirm.ms,
+        ...(confirm.status === 200
+          ? {}
+          : { failed: `${confirm.status}:${confirm.text.slice(0, 120)}` }),
+      }
+    },
+    Math.min(SAMPLES, 10),
+  )
   // Real ECS gVisor sandbox cold-start proxy (minimal Python execution).
-  const sandbox = await api(primary.token, 'POST', '/v1/resources', { type: 'tool', name: `性能沙箱-${stamp}`, tool_kind: 'sandbox' })
-  if (sandbox.status !== 201) throw new Error(`sandbox create ${sandbox.status}: ${sandbox.text.slice(0, 200)}`)
+  const sandbox = await api(primary.token, 'POST', '/v1/resources', {
+    type: 'tool',
+    name: `性能沙箱-${stamp}`,
+    tool_kind: 'sandbox',
+  })
+  if (sandbox.status !== 201)
+    throw new Error(`sandbox create ${sandbox.status}: ${sandbox.text.slice(0, 200)}`)
   primary.sandboxId = sandbox.json.id
-  await measure('sandbox_minimal_run_e2e', async () => {
-    const r = await api(primary.token, 'POST', `/v1/resources/${primary.sandboxId}/tools/test`, {
-      tool_name: 'run_code', arguments: { language: 'python3.12', code: 'print("perf-ok")' },
-    }, {}, 70_000)
-    return { ms: r.ms, ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }) }
-  }, 5)
+  await measure(
+    'sandbox_minimal_run_e2e',
+    async () => {
+      const r = await api(
+        primary.token,
+        'POST',
+        `/v1/resources/${primary.sandboxId}/tools/test`,
+        {
+          tool_name: 'run_code',
+          arguments: { language: 'python3.12', code: 'print("perf-ok")' },
+        },
+        {},
+        70_000,
+      )
+      return {
+        ms: r.ms,
+        ...(r.status === 200 ? {} : { failed: `${r.status}:${r.text.slice(0, 160)}` }),
+      }
+    },
+    5,
+  )
   return { results, mcpId: mcp.json.id, agentId: agent.json.id }
 }
 
@@ -404,16 +577,26 @@ async function main() {
     const seeding = Date.now()
     for (let i = 0; i < USER_COUNT; i += 1) users.push(await createUser(`u${i}`))
     for (let offset = 0; offset < users.length; offset += 10) {
-      await Promise.all(users.slice(offset, offset + 10).map((u, j) => seedUserInfra(u, offset + j)))
+      await Promise.all(
+        users.slice(offset, offset + 10).map((u, j) => seedUserInfra(u, offset + j)),
+      )
     }
     console.log(`seeded ${users.length} users in ${Date.now() - seeding}ms`)
     const primary = users[0]
     // Embedding model + KB with a directly seeded chunk for real search-test vector/BM25 path.
     const embedModel = await api(primary.token, 'POST', '/v1/models', {
-      name: '性能嵌入模型', provider_id: primary.providerId, model_key: 'perf-embed', type: 'embedding', embedding_dim: EMBED_DIM,
+      name: '性能嵌入模型',
+      provider_id: primary.providerId,
+      model_key: 'perf-embed',
+      type: 'embedding',
+      embedding_dim: EMBED_DIM,
     })
-    if (embedModel.status !== 201) throw new Error(`embed model ${embedModel.status}: ${embedModel.text.slice(0, 200)}`)
-    const kb = await api(primary.token, 'POST', '/v1/knowledge-bases', { name: `性能知识库-${stamp}`, embedding_model_id: embedModel.json.id })
+    if (embedModel.status !== 201)
+      throw new Error(`embed model ${embedModel.status}: ${embedModel.text.slice(0, 200)}`)
+    const kb = await api(primary.token, 'POST', '/v1/knowledge-bases', {
+      name: `性能知识库-${stamp}`,
+      embedding_model_id: embedModel.json.id,
+    })
     if (kb.status !== 201) throw new Error(`kb create ${kb.status}: ${kb.text.slice(0, 200)}`)
     primary.kbId = kb.json.id
     const docRes = await pool.query(
@@ -435,15 +618,21 @@ async function main() {
 
     // Load phase: 50 SSE workers, 50 RPS API, 10 HTTP tool workers, 10 ECS sandbox workers, 5 parser workers.
     const toolUsers = users.slice(0, 10)
-    for (let i = 0; i < toolUsers.length; i += 1) toolUsers[i].toolId = i === 0 ? primary.toolId : await seedTool(toolUsers[i], `性能工具-${i}-${stamp}`)
+    for (let i = 0; i < toolUsers.length; i += 1)
+      toolUsers[i].toolId =
+        i === 0 ? primary.toolId : await seedTool(toolUsers[i], `性能工具-${i}-${stamp}`)
     const sandboxUsers = users.slice(10, 20)
     for (const u of sandboxUsers) {
-      const r = await api(u.token, 'POST', '/v1/resources', { type: 'tool', name: `性能沙箱-${u.userId.slice(0, 6)}`, tool_kind: 'sandbox' })
+      const r = await api(u.token, 'POST', '/v1/resources', {
+        type: 'tool',
+        name: `性能沙箱-${u.userId.slice(0, 6)}`,
+        tool_kind: 'sandbox',
+      })
       if (r.status !== 201) throw new Error(`sandbox seed ${r.status}: ${r.text.slice(0, 200)}`)
       u.sandboxId = r.json.id
     }
     const tempDir = mkdtempSync(path.join(os.tmpdir(), 'm503-parse-'))
-    const parseText = ('性能基线文档段落，包含数字 12345 与日期 2026-12-24。\n'.repeat(12_000))
+    const parseText = '性能基线文档段落，包含数字 12345 与日期 2026-12-24。\n'.repeat(12_000)
     const parsePath = path.join(tempDir, 'perf.txt')
     writeFileSync(parsePath, parseText)
 
@@ -454,12 +643,21 @@ async function main() {
     const sse = { requests: 0, errors: 0, error_samples: [], ttft: [], total: [], deltas: 0 }
     const apiLoad = { requests: 0, errors: 0, error_samples: [], latency: [] }
     const toolLoad = { requests: 0, errors: 0, error_samples: [], latency: [], status_counts: {} }
-    const sandboxLoad = { requests: 0, errors: 0, error_samples: [], latency: [], status_counts: {}, successes: 0, busy: 0 }
+    const sandboxLoad = {
+      requests: 0,
+      errors: 0,
+      error_samples: [],
+      latency: [],
+      status_counts: {},
+      successes: 0,
+      busy: 0,
+    }
     const parseLoad = { batches: 0, documents: 0, errors: 0, latency: [] }
     let toolQuotaResets = 0
     const quotaTimer = setInterval(async () => {
       try {
-        for (const u of [...toolUsers, ...sandboxUsers]) await redis.del(`tool:quota:user:${u.userId}`)
+        for (const u of [...toolUsers, ...sandboxUsers])
+          await redis.del(`tool:quota:user:${u.userId}`)
         toolQuotaResets += 1
       } catch {}
     }, 5000)
@@ -469,11 +667,18 @@ async function main() {
       while (!stop && performance.now() < loadEndAt) {
         sse.requests += 1
         try {
-          const r = await chatStream(u.token, { model_id: u.modelId, content: `持续性能测试 ${index}` }, 60_000)
+          const r = await chatStream(
+            u.token,
+            { model_id: u.modelId, content: `持续性能测试 ${index}` },
+            60_000,
+          )
           if (r.status !== 200 || r.errorEvent) {
             sse.errors += 1
             const code = r.errorEvent?.code ?? r.status
-            if (sse.error_samples.length < 10) sse.error_samples.push(`${code}:${r.errorEvent?.message ?? r.error ?? ''}`.slice(0, 160))
+            if (sse.error_samples.length < 10)
+              sse.error_samples.push(
+                `${code}:${r.errorEvent?.message ?? r.error ?? ''}`.slice(0, 160),
+              )
             if (r.status === 429 || code === 'RATE_LIMITED') await sleep(1000)
             continue
           }
@@ -482,7 +687,8 @@ async function main() {
           sse.deltas += r.chunkCount
         } catch (err) {
           sse.errors += 1
-          if (sse.error_samples.length < 10) sse.error_samples.push(String(err.message ?? err).slice(0, 160))
+          if (sse.error_samples.length < 10)
+            sse.error_samples.push(String(err.message ?? err).slice(0, 160))
         }
       }
     })
@@ -495,16 +701,20 @@ async function main() {
         const u = users[tick % USER_COUNT]
         tick += 1
         apiLoad.requests += 1
-        void api(u.token, 'GET', '/v1/resources?limit=20', undefined, {}, 20_000).then((r) => {
-          apiLoad.latency.push(r.ms)
-          if (r.status !== 200) {
+        void api(u.token, 'GET', '/v1/resources?limit=20', undefined, {}, 20_000)
+          .then((r) => {
+            apiLoad.latency.push(r.ms)
+            if (r.status !== 200) {
+              apiLoad.errors += 1
+              if (apiLoad.error_samples.length < 10)
+                apiLoad.error_samples.push(`${r.status}:${r.text.slice(0, 100)}`)
+            }
+          })
+          .catch((err) => {
             apiLoad.errors += 1
-            if (apiLoad.error_samples.length < 10) apiLoad.error_samples.push(`${r.status}:${r.text.slice(0, 100)}`)
-          }
-        }).catch((err) => {
-          apiLoad.errors += 1
-          if (apiLoad.error_samples.length < 10) apiLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
-        })
+            if (apiLoad.error_samples.length < 10)
+              apiLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
+          })
         nextAt += intervalMs
         const wait = nextAt - performance.now()
         if (wait > 0) await sleep(wait)
@@ -516,19 +726,29 @@ async function main() {
       while (!stop && performance.now() < loadEndAt) {
         toolLoad.requests += 1
         try {
-          const r = await api(u.token, 'POST', `/v1/resources/${u.toolId}/tools/test`, {
-            tool_name: 'echo', arguments: { text: `tool-${index}` },
-          }, {}, 10_000)
+          const r = await api(
+            u.token,
+            'POST',
+            `/v1/resources/${u.toolId}/tools/test`,
+            {
+              tool_name: 'echo',
+              arguments: { text: `tool-${index}` },
+            },
+            {},
+            10_000,
+          )
           toolLoad.status_counts[r.status] = (toolLoad.status_counts[r.status] ?? 0) + 1
           if (r.status !== 200) {
             toolLoad.errors += 1
-            if (toolLoad.error_samples.length < 10) toolLoad.error_samples.push(`${r.status}:${r.text.slice(0, 100)}`)
+            if (toolLoad.error_samples.length < 10)
+              toolLoad.error_samples.push(`${r.status}:${r.text.slice(0, 100)}`)
           } else {
             toolLoad.latency.push(r.ms)
           }
         } catch (err) {
           toolLoad.errors += 1
-          if (toolLoad.error_samples.length < 10) toolLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
+          if (toolLoad.error_samples.length < 10)
+            toolLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
         }
       }
     })
@@ -538,9 +758,17 @@ async function main() {
       while (!stop && performance.now() < loadEndAt) {
         sandboxLoad.requests += 1
         try {
-          const r = await api(u.token, 'POST', `/v1/resources/${u.sandboxId}/tools/test`, {
-            tool_name: 'run_code', arguments: { language: 'python3.12', code: 'print("sandbox-perf")' },
-          }, {}, 70_000)
+          const r = await api(
+            u.token,
+            'POST',
+            `/v1/resources/${u.sandboxId}/tools/test`,
+            {
+              tool_name: 'run_code',
+              arguments: { language: 'python3.12', code: 'print("sandbox-perf")' },
+            },
+            {},
+            70_000,
+          )
           sandboxLoad.status_counts[r.status] = (sandboxLoad.status_counts[r.status] ?? 0) + 1
           if (r.status === 200) {
             sandboxLoad.successes += 1
@@ -548,11 +776,13 @@ async function main() {
           } else {
             sandboxLoad.errors += 1
             if (r.status === 429) sandboxLoad.busy += 1
-            if (sandboxLoad.error_samples.length < 10) sandboxLoad.error_samples.push(`${r.status}:${r.text.slice(0, 120)}`)
+            if (sandboxLoad.error_samples.length < 10)
+              sandboxLoad.error_samples.push(`${r.status}:${r.text.slice(0, 120)}`)
           }
         } catch (err) {
           sandboxLoad.errors += 1
-          if (sandboxLoad.error_samples.length < 10) sandboxLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
+          if (sandboxLoad.error_samples.length < 10)
+            sandboxLoad.error_samples.push(String(err.message ?? err).slice(0, 120))
         }
         await sleep(100)
       }
@@ -575,61 +805,203 @@ async function main() {
 
     const progress = setInterval(() => {
       const elapsed = Math.round((performance.now() - loadStart) / 1000)
-      console.log(JSON.stringify({ progress_seconds: elapsed, sse: sse.requests, api: apiLoad.requests, tool: toolLoad.requests, sandbox: sandboxLoad.requests, parse: parseLoad.documents }))
+      console.log(
+        JSON.stringify({
+          progress_seconds: elapsed,
+          sse: sse.requests,
+          api: apiLoad.requests,
+          tool: toolLoad.requests,
+          sandbox: sandboxLoad.requests,
+          parse: parseLoad.documents,
+        }),
+      )
     }, 30_000)
     await sleep(LOAD_SECONDS * 1000)
     stop = true
     clearInterval(progress)
     clearInterval(quotaTimer)
-    await Promise.allSettled([...sseWorkers, apiScheduler, ...toolWorkers, ...sandboxWorkers, ...parseWorkers])
+    await Promise.allSettled([
+      ...sseWorkers,
+      apiScheduler,
+      ...toolWorkers,
+      ...sandboxWorkers,
+      ...parseWorkers,
+    ])
     const loadElapsedSeconds = (performance.now() - loadStart) / 1000
     phase.elapsed_seconds = Math.round(loadElapsedSeconds * 100) / 100
     phase.tool_quota_resets = toolQuotaResets
     report.load = {
       phase,
-      sse: { requests: sse.requests, errors: sse.errors, error_rate_pct: sse.requests ? Math.round((sse.errors / sse.requests) * 10000) / 100 : 0, error_samples: sse.error_samples, ttft_ms: stat(sse.ttft), total_ms: stat(sse.total), total_deltas: sse.deltas },
-      api: { requests: apiLoad.requests, errors: apiLoad.errors, error_rate_pct: apiLoad.requests ? Math.round((apiLoad.errors / apiLoad.requests) * 10000) / 100 : 0, achieved_rps: Math.round((apiLoad.requests / loadElapsedSeconds) * 100) / 100, error_samples: apiLoad.error_samples, latency_ms: stat(apiLoad.latency) },
-      tool: { requests: toolLoad.requests, errors: toolLoad.errors, error_rate_pct: toolLoad.requests ? Math.round((toolLoad.errors / toolLoad.requests) * 10000) / 100 : 0, status_counts: toolLoad.status_counts, error_samples: toolLoad.error_samples, latency_ms: stat(toolLoad.latency) },
-      sandbox: { requests: sandboxLoad.requests, successes: sandboxLoad.successes, busy_429: sandboxLoad.busy, errors: sandboxLoad.errors, status_counts: sandboxLoad.status_counts, error_samples: sandboxLoad.error_samples, success_latency_ms: stat(sandboxLoad.latency) },
-      parsing: { batches: parseLoad.batches, documents: parseLoad.documents, errors: parseLoad.errors, document_bytes: parseText.length, latency_ms: stat(parseLoad.latency), note: '5 concurrent workers, real parser module; 2s spacing between batches' },
+      sse: {
+        requests: sse.requests,
+        errors: sse.errors,
+        error_rate_pct: sse.requests ? Math.round((sse.errors / sse.requests) * 10000) / 100 : 0,
+        error_samples: sse.error_samples,
+        ttft_ms: stat(sse.ttft),
+        total_ms: stat(sse.total),
+        total_deltas: sse.deltas,
+      },
+      api: {
+        requests: apiLoad.requests,
+        errors: apiLoad.errors,
+        error_rate_pct: apiLoad.requests
+          ? Math.round((apiLoad.errors / apiLoad.requests) * 10000) / 100
+          : 0,
+        achieved_rps: Math.round((apiLoad.requests / loadElapsedSeconds) * 100) / 100,
+        error_samples: apiLoad.error_samples,
+        latency_ms: stat(apiLoad.latency),
+      },
+      tool: {
+        requests: toolLoad.requests,
+        errors: toolLoad.errors,
+        error_rate_pct: toolLoad.requests
+          ? Math.round((toolLoad.errors / toolLoad.requests) * 10000) / 100
+          : 0,
+        status_counts: toolLoad.status_counts,
+        error_samples: toolLoad.error_samples,
+        latency_ms: stat(toolLoad.latency),
+      },
+      sandbox: {
+        requests: sandboxLoad.requests,
+        successes: sandboxLoad.successes,
+        busy_429: sandboxLoad.busy,
+        errors: sandboxLoad.errors,
+        status_counts: sandboxLoad.status_counts,
+        error_samples: sandboxLoad.error_samples,
+        success_latency_ms: stat(sandboxLoad.latency),
+      },
+      parsing: {
+        batches: parseLoad.batches,
+        documents: parseLoad.documents,
+        errors: parseLoad.errors,
+        document_bytes: parseText.length,
+        latency_ms: stat(parseLoad.latency),
+        note: '5 concurrent workers, real parser module; 2s spacing between batches',
+      },
     }
     rmSync(tempDir, { recursive: true, force: true })
 
     // Evaluate latency and capacity targets and record deviations.
     const budgets = report.latency_budgets
     const checks = [
-      ['crud_list_resources', 300], ['crud_detail_resource', 300], ['crud_patch_resource', 300],
-      ['search_filter_list', 500], ['auth_refresh', 500], ['kb_search_test', 3000],
-      ['usage_summary_30d', 800], ['mcp_test_and_tools_list', 10000], ['tool_confirm_deny', 300],
+      ['crud_list_resources', 300],
+      ['crud_detail_resource', 300],
+      ['crud_patch_resource', 300],
+      ['search_filter_list', 500],
+      ['auth_refresh', 500],
+      ['kb_search_test', 3000],
+      ['usage_summary_30d', 800],
+      ['mcp_test_and_tools_list', 10000],
+      ['tool_confirm_deny', 300],
     ]
     const budgetRows = []
     for (const [name, target] of checks) {
       const s = budgets[name]
       const pass = s && s.p95 !== null && s.failures === 0 && s.p95 <= target
-      budgetRows.push({ metric: name, target_ms: target, p95_ms: s?.p95 ?? null, failures: s?.failures ?? null, pass })
-      if (!pass) report.deviations.push({ metric: name, target_ms: target, observed_p95_ms: s?.p95 ?? null, failures: s?.failures ?? null, remediation: 'profile under reference 4C8G API/DB split; verify endpoint plan and pool sizing' })
+      budgetRows.push({
+        metric: name,
+        target_ms: target,
+        p95_ms: s?.p95 ?? null,
+        failures: s?.failures ?? null,
+        pass,
+      })
+      if (!pass)
+        report.deviations.push({
+          metric: name,
+          target_ms: target,
+          observed_p95_ms: s?.p95 ?? null,
+          failures: s?.failures ?? null,
+          remediation:
+            'profile under reference 4C8G API/DB split; verify endpoint plan and pool sizing',
+        })
     }
     const platform = budgets.tool_platform_overhead_estimate
     const platformPass = platform && platform.p95 !== null && platform.p95 <= 150
-    budgetRows.push({ metric: 'tool_platform_overhead_estimate', target_ms: 150, p95_ms: platform?.p95 ?? null, failures: budgets.tool_debug_end_to_end_200ms_contract?.failures ?? null, pass: platformPass })
-    if (!platformPass) report.deviations.push({ metric: 'tool_platform_overhead_estimate', target_ms: 150, observed_p95_ms: platform?.p95 ?? null, remediation: 'reduce auth/quota/audit DB round trips or run reference 4C8G environment' })
+    budgetRows.push({
+      metric: 'tool_platform_overhead_estimate',
+      target_ms: 150,
+      p95_ms: platform?.p95 ?? null,
+      failures: budgets.tool_debug_end_to_end_200ms_contract?.failures ?? null,
+      pass: platformPass,
+    })
+    if (!platformPass)
+      report.deviations.push({
+        metric: 'tool_platform_overhead_estimate',
+        target_ms: 150,
+        observed_p95_ms: platform?.p95 ?? null,
+        remediation: 'reduce auth/quota/audit DB round trips or run reference 4C8G environment',
+      })
     const sseTtft = budgets.sse_ttft_ms
     const ttftPass = sseTtft && sseTtft.p95 !== null && sseTtft.failed === 0 && sseTtft.p95 <= 3000
-    budgetRows.push({ metric: 'sse_ttft_ms (mock 200ms upstream)', target_ms: 3000, p95_ms: sseTtft?.p95 ?? null, failures: sseTtft?.failed ?? null, pass: ttftPass })
-    if (!ttftPass) report.deviations.push({ metric: 'sse_ttft_ms', target_ms: 3000, observed_p95_ms: sseTtft?.p95 ?? null })
+    budgetRows.push({
+      metric: 'sse_ttft_ms (mock 200ms upstream)',
+      target_ms: 3000,
+      p95_ms: sseTtft?.p95 ?? null,
+      failures: sseTtft?.failed ?? null,
+      pass: ttftPass,
+    })
+    if (!ttftPass)
+      report.deviations.push({
+        metric: 'sse_ttft_ms',
+        target_ms: 3000,
+        observed_p95_ms: sseTtft?.p95 ?? null,
+      })
     const fwd = budgets.sse_chunk_forwarding_overhead_ms
     const fwdPass = fwd && fwd.p95 !== null && fwd.p95 <= 20
-    budgetRows.push({ metric: 'sse_chunk_forwarding_overhead_ms (client approximation)', target_ms: 20, p95_ms: fwd?.p95 ?? null, pass: fwdPass })
-    if (!fwdPass) report.deviations.push({ metric: 'sse_chunk_forwarding_overhead_ms', target_ms: 20, observed_p95_ms: fwd?.p95 ?? null, remediation: 'measure server-side sink timing in reference environment; current client-interval approximation includes scheduling noise' })
+    budgetRows.push({
+      metric: 'sse_chunk_forwarding_overhead_ms (client approximation)',
+      target_ms: 20,
+      p95_ms: fwd?.p95 ?? null,
+      pass: fwdPass,
+    })
+    if (!fwdPass)
+      report.deviations.push({
+        metric: 'sse_chunk_forwarding_overhead_ms',
+        target_ms: 20,
+        observed_p95_ms: fwd?.p95 ?? null,
+        remediation:
+          'measure server-side sink timing in reference environment; current client-interval approximation includes scheduling noise',
+      })
     const sandbox = budgets.sandbox_minimal_run_e2e
-    const sandboxPass = sandbox && sandbox.p95 !== null && sandbox.failures === 0 && sandbox.p95 <= 5000
-    budgetRows.push({ metric: 'sandbox_minimal_run_e2e (cold-start proxy)', target_ms: 5000, p95_ms: sandbox?.p95 ?? null, failures: sandbox?.failures ?? null, pass: sandboxPass })
-    if (!sandboxPass) report.deviations.push({ metric: 'sandbox_minimal_run_e2e', target_ms: 5000, observed_p95_ms: sandbox?.p95 ?? null })
+    const sandboxPass =
+      sandbox && sandbox.p95 !== null && sandbox.failures === 0 && sandbox.p95 <= 5000
+    budgetRows.push({
+      metric: 'sandbox_minimal_run_e2e (cold-start proxy)',
+      target_ms: 5000,
+      p95_ms: sandbox?.p95 ?? null,
+      failures: sandbox?.failures ?? null,
+      pass: sandboxPass,
+    })
+    if (!sandboxPass)
+      report.deviations.push({
+        metric: 'sandbox_minimal_run_e2e',
+        target_ms: 5000,
+        observed_p95_ms: sandbox?.p95 ?? null,
+      })
     report.latency_budget_results = budgetRows
 
-    if (report.load.sse.error_rate_pct > 1) report.deviations.push({ metric: 'sse_load_error_rate', target_pct: 1, observed_pct: report.load.sse.error_rate_pct, remediation: 'scale API replicas / DB pool; rerun on reference 4C8G environment' })
-    if (report.load.api.error_rate_pct > 1) report.deviations.push({ metric: 'api_50rps_error_rate', target_pct: 1, observed_pct: report.load.api.error_rate_pct, remediation: 'scale API replicas / DB pool; inspect error samples' })
-    if (report.load.sandbox.busy_429 > 0) report.deviations.push({ metric: 'sandbox_10_concurrency', target: '10 并发全部可服务', observed: `success=${report.load.sandbox.successes}, 429_SANDBOX_BUSY=${report.load.sandbox.busy_429}`, remediation: 'deploy tool-runner node pool / raise per-node concurrency beyond ECS test node MAX_CONCURRENCY=1 (P2-22-01)' })
+    if (report.load.sse.error_rate_pct > 1)
+      report.deviations.push({
+        metric: 'sse_load_error_rate',
+        target_pct: 1,
+        observed_pct: report.load.sse.error_rate_pct,
+        remediation: 'scale API replicas / DB pool; rerun on reference 4C8G environment',
+      })
+    if (report.load.api.error_rate_pct > 1)
+      report.deviations.push({
+        metric: 'api_50rps_error_rate',
+        target_pct: 1,
+        observed_pct: report.load.api.error_rate_pct,
+        remediation: 'scale API replicas / DB pool; inspect error samples',
+      })
+    if (report.load.sandbox.busy_429 > 0)
+      report.deviations.push({
+        metric: 'sandbox_10_concurrency',
+        target: '10 并发全部可服务',
+        observed: `success=${report.load.sandbox.successes}, 429_SANDBOX_BUSY=${report.load.sandbox.busy_429}`,
+        remediation:
+          'deploy tool-runner node pool / raise per-node concurrency beyond ECS test node MAX_CONCURRENCY=1 (P2-22-01)',
+      })
     report.conclusion = {
       overall_pass: report.deviations.length === 0,
       note: 'No failure is rounded to pass; this is a baseline on the current single 2 vCPU / 4 GiB VM with ECS MAX_CONCURRENCY=1, not a reference 4C8G capacity sign-off.',
@@ -640,7 +1012,8 @@ async function main() {
   } finally {
     try {
       clearInterval(globalThis.__perfTimer)
-      if (createdUserIds.length) await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [createdUserIds])
+      if (createdUserIds.length)
+        await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [createdUserIds])
       for (const u of users) {
         await redis.del(`chat:rl:${u.userId}`, `tool:quota:user:${u.userId}`).catch(() => undefined)
       }
@@ -648,9 +1021,16 @@ async function main() {
     } catch (err) {
       report.cleanup = { error: String(err.message ?? err) }
     }
-    try { writeFileSync(OUTPUT, `${JSON.stringify(report, null, 2)}\n`) } catch {}
+    try {
+      writeFileSync(OUTPUT, `${JSON.stringify(report, null, 2)}\n`)
+    } catch {}
     await pool.end().catch(() => undefined)
     await redis.quit().catch(() => undefined)
   }
 }
-main().catch((err) => { console.error(err); process.exitCode = 1 }).finally(() => setTimeout(() => process.exit(process.exitCode ?? 0), 100).unref())
+main()
+  .catch((err) => {
+    console.error(err)
+    process.exitCode = 1
+  })
+  .finally(() => setTimeout(() => process.exit(process.exitCode ?? 0), 100).unref())

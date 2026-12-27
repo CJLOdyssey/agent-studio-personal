@@ -3,7 +3,18 @@
 // This is a local rehearsal harness, not evidence from a pre-production or production environment.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -26,7 +37,8 @@ const args = new Set(process.argv.slice(2))
 const outputIndex = process.argv.indexOf('--out')
 const OUT = outputIndex > 0 ? process.argv[outputIndex + 1] : 'docs/m5_04_restore_drill_local.json'
 const KEEP_TMP = args.has('--keep-tmp')
-const PG_BIN = process.env.PG_BIN || '/home/user/.local/share/agentstudio/pgroot/usr/lib/postgresql/19/bin'
+const PG_BIN =
+  process.env.PG_BIN || '/home/user/.local/share/agentstudio/pgroot/usr/lib/postgresql/19/bin'
 const MINIO_BIN = process.env.MINIO_BIN || '/home/user/.local/bin/minio'
 const PG_LIB_DIR = process.env.PG_LIB_DIR || path.resolve(PG_BIN, '../../..', 'x86_64-linux-gnu')
 const WORK = process.env.RESTORE_DRILL_WORK_DIR || '/tmp/agentstudio_restore_drill'
@@ -102,13 +114,20 @@ function stopPostgres(dataDir) {
 }
 
 async function main() {
-  if (!existsSync(pgBin('postgres'))) throw new Error(`PostgreSQL binary not found: ${pgBin('postgres')}`)
+  if (!existsSync(pgBin('postgres')))
+    throw new Error(`PostgreSQL binary not found: ${pgBin('postgres')}`)
   if (!existsSync(MINIO_BIN)) throw new Error(`MinIO binary not found: ${MINIO_BIN}`)
   if (SOURCE_PORT === RESTORE_PORT || SOURCE_PORT === MINIO_PORT || RESTORE_PORT === MINIO_PORT) {
     throw new Error('Drill ports must be distinct')
   }
   rmSync(WORK, { recursive: true, force: true })
-  for (const dir of [dirs.archive, dirs.sourceSocket, dirs.restoreSocket, dirs.minioData, dirs.logs]) {
+  for (const dir of [
+    dirs.archive,
+    dirs.sourceSocket,
+    dirs.restoreSocket,
+    dirs.minioData,
+    dirs.logs,
+  ]) {
     mkdirSync(dir, { recursive: true })
   }
 
@@ -156,7 +175,10 @@ async function main() {
         `archive_timeout = 60\n` +
         `fsync = on\n`,
     )
-    appendFileSync(path.join(dirs.source, 'pg_hba.conf'), `host replication all 127.0.0.1/32 trust\n`)
+    appendFileSync(
+      path.join(dirs.source, 'pg_hba.conf'),
+      `host replication all 127.0.0.1/32 trust\n`,
+    )
 
     const minioLog = openSync(path.join(dirs.logs, 'minio.log'), 'a')
     minioProcess = spawn(
@@ -186,7 +208,9 @@ async function main() {
         break
       }
       if (minioProcess.exitCode !== null) {
-        throw new Error(`MinIO exited before becoming ready: ${readFileSync(path.join(dirs.logs, 'minio.log'), 'utf8').slice(-1000)}`)
+        throw new Error(
+          `MinIO exited before becoming ready: ${readFileSync(path.join(dirs.logs, 'minio.log'), 'utf8').slice(-1000)}`,
+        )
       }
       await sleep(250)
     }
@@ -221,7 +245,12 @@ async function main() {
       'start',
     ])
     sourceReady = true
-    sourceClient = new Client({ host: '127.0.0.1', port: SOURCE_PORT, user: 'postgres', database: 'postgres' })
+    sourceClient = new Client({
+      host: '127.0.0.1',
+      port: SOURCE_PORT,
+      user: 'postgres',
+      database: 'postgres',
+    })
     await sourceClient.connect()
     await sourceClient.query(`
       CREATE TABLE restore_probe (
@@ -281,18 +310,25 @@ async function main() {
         CopySource: encodeURIComponent(`${sourceBucket}/${objectKey}`),
       }),
     )
-    const backupHead = await s3.send(new HeadObjectCommand({ Bucket: backupBucket, Key: objectKey }))
+    const backupHead = await s3.send(
+      new HeadObjectCommand({ Bucket: backupBucket, Key: objectKey }),
+    )
     const backupBytes = Buffer.from(
-      await (await s3.send(new GetObjectCommand({ Bucket: backupBucket, Key: objectKey }))).Body.transformToByteArray(),
+      await (
+        await s3.send(new GetObjectCommand({ Bucket: backupBucket, Key: objectKey }))
+      ).Body.transformToByteArray(),
     )
     const backupSha256 = sha256(backupBytes)
-    if (backupSha256 !== objectSha256) throw new Error('Object backup checksum mismatch before restore')
+    if (backupSha256 !== objectSha256)
+      throw new Error('Object backup checksum mismatch before restore')
 
     const restorePoint = await queryValue(
       sourceClient,
       `SELECT pg_create_restore_point('restore_target') AS lsn, clock_timestamp() AS at`,
     )
-    const walFile = await queryValue(sourceClient, `SELECT pg_walfile_name($1::pg_lsn) AS name`, [restorePoint.lsn])
+    const walFile = await queryValue(sourceClient, `SELECT pg_walfile_name($1::pg_lsn) AS name`, [
+      restorePoint.lsn,
+    ])
 
     // Post-target object and database changes simulate writes that must not survive the restore.
     const putV2 = await s3.send(
@@ -356,7 +392,12 @@ async function main() {
       'start',
     ])
     restoreReady = true
-    restoreClient = new Client({ host: '127.0.0.1', port: RESTORE_PORT, user: 'postgres', database: 'postgres' })
+    restoreClient = new Client({
+      host: '127.0.0.1',
+      port: RESTORE_PORT,
+      user: 'postgres',
+      database: 'postgres',
+    })
     await restoreClient.connect()
 
     let recovered = false
@@ -369,7 +410,9 @@ async function main() {
       await sleep(250)
     }
     if (!recovered) {
-      throw new Error(`Restore did not reach promotion within 60 seconds: ${readFileSync(path.join(dirs.logs, 'pg_restore.log'), 'utf8').slice(-2000)}`)
+      throw new Error(
+        `Restore did not reach promotion within 60 seconds: ${readFileSync(path.join(dirs.logs, 'pg_restore.log'), 'utf8').slice(-2000)}`,
+      )
     }
     const databaseReadyMs = Date.now() - restoreStartedMs
 
@@ -386,7 +429,8 @@ async function main() {
       baselineRow?.payload === 'baseline-row-2' &&
       Boolean(objectRowRestored) &&
       !ids.includes(4)
-    if (!pointInTimeVerified) throw new Error(`Point-in-time row verification failed: ${JSON.stringify(rows)}`)
+    if (!pointInTimeVerified)
+      throw new Error(`Point-in-time row verification failed: ${JSON.stringify(rows)}`)
     const latestRecoveredAtMs = Math.max(...rows.map((row) => Number(row.recorded_at_ms)))
     const rpoMs = Math.max(0, failureAtMs - latestRecoveredAtMs)
 
@@ -400,7 +444,8 @@ async function main() {
       const status = error?.$metadata?.httpStatusCode
       sourceCurrentUnavailable = status === 404 || error?.name === 'NoSuchKey'
     }
-    if (!sourceCurrentUnavailable) throw new Error('Deleted source object is still readable without a version id')
+    if (!sourceCurrentUnavailable)
+      throw new Error('Deleted source object is still readable without a version id')
     await s3.send(
       new CopyObjectCommand({
         Bucket: restoreBucket,
@@ -408,13 +453,19 @@ async function main() {
         CopySource: encodeURIComponent(`${backupBucket}/${objectKey}`),
       }),
     )
-    const restoredObject = await s3.send(new GetObjectCommand({ Bucket: restoreBucket, Key: objectKey }))
+    const restoredObject = await s3.send(
+      new GetObjectCommand({ Bucket: restoreBucket, Key: objectKey }),
+    )
     const restoredBytes = Buffer.from(await restoredObject.Body.transformToByteArray())
     const restoredSha256 = sha256(restoredBytes)
     const objectRestoreMs = Date.now() - objectRestoreStarted
     const objectMatchesBackup = restoredSha256 === backupSha256
     const objectMatchesDatabase = restoredSha256 === objectRowRestored?.object_sha256
-    if (!objectMatchesBackup || !objectMatchesDatabase || objectRowRestored?.object_key !== objectKey) {
+    if (
+      !objectMatchesBackup ||
+      !objectMatchesDatabase ||
+      objectRowRestored?.object_key !== objectKey
+    ) {
       throw new Error('Restored object checksum or database reference mismatch')
     }
 
@@ -428,7 +479,8 @@ async function main() {
       environment: {
         postgres_version: pgVersion,
         minio_version: minioVersion,
-        isolation: 'dedicated temporary PostgreSQL cluster and temporary MinIO server under the drill work directory',
+        isolation:
+          'dedicated temporary PostgreSQL cluster and temporary MinIO server under the drill work directory',
         ports: { source_postgres: SOURCE_PORT, restore_postgres: RESTORE_PORT, minio: MINIO_PORT },
       },
       database_restore: {
@@ -476,7 +528,8 @@ async function main() {
       },
       checks: {
         database_point_in_time_verified: pointInTimeVerified,
-        database_targets_met: rpoMs <= TARGETS.rpo_seconds * 1000 && databaseReadyMs <= TARGETS.rto_seconds * 1000,
+        database_targets_met:
+          rpoMs <= TARGETS.rpo_seconds * 1000 && databaseReadyMs <= TARGETS.rto_seconds * 1000,
         object_restore_verified: objectMatchesBackup && objectMatchesDatabase,
       },
       limitations: [
@@ -530,7 +583,8 @@ main().catch((error) => {
   console.error(error)
   const logPaths = [path.join(dirs.logs, 'pg_source.log'), path.join(dirs.logs, 'pg_restore.log')]
   for (const file of logPaths) {
-    if (existsSync(file)) console.error(`--- ${file} ---\n${readFileSync(file, 'utf8').slice(-3000)}`)
+    if (existsSync(file))
+      console.error(`--- ${file} ---\n${readFileSync(file, 'utf8').slice(-3000)}`)
   }
   process.exitCode = 1
 })

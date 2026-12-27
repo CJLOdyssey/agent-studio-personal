@@ -204,11 +204,13 @@ async function installStubs(page, state) {
     const method = req.method()
 
     if (path === '/v1/auth/refresh' && method === 'POST') {
-      if (state.authed === false) return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
+      if (state.authed === false)
+        return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
       return json(route, { access_token: 'stub-access-token' })
     }
     if (path === '/v1/me') {
-      if (state.authed === false) return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
+      if (state.authed === false)
+        return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
       return json(route, USER)
     }
     if (path === '/v1/auth/logout') return route.fulfill({ status: 204, body: '' })
@@ -280,7 +282,8 @@ async function newPage(browser, { viewport, theme = 'light', hasTouch = false })
   page.on('requestfailed', (req) => failed.push(`${req.method()} ${req.url()}`))
   page.on('response', (res) => {
     const url = res.url()
-    if (/\/assets\/[^/]+\.js$/.test(url) && !url.includes('vendor-react')) chunks.add(url.split('/').pop())
+    if (/\/assets\/[^/]+\.js$/.test(url) && !url.includes('vendor-react'))
+      chunks.add(url.split('/').pop())
   })
   return { ctx, page, errors, failed, chunks }
 }
@@ -460,7 +463,9 @@ async function main() {
     await page.waitForTimeout(300)
     // 登录页浅色基线已由 typography/login_desktop_light.png 单点持有，这里不再重拍同一画面，
     // 只登记入口 chunk 的加载事实，避免出现两张字节相同的"证据"。
-    const routeChunks = [...chunks].filter((name) => !/^(vendor-|index-|rolldown-runtime|errors-|cn-|modal-)/.test(name))
+    const routeChunks = [...chunks].filter(
+      (name) => !/^(vendor-|index-|rolldown-runtime|errors-|cn-|modal-)/.test(name),
+    )
     record('LOGIN-ENTRY-desktop_light', {
       routeChunks,
       loaded: [...chunks],

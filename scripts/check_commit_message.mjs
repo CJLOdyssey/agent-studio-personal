@@ -13,7 +13,10 @@ const BANNED_PATTERNS = [
   ['governance doc id', /\bG0[0-2]\b/g],
   ['project doc id', /\bN0[1-3]\b/g],
   ['decision record id', /\bTD-\d{8}(?:-\d{2})?\b/g],
-  ['process wording', /本轮|上一轮|下一任务|当前里程碑|后续里程碑|下一里程碑|执行账本|定时心跳|执行\s*AI|验收轮次/g],
+  [
+    'process wording',
+    /本轮|上一轮|下一任务|当前里程碑|后续里程碑|下一里程碑|执行账本|定时心跳|执行\s*AI|验收轮次/g,
+  ],
 ]
 
 let message = process.env.COMMIT_MESSAGE

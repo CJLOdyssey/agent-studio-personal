@@ -10,7 +10,8 @@ const args = new Set(process.argv.slice(2))
 const skipBuild = args.has('--skip-build')
 const skipNetwork = args.has('--skip-network')
 const outputArgIndex = process.argv.indexOf('--out')
-const OUT = outputArgIndex > 0 ? process.argv[outputArgIndex + 1] : 'docs/m5_04_release_gate_scan.json'
+const OUT =
+  outputArgIndex > 0 ? process.argv[outputArgIndex + 1] : 'docs/m5_04_release_gate_scan.json'
 const DIST_DIRS = ['apps/web/dist', 'apps/api/dist', 'apps/worker/dist', 'apps/tool-runner/dist']
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.html', '.css', '.json', '.txt', '.map'])
 
@@ -52,7 +53,8 @@ function walk(dir, files = []) {
     const full = path.join(dir, name)
     const stat = statSync(full)
     if (stat.isDirectory()) walk(full, files)
-    else if (TEXT_EXTENSIONS.has(path.extname(name)) && stat.size <= 50 * 1024 * 1024) files.push(full)
+    else if (TEXT_EXTENSIONS.has(path.extname(name)) && stat.size <= 50 * 1024 * 1024)
+      files.push(full)
   }
   return files
 }
@@ -68,7 +70,11 @@ function scanPatternsInText(text, patterns) {
   for (const [label, pattern] of patterns) {
     pattern.lastIndex = 0
     for (const match of text.matchAll(pattern)) {
-      findings.push({ label, match: match[0].slice(0, 120), snippet: snippet(text, match.index ?? 0, match[0].length) })
+      findings.push({
+        label,
+        match: match[0].slice(0, 120),
+        snippet: snippet(text, match.index ?? 0, match[0].length),
+      })
     }
   }
   return findings
@@ -77,7 +83,11 @@ function scanPatternsInText(text, patterns) {
 function runBuild() {
   if (skipBuild) return { status: 'skipped', duration_ms: 0, reason: 'skip-build flag' }
   const started = Date.now()
-  const result = spawnSync('pnpm', ['run', 'build'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 })
+  const result = spawnSync('pnpm', ['run', 'build'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  })
   const duration = Date.now() - started
   return {
     status: result.status === 0 ? 'passed' : 'failed',
@@ -110,12 +120,21 @@ function scanBuildOutputs() {
       consoleLogs.total += 1
       const context = text.slice(match.index ?? 0, (match.index ?? 0) + 260)
       if (SENSITIVE_LOG_PATTERN.test(context)) {
-        consoleLogs.sensitive.push({ file: rel, snippet: context.replace(/\s+/g, ' ').slice(0, 220) })
+        consoleLogs.sensitive.push({
+          file: rel,
+          snippet: context.replace(/\s+/g, ' ').slice(0, 220),
+        })
       }
     }
   }
   return {
-    status: missingDirs.length === 0 && findings.length === 0 && secretFindings.length === 0 && consoleLogs.sensitive.length === 0 ? 'passed' : 'failed',
+    status:
+      missingDirs.length === 0 &&
+      findings.length === 0 &&
+      secretFindings.length === 0 &&
+      consoleLogs.sensitive.length === 0
+        ? 'passed'
+        : 'failed',
     scanned_dirs: DIST_DIRS,
     missing_dirs: missingDirs,
     files_scanned: files.length,
@@ -172,7 +191,10 @@ function scanSecrets() {
     tracked = []
   }
   const sensitiveFiles = tracked.filter(
-    (file) => file && !file.endsWith('.env.example') && /(^|\/)\.env(?:\.|$)|\.(?:pem|key|p12|pfx)$|(^|\/)id_(?:rsa|ed25519)$/.test(file),
+    (file) =>
+      file &&
+      !file.endsWith('.env.example') &&
+      /(^|\/)\.env(?:\.|$)|\.(?:pem|key|p12|pfx)$|(^|\/)id_(?:rsa|ed25519)$/.test(file),
   )
   return {
     status: findings.length === 0 && sensitiveFiles.length === 0 ? 'passed' : 'failed',
@@ -187,7 +209,9 @@ function lockPackages() {
   const raw = readFileSync(path.join(ROOT, 'pnpm-lock.yaml'), 'utf8')
   const docs = yaml.parseAllDocuments(raw).map((doc) => doc.toJS())
   const lock = docs.reduce((best, current) =>
-    Object.keys(current?.packages ?? {}).length > Object.keys(best?.packages ?? {}).length ? current : best,
+    Object.keys(current?.packages ?? {}).length > Object.keys(best?.packages ?? {}).length
+      ? current
+      : best,
   )
   const packages = new Map()
   for (const key of Object.keys(lock?.packages ?? {})) {
@@ -199,7 +223,9 @@ function lockPackages() {
     if (!version || version.startsWith('@')) continue
     packages.set(`${name}@${version}`, { name, version })
   }
-  return [...packages.values()].sort((a, b) => `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`))
+  return [...packages.values()].sort((a, b) =>
+    `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`),
+  )
 }
 
 function parseCvssV3(vector) {
@@ -219,7 +245,8 @@ function parseCvssV3(vector) {
   const cia = { H: 0.56, L: 0.22, N: 0 }[metrics.C]
   const integrity = { H: 0.56, L: 0.22, N: 0 }[metrics.I]
   const availability = { H: 0.56, L: 0.22, N: 0 }[metrics.A]
-  if ([av, ac, ui, pr, cia, integrity, availability].some((value) => value === undefined)) return null
+  if ([av, ac, ui, pr, cia, integrity, availability].some((value) => value === undefined))
+    return null
   const iss = 1 - (1 - cia) * (1 - integrity) * (1 - availability)
   const impact = scopeChanged ? 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15 : 6.42 * iss
   if (impact <= 0) return 0
@@ -282,9 +309,17 @@ async function fetchJson(url, options, attempts = 3) {
 async function scanDependencies() {
   const packages = lockPackages()
   if (skipNetwork) {
-    return { status: 'skipped', ecosystem: 'npm', packages_scanned: packages.length, reason: 'skip-network flag' }
+    return {
+      status: 'skipped',
+      ecosystem: 'npm',
+      packages_scanned: packages.length,
+      reason: 'skip-network flag',
+    }
   }
-  const queries = packages.map((pkg) => ({ package: { ecosystem: 'npm', name: pkg.name }, version: pkg.version }))
+  const queries = packages.map((pkg) => ({
+    package: { ecosystem: 'npm', name: pkg.name },
+    version: pkg.version,
+  }))
   const vulnerable = []
   let unresolvedChunks = 0
   for (let offset = 0; offset < queries.length; offset += 100) {
@@ -301,7 +336,11 @@ async function scanDependencies() {
       }
       result.results.forEach((item, index) => {
         if (item?.vulns?.length) {
-          vulnerable.push({ package: chunk[index].package.name, version: chunk[index].version, ids: item.vulns.map((v) => v.id) })
+          vulnerable.push({
+            package: chunk[index].package.name,
+            version: chunk[index].version,
+            ids: item.vulns.map((v) => v.id),
+          })
         }
       })
     } catch {
@@ -312,7 +351,9 @@ async function scanDependencies() {
   const ids = [...new Set(vulnerable.flatMap((item) => item.ids))]
   for (const id of ids) {
     try {
-      const detail = await fetchJson(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, { method: 'GET' })
+      const detail = await fetchJson(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, {
+        method: 'GET',
+      })
       details.set(id, detail)
     } catch {
       // Missing detail remains unknown severity and blocks acceptance.
@@ -329,12 +370,18 @@ async function scanDependencies() {
       }
     })
     const rank = { critical: 4, high: 3, moderate: 2, low: 1, unknown: 2, none: 0 }
-    const severity = advisories.reduce((worst, advisory) => (rank[advisory.severity] > rank[worst] ? advisory.severity : worst), 'none')
+    const severity = advisories.reduce(
+      (worst, advisory) => (rank[advisory.severity] > rank[worst] ? advisory.severity : worst),
+      'none',
+    )
     return { package: item.package, version: item.version, severity, advisories }
   })
-  const blocking = findings.filter((item) => ['critical', 'high', 'unknown'].includes(item.severity))
+  const blocking = findings.filter((item) =>
+    ['critical', 'high', 'unknown'].includes(item.severity),
+  )
   const severityCounts = { critical: 0, high: 0, moderate: 0, low: 0, unknown: 0 }
-  for (const item of findings) severityCounts[item.severity] = (severityCounts[item.severity] ?? 0) + 1
+  for (const item of findings)
+    severityCounts[item.severity] = (severityCounts[item.severity] ?? 0) + 1
   return {
     status: unresolvedChunks === 0 && blocking.length === 0 ? 'passed' : 'failed',
     source: 'OSV.dev querybatch',
@@ -349,13 +396,15 @@ async function scanDependencies() {
 }
 
 function scanImages() {
-  const index = process.argv.indexOf('--image-scan');
-  const rel = index > 0 && process.argv[index + 1] ? process.argv[index + 1] : 'docs/m5_04_image_scan.json'
+  const index = process.argv.indexOf('--image-scan')
+  const rel =
+    index > 0 && process.argv[index + 1] ? process.argv[index + 1] : 'docs/m5_04_image_scan.json'
   const full = path.resolve(ROOT, rel)
   if (!existsSync(full)) {
     return {
       status: 'blocked',
-      reason: 'No image scan manifest is available; build candidate images and run an image vulnerability/secret scanner first.',
+      reason:
+        'No image scan manifest is available; build candidate images and run an image vulnerability/secret scanner first.',
       manifest: rel,
       images: [],
       findings: [],
@@ -383,23 +432,50 @@ function scanImages() {
       continue
     }
     const counts = image.severity_counts ?? {}
-    if (image.scan_status !== 'passed' || (counts.critical ?? 0) > 0 || (counts.high ?? 0) > 0 || (counts.unknown ?? 0) > 0 || (image.secret_count ?? 0) > 0 || (image.blocking_findings ?? 0) > 0) {
-      findings.push({ kind: 'blocking_image_findings', image: name, severity_counts: counts, secret_count: image.secret_count ?? 0, blocking_findings: image.blocking_findings ?? 0 })
+    if (
+      image.scan_status !== 'passed' ||
+      (counts.critical ?? 0) > 0 ||
+      (counts.high ?? 0) > 0 ||
+      (counts.unknown ?? 0) > 0 ||
+      (image.secret_count ?? 0) > 0 ||
+      (image.blocking_findings ?? 0) > 0
+    ) {
+      findings.push({
+        kind: 'blocking_image_findings',
+        image: name,
+        severity_counts: counts,
+        secret_count: image.secret_count ?? 0,
+        blocking_findings: image.blocking_findings ?? 0,
+      })
     }
-    if (typeof image.manifest_digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(image.manifest_digest)) {
+    if (
+      typeof image.manifest_digest !== 'string' ||
+      !/^sha256:[0-9a-f]{64}$/.test(image.manifest_digest)
+    ) {
       findings.push({ kind: 'invalid_manifest_digest', image: name })
     }
   }
   const extraImages = images.filter((item) => !expectedImages.includes(item?.name))
-  if (manifest.schema !== 'agentstudio.image_scan.v1') findings.push({ kind: 'unexpected_schema', schema: manifest.schema ?? null })
-  if (extraImages.length > 0) findings.push({ kind: 'unexpected_images', images: extraImages.map((item) => item?.name ?? 'unknown') })
+  if (manifest.schema !== 'agentstudio.image_scan.v1')
+    findings.push({ kind: 'unexpected_schema', schema: manifest.schema ?? null })
+  if (extraImages.length > 0)
+    findings.push({
+      kind: 'unexpected_images',
+      images: extraImages.map((item) => item?.name ?? 'unknown'),
+    })
   if (manifest.all_images_passed !== true || manifest.summary?.blocking_findings !== 0) {
-    findings.push({ kind: 'manifest_not_passed', all_images_passed: manifest.all_images_passed ?? null, blocking_findings: manifest.summary?.blocking_findings ?? null })
+    findings.push({
+      kind: 'manifest_not_passed',
+      all_images_passed: manifest.all_images_passed ?? null,
+      blocking_findings: manifest.summary?.blocking_findings ?? null,
+    })
   }
   const status = findings.length === 0 ? 'passed' : 'failed'
   return {
     status,
-    source: manifest.scanner ? `${manifest.scanner.name} ${manifest.scanner.version} (${(manifest.scanner.scanners ?? []).join(',')})` : 'image scanner',
+    source: manifest.scanner
+      ? `${manifest.scanner.name} ${manifest.scanner.version} (${(manifest.scanner.scanners ?? []).join(',')})`
+      : 'image scanner',
     manifest: rel,
     generated_at: manifest.generated_at ?? null,
     vulnerability_db_updated_at: manifest.scanner?.vulnerability_db?.updated_at ?? null,
@@ -436,7 +512,8 @@ function main() {
   return scanDependencies().then((dependencyScan) => {
     const imageScan = scanImages()
     const failedChecks = []
-    if (dependencyScan.status !== 'passed') failedChecks.push(`dependency_scan:${dependencyScan.status}`)
+    if (dependencyScan.status !== 'passed')
+      failedChecks.push(`dependency_scan:${dependencyScan.status}`)
     if (secretScan.status !== 'passed') failedChecks.push(`secret_scan:${secretScan.status}`)
     if (buildScan.status !== 'passed') failedChecks.push(`build_scan:${buildScan.status}`)
     if (imageScan.status === 'failed') failedChecks.push(`image_scan:${imageScan.status}`)
@@ -456,13 +533,21 @@ function main() {
       })(),
       worktree_dirty: (() => {
         try {
-          return execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).trim().length > 0
+          return (
+            execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).trim()
+              .length > 0
+          )
         } catch {
           return null
         }
       })(),
       build,
-      checks: { dependency_scan: dependencyScan, secret_scan: secretScan, build_scan: buildScan, image_scan: imageScan },
+      checks: {
+        dependency_scan: dependencyScan,
+        secret_scan: secretScan,
+        build_scan: buildScan,
+        image_scan: imageScan,
+      },
       failed_checks: failedChecks,
       blockers,
       automated_checks_passed: failedChecks.length === 0,
@@ -476,8 +561,16 @@ function main() {
           output: OUT,
           automated_checks_passed: report.automated_checks_passed,
           release_gate_passed: report.release_gate_passed,
-          dependency: { status: dependencyScan.status, packages: dependencyScan.packages_scanned, counts: dependencyScan.severity_counts },
-          secret: { status: secretScan.status, files: secretScan.files_scanned, findings: secretScan.findings.length },
+          dependency: {
+            status: dependencyScan.status,
+            packages: dependencyScan.packages_scanned,
+            counts: dependencyScan.severity_counts,
+          },
+          secret: {
+            status: secretScan.status,
+            files: secretScan.files_scanned,
+            findings: secretScan.findings.length,
+          },
           build: {
             status: buildScan.status,
             build_status: build.status,
@@ -486,7 +579,12 @@ function main() {
             secrets: buildScan.secret_findings.length,
             sensitive_logs: buildScan.console_log.sensitive.length,
           },
-          image: { status: imageScan.status, manifest: imageScan.manifest, images: imageScan.images.length, findings: imageScan.findings.length },
+          image: {
+            status: imageScan.status,
+            manifest: imageScan.manifest,
+            images: imageScan.images.length,
+            findings: imageScan.findings.length,
+          },
           blockers,
         },
         null,

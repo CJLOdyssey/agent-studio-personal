@@ -28,8 +28,15 @@ for (const line of readFileSync(`${ROOT}/.env.test`, 'utf8').split('\n')) {
     if (process.env[match[1]] === undefined) process.env[match[1]] = value
   }
 }
-const toolCertsDir = process.env.AGENTSTUDIO_TOOL_RUNNER_CERTS ?? '/home/user/.local/share/agentstudio/tool-runner-certs'
-if (!process.env.TOOL_RUNNER_URL && existsSync(`${toolCertsDir}/client.pem`) && existsSync(`${toolCertsDir}/client.key`) && existsSync(`${toolCertsDir}/ca.pem`)) {
+const toolCertsDir =
+  process.env.AGENTSTUDIO_TOOL_RUNNER_CERTS ??
+  '/home/user/.local/share/agentstudio/tool-runner-certs'
+if (
+  !process.env.TOOL_RUNNER_URL &&
+  existsSync(`${toolCertsDir}/client.pem`) &&
+  existsSync(`${toolCertsDir}/client.key`) &&
+  existsSync(`${toolCertsDir}/ca.pem`)
+) {
   process.env.TOOL_RUNNER_URL = process.env.TOOL_RUNNER_URL ?? 'https://127.0.0.1:19443'
   process.env.TOOL_RUNNER_MTLS_CA_PATH = `${toolCertsDir}/ca.pem`
   process.env.TOOL_RUNNER_MTLS_CERT_PATH = `${toolCertsDir}/client.pem`
@@ -305,7 +312,11 @@ function startUpstream() {
       if (!nonStream && userText.includes('TRIAL_FAIL_ONCE') && trialFailCount === 0) {
         trialFailCount += 1
         res.writeHead(400, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ error: { message: '模拟上游故障（仅首次）', type: 'invalid_request_error' } }))
+        res.end(
+          JSON.stringify({
+            error: { message: '模拟上游故障（仅首次）', type: 'invalid_request_error' },
+          }),
+        )
         return
       }
       let decision = { kind: 'content', content: '普通回复：已收到。' }
@@ -317,11 +328,11 @@ function startUpstream() {
             ? '写入已完成。'
             : /拒绝|denied|拒绝执行|未执行/.test(toolContent)
               ? '已按你的选择拒绝写入，未修改外部数据。'
-            : /MCP_ECHO_RESULT:/.test(toolContent)
-              ? 'MCP 调用完成，已返回回显结果。'
-              : /healthy/.test(toolContent)
-                ? '查询完成，状态健康。'
-                : '工具已执行完成。'
+              : /MCP_ECHO_RESULT:/.test(toolContent)
+                ? 'MCP 调用完成，已返回回显结果。'
+                : /healthy/.test(toolContent)
+                  ? '查询完成，状态健康。'
+                  : '工具已执行完成。'
         decision = { kind: 'content', content: answer }
       } else if (userText.includes('TRIAL_FAIL_ONCE')) {
         decision = { kind: 'content', content: '重试恢复成功，回复已生成。' }
@@ -334,7 +345,11 @@ function startUpstream() {
           name: echoName,
           arguments: '{"text":"trial-mcp-echo"}',
         }
-      } else if (userText.includes('TOOL_CONFIRM_REQUIRED') || userText.includes('TRIAL_WRITE') || userText.includes('SCHED_WRITE')) {
+      } else if (
+        userText.includes('TOOL_CONFIRM_REQUIRED') ||
+        userText.includes('TRIAL_WRITE') ||
+        userText.includes('SCHED_WRITE')
+      ) {
         const writeName = toolNames.find((name) => name.includes('write_item')) ?? 'write_item'
         counter += 1
         decision = {
@@ -343,7 +358,11 @@ function startUpstream() {
           name: writeName,
           arguments: '{"name":"浏览器验收写入"}',
         }
-      } else if (userText.includes('READ_STATUS') || userText.includes('TRIAL_READ') || userText.includes('SCHED_READ')) {
+      } else if (
+        userText.includes('READ_STATUS') ||
+        userText.includes('TRIAL_READ') ||
+        userText.includes('SCHED_READ')
+      ) {
         const readName = toolNames.find((name) => name.includes('read_status')) ?? 'read_status'
         counter += 1
         decision = {
@@ -1167,7 +1186,11 @@ paths:
     .click()
   dialog = page.getByRole('dialog')
   await dialog.locator('label').filter({ hasText: 'echo' }).waitFor()
-  await dialog.locator('label').filter({ hasText: 'echo' }).locator('input[type="checkbox"]').check()
+  await dialog
+    .locator('label')
+    .filter({ hasText: 'echo' })
+    .locator('input[type="checkbox"]')
+    .check()
   const mcpToolsSaveWait = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === `/v1/resources/${mcpApiKey.id}` &&
@@ -1795,7 +1818,9 @@ paths:
   const createSandboxRes = await createSandboxWait
   await dialog.waitFor({ state: 'hidden' }).catch(() => undefined)
   const resourcesAfterSandbox = await apiCall('/v1/resources')
-  const sandboxTool = (resourcesAfterSandbox.json?.items ?? []).find((r) => r.name === '代码沙箱工具')
+  const sandboxTool = (resourcesAfterSandbox.json?.items ?? []).find(
+    (r) => r.name === '代码沙箱工具',
+  )
   check(
     'sandbox_tool_created_via_ui',
     createSandboxRes.status() === 201 && sandboxTool?.tool?.tool_kind === 'sandbox',
@@ -1917,7 +1942,9 @@ paths:
     (await panel.innerText()).includes('需确认') &&
       (await panel.innerText()).includes('确认剩余') &&
       created.writeRequests.length === writesBeforeTrial,
-    (await panel.locator('[data-trial-live="true"]').innerText()).replace(/\s+/g, ' ').slice(0, 240),
+    (await panel.locator('[data-trial-live="true"]').innerText())
+      .replace(/\s+/g, ' ')
+      .slice(0, 240),
   )
   await shot(page, 'trial_confirm_pending_1440_light')
   await panel.getByRole('button', { name: '拒绝' }).click()
@@ -1990,10 +2017,11 @@ paths:
   writesBeforeTrial = created.writeRequests.length
   idx = await startTrial('TRIAL_WRITE 停止用例')
   await panel.getByRole('button', { name: '允许一次' }).waitFor({ timeout: 20000 })
-  const stopWait = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === `/v1/agents/${agentId}/trial`,
-    { timeout: 10000 },
-  ).catch(() => null)
+  const stopWait = page
+    .waitForResponse((r) => new URL(r.url()).pathname === `/v1/agents/${agentId}/trial`, {
+      timeout: 10000,
+    })
+    .catch(() => null)
   await panel.getByRole('button', { name: '停止', exact: true }).click()
   await stopWait
   await panel.locator('[data-trial-exchange]').nth(idx).waitFor({ timeout: 15000 })
@@ -2063,8 +2091,8 @@ paths:
     `UPDATE tool_calls SET created_at = now() - interval '121 seconds' WHERE id = $1`,
     [timeoutCallId],
   )
-  const timeoutConfirmWait = page.waitForResponse(
-    (r) => r.url().includes(`/v1/tool-calls/${timeoutCallId}/confirm`),
+  const timeoutConfirmWait = page.waitForResponse((r) =>
+    r.url().includes(`/v1/tool-calls/${timeoutCallId}/confirm`),
   )
   await panel.getByRole('button', { name: '允许一次' }).click()
   const timeoutConfirmRes = await timeoutConfirmWait
@@ -2134,7 +2162,10 @@ paths:
     failedText.replace(/\s+/g, ' ').slice(0, 240),
   )
   await trialExchange(idx).getByRole('button', { name: '重试' }).click()
-  await panel.locator('[data-trial-exchange]').nth(idx + 1).waitFor({ timeout: 25000 })
+  await panel
+    .locator('[data-trial-exchange]')
+    .nth(idx + 1)
+    .waitFor({ timeout: 25000 })
   await waitTrialExchange(idx + 1, 'done', 30000)
   const retriedText = await trialExchange(idx + 1).innerText()
   check(
@@ -2164,7 +2195,10 @@ paths:
   globalThis.fetch = async (input, init) => {
     const url =
       typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    if (url.endsWith('/chat/completions') && /^https:\/\/(api\.deepseek\.com|provider\.example)\//.test(url)) {
+    if (
+      url.endsWith('/chat/completions') &&
+      /^https:\/\/(api\.deepseek\.com|provider\.example)\//.test(url)
+    ) {
       return origFetch(`http://127.0.0.1:${upstreamPort}/chat/completions`, init)
     }
     if (url.startsWith('https://api.example.com')) {
@@ -2194,7 +2228,11 @@ paths:
       prompt: 'SCHED_READ 定时读取服务状态',
     }),
   })
-  check('scheduled_read_task_created', scheduledReadCreate.status === 201, scheduledReadCreate.status)
+  check(
+    'scheduled_read_task_created',
+    scheduledReadCreate.status === 201,
+    scheduledReadCreate.status,
+  )
   const scheduledReadTaskId = scheduledReadCreate.json.id
   const scheduledWriteCreate = await apiCall('/v1/scheduled-tasks', {
     method: 'POST',
@@ -2205,15 +2243,24 @@ paths:
       prompt: 'SCHED_WRITE 定时写入项目记录',
     }),
   })
-  check('scheduled_write_task_created', scheduledWriteCreate.status === 201, scheduledWriteCreate.status)
+  check(
+    'scheduled_write_task_created',
+    scheduledWriteCreate.status === 201,
+    scheduledWriteCreate.status,
+  )
   const scheduledWriteTaskId = scheduledWriteCreate.json.id
   await page.goto(`${WEB}/workspace?tab=scheduled`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: '我的工作', level: 1 }).waitFor({ timeout: 20000 })
-  const readCard = page.locator('article').filter({ hasText: `只读巡检 ${stamp}` }).first()
+  const readCard = page
+    .locator('article')
+    .filter({ hasText: `只读巡检 ${stamp}` })
+    .first()
   await readCard.waitFor({ timeout: 20000 })
   const readsBeforeScheduled = created.toolReadRequests.length
   await readCard.getByRole('button', { name: '立即运行' }).click()
-  let scheduledDialog = page.getByRole('dialog', { name: new RegExp(`运行历史 · 只读巡检 ${stamp}`) })
+  let scheduledDialog = page.getByRole('dialog', {
+    name: new RegExp(`运行历史 · 只读巡检 ${stamp}`),
+  })
   await scheduledDialog.waitFor({ timeout: 15000 })
   const queuedRead = await waitQueuedRun(scheduledReadTaskId)
   const workerReadResult = await worker.processScheduledTaskRun({
@@ -2245,13 +2292,19 @@ paths:
       scheduledReadTool.rows[0]?.status === 'succeeded' &&
       String(scheduledReadTool.rows[0]?.result_summary ?? '').includes('healthy') &&
       scheduledReadTool.rows[0]?.error_code === null,
-    JSON.stringify({ result: workerReadResult, run: scheduledReadRun.rows[0], tool: scheduledReadTool.rows[0] }),
+    JSON.stringify({
+      result: workerReadResult,
+      run: scheduledReadRun.rows[0],
+      tool: scheduledReadTool.rows[0],
+    }),
   )
   await shot(page, 'scheduled_read_history_1440_light')
   await scheduledDialog.getByRole('button', { name: /查看对话/ }).click()
   await page.waitForURL(/\/chat\/[0-9a-f-]{36}/, { timeout: 15000 })
   await page.waitForFunction(
-    () => document.body.innerText.includes('read_status') && document.body.innerText.includes('执行成功'),
+    () =>
+      document.body.innerText.includes('read_status') &&
+      document.body.innerText.includes('执行成功'),
     null,
     { timeout: 20000 },
   )
@@ -2266,7 +2319,10 @@ paths:
 
   writesBeforeTrial = created.writeRequests.length
   await page.goto(`${WEB}/workspace?tab=scheduled`, { waitUntil: 'domcontentloaded' })
-  const writeCard = page.locator('article').filter({ hasText: `副作用阻断 ${stamp}` }).first()
+  const writeCard = page
+    .locator('article')
+    .filter({ hasText: `副作用阻断 ${stamp}` })
+    .first()
   await writeCard.waitFor({ timeout: 20000 })
   await writeCard.getByRole('button', { name: '立即运行' }).click()
   scheduledDialog = page.getByRole('dialog', { name: new RegExp(`运行历史 · 副作用阻断 ${stamp}`) })
@@ -2296,7 +2352,9 @@ paths:
       created.writeRequests.length === writesBeforeTrial &&
       scheduledWriteTool.rows[0]?.status === 'blocked' &&
       scheduledWriteTool.rows[0]?.error_code === 'TOOL_CONFIRM_REQUIRED' &&
-      String(scheduledWriteTool.rows[0]?.result_summary ?? '').includes('后台任务不执行需要人工确认'),
+      String(scheduledWriteTool.rows[0]?.result_summary ?? '').includes(
+        '后台任务不执行需要人工确认',
+      ),
     `writes=${created.writeRequests.length} result=${JSON.stringify(workerWriteResult)} db=${JSON.stringify(scheduledWriteTool.rows[0] ?? null)}`,
   )
   await scheduledDialog.getByRole('button', { name: /查看对话/ }).click()

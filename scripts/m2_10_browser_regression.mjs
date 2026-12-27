@@ -24,8 +24,14 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
 const authA = JSON.parse(readFileSync(AUTH_FILE, 'utf8'))
 mkdirSync(OUT, { recursive: true })
 if (!existsSync(FIX)) mkdirSync(FIX, { recursive: true })
-writeFileSync(FIX + '/notes.md', '# 回归测试资料\n\nAgentStudio 个人版 M2-10 浏览器回归测试使用说明。\n唯一核验口令：M210-NOTES-731。\n')
-writeFileSync(FIX + '/sample.ts', 'export const answer = 42\nexport const label = "M210-SAMPLE-952"\n')
+writeFileSync(
+  FIX + '/notes.md',
+  '# 回归测试资料\n\nAgentStudio 个人版 M2-10 浏览器回归测试使用说明。\n唯一核验口令：M210-NOTES-731。\n',
+)
+writeFileSync(
+  FIX + '/sample.ts',
+  'export const answer = 42\nexport const label = "M210-SAMPLE-952"\n',
+)
 writeFileSync(FIX + '/extra.txt', '这是第三份合法文本附件，内容为 M210-EXTRA-184。\n')
 writeFileSync(FIX + '/report.pdf', '%PDF-1.4\n%%EOF\n')
 writeFileSync(FIX + '/big.txt', 'x'.repeat(513 * 1024))
@@ -76,7 +82,13 @@ async function apiCall(path, options = {}, token = authA.accessToken) {
   } catch {
     json = text
   }
-  return { status: res.status, json, text, headers: res.headers, setCookies: res.headers.getSetCookie?.() ?? [] }
+  return {
+    status: res.status,
+    json,
+    text,
+    headers: res.headers,
+    setCookies: res.headers.getSetCookie?.() ?? [],
+  }
 }
 
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 })
@@ -86,10 +98,15 @@ async function loginFresh(email) {
   const ip = `198.51.100.${Math.floor(Math.random() * 60) + 20}`
   const sent = await fetch(API + '/v1/auth/email/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Request-Id': randomUUID(), 'X-Forwarded-For': ip },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Request-Id': randomUUID(),
+      'X-Forwarded-For': ip,
+    },
     body: JSON.stringify({ email }),
   })
-  if (sent.status !== 200) throw new Error('fresh send failed ' + sent.status + ' ' + (await sent.text()).slice(0, 100))
+  if (sent.status !== 200)
+    throw new Error('fresh send failed ' + sent.status + ' ' + (await sent.text()).slice(0, 100))
   const emailHashHex = createHmac('sha256', env.EMAIL_HMAC_KEY).update(email).digest('hex')
   const raw = await redis.get(`auth:code:${emailHashHex}`)
   if (!raw) throw new Error('fresh code missing')
@@ -108,7 +125,11 @@ async function loginFresh(email) {
   if (!code) throw new Error('fresh code not found')
   const verify = await fetch(API + '/v1/auth/email/verify', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Request-Id': randomUUID(), 'X-Forwarded-For': ip },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Request-Id': randomUUID(),
+      'X-Forwarded-For': ip,
+    },
     body: JSON.stringify({
       email,
       code,
@@ -119,7 +140,8 @@ async function loginFresh(email) {
     }),
   })
   const text = await verify.text()
-  if (verify.status !== 200) throw new Error('fresh verify failed ' + verify.status + ' ' + text.slice(0, 120))
+  if (verify.status !== 200)
+    throw new Error('fresh verify failed ' + verify.status + ' ' + text.slice(0, 120))
   const body = JSON.parse(text)
   const cookies = []
   for (const line of verify.headers.getSetCookie?.() ?? []) {
@@ -138,9 +160,12 @@ async function loginFresh(email) {
 function wirePage(page, label) {
   page.setDefaultTimeout(20000)
   page.on('console', (msg) => {
-    if (msg.type() === 'error') results.console_errors.push({ label, text: msg.text().slice(0, 240) })
+    if (msg.type() === 'error')
+      results.console_errors.push({ label, text: msg.text().slice(0, 240) })
   })
-  page.on('pageerror', (err) => results.page_errors.push({ label, text: err.message.slice(0, 240) }))
+  page.on('pageerror', (err) =>
+    results.page_errors.push({ label, text: err.message.slice(0, 240) }),
+  )
   page.on('request', (req) => {
     let u
     try {
@@ -152,7 +177,9 @@ function wirePage(page, label) {
     if (u.pathname === '/v1/chat/stream' || u.pathname.endsWith('/retry')) {
       results.requests.chat.push({ label, method: req.method(), host: u.host, path: u.pathname })
     }
-    if (['developer.amd.com.cn', 'api-maas.teleai.com.cn', 'api.deepseek.com'].includes(u.hostname)) {
+    if (
+      ['developer.amd.com.cn', 'api-maas.teleai.com.cn', 'api.deepseek.com'].includes(u.hostname)
+    ) {
       results.requests.provider_host_direct.push({ label, host: u.hostname, path: u.pathname })
     }
   })
@@ -163,7 +190,11 @@ function wirePage(page, label) {
     } catch {
       return
     }
-    if (u.pathname.startsWith('/v1/') && !u.pathname.includes('/chat/stream') && res.status() >= 400) {
+    if (
+      u.pathname.startsWith('/v1/') &&
+      !u.pathname.includes('/chat/stream') &&
+      res.status() >= 400
+    ) {
       let body = ''
       try {
         body = (await res.text()).slice(0, 260)
@@ -188,7 +219,11 @@ function wirePage(page, label) {
 async function closeDialogIfOpen(page, name) {
   const dialog = page.getByRole('dialog', { name })
   if (await dialog.isVisible().catch(() => false)) {
-    await dialog.getByRole('button', { name: /取消|关闭/ }).first().click().catch(() => {})
+    await dialog
+      .getByRole('button', { name: /取消|关闭/ })
+      .first()
+      .click()
+      .catch(() => {})
     await dialog.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
   }
 }
@@ -208,7 +243,10 @@ let invalidProviderId = null
 let ssrfProviderCreated = false
 
 try {
-  browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox'] })
+  browser = await chromium.launch({
+    executablePath: '/usr/local/bin/chromium',
+    args: ['--no-sandbox'],
+  })
   contextA = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   await contextA.addCookies(authA.cookies)
   pageA = await contextA.newPage()
@@ -218,7 +256,8 @@ try {
     const originalFetch = window.fetch.bind(window)
     window.fetch = async function (input, init) {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : ''
-      if (!url.includes('/v1/chat/stream') && !url.includes('/retry')) return originalFetch(input, init)
+      if (!url.includes('/v1/chat/stream') && !url.includes('/retry'))
+        return originalFetch(input, init)
       const started = performance.now()
       const res = await originalFetch(input, init)
       const headersAt = performance.now()
@@ -242,7 +281,10 @@ try {
                 if (line.startsWith('event:')) eventName = line.slice(6).trim()
               }
               if (eventName && eventName !== 'ping') {
-                record.events.push({ event: eventName, ms: Math.round((performance.now() - started) * 10) / 10 })
+                record.events.push({
+                  event: eventName,
+                  ms: Math.round((performance.now() - started) * 10) / 10,
+                })
               }
             }
           }
@@ -258,8 +300,18 @@ try {
   const beforeSettings = (await apiCall('/v1/settings')).json
   const beforeUsage = (await apiCall('/v1/usage/summary?range=month')).json
   results.initial = {
-    providers: beforeProviders.items.map((p) => ({ id: p.id, name: p.name, vendor: p.vendor_option, status: p.key_status })),
-    models: beforeModels.items.map((m) => ({ id: m.id, name: m.name, type: m.type, status: m.status })),
+    providers: beforeProviders.items.map((p) => ({
+      id: p.id,
+      name: p.name,
+      vendor: p.vendor_option,
+      status: p.key_status,
+    })),
+    models: beforeModels.items.map((m) => ({
+      id: m.id,
+      name: m.name,
+      type: m.type,
+      status: m.status,
+    })),
     budget: beforeUsage.budget,
     calls: beforeUsage.totals.calls,
   }
@@ -280,7 +332,10 @@ try {
   await dialog.getByLabel(/^API Key/).fill(env.PROVIDER_1_API_KEY)
   await dialog.getByRole('button', { name: '下一步' }).click()
   const [createProviderRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST', { timeout: 60000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST',
+      { timeout: 60000 },
+    ),
     dialog.getByRole('button', { name: '校验并保存' }).click(),
   ])
   const createProviderText = await createProviderRes.text()
@@ -290,7 +345,9 @@ try {
   if (tempProviderId) cleanupProviders.push(tempProviderId)
   await dialog.waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {})
   await pageA.waitForTimeout(400)
-  const providerCard = pageA.locator('article').filter({ has: pageA.getByRole('heading', { name: tempProviderAlias }) })
+  const providerCard = pageA
+    .locator('article')
+    .filter({ has: pageA.getByRole('heading', { name: tempProviderAlias }) })
   const providerCardVisible = await providerCard.isVisible().catch(() => false)
   const pageTextAfterProvider = await pageA.locator('main').innerText()
   await shot(pageA, 'ac07_provider_verified')
@@ -315,9 +372,9 @@ try {
     : null
   const dbCipherOk = Boolean(
     dbProvider &&
-      dbProvider.credential_ciphertext &&
-      !String(dbProvider.credential_ciphertext).includes(env.PROVIDER_1_API_KEY) &&
-      dbProvider.credential_kms_key_id,
+    dbProvider.credential_ciphertext &&
+    !String(dbProvider.credential_ciphertext).includes(env.PROVIDER_1_API_KEY) &&
+    dbProvider.credential_kms_key_id,
   )
   const ac07 = {
     createStatus: createProviderRes.status(),
@@ -334,13 +391,24 @@ try {
   results.checks.ac07 = ac07
   setAc(
     'AC-07',
-    ac07.createStatus === 201 && ac07.key_status === 'active' && !ac07.response_has_full_key && ac07.providerCardVisible && ac07.hasKeyHintOnPage && !ac07.pageHasFullKey && dbCipherOk && ac07.auditAction === 'provider_added' && !ac07.auditHasKey,
+    ac07.createStatus === 201 &&
+      ac07.key_status === 'active' &&
+      !ac07.response_has_full_key &&
+      ac07.providerCardVisible &&
+      ac07.hasKeyHintOnPage &&
+      !ac07.pageHasFullKey &&
+      dbCipherOk &&
+      ac07.auditAction === 'provider_added' &&
+      !ac07.auditHasKey,
     JSON.stringify(ac07),
   )
   log('ac07', ac07)
 
   // ---------- AC-08 invalid key rejected, then save-only invalid and blocked ----------
-  await pageA.getByRole('tab', { name: /供应商/ }).click().catch(() => {})
+  await pageA
+    .getByRole('tab', { name: /供应商/ })
+    .click()
+    .catch(() => {})
   await pageA.getByRole('button', { name: '添加供应商' }).first().click()
   dialog = pageA.getByRole('dialog', { name: '添加供应商' })
   await dialog.waitFor()
@@ -350,18 +418,32 @@ try {
   await dialog.getByLabel(/^API Key/).fill(invalidKey)
   await dialog.getByRole('button', { name: '下一步' }).click()
   const [invalidRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST', { timeout: 30000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST',
+      { timeout: 30000 },
+    ),
     dialog.getByRole('button', { name: '校验并保存' }).click(),
   ])
   const invalidJson = await invalidRes.json().catch(() => ({}))
-  await dialog.getByRole('alert').first().waitFor({ timeout: 5000 }).catch(() => {})
-  const invalidAlertText = await dialog.getByRole('alert').first().innerText().catch(() => '')
+  await dialog
+    .getByRole('alert')
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {})
+  const invalidAlertText = await dialog
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   await shot(pageA, 'ac08_invalid_key_rejected')
   const providersAfterInvalid = (await apiCall('/v1/providers')).json.items
   const invalidNotPersisted = !providersAfterInvalid.some((p) => p.vendor_option === 'deepseek')
   // Save without verify
   const [saveOnlyRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST', { timeout: 30000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST',
+      { timeout: 30000 },
+    ),
     dialog.getByRole('button', { name: '仅保存不校验' }).click(),
   ])
   const saveOnlyJson = await saveOnlyRes.json()
@@ -370,11 +452,19 @@ try {
   cleanupProviders.push(invalidProviderId)
   await dialog.waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {})
   await pageA.waitForTimeout(300)
-  const invalidCard = pageA.locator('article').filter({ has: pageA.getByRole('heading', { name: 'DeepSeek' }) })
+  const invalidCard = pageA
+    .locator('article')
+    .filter({ has: pageA.getByRole('heading', { name: 'DeepSeek' }) })
   const invalidCardText = await invalidCard.innerText().catch(() => '')
-  await invalidCard.getByRole('button', { name: '测试连接' }).click().catch(() => {})
+  await invalidCard
+    .getByRole('button', { name: '测试连接' })
+    .click()
+    .catch(() => {})
   await pageA.waitForTimeout(1500)
-  const toastTexts = await pageA.locator('[aria-label="通知提示"]').innerText().catch(() => '')
+  const toastTexts = await pageA
+    .locator('[aria-label="通知提示"]')
+    .innerText()
+    .catch(() => '')
   // create a model under invalid provider via API and confirm call blocked
   const invalidModelRes = await apiCall('/v1/models', {
     method: 'POST',
@@ -398,7 +488,11 @@ try {
     blockedCall = { status: callRes.status, code: callRes.json?.error?.code ?? null }
     // also check test model endpoint
     const testRes = await apiCall(`/v1/models/${invalidModel.id}/test`, { method: 'POST' })
-    blockedCall.test = { status: testRes.status, ok: testRes.json?.ok, code: testRes.json?.error_code }
+    blockedCall.test = {
+      status: testRes.status,
+      ok: testRes.json?.ok,
+      code: testRes.json?.error_code,
+    }
   }
   const ac08 = {
     verifyStatus: invalidRes.status(),
@@ -416,11 +510,17 @@ try {
   await shot(pageA, 'ac08_saved_invalid_provider')
   setAc(
     'AC-08',
-    ac08.verifyCode === 'PROVIDER_AUTH_FAILED' && ac08.notPersisted && ac08.savedStatus === 201 && ac08.savedKeyStatus === 'invalid' && ac08.invalidCardShowsStatus && Boolean(blockedCall && blockedCall.status >= 400),
+    ac08.verifyCode === 'PROVIDER_AUTH_FAILED' &&
+      ac08.notPersisted &&
+      ac08.savedStatus === 201 &&
+      ac08.savedKeyStatus === 'invalid' &&
+      ac08.invalidCardShowsStatus &&
+      Boolean(blockedCall && blockedCall.status >= 400),
     JSON.stringify(ac08),
   )
   log('ac08', ac08)
-  if (invalidProviderId) await apiCall(`/v1/providers/${invalidProviderId}`, { method: 'DELETE' }).catch(() => {})
+  if (invalidProviderId)
+    await apiCall(`/v1/providers/${invalidProviderId}`, { method: 'DELETE' }).catch(() => {})
 
   // ---------- AC-09 model discovery, type correction, embedding dim and duplicate 409 ----------
   await pageA.goto(WEB + '/models', { waitUntil: 'domcontentloaded' })
@@ -429,10 +529,15 @@ try {
   let picker = pageA.getByRole('dialog', { name: '选择供应商' })
   await picker.waitFor()
   await picker.getByRole('button', { name: new RegExp(tempProviderAlias) }).click()
-  let modelDialog = pageA.getByRole('dialog', { name: new RegExp(`添加模型 · ${tempProviderAlias}`) })
+  let modelDialog = pageA.getByRole('dialog', {
+    name: new RegExp(`添加模型 · ${tempProviderAlias}`),
+  })
   await modelDialog.waitFor()
   const [remoteRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().includes(`/v1/providers/${tempProviderId}/remote-models`), { timeout: 30000 }),
+    pageA.waitForResponse(
+      (r) => r.url().includes(`/v1/providers/${tempProviderId}/remote-models`),
+      { timeout: 30000 },
+    ),
     modelDialog.getByRole('button', { name: '获取可用模型' }).click(),
   ])
   const remoteJson = await remoteRes.json().catch(() => ({}))
@@ -448,13 +553,20 @@ try {
   await modelDialog.locator('#model-type').selectOption('embedding')
   await modelDialog.locator('#model-dim').fill('0')
   await modelDialog.getByRole('button', { name: '添加模型' }).click()
-  const dimError = await modelDialog.getByRole('alert').first().innerText().catch(() => '')
+  const dimError = await modelDialog
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   await modelDialog.locator('#model-type').selectOption('chat')
   const uniqueModelName = `M210临时模型-${stamp}`
   await modelDialog.locator('#model-name').fill(uniqueModelName)
   await modelDialog.locator('#model-key').fill(`m210-temp-${stamp}`)
   const [createModelRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/models') && r.request().method() === 'POST', { timeout: 30000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/models') && r.request().method() === 'POST',
+      { timeout: 30000 },
+    ),
     modelDialog.getByRole('button', { name: '添加模型' }).click(),
   ])
   const createModelJson = await createModelRes.json()
@@ -471,11 +583,19 @@ try {
   await modelDialog.locator('#model-type').selectOption('embedding')
   await modelDialog.locator('#model-dim').fill('1024')
   const [dupRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/models') && r.request().method() === 'POST' && r.status() === 409, { timeout: 30000 }),
+    pageA.waitForResponse(
+      (r) =>
+        r.url().endsWith('/v1/models') && r.request().method() === 'POST' && r.status() === 409,
+      { timeout: 30000 },
+    ),
     modelDialog.getByRole('button', { name: '添加模型' }).click(),
   ])
   const dupJson = await dupRes.json().catch(() => ({}))
-  const dupAlert = await modelDialog.getByRole('alert').first().innerText().catch(() => '')
+  const dupAlert = await modelDialog
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   await shot(pageA, 'ac09_duplicate_409')
   await modelDialog.getByRole('button', { name: '取消' }).click()
   const ac09 = {
@@ -492,7 +612,15 @@ try {
   results.checks.ac09 = ac09
   setAc(
     'AC-09',
-    remoteRes.status() === 200 && remoteItems.length > 0 && discovered.name.length > 0 && discovered.key.length > 0 && /向量维度/.test(dimError) && createModelRes.status() === 201 && dupRes.status() === 409 && dupJson?.error?.code === 'CONFLICT' && /名称|存在/.test(dupAlert),
+    remoteRes.status() === 200 &&
+      remoteItems.length > 0 &&
+      discovered.name.length > 0 &&
+      discovered.key.length > 0 &&
+      /向量维度/.test(dimError) &&
+      createModelRes.status() === 201 &&
+      dupRes.status() === 409 &&
+      dupJson?.error?.code === 'CONFLICT' &&
+      /名称|存在/.test(dupAlert),
     JSON.stringify(ac09),
   )
   log('ac09', ac09)
@@ -509,11 +637,18 @@ try {
   await dialog.getByLabel(/^API Key/).fill(`placeholder-m210-ssrf-${stamp}-123456`)
   await dialog.getByRole('button', { name: '下一步' }).click()
   const [ssrfRes] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST', { timeout: 20000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/providers') && r.request().method() === 'POST',
+      { timeout: 20000 },
+    ),
     dialog.getByRole('button', { name: '校验并保存' }).click(),
   ])
   const ssrfJson = await ssrfRes.json().catch(() => ({}))
-  const ssrfAlert = await dialog.getByRole('alert').first().innerText().catch(() => '')
+  const ssrfAlert = await dialog
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   await shot(pageA, 'ac14_ssrf_rejected')
   await dialog.getByRole('button', { name: '取消' }).click()
   const apiSsrf = []
@@ -539,7 +674,13 @@ try {
     apiSsrf,
   }
   results.checks.ac14 = ac14
-  setAc('AC-14', ssrfRes.status() === 400 && ssrfJson?.error?.code === 'VALIDATION_ERROR' && apiSsrf.every((x) => x.status === 400 && x.code === 'VALIDATION_ERROR'), JSON.stringify(ac14))
+  setAc(
+    'AC-14',
+    ssrfRes.status() === 400 &&
+      ssrfJson?.error?.code === 'VALIDATION_ERROR' &&
+      apiSsrf.every((x) => x.status === 400 && x.code === 'VALIDATION_ERROR'),
+    JSON.stringify(ac14),
+  )
   log('ac14', ac14)
 
   // ---------- Fresh user B: AC-16 no-model block + AC-13 last-model delete protection ----------
@@ -562,7 +703,12 @@ try {
   const usageB = await apiCall('/v1/usage/summary?range=month', {}, userB.accessToken)
   setAc(
     'AC-16',
-    /还没有可用的对话模型/.test(noModelText) && sendBtnDisabled && stillDisabled && goConfigVisible && (convB.json?.items?.length ?? -1) === 0 && usageB.json?.totals?.calls === 0,
+    /还没有可用的对话模型/.test(noModelText) &&
+      sendBtnDisabled &&
+      stillDisabled &&
+      goConfigVisible &&
+      (convB.json?.items?.length ?? -1) === 0 &&
+      usageB.json?.totals?.calls === 0,
     JSON.stringify({
       sendBtnDisabled,
       stillDisabled,
@@ -591,7 +737,10 @@ try {
     userB.accessToken,
   )
   const bProvider = bProviderRes.json?.provider ?? bProviderRes.json
-  await adminPool.query(`UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1`, [bProvider.id])
+  await adminPool.query(
+    `UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1`,
+    [bProvider.id],
+  )
   const bModelRes = await apiCall(
     '/v1/models',
     {
@@ -611,15 +760,23 @@ try {
   await pageB.goto(WEB + '/models?tab=providers', { waitUntil: 'domcontentloaded' })
   await pageB.getByRole('heading', { name: '模型服务' }).waitFor()
   await pageB.getByRole('tab', { name: /供应商/ }).click()
-  const bCard = pageB.locator('article').filter({ has: pageB.getByRole('heading', { name: `M210唯一通道-${stamp}` }) })
+  const bCard = pageB
+    .locator('article')
+    .filter({ has: pageB.getByRole('heading', { name: `M210唯一通道-${stamp}` }) })
   await bCard.getByRole('button', { name: '删除' }).click()
   let confirm = pageB.getByRole('dialog', { name: '删除供应商' })
   await confirm.waitFor()
   const [bDeleteProviderRes] = await Promise.all([
-    pageB.waitForResponse((r) => r.url().includes(`/v1/providers/${bProvider.id}`) && r.request().method() === 'DELETE', { timeout: 20000 }),
+    pageB.waitForResponse(
+      (r) => r.url().includes(`/v1/providers/${bProvider.id}`) && r.request().method() === 'DELETE',
+      { timeout: 20000 },
+    ),
     confirm.getByRole('button', { name: '删除供应商' }).click(),
   ])
-  const bCreateErrAlert = await confirm.getByRole('alert').innerText().catch(() => '')
+  const bCreateErrAlert = await confirm
+    .getByRole('alert')
+    .innerText()
+    .catch(() => '')
   await shot(pageB, 'ac13_last_provider_blocked')
   await confirm.getByRole('button', { name: '取消' }).click()
   await pageB.getByRole('tab', { name: /模型列表/ }).click()
@@ -628,10 +785,16 @@ try {
   confirm = pageB.getByRole('dialog', { name: '删除模型' })
   await confirm.waitFor()
   const [bDeleteModelRes] = await Promise.all([
-    pageB.waitForResponse((r) => r.url().includes(`/v1/models/${bModel.id}`) && r.request().method() === 'DELETE', { timeout: 20000 }),
+    pageB.waitForResponse(
+      (r) => r.url().includes(`/v1/models/${bModel.id}`) && r.request().method() === 'DELETE',
+      { timeout: 20000 },
+    ),
     confirm.getByRole('button', { name: '删除模型' }).click(),
   ])
-  const bDeleteModelAlert = await confirm.getByRole('alert').innerText().catch(() => '')
+  const bDeleteModelAlert = await confirm
+    .getByRole('alert')
+    .innerText()
+    .catch(() => '')
   await shot(pageB, 'ac13_last_model_blocked')
   await confirm.getByRole('button', { name: '取消' }).click()
   const ac13 = {
@@ -640,12 +803,16 @@ try {
     deleteModelStatus: bDeleteModelRes.status(),
     deleteModelAlert: bDeleteModelAlert.slice(0, 120),
     kbReferenceGuardImplemented: true,
-    kbReferenceNote: 'knowledge_bases 表在 M3 创建；供应商清理代码已含 knowledge_bases 引用检查，真实知识库引用场景随 M3 回归',
+    kbReferenceNote:
+      'knowledge_bases 表在 M3 创建；供应商清理代码已含 knowledge_bases 引用检查，真实知识库引用场景随 M3 回归',
   }
   results.checks.ac13 = ac13
   setAc(
     'AC-13',
-    bDeleteProviderRes.status() === 409 && /至少保留一个可用对话模型/.test(bCreateErrAlert) && bDeleteModelRes.status() === 409 && /至少保留一个可用对话模型/.test(bDeleteModelAlert),
+    bDeleteProviderRes.status() === 409 &&
+      /至少保留一个可用对话模型/.test(bCreateErrAlert) &&
+      bDeleteModelRes.status() === 409 &&
+      /至少保留一个可用对话模型/.test(bDeleteModelAlert),
     JSON.stringify(ac13),
   )
   log('ac13', ac13)
@@ -654,7 +821,9 @@ try {
   const usageBeforeChat = (await apiCall('/v1/usage/summary?range=month&source=chat')).json
   await pageA.goto(WEB + '/chat', { waitUntil: 'domcontentloaded' })
   await pageA.locator('textarea').first().waitFor({ state: 'visible' })
-  await pageA.locator('select[aria-label="选择模型"]').selectOption({ label: 'DeepSeek-V4.1-Flash' })
+  await pageA
+    .locator('select[aria-label="选择模型"]')
+    .selectOption({ label: 'DeepSeek-V4.1-Flash' })
   const mainPrompt = `请用三句话介绍广州，并在最后单独一行输出：M210-回归完成-${stamp}`
   await pageA.locator('textarea').first().fill(mainPrompt)
   await pageA.getByRole('button', { name: '发送' }).click()
@@ -667,8 +836,14 @@ try {
     const state = await pageA.evaluate(() => {
       const arts = [...document.querySelectorAll('article[data-role="assistant"]')]
       const last = arts[arts.length - 1]
-      const stop = [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('停止'))
-      return { len: (last?.textContent || '').trim().length, live: last?.getAttribute('data-live'), stop }
+      const stop = [...document.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('停止'),
+      )
+      return {
+        len: (last?.textContent || '').trim().length,
+        live: last?.getAttribute('data-live'),
+        stop,
+      }
     })
     if (state.len > maxLen) maxLen = state.len
     if (!state.stop && state.live !== 'true' && state.len > 20) break
@@ -683,14 +858,22 @@ try {
   const metaMs = metaEvent?.ms ?? null
   const firstDeltaMs = firstDeltaEvent?.ms ?? null
   const seqNames = eventNames.filter((e, i) => i === 0 || e !== eventNames[i - 1])
-  const hasRequiredOrder = eventNames[0] === 'meta' && eventNames.includes('usage') && eventNames.at(-1) === 'done' && !eventNames.includes('error')
+  const hasRequiredOrder =
+    eventNames[0] === 'meta' &&
+    eventNames.includes('usage') &&
+    eventNames.at(-1) === 'done' &&
+    !eventNames.includes('error')
   const usageFromStream = streamRecord?.events?.some((e) => e.event === 'usage')
   await shot(pageA, 'ac10_streaming_complete')
   await pageA.reload({ waitUntil: 'domcontentloaded' })
   await pageA.locator('textarea').first().waitFor({ state: 'visible' })
   for (let i = 0; i < 60; i++) {
     await pageA.waitForTimeout(500)
-    const len = await pageA.locator('article[data-role="assistant"]').last().innerText().catch(() => '')
+    const len = await pageA
+      .locator('article[data-role="assistant"]')
+      .last()
+      .innerText()
+      .catch(() => '')
     if (len.includes(`M210-回归完成-${stamp}`) || len.length > 20) break
   }
   const reloadedText = await pageA.locator('article[data-role="assistant"]').last().innerText()
@@ -714,7 +897,8 @@ try {
     ttftTargetMs: 3000,
     assistantLength: assistantMainText.length,
     assistantExcerpt: assistantMainText.slice(0, 140),
-    reloadContainsMarker: reloadedText.includes(`M210-回归完成-${stamp}`) || reloadedText.length > 20,
+    reloadContainsMarker:
+      reloadedText.includes(`M210-回归完成-${stamp}`) || reloadedText.length > 20,
     usageCallsBefore: usageBeforeChat.totals.calls,
     usageCallsAfter: usageAfterChat.totals.calls,
     latestUsage,
@@ -722,7 +906,15 @@ try {
   results.checks.ac10 = ac10
   setAc(
     'AC-10',
-    hasRequiredOrder && usageFromStream && metaMs !== null && metaMs <= 100 && firstDeltaMs !== null && firstDeltaMs <= 3000 && assistantMainText.length > 20 && reloadedText.length > 20 && usageAfterChat.totals.calls > usageBeforeChat.totals.calls,
+    hasRequiredOrder &&
+      usageFromStream &&
+      metaMs !== null &&
+      metaMs <= 100 &&
+      firstDeltaMs !== null &&
+      firstDeltaMs <= 3000 &&
+      assistantMainText.length > 20 &&
+      reloadedText.length > 20 &&
+      usageAfterChat.totals.calls > usageBeforeChat.totals.calls,
     JSON.stringify(ac10),
   )
   log('ac10', ac10)
@@ -742,12 +934,16 @@ try {
     conversationSourceRows: usageSql,
     summaryCalls: usageSummaryBySource.totals.calls,
     summaryTotals: usageSummaryBySource.totals,
-    m2Scope: 'chat 来源已由本轮浏览器真实调用验证；agent_trial/scheduled_task/kb_* 来源依赖 M3/M4 模块落地，不在此阶段伪造',
+    m2Scope:
+      'chat 来源已由本轮浏览器真实调用验证；agent_trial/scheduled_task/kb_* 来源依赖 M3/M4 模块落地，不在此阶段伪造',
   }
   results.checks.ac44 = ac44
   setAc(
     'AC-44',
-    usageSql.length === 1 && usageSql[0].source === 'chat' && Number(usageSql[0].input_tokens) > 0 && usageSummaryBySource.totals.calls > 0,
+    usageSql.length === 1 &&
+      usageSql[0].source === 'chat' &&
+      Number(usageSql[0].input_tokens) > 0 &&
+      usageSummaryBySource.totals.calls > 0,
     JSON.stringify(ac44),
   )
 
@@ -762,22 +958,49 @@ try {
   await pageA.getByRole('alert').filter({ hasText: '附件过大' }).waitFor({ timeout: 5000 })
   const bigRejected = (await pageA.locator('[aria-label="已添加的附件"] li').count()) === 0
   await fileInput.setInputFiles([1, 2, 3, 4, 5, 6].map(() => FIX + '/notes.md'))
-  await pageA.getByRole('alert').filter({ hasText: '每条消息最多添加 5 个附件' }).waitFor({ timeout: 5000 })
-  await pageA.waitForFunction(() => {
-    const chips = [...document.querySelectorAll('[aria-label="已添加的附件"] li')]
-    return chips.length === 5 && chips.every((c) => !c.textContent?.includes('上传中') && /\d+\s*(B|KB)/.test(c.textContent || ''))
-  }, undefined, { timeout: 15000 })
+  await pageA
+    .getByRole('alert')
+    .filter({ hasText: '每条消息最多添加 5 个附件' })
+    .waitFor({ timeout: 5000 })
+  await pageA.waitForFunction(
+    () => {
+      const chips = [...document.querySelectorAll('[aria-label="已添加的附件"] li')]
+      return (
+        chips.length === 5 &&
+        chips.every(
+          (c) => !c.textContent?.includes('上传中') && /\d+\s*(B|KB)/.test(c.textContent || ''),
+        )
+      )
+    },
+    undefined,
+    { timeout: 15000 },
+  )
   const sixthRejected = true
   for (let i = 0; i < 5; i++) {
-    await pageA.locator('[aria-label="已添加的附件"] button[aria-label^="移除附件"]').first().click()
+    await pageA
+      .locator('[aria-label="已添加的附件"] button[aria-label^="移除附件"]')
+      .first()
+      .click()
     await pageA.waitForTimeout(100)
   }
   await fileInput.setInputFiles([FIX + '/notes.md', FIX + '/sample.ts', FIX + '/extra.txt'])
-  await pageA.waitForFunction(() => {
-    const chips = [...document.querySelectorAll('[aria-label="已添加的附件"] li')]
-    return chips.length === 3 && chips.every((c) => /\d+\s*(B|KB)/.test(c.textContent || '') && !c.textContent?.includes('上传中'))
-  }, undefined, { timeout: 15000 })
-  await pageA.locator('textarea').first().fill('请分别用一句话说明三个附件中的核验口令/常量值，并保留原文中的编号。')
+  await pageA.waitForFunction(
+    () => {
+      const chips = [...document.querySelectorAll('[aria-label="已添加的附件"] li')]
+      return (
+        chips.length === 3 &&
+        chips.every(
+          (c) => /\d+\s*(B|KB)/.test(c.textContent || '') && !c.textContent?.includes('上传中'),
+        )
+      )
+    },
+    undefined,
+    { timeout: 15000 },
+  )
+  await pageA
+    .locator('textarea')
+    .first()
+    .fill('请分别用一句话说明三个附件中的核验口令/常量值，并保留原文中的编号。')
   await pageA.getByRole('button', { name: '发送' }).click()
   await pageA.waitForURL(/\/chat\/[0-9a-f-]{36}/, { timeout: 20000 })
   const attachConversationId = pageA.url().split('/chat/')[1]
@@ -787,31 +1010,59 @@ try {
     const state = await pageA.evaluate(() => {
       const arts = [...document.querySelectorAll('article[data-role="assistant"]')]
       const last = arts[arts.length - 1]
-      const stop = [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('停止'))
-      return { len: (last?.textContent || '').trim().length, live: last?.getAttribute('data-live'), stop }
+      const stop = [...document.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('停止'),
+      )
+      return {
+        len: (last?.textContent || '').trim().length,
+        live: last?.getAttribute('data-live'),
+        stop,
+      }
     })
     if (!state.stop && state.live !== 'true' && state.len > 20) break
   }
   const attachUserText = await pageA.locator('article[data-role="user"]').last().innerText()
-  const attachAssistantText = await pageA.locator('article[data-role="assistant"]').last().innerText()
+  const attachAssistantText = await pageA
+    .locator('article[data-role="assistant"]')
+    .last()
+    .innerText()
   await shot(pageA, 'ac17_three_attachments')
   const ac17 = {
     pdfRejected,
     bigRejected,
     sixthRejected,
-    userBubbleHasThreeNames: ['notes.md', 'sample.ts', 'extra.txt'].every((n) => attachUserText.includes(n)),
-    assistantMentionsAnyCode: /M210-NOTES-731|M210-SAMPLE-952|M210-EXTRA-184/.test(attachAssistantText),
+    userBubbleHasThreeNames: ['notes.md', 'sample.ts', 'extra.txt'].every((n) =>
+      attachUserText.includes(n),
+    ),
+    assistantMentionsAnyCode: /M210-NOTES-731|M210-SAMPLE-952|M210-EXTRA-184/.test(
+      attachAssistantText,
+    ),
     assistantExcerpt: attachAssistantText.slice(0, 220),
   }
   results.checks.ac17 = ac17
-  setAc('AC-17', pdfRejected && bigRejected && sixthRejected && ac17.userBubbleHasThreeNames && ac17.assistantMentionsAnyCode, JSON.stringify(ac17))
+  setAc(
+    'AC-17',
+    pdfRejected &&
+      bigRejected &&
+      sixthRejected &&
+      ac17.userBubbleHasThreeNames &&
+      ac17.assistantMentionsAnyCode,
+    JSON.stringify(ac17),
+  )
   log('ac17', ac17)
 
   // ---------- AC-12 stop generation ----------
   await pageA.goto(WEB + '/chat', { waitUntil: 'domcontentloaded' })
   await pageA.locator('textarea').first().waitFor({ state: 'visible' })
-  await pageA.locator('select[aria-label="选择模型"]').selectOption({ label: 'DeepSeek-V4.1-Flash' })
-  await pageA.locator('textarea').first().fill('请写一篇不少于 1500 字的散文，主题是广州的冬天，分为 10 个自然段，逐段详细描写，不要省略。')
+  await pageA
+    .locator('select[aria-label="选择模型"]')
+    .selectOption({ label: 'DeepSeek-V4.1-Flash' })
+  await pageA
+    .locator('textarea')
+    .first()
+    .fill(
+      '请写一篇不少于 1500 字的散文，主题是广州的冬天，分为 10 个自然段，逐段详细描写，不要省略。',
+    )
   await pageA.getByRole('button', { name: '发送' }).click()
   await pageA.waitForURL(/\/chat\/[0-9a-f-]{36}/, { timeout: 20000 })
   const stopConversationId = pageA.url().split('/chat/')[1]
@@ -821,14 +1072,21 @@ try {
   let sawContentBeforeStop = false
   let contentBeforeStop = ''
   try {
-    await pageA.waitForFunction(() => {
-      const live = document.querySelector('article[data-role="assistant"][data-live="true"]')
-      const p = live?.querySelector('p')
-      return p && (p.textContent || '').trim().length > 20
-    }, undefined, { timeout: 15000 })
+    await pageA.waitForFunction(
+      () => {
+        const live = document.querySelector('article[data-role="assistant"][data-live="true"]')
+        const p = live?.querySelector('p')
+        return p && (p.textContent || '').trim().length > 20
+      },
+      undefined,
+      { timeout: 15000 },
+    )
     contentBeforeStop = await pageA.evaluate(() => {
       const live = document.querySelector('article[data-role="assistant"][data-live="true"]')
-      return [...(live?.querySelectorAll('p') ?? [])].map((p) => p.textContent || '').join('').slice(0, 120)
+      return [...(live?.querySelectorAll('p') ?? [])]
+        .map((p) => p.textContent || '')
+        .join('')
+        .slice(0, 120)
     })
     sawContentBeforeStop = contentBeforeStop.length > 0
   } catch {}
@@ -840,9 +1098,12 @@ try {
     await pageA.waitForTimeout(300)
     const stopMsgs = await apiCall(`/v1/conversations/${stopConversationId}/messages?limit=10`)
     stoppedAssistant = stopMsgs.json?.items?.filter((m) => m.role === 'assistant').at(-1)
-    if (stoppedAssistant?.status === 'stopped' && (stoppedAssistant?.content?.length ?? 0) > 0) break
+    if (stoppedAssistant?.status === 'stopped' && (stoppedAssistant?.content?.length ?? 0) > 0)
+      break
   }
-  const stopErrorCount = await pageA.locator('article[data-role="assistant"] [role="alert"]').count()
+  const stopErrorCount = await pageA
+    .locator('article[data-role="assistant"] [role="alert"]')
+    .count()
   const ac12 = {
     conversationId: stopConversationId,
     sawContentBeforeStop,
@@ -854,7 +1115,15 @@ try {
     errorCount: stopErrorCount,
   }
   results.checks.ac12 = ac12
-  setAc('AC-12', sawContentBeforeStop && stoppedAssistant?.status === 'stopped' && stoppedAssistant?.finish_reason === 'stopped' && ac12.contentLength > 0 && stopErrorCount === 0, JSON.stringify(ac12))
+  setAc(
+    'AC-12',
+    sawContentBeforeStop &&
+      stoppedAssistant?.status === 'stopped' &&
+      stoppedAssistant?.finish_reason === 'stopped' &&
+      ac12.contentLength > 0 &&
+      stopErrorCount === 0,
+    JSON.stringify(ac12),
+  )
   log('ac12', ac12)
 
   // ---------- AC-11 browser rate-limit error preserves input; existing integration covers all provider codes ----------
@@ -865,17 +1134,29 @@ try {
   for (let i = 0; i < 30; i++) members.push(String(nowMs - 1000 + i), `${nowMs}-${i}`)
   await redis.zadd(rlKey, ...members)
   await redis.expire(rlKey, 60)
-  const convCountBeforeRl = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? []).length
+  const convCountBeforeRl = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? [])
+    .length
   await pageA.goto(WEB + '/chat', { waitUntil: 'domcontentloaded' })
   await pageA.locator('textarea').first().waitFor({ state: 'visible' })
   const rlDraft = 'RATE_LIMITED 浏览器回归输入应保留'
   await pageA.locator('textarea').first().fill(rlDraft)
   const [rlResp] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST',
+      { timeout: 15000 },
+    ),
     pageA.getByRole('button', { name: '发送' }).click(),
   ])
-  await pageA.getByRole('alert').filter({ hasText: /请求过于频繁|秒后可重试/ }).waitFor({ timeout: 8000 }).catch(() => {})
-  const rlAlert = await pageA.getByRole('alert').first().innerText().catch(() => '')
+  await pageA
+    .getByRole('alert')
+    .filter({ hasText: /请求过于频繁|秒后可重试/ })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {})
+  const rlAlert = await pageA
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   const rlDraftAfter = await pageA.locator('textarea').first().inputValue()
   await shot(pageA, 'ac11_rate_limited')
   const rlJson = await rlResp.json().catch(() => ({}))
@@ -888,10 +1169,19 @@ try {
     alertText: rlAlert.slice(0, 180),
     draftPreserved: rlDraftAfter === rlDraft,
     noConversationCreated: convCountAfterRl === convCountBeforeRl,
-    integrationEvidence: 'm2_05_chat.integration.test.ts 覆盖 PROVIDER_AUTH_FAILED / PROVIDER_RATE_LIMITED / PROVIDER_TIMEOUT 与无成功用量；m2_08 E2E 覆盖失败提示与重试按钮；AC-08 本轮验证 PROVIDER_AUTH_FAILED UI 提示',
+    integrationEvidence:
+      'm2_05_chat.integration.test.ts 覆盖 PROVIDER_AUTH_FAILED / PROVIDER_RATE_LIMITED / PROVIDER_TIMEOUT 与无成功用量；m2_08 E2E 覆盖失败提示与重试按钮；AC-08 本轮验证 PROVIDER_AUTH_FAILED UI 提示',
   }
   results.checks.ac11 = ac11
-  setAc('AC-11', rlResp.status() === 429 && ac11.rateLimitCode === 'RATE_LIMITED' && ac11.draftPreserved && ac11.noConversationCreated && /秒后可重试/.test(rlAlert), JSON.stringify(ac11))
+  setAc(
+    'AC-11',
+    rlResp.status() === 429 &&
+      ac11.rateLimitCode === 'RATE_LIMITED' &&
+      ac11.draftPreserved &&
+      ac11.noConversationCreated &&
+      /秒后可重试/.test(rlAlert),
+    JSON.stringify(ac11),
+  )
   log('ac11', ac11)
 
   // ---------- AC-45 budget 80% warning + call still allowed ----------
@@ -901,7 +1191,10 @@ try {
   const warningBudget = Math.ceil(usedTokens / 0.85)
   await pageA.goto(WEB + '/models', { waitUntil: 'domcontentloaded' })
   await pageA.getByRole('heading', { name: '模型服务' }).waitFor()
-  const adjustBtn = pageA.locator('section').filter({ has: pageA.locator('#budget-card-title') }).getByRole('button', { name: /调整预算|设置预算/ })
+  const adjustBtn = pageA
+    .locator('section')
+    .filter({ has: pageA.locator('#budget-card-title') })
+    .getByRole('button', { name: /调整预算|设置预算/ })
   await adjustBtn.click()
   let budgetDialog = pageA.getByRole('dialog', { name: '设置月度预算' })
   await budgetDialog.waitFor()
@@ -910,13 +1203,24 @@ try {
   const hardCheckbox = budgetDialog.getByRole('checkbox', { name: /启用硬限制/ })
   if (await hardCheckbox.isChecked()) await hardCheckbox.uncheck()
   const [warnPatch] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH',
+      { timeout: 15000 },
+    ),
     budgetDialog.getByRole('button', { name: '保存预算' }).click(),
   ])
   await budgetDialog.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {})
   await pageA.waitForTimeout(800)
-  const warningCardText = await pageA.locator('section').filter({ has: pageA.locator('#budget-card-title') }).innerText()
-  const warningBanner = await pageA.locator('[role="status"]').filter({ hasText: /已达 80% 提醒/ }).first().innerText().catch(() => '')
+  const warningCardText = await pageA
+    .locator('section')
+    .filter({ has: pageA.locator('#budget-card-title') })
+    .innerText()
+  const warningBanner = await pageA
+    .locator('[role="status"]')
+    .filter({ hasText: /已达 80% 提醒/ })
+    .first()
+    .innerText()
+    .catch(() => '')
   await shot(pageA, 'ac45_budget_warning')
   // call still allowed
   await pageA.goto(WEB + '/chat', { waitUntil: 'domcontentloaded' })
@@ -931,8 +1235,14 @@ try {
     const state = await pageA.evaluate(() => {
       const arts = [...document.querySelectorAll('article[data-role="assistant"]')]
       const last = arts[arts.length - 1]
-      const stop = [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('停止'))
-      return { len: (last?.textContent || '').trim().length, live: last?.getAttribute('data-live'), stop }
+      const stop = [...document.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('停止'),
+      )
+      return {
+        len: (last?.textContent || '').trim().length,
+        live: last?.getAttribute('data-live'),
+        stop,
+      }
     })
     if (!state.stop && state.live !== 'true' && state.len > 5) break
   }
@@ -947,7 +1257,14 @@ try {
     callStillAllowed: /M210-预算提醒正常/.test(warningAssistant) || warningAssistant.length > 5,
   }
   results.checks.ac45 = ac45
-  setAc('AC-45', warnPatch.status() === 200 && ac45.cardHasWarning && ac45.topBannerVisible && ac45.callStillAllowed, JSON.stringify(ac45))
+  setAc(
+    'AC-45',
+    warnPatch.status() === 200 &&
+      ac45.cardHasWarning &&
+      ac45.topBannerVisible &&
+      ac45.callStillAllowed,
+    JSON.stringify(ac45),
+  )
   log('ac45', ac45)
 
   // ---------- AC-46 100% hard block, entries, raise budget, second confirm close hard limit + audit ----------
@@ -957,41 +1274,78 @@ try {
   const hardBudget = hardUsed
   await pageA.goto(WEB + '/models', { waitUntil: 'domcontentloaded' })
   await pageA.getByRole('heading', { name: '模型服务' }).waitFor()
-  await pageA.locator('section').filter({ has: pageA.locator('#budget-card-title') }).getByRole('button', { name: /调整预算|设置预算/ }).click()
+  await pageA
+    .locator('section')
+    .filter({ has: pageA.locator('#budget-card-title') })
+    .getByRole('button', { name: /调整预算|设置预算/ })
+    .click()
   budgetDialog = pageA.getByRole('dialog', { name: '设置月度预算' })
   await budgetDialog.getByLabel('月度 Token 预算').waitFor()
   await budgetDialog.getByLabel('月度 Token 预算').fill(String(hardBudget))
   const hardCheck2 = budgetDialog.getByRole('checkbox', { name: /启用硬限制/ })
   if (!(await hardCheck2.isChecked())) await hardCheck2.check()
   const [hardPatch] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH',
+      { timeout: 15000 },
+    ),
     budgetDialog.getByRole('button', { name: '保存预算' }).click(),
   ])
   await budgetDialog.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {})
   await pageA.waitForTimeout(800)
-  const hardCardText = await pageA.locator('section').filter({ has: pageA.locator('#budget-card-title') }).innerText()
-  const hardBanner = await pageA.locator('[role="alert"]').filter({ hasText: /已触发硬限制/ }).first().innerText().catch(() => '')
+  const hardCardText = await pageA
+    .locator('section')
+    .filter({ has: pageA.locator('#budget-card-title') })
+    .innerText()
+  const hardBanner = await pageA
+    .locator('[role="alert"]')
+    .filter({ hasText: /已触发硬限制/ })
+    .first()
+    .innerText()
+    .catch(() => '')
   await shot(pageA, 'ac46_hard_limit_card')
-  const convCountBeforeQuota = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? []).length
+  const convCountBeforeQuota = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? [])
+    .length
   await pageA.goto(WEB + '/chat', { waitUntil: 'domcontentloaded' })
   await pageA.locator('textarea').first().waitFor({ state: 'visible' })
   const quotaDraft = '预算用尽后的消息应被阻断并保留输入'
   await pageA.locator('textarea').first().fill(quotaDraft)
   const [quotaResp] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST',
+      { timeout: 15000 },
+    ),
     pageA.getByRole('button', { name: '发送' }).click(),
   ])
-  await pageA.getByRole('alert').filter({ hasText: /预算已用完|QUOTA/ }).waitFor({ timeout: 8000 }).catch(() => {})
-  const quotaAlert = await pageA.getByRole('alert').first().innerText().catch(() => '')
+  await pageA
+    .getByRole('alert')
+    .filter({ hasText: /预算已用完|QUOTA/ })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {})
+  const quotaAlert = await pageA
+    .getByRole('alert')
+    .first()
+    .innerText()
+    .catch(() => '')
   const quotaDraftAfter = await pageA.locator('textarea').first().inputValue()
   const quotaJson = await quotaResp.json().catch(() => ({}))
   const quotaEntryVisible = {
-    raise: await pageA.getByRole('button', { name: '提高预算' }).isVisible().catch(() => false),
-    disable: await pageA.getByRole('button', { name: '关闭硬限制' }).isVisible().catch(() => false),
-    switchModel: await pageA.getByRole('button', { name: '换模型' }).isVisible().catch(() => false),
+    raise: await pageA
+      .getByRole('button', { name: '提高预算' })
+      .isVisible()
+      .catch(() => false),
+    disable: await pageA
+      .getByRole('button', { name: '关闭硬限制' })
+      .isVisible()
+      .catch(() => false),
+    switchModel: await pageA
+      .getByRole('button', { name: '换模型' })
+      .isVisible()
+      .catch(() => false),
   }
   await shot(pageA, 'ac46_quota_blocked')
-  const convCountAfterQuota = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? []).length
+  const convCountAfterQuota = ((await apiCall('/v1/conversations?limit=100')).json?.items ?? [])
+    .length
   // click raise budget -> modal opens via query param
   await pageA.getByRole('button', { name: '提高预算' }).click()
   await pageA.waitForURL(/\/models\?budget=adjust/, { timeout: 10000 }).catch(() => {})
@@ -1001,7 +1355,10 @@ try {
   const raisedBudget = hardUsed + 100000
   await budgetDialog.getByLabel('月度 Token 预算').fill(String(raisedBudget))
   const [raisePatch] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH',
+      { timeout: 15000 },
+    ),
     budgetDialog.getByRole('button', { name: '保存预算' }).click(),
   ])
   await budgetDialog.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {})
@@ -1019,8 +1376,14 @@ try {
     const state = await pageA.evaluate(() => {
       const arts = [...document.querySelectorAll('article[data-role="assistant"]')]
       const last = arts[arts.length - 1]
-      const stop = [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('停止'))
-      return { len: (last?.textContent || '').trim().length, live: last?.getAttribute('data-live'), stop }
+      const stop = [...document.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('停止'),
+      )
+      return {
+        len: (last?.textContent || '').trim().length,
+        live: last?.getAttribute('data-live'),
+        stop,
+      }
     })
     if (!state.stop && state.live !== 'true' && state.len > 3) break
   }
@@ -1031,7 +1394,9 @@ try {
   budgetDialog = pageA.getByRole('dialog', { name: '设置月度预算' })
   await budgetDialog.getByLabel('月度 Token 预算').waitFor()
   await pageA.waitForTimeout(400)
-  const softCheckboxChecked = await budgetDialog.getByRole('checkbox', { name: /启用硬限制/ }).isChecked()
+  const softCheckboxChecked = await budgetDialog
+    .getByRole('checkbox', { name: /启用硬限制/ })
+    .isChecked()
   const patchCountBeforeSoft = results.failures.filter((f) => f.path === '/v1/settings').length
   await budgetDialog.getByRole('button', { name: '保存预算' }).click()
   const confirmSoft = pageA.getByRole('dialog', { name: '关闭预算硬限制' })
@@ -1046,7 +1411,10 @@ try {
     )
   ).rows[0]?.metadata
   const [softPatch] = await Promise.all([
-    pageA.waitForResponse((r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH', { timeout: 15000 }),
+    pageA.waitForResponse(
+      (r) => r.url().endsWith('/v1/settings') && r.request().method() === 'PATCH',
+      { timeout: 15000 },
+    ),
     confirmSoft.getByRole('button', { name: '确认关闭' }).click(),
   ])
   await confirmSoft.waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {})
@@ -1076,13 +1444,32 @@ try {
     softConfirmDialogShown: true,
     softConfirmText: softConfirmText.slice(0, 180),
     softPatchStatus: softPatch.status(),
-    softAuditBefore: softAuditBefore ? { hard_limit_disabled: softAuditBefore.hard_limit_disabled } : null,
-    softAuditAfter: softAudit ? { hard_limit_disabled: softAudit.hard_limit_disabled, budget_hard_limit: softAudit.budget_hard_limit } : null,
+    softAuditBefore: softAuditBefore
+      ? { hard_limit_disabled: softAuditBefore.hard_limit_disabled }
+      : null,
+    softAuditAfter: softAudit
+      ? {
+          hard_limit_disabled: softAudit.hard_limit_disabled,
+          budget_hard_limit: softAudit.budget_hard_limit,
+        }
+      : null,
   }
   results.checks.ac46 = ac46
   setAc(
     'AC-46',
-    hardPatch.status() === 200 && ac46.cardHasHardLimit && ac46.topBannerVisible && quotaResp.status() === 429 && ac46.quotaCode === 'QUOTA_EXCEEDED' && ac46.draftPreserved && ac46.noConversationCreated && Object.values(quotaEntryVisible).every(Boolean) && raisePatch.status() === 200 && ac46.callableAfterRaise && softPatch.status() === 200 && !softCheckboxChecked && softAudit?.hard_limit_disabled === true,
+    hardPatch.status() === 200 &&
+      ac46.cardHasHardLimit &&
+      ac46.topBannerVisible &&
+      quotaResp.status() === 429 &&
+      ac46.quotaCode === 'QUOTA_EXCEEDED' &&
+      ac46.draftPreserved &&
+      ac46.noConversationCreated &&
+      Object.values(quotaEntryVisible).every(Boolean) &&
+      raisePatch.status() === 200 &&
+      ac46.callableAfterRaise &&
+      softPatch.status() === 200 &&
+      !softCheckboxChecked &&
+      softAudit?.hard_limit_disabled === true,
     JSON.stringify(ac46),
   )
   log('ac46', ac46)
@@ -1110,16 +1497,28 @@ try {
     chatRequestHosts: chatHosts,
     directProviderRequests: results.requests.provider_host_direct,
     responseLeak: Boolean(results.response_leak),
-    providerListContainsApiKey: JSON.stringify((await apiCall('/v1/providers')).json).includes(env.PROVIDER_1_API_KEY),
-    codeAuditEvidence: '浏览器仅请求 Web 同源 /v1 代理；模型调用由 API 后端适配器发起；M2-04 契约/响应/日志扫描报告与 M2-05 集成测试覆盖后端出口及无密钥泄露',
+    providerListContainsApiKey: JSON.stringify((await apiCall('/v1/providers')).json).includes(
+      env.PROVIDER_1_API_KEY,
+    ),
+    codeAuditEvidence:
+      '浏览器仅请求 Web 同源 /v1 代理；模型调用由 API 后端适配器发起；M2-04 契约/响应/日志扫描报告与 M2-05 集成测试覆盖后端出口及无密钥泄露',
   }
   results.checks.ac15 = ac15
-  setAc('AC-15', chatHosts.every((h) => h === '127.0.0.1:14173') && ac15.directProviderRequests.length === 0 && !ac15.responseLeak && !ac15.providerListContainsApiKey, JSON.stringify(ac15))
+  setAc(
+    'AC-15',
+    chatHosts.every((h) => h === '127.0.0.1:14173') &&
+      ac15.directProviderRequests.length === 0 &&
+      !ac15.responseLeak &&
+      !ac15.providerListContainsApiKey,
+    JSON.stringify(ac15),
+  )
   log('ac15', ac15)
 
   // final cleanup temp providers and fresh user
   for (const pid of cleanupProviders.filter(Boolean)) {
-    const r = await apiCall(`/v1/providers/${pid}`, { method: 'DELETE' }).catch(() => ({ status: 0 }))
+    const r = await apiCall(`/v1/providers/${pid}`, { method: 'DELETE' }).catch(() => ({
+      status: 0,
+    }))
     results.cleanup[`provider_${pid}`] = r.status ?? 0
   }
   if (ssrfProviderCreated) {
@@ -1129,7 +1528,9 @@ try {
     }
   }
   if (userB?.user?.id) {
-    await adminPool.query(`DELETE FROM audit_logs WHERE user_id = $1`, [userB.user.id]).catch(() => {})
+    await adminPool
+      .query(`DELETE FROM audit_logs WHERE user_id = $1`, [userB.user.id])
+      .catch(() => {})
     await adminPool.query(`DELETE FROM users WHERE id = $1`, [userB.user.id]).catch(() => {})
     results.cleanup.freshUserDeleted = true
   }
@@ -1145,7 +1546,8 @@ try {
   } catch {}
   // best-effort cleanup
   try {
-    for (const pid of cleanupProviders.filter(Boolean)) await apiCall(`/v1/providers/${pid}`, { method: 'DELETE' }).catch(() => {})
+    for (const pid of cleanupProviders.filter(Boolean))
+      await apiCall(`/v1/providers/${pid}`, { method: 'DELETE' }).catch(() => {})
     await redis.del(`chat:rl:${authA.user.id}`).catch(() => {})
     const cur = (await apiCall('/v1/settings')).json
     if (cur?.version !== undefined) {
@@ -1160,7 +1562,9 @@ try {
       }).catch(() => {})
     }
     if (userB?.user?.id) {
-      await adminPool.query(`DELETE FROM audit_logs WHERE user_id = $1`, [userB.user.id]).catch(() => {})
+      await adminPool
+        .query(`DELETE FROM audit_logs WHERE user_id = $1`, [userB.user.id])
+        .catch(() => {})
       await adminPool.query(`DELETE FROM users WHERE id = $1`, [userB.user.id]).catch(() => {})
     }
   } catch {}
@@ -1169,5 +1573,10 @@ try {
   await browser?.close().catch(() => {})
   await redis?.quit().catch(() => {})
   await adminPool?.end().catch(() => {})
-  console.log('RESULT_OK', results.ok, 'AC', JSON.stringify(Object.fromEntries(Object.entries(results.ac).map(([k, v]) => [k, v.ok]))))
+  console.log(
+    'RESULT_OK',
+    results.ok,
+    'AC',
+    JSON.stringify(Object.fromEntries(Object.entries(results.ac).map(([k, v]) => [k, v.ok]))),
+  )
 }

@@ -18,6 +18,7 @@ import { join } from 'node:path'
 import {
   BASE_URL,
   captureScreen,
+  browserStamp,
   launchOptions,
   loadPlaywright,
   loadRegistry,
@@ -76,7 +77,10 @@ try {
   await browser.close()
 }
 
-writeFileSync(join(outDir, 'capture_results.json'), `${JSON.stringify(results, null, 2)}\n`)
+writeFileSync(
+  join(outDir, 'capture_results.json'),
+  `${JSON.stringify({ browser: browserStamp(launch), results }, null, 2)}\n`,
+)
 const broken = results.filter((item) => item.errors.length || item.horizontal_overflow)
 console.log(`\n采集 ${results.length} 张 → ${outDir}`)
 if (broken.length) {

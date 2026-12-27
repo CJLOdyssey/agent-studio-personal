@@ -131,8 +131,18 @@ const KNOWLEDGE_BASES = [
 
 // 上传夹具：文件名 -> 精确字节数（用于回传 size，避免副行大小漂移）。
 const FIXTURES = [
-  { file: '季度复盘_2026_q4_summary.md', bytes: 1024, content: '# 季度复盘\n\n' + '复盘内容。\n'.repeat(60) },
-  { file: 'orders_export.json', bytes: 2048, content: JSON.stringify({ orders: Array.from({ length: 40 }, (_, i) => ({ id: i, amount: i * 17 })) }) },
+  {
+    file: '季度复盘_2026_q4_summary.md',
+    bytes: 1024,
+    content: '# 季度复盘\n\n' + '复盘内容。\n'.repeat(60),
+  },
+  {
+    file: 'orders_export.json',
+    bytes: 2048,
+    content: JSON.stringify({
+      orders: Array.from({ length: 40 }, (_, i) => ({ id: i, amount: i * 17 })),
+    }),
+  },
 ]
 
 function writeFixtures() {
@@ -144,7 +154,11 @@ function writeFixtures() {
 writeFixtures()
 
 const json = (route, body, status = 200) =>
-  route.fulfill({ status, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) })
+  route.fulfill({
+    status,
+    contentType: 'application/json; charset=utf-8',
+    body: JSON.stringify(body),
+  })
 
 function parseUploadName(request) {
   const body = request.postDataBuffer()
@@ -162,7 +176,10 @@ function parseUploadName(request) {
   return plain ? plain[1] : null
 }
 
-async function installStubs(page, { models = MODELS, knowledge = KNOWLEDGE_BASES, theme = 'light' } = {}) {
+async function installStubs(
+  page,
+  { models = MODELS, knowledge = KNOWLEDGE_BASES, theme = 'light' } = {},
+) {
   await page.route('**/v1/**', async (route) => {
     const req = route.request()
     const path = new URL(req.url()).pathname
@@ -224,7 +241,9 @@ const SCENES = [
     probe: () => {
       const trigger = document.querySelector('[data-testid="chat-model-select"]')
       const textarea = document.querySelector('#chat-input-home')
-      const send = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '发送')
+      const send = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === '发送',
+      )
       const card = document.querySelector('[class*="composerCard"]')
       const rect = card?.getBoundingClientRect()
       return {
@@ -252,15 +271,20 @@ const SCENES = [
         FIXTURES.map((f) => join(FIXTURE_DIR, f.file)),
       )
       await page.waitForSelector('[data-status="ready"]', { state: 'attached' })
-      await page.waitForFunction(() => document.querySelectorAll('[data-status="ready"]').length === 2, null, {
-        timeout: 8000,
-      })
+      await page.waitForFunction(
+        () => document.querySelectorAll('[data-status="ready"]').length === 2,
+        null,
+        {
+          timeout: 8000,
+        },
+      )
       await page.waitForTimeout(300)
     },
     probe: () => {
       const cards = [...document.querySelectorAll('[data-status="ready"]')].map((node) => ({
         name: node.querySelector('[class*="attName"]')?.textContent?.trim() ?? '',
-        sub: node.querySelector('[class*="attSub"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        sub:
+          node.querySelector('[class*="attSub"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
         hasRemove: Boolean(node.querySelector('[class*="attRemove"]')),
       }))
       const rail = document.querySelector('[class*="attRail"]')
@@ -269,9 +293,12 @@ const SCENES = [
     },
     assert: (p) => ({
       twoReady: p.cards.length === 2,
-      names: p.cards.some((c) => c.name.includes('季度复盘')) && p.cards.some((c) => c.name.includes('orders_export')),
+      names:
+        p.cards.some((c) => c.name.includes('季度复盘')) &&
+        p.cards.some((c) => c.name.includes('orders_export')),
       uploadedText: p.cards.every((c) => c.sub.includes('已上传')),
-      sizes: p.cards.some((c) => c.sub.includes('1 KB')) && p.cards.some((c) => c.sub.includes('2 KB')),
+      sizes:
+        p.cards.some((c) => c.sub.includes('1 KB')) && p.cards.some((c) => c.sub.includes('2 KB')),
       removable: p.cards.every((c) => c.hasRemove),
       railWide: typeof p.railWidth === 'number' && p.railWidth > 700,
     }),
@@ -315,19 +342,22 @@ const SCENES = [
       await page.click('[data-kb-id="kb-1"]')
       await page.click('[data-kb-id="kb-2"]')
       await page.waitForFunction(
-        () => document.querySelector('[class*="kbFooterCount"]')?.textContent?.includes('已选 2 个'),
+        () =>
+          document.querySelector('[class*="kbFooterCount"]')?.textContent?.includes('已选 2 个'),
         null,
         { timeout: 5000 },
       )
       await page.waitForTimeout(250)
     },
     probe: () => {
-      const options = [...document.querySelectorAll('[data-testid="composer-kb-option"]')].map((node) => ({
-        id: node.getAttribute('data-kb-id'),
-        checked: node.getAttribute('aria-checked'),
-        text: node.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-        disabled: node.disabled,
-      }))
+      const options = [...document.querySelectorAll('[data-testid="composer-kb-option"]')].map(
+        (node) => ({
+          id: node.getAttribute('data-kb-id'),
+          checked: node.getAttribute('aria-checked'),
+          text: node.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+          disabled: node.disabled,
+        }),
+      )
       const count = document.querySelector('[class*="kbFooterCount"]')?.textContent?.trim() ?? ''
       const done = document.querySelector('[data-testid="composer-kb-done"]')
       const back = document.querySelector('[data-testid="composer-kb-back"]')
@@ -336,7 +366,9 @@ const SCENES = [
     assert: (p) => ({
       fourOptions: p.options.length === 4,
       twoChecked: p.options.filter((o) => o.checked === 'true').length === 2,
-      statusMeta: p.options.some((o) => o.text.includes('可检索')) && p.options.some((o) => o.text.includes('索引中')),
+      statusMeta:
+        p.options.some((o) => o.text.includes('可检索')) &&
+        p.options.some((o) => o.text.includes('索引中')),
       countText: p.count.includes('已选 2 个') && p.count.includes('最多 10 个'),
       doneAndBack: p.hasDone && p.hasBack,
     }),
@@ -379,11 +411,13 @@ const SCENES = [
       await page.waitForTimeout(250)
     },
     probe: () => {
-      const options = [...document.querySelectorAll('[role="listbox"] [data-model-id]')].map((node) => ({
-        id: node.getAttribute('data-model-id'),
-        selected: node.getAttribute('aria-selected'),
-        text: node.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-      }))
+      const options = [...document.querySelectorAll('[role="listbox"] [data-model-id]')].map(
+        (node) => ({
+          id: node.getAttribute('data-model-id'),
+          selected: node.getAttribute('aria-selected'),
+          text: node.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        }),
+      )
       const add = [...document.querySelectorAll('[class*="pickerFooterAction"]')].find((b) =>
         b.textContent?.includes('添加模型'),
       )
@@ -416,9 +450,11 @@ const SCENES = [
       const action = [...document.querySelectorAll('[class*="pickerEmptyAction"]')].find((b) =>
         b.textContent?.includes('去配置模型服务'),
       )
-      const send = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '发送')
+      const send = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === '发送',
+      )
       const reasonId = send?.getAttribute('aria-describedby')
-      const reason = reasonId ? document.getElementById(reasonId)?.textContent?.trim() ?? '' : ''
+      const reason = reasonId ? (document.getElementById(reasonId)?.textContent?.trim() ?? '') : ''
       return {
         title,
         desc,
@@ -453,7 +489,11 @@ const SCENES = [
       const card = document.querySelector('[class*="composerCard"]')
       const panelBg = panel ? getComputedStyle(panel).backgroundColor : null
       const cardBg = card ? getComputedStyle(card).backgroundColor : null
-      return { panelBg, cardBg, theme: document.documentElement.dataset.theme ?? document.body.dataset.theme ?? null }
+      return {
+        panelBg,
+        cardBg,
+        theme: document.documentElement.dataset.theme ?? document.body.dataset.theme ?? null,
+      }
     },
     assert: (p) => ({
       darkTheme: p.theme === 'dark',
@@ -473,7 +513,9 @@ const SCENES = [
       const vw = window.innerWidth
       const card = document.querySelector('[class*="composerCard"]')
       const model = document.querySelector('[data-testid="chat-model-select"]')
-      const send = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '发送')
+      const send = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === '发送',
+      )
       const c = card?.getBoundingClientRect()
       const m = model?.getBoundingClientRect()
       const s = send?.getBoundingClientRect()
@@ -568,7 +610,10 @@ try {
       colorScheme: scene.theme === 'dark' ? 'dark' : 'light',
     })
     const page = await context.newPage()
-    await page.addInitScript((theme) => localStorage.setItem('agentstudio.theme', theme), scene.theme)
+    await page.addInitScript(
+      (theme) => localStorage.setItem('agentstudio.theme', theme),
+      scene.theme,
+    )
     const pageErrors = []
     page.on('pageerror', (err) => pageErrors.push(String(err)))
     page.on('console', (msg) => {

@@ -400,7 +400,8 @@ async function main() {
   check(
     'archive_project_filter_readonly',
     (await page.getByLabel('按项目筛选待办任务').inputValue()) === archivedProject.id &&
-      (await page.getByRole('button', { name: /查看待办任务详情.*归档项目遗留任务/ }).count()) === 1,
+      (await page.getByRole('button', { name: /查看待办任务详情.*归档项目遗留任务/ }).count()) ===
+        1,
     await page.getByLabel('按项目筛选待办任务').inputValue(),
   )
 

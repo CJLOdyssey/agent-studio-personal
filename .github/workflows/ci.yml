@@ -503,6 +503,11 @@ jobs:
         if: steps.affected.outputs.any == 'true'
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
 
+      - name: Reset browser cache
+        if: steps.affected.outputs.any == 'true'
+        # 跑 image 内预装的旧版浏览器会让像素比对变成跨版本假阳性，强制重装清单记录的版本
+        run: rm -rf ~/.cache/ms-playwright
+
       - name: Install Playwright Chromium
         if: steps.affected.outputs.any == 'true'
         run: pnpm --filter @agentstudio/web exec playwright install --with-deps chromium

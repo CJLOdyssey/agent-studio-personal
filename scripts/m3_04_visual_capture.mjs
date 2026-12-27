@@ -5,15 +5,23 @@ import { createRequire } from 'node:module'
 // Usage: node scripts/m3_04_visual_capture.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
 const OUT = process.env.M304_VISUAL_OUT ?? '/tmp/agentstudio_visual/m304_prototype'
-const PROTOTYPE = process.env.M304_PROTOTYPE ?? new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
+const PROTOTYPE =
+  process.env.M304_PROTOTYPE ??
+  new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 const { chromium } = createRequire(ROOT + '/apps/web/package.json')('@playwright/test')
 
 const shots = []
 let browser
 try {
-  browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox'] })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  browser = await chromium.launch({
+    executablePath: '/usr/local/bin/chromium',
+    args: ['--no-sandbox'],
+  })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  })
   const page = await context.newPage()
   page.setDefaultTimeout(15000)
   await page.goto('file://' + PROTOTYPE, { waitUntil: 'load' })

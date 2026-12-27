@@ -3,6 +3,10 @@
   "$description": "页面像素基线指纹。sha256 变化必须先 --accept 说明理由（通常是用户看过改前/改后截图并拍板），否则本清单保持 pending_acceptance，守卫会红。",
   "capture": {
     "script": "scripts/visual_pages_capture.mjs",
+    "browser": {
+      "channel": "chromium-headless-shell",
+      "version": 1260
+    },
     "device_scale_factor": 1,
     "animations": "disabled",
     "frozen_now": "2026-12-06T10:00:00+08:00",
@@ -31,9 +35,10 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "5430dde45db9fa6d6d3f2fe3f0070132ca4f4de9687bf134e2da2839f823fcb0",
+      "sha256": "63877d5be48ae56890aa04bcf3aef73cdd416c421aa787cbd9c428e1c94c55ff",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "chat_390.png",
@@ -53,9 +58,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "38357ea18012b0952c1e29eef80c841e979296f83600afbe3817e76728f1ecff",
+      "sha256": "7a7692f06ebf8f50670f85267423944eb44a2ad38e18797aa9b43a9c99a66bb3",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "workspace_1024.png",
@@ -108,9 +114,10 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "f800f34d3145c95a2e4346d4e6bd82eafdb0b54369c89af29a0e10ca58fae3ab",
+      "sha256": "0fe7cb5733f822b105b6b10ee9452dbb54434f65d79b5e4f3eae939975c29612",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "knowledge_1440.png",
@@ -119,9 +126,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "c497e29ce62e43e1eac1053fc77e5432be977771a13565ba65dd187146a62e0e",
+      "sha256": "8a8388ab31b310091d0afec7263c23d947293af7c7c6ba146755a1aa4d800781",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0.000001
     },
     {
       "path": "knowledge_1024.png",
@@ -130,9 +138,10 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "844b9eb8b92eef9e9d7b564860b935e0c82c9758135b32e01ac111eb05e7e6c4",
+      "sha256": "09705226700b590af813d4b08ea7aad24391a1d0674dbde9908e5b7da5359220",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "knowledge_390.png",
@@ -152,9 +161,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "68056b6186cfa54b81e3f705b356f136f281a54cfa5c8118942e4a4e6b8e7ab8",
+      "sha256": "08e4d57ed925f944ad533c4fd79e3c74525d25b82c4cfa75cb9d98b29fde1ab7",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "resources_1024.png",
@@ -185,9 +195,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "0275a34504b312cc3659a683988ce18cdf7aaac2f4572275538ab02b83f1fd98",
+      "sha256": "4a5330c129f18b7e1fa10e4d210d27de8b944008b7b5799130f3c4a583055cdb",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "models_1024.png",
@@ -317,9 +328,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "3d7f3a64a0fa5a676a56f034616706d690083b2e87821a64b85b0d4e3bfa27a9",
+      "sha256": "512cd585b15a176fab7749bdc5f2509b69bd0714d26c947c83433968d811092a",
       "captured_by": "scripts/visual_pages_capture.mjs",
-      "signature_kind": "machine"
+      "signature_kind": "machine",
+      "byte_jitter": 0
     },
     {
       "path": "audit_1024.png",

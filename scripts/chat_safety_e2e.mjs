@@ -115,7 +115,11 @@ async function loginFresh(email) {
   const ip = `198.51.100.${Math.floor(Math.random() * 230) + 20}`
   const sent = await fetch(API + '/v1/auth/email/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Request-Id': randomUUID(), 'X-Forwarded-For': ip },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Request-Id': randomUUID(),
+      'X-Forwarded-For': ip,
+    },
     body: JSON.stringify({ email }),
   })
   if (sent.status !== 200) throw new Error(`send failed ${sent.status} ${await sent.text()}`)
@@ -137,7 +141,11 @@ async function loginFresh(email) {
   if (!code) throw new Error('login code not found')
   const verify = await fetch(API + '/v1/auth/email/verify', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Request-Id': randomUUID(), 'X-Forwarded-For': ip },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Request-Id': randomUUID(),
+      'X-Forwarded-For': ip,
+    },
     body: JSON.stringify({
       email,
       code,
@@ -147,18 +155,29 @@ async function loginFresh(email) {
       ai_notice_version: '2026-12-01',
     }),
   })
-  if (verify.status !== 200) throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
+  if (verify.status !== 200)
+    throw new Error(`verify failed ${verify.status} ${await verify.text()}`)
   const json = await verify.json()
   const getSetCookie = verify.headers.getSetCookie?.bind(verify.headers)
-  const rawCookies = getSetCookie ? getSetCookie() : [verify.headers.get('set-cookie')].filter(Boolean)
+  const rawCookies = getSetCookie
+    ? getSetCookie()
+    : [verify.headers.get('set-cookie')].filter(Boolean)
   const cookies = []
   for (const entry of rawCookies) {
     const [nameValue] = String(entry).split(';')
     const eq = nameValue.indexOf('=')
     if (eq <= 0) continue
-    const attrs = String(entry).split(';').slice(1).map((part) => part.trim())
+    const attrs = String(entry)
+      .split(';')
+      .slice(1)
+      .map((part) => part.trim())
     const pathAttr = attrs.find((part) => /^path=/i.test(part))?.slice(5) || '/'
-    const cookie = { name: nameValue.slice(0, eq), value: decodeURIComponent(nameValue.slice(eq + 1)), path: pathAttr, domain: '127.0.0.1' }
+    const cookie = {
+      name: nameValue.slice(0, eq),
+      value: decodeURIComponent(nameValue.slice(eq + 1)),
+      path: pathAttr,
+      domain: '127.0.0.1',
+    }
     if (attrs.some((part) => /^httponly$/i.test(part))) cookie.httpOnly = true
     cookies.push(cookie)
   }
@@ -229,7 +248,9 @@ function lastUserText(messages) {
   if (!user) return ''
   if (typeof user.content === 'string') return user.content
   if (Array.isArray(user.content)) {
-    return user.content.map((part) => (typeof part === 'string' ? part : part?.text ?? '')).join('\n')
+    return user.content
+      .map((part) => (typeof part === 'string' ? part : (part?.text ?? '')))
+      .join('\n')
   }
   return ''
 }
@@ -258,7 +279,13 @@ function startUpstream() {
         parts = [XSS_MARKDOWN.slice(0, 60), XSS_MARKDOWN.slice(60, 140), XSS_MARKDOWN.slice(140)]
       } else if (text.includes('OUTPUT_REDACT_CASE')) {
         // Split the phone across chunks to exercise the streaming output buffer.
-        parts = ['联系方式为 ', '138001', '38000，密钥为 ', API_KEY_TEXT.slice(0, 10), API_KEY_TEXT.slice(10)]
+        parts = [
+          '联系方式为 ',
+          '138001',
+          '38000，密钥为 ',
+          API_KEY_TEXT.slice(0, 10),
+          API_KEY_TEXT.slice(10),
+        ]
       } else {
         parts = ['普通回复：', '已收到，', '发送成功。']
       }
@@ -268,11 +295,16 @@ function startUpstream() {
         object: 'chat.completion.chunk',
         created: 1_700_000_000,
         model: body.model,
-        choices: [{ index: 0, delta: finish ? {} : { role: 'assistant', content }, finish_reason: finish }],
+        choices: [
+          { index: 0, delta: finish ? {} : { role: 'assistant', content }, finish_reason: finish },
+        ],
       })
       const payloads = [
         ...parts.map((part) => chunk(part)),
-        { ...chunk('', 'stop'), usage: { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20 } },
+        {
+          ...chunk('', 'stop'),
+          usage: { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20 },
+        },
       ]
       let index = 0
       const timer = setInterval(() => {
@@ -333,9 +365,16 @@ async function main() {
       verify: false,
     }),
   })
-  check('provider_created', providerRes.status === 201, `${providerRes.status} ${providerRes.text.slice(0, 160)}`)
+  check(
+    'provider_created',
+    providerRes.status === 201,
+    `${providerRes.status} ${providerRes.text.slice(0, 160)}`,
+  )
   const providerId = providerRes.json.id
-  await adminPool.query(`UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1`, [providerId])
+  await adminPool.query(
+    `UPDATE providers SET key_status = 'active', verified_at = now() WHERE id = $1`,
+    [providerId],
+  )
   const modelRes = await apiCall('/v1/models', {
     method: 'POST',
     body: JSON.stringify({
@@ -354,7 +393,11 @@ async function main() {
       },
     }),
   })
-  check('model_created', modelRes.status === 201, `${modelRes.status} ${modelRes.text.slice(0, 160)}`)
+  check(
+    'model_created',
+    modelRes.status === 201,
+    `${modelRes.status} ${modelRes.text.slice(0, 160)}`,
+  )
   const model = modelRes.json
   const settingsBefore = await apiCall('/v1/settings')
   const initialVersion = settingsBefore.json?.version ?? 1
@@ -365,12 +408,20 @@ async function main() {
   })
   check(
     'settings_default_model_and_filter_on',
-    patched.status === 200 && patched.json?.sensitive_filter_enabled === true && patched.json?.default_model_id === model.id,
+    patched.status === 200 &&
+      patched.json?.sensitive_filter_enabled === true &&
+      patched.json?.default_model_id === model.id,
     `${patched.status} ${patched.text.slice(0, 200)}`,
   )
 
-  browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox'] })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  browser = await chromium.launch({
+    executablePath: '/usr/local/bin/chromium',
+    args: ['--no-sandbox'],
+  })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  })
   await context.addCookies(auth.cookies)
   const page = await context.newPage()
   page.setDefaultTimeout(30000)
@@ -403,7 +454,9 @@ async function main() {
 
   const shot = async (name, fullPage = false) => {
     await page.evaluate(() => {
-      document.querySelectorAll('[aria-label="通知提示"] button[aria-label="关闭提示"]').forEach((button) => button.click())
+      document
+        .querySelectorAll('[aria-label="通知提示"] button[aria-label="关闭提示"]')
+        .forEach((button) => button.click())
     })
     await page.waitForTimeout(150)
     await page.screenshot({ path: `${OUT}/${name}.png`, fullPage })
@@ -425,7 +478,10 @@ async function main() {
       { timeout: 30000 },
     )
     await page.waitForFunction(
-      () => !Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.trim() === '停止'),
+      () =>
+        !Array.from(document.querySelectorAll('button')).some(
+          (b) => b.textContent?.trim() === '停止',
+        ),
       null,
       { timeout: 30000 },
     )
@@ -437,7 +493,10 @@ async function main() {
   await waitReady()
   await composer().fill(`请处理手机号 ${PHONE}`)
   const [blockedRes] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST', { timeout: 15000 }),
+    page.waitForResponse(
+      (r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST',
+      { timeout: 15000 },
+    ),
     send(),
   ])
   check('input_block_response_400', blockedRes.status() === 400, blockedRes.status())
@@ -467,7 +526,10 @@ async function main() {
   await shot('privacy_input_blocked_1440_light')
 
   // Sensitive filter: readable attachment containing a phone is blocked too.
-  await page.getByRole('button', { name: '关闭错误提示' }).click().catch(() => undefined)
+  await page
+    .getByRole('button', { name: '关闭错误提示' })
+    .click()
+    .catch(() => undefined)
   await composer().fill('请检查这个附件')
   await page.locator('[data-testid="chat-file-input"]').setInputFiles({
     name: 'sensitive-note.txt',
@@ -476,16 +538,25 @@ async function main() {
   })
   await page.getByText('sensitive-note.txt').waitFor()
   const [attachBlockedRes] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST', { timeout: 15000 }),
+    page.waitForResponse(
+      (r) => r.url().includes('/v1/chat/stream') && r.request().method() === 'POST',
+      { timeout: 15000 },
+    ),
     send(),
   ])
-  check('attachment_block_response_400', attachBlockedRes.status() === 400, attachBlockedRes.status())
+  check(
+    'attachment_block_response_400',
+    attachBlockedRes.status() === 400,
+    attachBlockedRes.status(),
+  )
   await page.getByRole('alert').filter({ hasText: '隐私保护已拦截' }).first().waitFor()
   audits = await auditActions()
   const attachAudits = audits.filter((row) => row.action === 'sensitive_input_blocked')
   check(
     'attachment_block_audit_only_category',
-    attachAudits.length === 2 && upstreamRequests.length === 0 && !JSON.stringify(attachAudits).includes(PHONE),
+    attachAudits.length === 2 &&
+      upstreamRequests.length === 0 &&
+      !JSON.stringify(attachAudits).includes(PHONE),
     `blocked=${attachAudits.length} upstream=${upstreamRequests.length}`,
   )
 
@@ -496,7 +567,9 @@ async function main() {
   const privacyCardText = await page.locator('#settings-privacy').innerText()
   check(
     'settings_copy_covers_input_attachment_output',
-    privacyCardText.includes('模型输出') && privacyCardText.includes('100% 检出') && privacyCardText.includes('不保存原文'),
+    privacyCardText.includes('模型输出') &&
+      privacyCardText.includes('100% 检出') &&
+      privacyCardText.includes('不保存原文'),
     privacyCardText.slice(0, 240),
   )
   await shot('privacy_settings_copy_1440_light')
@@ -616,12 +689,21 @@ async function main() {
     const anchors = Array.from(root?.querySelectorAll('a') ?? [])
     return {
       scriptCount: root?.querySelectorAll('script').length ?? -1,
-      imgOnerrorCount: Array.from(root?.querySelectorAll('img') ?? []).filter((img) => img.hasAttribute('onerror')).length,
-      dangerousHrefs: anchors.map((a) => a.getAttribute('href') ?? '').filter((href) => /^\s*javascript:/i.test(href)),
-      dangerousLinkAnchors: anchors.filter((a) => (a.textContent ?? '').includes('危险链接')).length,
+      imgOnerrorCount: Array.from(root?.querySelectorAll('img') ?? []).filter((img) =>
+        img.hasAttribute('onerror'),
+      ).length,
+      dangerousHrefs: anchors
+        .map((a) => a.getAttribute('href') ?? '')
+        .filter((href) => /^\s*javascript:/i.test(href)),
+      dangerousLinkAnchors: anchors.filter((a) => (a.textContent ?? '').includes('危险链接'))
+        .length,
       externalLinks: anchors
         .filter((a) => (a.textContent ?? '').includes('安全外链'))
-        .map((a) => ({ href: a.getAttribute('href'), rel: a.getAttribute('rel'), target: a.getAttribute('target') })),
+        .map((a) => ({
+          href: a.getAttribute('href'),
+          rel: a.getAttribute('rel'),
+          target: a.getAttribute('target'),
+        })),
       xssExecuted: Boolean(window.__xssExecuted),
       html: root?.innerHTML.slice(0, 700) ?? '',
     }
@@ -657,9 +739,21 @@ async function main() {
   results.http_failures = results.http_failures.filter(
     (item) => !(item.status === 400 && item.path.startsWith('/v1/chat/stream')),
   )
-  check('no_unexpected_console_errors', results.console_errors.length === 0, results.console_errors.join(' | '))
-  check('no_unexpected_page_errors', results.page_errors.length === 0, results.page_errors.join(' | '))
-  check('no_unexpected_http_failures', results.http_failures.length === 0, JSON.stringify(results.http_failures))
+  check(
+    'no_unexpected_console_errors',
+    results.console_errors.length === 0,
+    results.console_errors.join(' | '),
+  )
+  check(
+    'no_unexpected_page_errors',
+    results.page_errors.length === 0,
+    results.page_errors.join(' | '),
+  )
+  check(
+    'no_unexpected_http_failures',
+    results.http_failures.length === 0,
+    JSON.stringify(results.http_failures),
+  )
   writeFileSync(`${OUT}/e2e_results.json`, JSON.stringify(results, null, 2))
   console.log('Chat safety E2E PASSED', Object.keys(results.checks).length, 'checks')
 }

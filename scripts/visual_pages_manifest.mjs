@@ -17,11 +17,20 @@
  *   node scripts/visual_pages_manifest.mjs --accept "文案"      # 显式接受变化的图
  *   node scripts/visual_pages_manifest.mjs --check             # 只校验（CI 用），不写文件
  */
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { PAGES_DIR, loadRegistry } from './visual_screens.mjs'
+import { decodePng, diffPixels } from './png_pixels.mjs'
+
+import {
+  PAGES_DIR,
+  browserStamp,
+  launchOptions,
+  loadPlaywright,
+  loadRegistry,
+} from './visual_screens.mjs'
 
 const args = process.argv.slice(2)
 const readFlag = (name, fallback) => {
@@ -30,6 +39,7 @@ const readFlag = (name, fallback) => {
 }
 const checkOnly = args.includes('--check')
 const acceptedBy = readFlag('--accept')
+const REPO = join(new URL('.', import.meta.url).pathname, '..')
 const MANIFEST = join(PAGES_DIR, 'manifest.json')
 const registry = loadRegistry()
 
@@ -38,10 +48,40 @@ const previous = existsSync(MANIFEST)
   : { version: 1, capture: {}, entries: [] }
 const previousByPath = new Map((previous.entries ?? []).map((entry) => [entry.path, entry]))
 
+const THRESHOLD = { tolerance_per_channel: 12, ratio: 0.001 }
+
+/**
+ * 拿签过的那一版图（HEAD）来和磁盘上的新图做像素比较。
+ *
+ * 为什么不是比 sha256：同一版本浏览器重采同一页面，PNG 字节仍会有 ≤2/255 的抖动，
+ * 按字节判就等于逼人每次重采都重新签署 30 张——签的还是一样的图。签署该判的是
+ * 「画面有没有变」，像素比才对应这件事；超出阈值才要求人拍板。
+ */
+const headImage = (name) =>
+  spawnSync('git', ['show', `HEAD:docs/visual_baselines/pages/${name}`], {
+    cwd: REPO,
+    maxBuffer: 64 * 1024 * 1024,
+  }).stdout
+
+const pixelDelta = (name, current) => {
+  const prior = headImage(name)
+  if (!prior?.length) return null
+  try {
+    return diffPixels(decodePng(prior), decodePng(current), THRESHOLD.tolerance_per_channel)
+  } catch {
+    return null
+  }
+}
+
 const imgSize = (buffer) => ({
   width: buffer.readUInt32BE(16),
   height: buffer.readUInt32BE(20),
 })
+
+const captureResults = existsSync(join(PAGES_DIR, 'capture_results.json'))
+  ? JSON.parse(readFileSync(join(PAGES_DIR, 'capture_results.json'), 'utf8'))
+  : {}
+const browserOfResults = captureResults.browser ?? previous.capture?.browser ?? null
 
 const entries = []
 const added = []
@@ -59,6 +99,10 @@ for (const screen of registry.screens) {
     const sha256 = createHash('sha256').update(buffer).digest('hex')
     const { width: px, height: py } = imgSize(buffer)
     const prior = previousByPath.get(name)
+    const withinTolerance = prior && prior.sha256 !== sha256 ? pixelDelta(name, buffer) : null
+    const samePicture = Boolean(
+      withinTolerance && !withinTolerance.sizeMismatch && withinTolerance.ratio <= THRESHOLD.ratio,
+    )
     const entry = {
       path: name,
       screen: screen.name,
@@ -70,14 +114,16 @@ for (const screen of registry.screens) {
       captured_by: 'scripts/visual_pages_capture.mjs',
       ...(prior
         ? {
-            signature_kind: prior.sha256 === sha256 ? prior.signature_kind : 'pending_acceptance',
-            accepted_by: prior.sha256 === sha256 ? prior.accepted_by : undefined,
-            accepted_at: prior.sha256 === sha256 ? prior.accepted_at : undefined,
+            signature_kind:
+              prior.sha256 === sha256 || samePicture ? prior.signature_kind : 'pending_acceptance',
+            accepted_by: prior.sha256 === sha256 || samePicture ? prior.accepted_by : undefined,
+            accepted_at: prior.sha256 === sha256 || samePicture ? prior.accepted_at : undefined,
+            ...(samePicture ? { byte_jitter: Number(withinTolerance.ratio.toFixed(6)) } : {}),
           }
         : { signature_kind: 'machine' }),
     }
     if (!prior) added.push(name)
-    else if (prior.sha256 !== sha256) changed.push(name)
+    else if (prior.sha256 !== sha256 && !samePicture) changed.push(name)
     if (acceptedBy && entry.signature_kind !== 'human') {
       entry.signature_kind = 'human'
       entry.accepted_by = acceptedBy
@@ -93,6 +139,7 @@ const report = {
     '页面像素基线指纹。sha256 变化必须先 --accept 说明理由（通常是用户看过改前/改后截图并拍板），否则本清单保持 pending_acceptance，守卫会红。',
   capture: {
     script: 'scripts/visual_pages_capture.mjs',
+    browser: browserOfResults,
     device_scale_factor: 1,
     animations: 'disabled',
     frozen_now: '2026-12-06T10:00:00+08:00',
@@ -104,6 +151,14 @@ const report = {
 
 if (checkOnly) {
   const problems = []
+  const current = browserStamp(launchOptions(loadPlaywright()))
+  const recorded = report.capture.browser
+  if (!recorded) problems.push('清单没有记录采集用的浏览器版本，无法判断是否同源')
+  else if (recorded.version !== current.version || recorded.channel !== current.channel)
+    problems.push(
+      `浏览器不同源：清单记录 ${recorded.channel}@${recorded.version}，当前环境 ` +
+        `${current.channel}@${current.version}——像素门禁只在同版本下成立，请先对齐再比`,
+    )
   if (missing.length) problems.push(`缺图：${missing.join('、')}`)
   if (added.length) problems.push(`未入册：${added.join('、')}`)
   if (changed.length) problems.push(`字节变化未登记：${changed.join('、')}`)

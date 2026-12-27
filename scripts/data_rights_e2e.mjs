@@ -332,7 +332,9 @@ async function main() {
   await page.locator('#settings-data').waitFor()
   check(
     'settings_sections_visible',
-    (await page.locator('#settings-appearance, #settings-assistant, #settings-privacy, #settings-data').count()) === 4,
+    (await page
+      .locator('#settings-appearance, #settings-assistant, #settings-privacy, #settings-data')
+      .count()) === 4,
     'appearance/assistant/privacy/data cards present',
   )
   await shot('production_settings_1440_light')
@@ -375,7 +377,10 @@ async function main() {
   const zipBuffer = Buffer.from(await zipRes.arrayBuffer())
   check(
     'export_job_ui_and_download',
-    zipRes.status === 200 && zipBuffer.length > 200 && zipBuffer[0] === 0x50 && zipBuffer[1] === 0x4b,
+    zipRes.status === 200 &&
+      zipBuffer.length > 200 &&
+      zipBuffer[0] === 0x50 &&
+      zipBuffer[1] === 0x4b,
     `status=${zipRes.status} bytes=${zipBuffer.length}`,
   )
   results.api_state.exportBytes = zipBuffer.length
@@ -416,7 +421,11 @@ async function main() {
       (memRes.json?.items ?? []).length === 0
     )
   })
-  check('settings_reset_ui', Boolean(resetOk), 'global_instructions cleared, memories cleared, retention kept 365')
+  check(
+    'settings_reset_ui',
+    Boolean(resetOk),
+    'global_instructions cleared, memories cleared, retention kept 365',
+  )
 
   // Clear business data via modal + real email code + typed confirmation.
   await page.getByRole('button', { name: '清空业务数据…' }).click()
@@ -427,17 +436,27 @@ async function main() {
   await redis.del(`auth:rl:cooldown:${emailHashHex}`)
   const beforeClearCode = capture.lastCodeFor(email)
   await clearDialog.getByRole('button', { name: '发送验证码' }).click()
-  const clearCode = await waitUntil(async () => {
-    const code = capture.lastCodeFor(email)
-    return code && code !== beforeClearCode ? code : null
-  }, 12000, 200)
-  check('clear_email_code_sent', Boolean(clearCode), 'capture provider received clear verification code')
+  const clearCode = await waitUntil(
+    async () => {
+      const code = capture.lastCodeFor(email)
+      return code && code !== beforeClearCode ? code : null
+    },
+    12000,
+    200,
+  )
+  check(
+    'clear_email_code_sent',
+    Boolean(clearCode),
+    'capture provider received clear verification code',
+  )
   await clearDialog.locator('#clear-code').fill(clearCode)
   await clearDialog.locator('#clear-confirm').fill('清空')
   await page.waitForTimeout(150)
   await shot('production_settings_clear_modal_1440_light')
   await clearDialog.getByRole('button', { name: '确认清空业务数据' }).click()
-  await page.getByRole('dialog', { name: '清空业务数据' }).waitFor({ state: 'detached', timeout: 20000 })
+  await page
+    .getByRole('dialog', { name: '清空业务数据' })
+    .waitFor({ state: 'detached', timeout: 20000 })
   const clearedProjectState = await waitUntil(async () => {
     const res = await apiCall('/v1/projects?limit=100')
     return res.status === 200 && (res.json?.items ?? []).length === 0
@@ -481,7 +500,9 @@ async function main() {
   const filteredText = await page.locator('section[aria-label="操作记录列表"]').innerText()
   check(
     'audit_filter_account_category',
-    filteredText.includes('清空业务数据') || filteredText.includes('data_cleared') || filteredText.includes('登录'),
+    filteredText.includes('清空业务数据') ||
+      filteredText.includes('data_cleared') ||
+      filteredText.includes('登录'),
     filteredText.slice(0, 240),
   )
   await shot('production_audit_filtered_1440_light')
@@ -516,7 +537,11 @@ async function main() {
     results.http_failures.length === 0,
     JSON.stringify(results.http_failures),
   )
-  check('visual_evidence_saved', results.screenshots.length >= 14, `screenshots=${results.screenshots.length}`)
+  check(
+    'visual_evidence_saved',
+    results.screenshots.length >= 14,
+    `screenshots=${results.screenshots.length}`,
+  )
 
   results.visual_comparison = [
     {
@@ -529,7 +554,8 @@ async function main() {
         'production_settings_1440_dark.png',
         'production_settings_data_390_light.png',
       ],
-      matched: '侧栏设置分组、卡片标题+描述、分段控件、开关、表单与危险区域层级、设计令牌与暗色/移动断点',
+      matched:
+        '侧栏设置分组、卡片标题+描述、分段控件、开关、表单与危险区域层级、设计令牌与暗色/移动断点',
       differences:
         '原型使用 localStorage 演示数据与 JSON 演示导出；生产改为真实账号 API、真实 ZIP 导出/导入任务、邮箱验证码清空、保留模型服务配置并说明范围，不包含任何本地演示状态',
       status: 'accepted_with_documented_differences',
@@ -544,7 +570,8 @@ async function main() {
         'production_audit_1440_dark.png',
         'production_audit_390_light.png',
       ],
-      matched: '顶部操作区、筛选条、表格时间/动作/对象/结果列、结果 chip、分页/加载更多与移动端横向滚动',
+      matched:
+        '顶部操作区、筛选条、表格时间/动作/对象/结果列、结果 chip、分页/加载更多与移动端横向滚动',
       differences:
         '原型为静态演示数据；生产接真实审计 API、留存期内范围限制、动作中文映射、光标加载更多与真实 CSV 导出任务',
       status: 'accepted_with_documented_differences',
@@ -571,6 +598,12 @@ try {
   await workerPool.end().catch(() => undefined)
   await maintenancePool.end().catch(() => undefined)
   writeFileSync(`${OUT}/e2e_results.json`, JSON.stringify(results, null, 2) + '\n')
-  console.log('WROTE', `${OUT}/e2e_results.json`, results.status, 'screenshots', results.screenshots.length)
+  console.log(
+    'WROTE',
+    `${OUT}/e2e_results.json`,
+    results.status,
+    'screenshots',
+    results.screenshots.length,
+  )
   process.exit(results.status === 'passed' ? 0 : 1)
 }

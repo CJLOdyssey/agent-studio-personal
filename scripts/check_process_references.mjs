@@ -6,8 +6,25 @@ import { join, relative, sep } from 'node:path'
 
 const ROOT = process.cwd()
 const SCAN_DIRS = ['apps', 'packages', 'scripts']
-const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.html', '.svg'])
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', '.turbo', 'test-results', 'playwright-report'])
+const SOURCE_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.css',
+  '.html',
+  '.svg',
+])
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.turbo',
+  'test-results',
+  'playwright-report',
+])
 const TEST_FILE_PATTERN = /(?:\.test|\.spec|\.integration\.test)\.[cm]?[jt]sx?$/
 
 // Existing historical scripts keep their names and outputs as archived evidence. New scripts are
@@ -30,7 +47,10 @@ const PATTERNS = [
   ['project doc id', /\bN0[1-3]\b/g],
   ['decision record id', /\bTD-\d{8}(?:-\d{2})?\b/g],
   ['lower-case process check id', /\bac\d{2}_[a-z0-9_]*/gi],
-  ['process wording', /本轮|上一轮|下一任务|当前里程碑|后续里程碑|下一里程碑|执行账本|定时心跳|执行\s*AI|验收轮次/g],
+  [
+    'process wording',
+    /本轮|上一轮|下一任务|当前里程碑|后续里程碑|下一里程碑|执行账本|定时心跳|执行\s*AI|验收轮次/g,
+  ],
 ]
 
 function normalize(path) {
@@ -91,7 +111,9 @@ if (violations.length > 0) {
   for (const v of violations) {
     console.error(`  ${v.file}:${v.line}:${v.column} [${v.label}] ${v.text}`)
   }
-  console.error('请按 docs/code_comment_conventions.md 改为自包含描述；治理文档必要引用不在扫描范围内。')
+  console.error(
+    '请按 docs/code_comment_conventions.md 改为自包含描述；治理文档必要引用不在扫描范围内。',
+  )
   process.exit(1)
 }
 

@@ -99,11 +99,21 @@ const actualDir = join(outDir, 'actual')
 const diffDir = join(outDir, 'diff')
 mkdirSync(actualDir, { recursive: true })
 
-const { BASE_URL, captureScreen, launchOptions, loadPlaywright } =
+const { BASE_URL, browserStamp, captureScreen, launchOptions, loadPlaywright } =
   await import('./visual_screens.mjs')
 const chromium = loadPlaywright()
 const launch = launchOptions(chromium)
 console.log(`browser: ${launch.executablePath ?? 'playwright-default'}`)
+const manifest = JSON.parse(readFileSync(join(PAGES_DIR, 'manifest.json'), 'utf8'))
+const recorded = manifest.capture?.browser
+const current = browserStamp(launch)
+if (recorded && (recorded.version !== current.version || recorded.channel !== current.channel)) {
+  console.error(
+    `浏览器不同源：golden 由 ${recorded.channel}@${recorded.version} 采集，当前 ${current.channel}@${current.version}。` +
+      '跨版本比较只会得到假阳性，先对齐浏览器版本再跑（清单见 docs/visual_baselines/pages/manifest.json）。',
+  )
+  process.exit(2)
+}
 const browser = await chromium.launch(launch)
 const results = []
 try {

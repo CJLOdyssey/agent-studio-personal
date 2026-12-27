@@ -24,15 +24,50 @@ const BASE = process.env.CAPTURE_BASE || 'http://127.0.0.1:5199'
 const EXEC =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
 
-const USER = { id: 'user-1', email_masked: 't***@example.com', status: 'active', created_at: '2026-12-01T00:00:00.000Z' }
+const USER = {
+  id: 'user-1',
+  email_masked: 't***@example.com',
+  status: 'active',
+  created_at: '2026-12-01T00:00:00.000Z',
+}
 const PROVIDER = { id: 'provider-deepseek', name: 'DeepSeek', vendor_option: 'deepseek' }
 const MODELS = [
-  { id: 'm1', name: 'deepseek-chat', model_key: 'deepseek-chat', provider_id: 'provider-deepseek', type: 'chat', status: 'enabled', created_at: '2026-12-02T00:00:00.000Z' },
-  { id: 'm2', name: 'qwen3-embedding', model_key: 'qwen3-embedding', provider_id: 'provider-deepseek', type: 'embedding', status: 'enabled', created_at: '2026-12-03T00:00:00.000Z' },
+  {
+    id: 'm1',
+    name: 'deepseek-chat',
+    model_key: 'deepseek-chat',
+    provider_id: 'provider-deepseek',
+    type: 'chat',
+    status: 'enabled',
+    created_at: '2026-12-02T00:00:00.000Z',
+  },
+  {
+    id: 'm2',
+    name: 'qwen3-embedding',
+    model_key: 'qwen3-embedding',
+    provider_id: 'provider-deepseek',
+    type: 'embedding',
+    status: 'enabled',
+    created_at: '2026-12-03T00:00:00.000Z',
+  },
 ]
 const AGENTS = [
-  { id: 'a1', name: '资料整理助手', description: '整理会议纪要并生成待办', status: 'active', created_at: '2026-12-02T00:00:00.000Z', updated_at: '2026-12-02T00:00:00.000Z' },
-  { id: 'a2', name: '知识库问答', description: '基于知识库回答内部问题', status: 'active', created_at: '2026-12-03T00:00:00.000Z', updated_at: '2026-12-03T00:00:00.000Z' },
+  {
+    id: 'a1',
+    name: '资料整理助手',
+    description: '整理会议纪要并生成待办',
+    status: 'active',
+    created_at: '2026-12-02T00:00:00.000Z',
+    updated_at: '2026-12-02T00:00:00.000Z',
+  },
+  {
+    id: 'a2',
+    name: '知识库问答',
+    description: '基于知识库回答内部问题',
+    status: 'active',
+    created_at: '2026-12-03T00:00:00.000Z',
+    updated_at: '2026-12-03T00:00:00.000Z',
+  },
 ]
 
 const json = (route, body, status = 200) =>
@@ -53,7 +88,13 @@ async function installStubs(page) {
     if (path === '/v1/usage/summary') {
       return json(route, {
         totals: { calls: 12, input_tokens: 42000, output_tokens: 18000, cost_estimate: 1.36 },
-        budget: { monthly_token_budget: 1000000, used_tokens: 60000, remaining_tokens: 940000, ratio: 0.06, status: 'normal' },
+        budget: {
+          monthly_token_budget: 1000000,
+          used_tokens: 60000,
+          remaining_tokens: 940000,
+          ratio: 0.06,
+          status: 'normal',
+        },
         by_model: [],
         by_source: [],
         series: [],

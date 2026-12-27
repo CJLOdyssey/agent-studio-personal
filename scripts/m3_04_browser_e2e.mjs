@@ -161,7 +161,8 @@ async function loginFresh(email) {
     }),
   })
   const text = await verify.text()
-  if (verify.status !== 200) throw new Error('login verify failed ' + verify.status + ' ' + text.slice(0, 160))
+  if (verify.status !== 200)
+    throw new Error('login verify failed ' + verify.status + ' ' + text.slice(0, 160))
   const body = JSON.parse(text)
   const cookies = []
   for (const line of verify.headers.getSetCookie?.() ?? []) {
@@ -180,9 +181,12 @@ async function loginFresh(email) {
 function wirePage(page, label) {
   page.setDefaultTimeout(25000)
   page.on('console', (msg) => {
-    if (msg.type() === 'error') results.console_errors.push({ label, text: msg.text().slice(0, 240) })
+    if (msg.type() === 'error')
+      results.console_errors.push({ label, text: msg.text().slice(0, 240) })
   })
-  page.on('pageerror', (err) => results.page_errors.push({ label, text: err.message.slice(0, 240) }))
+  page.on('pageerror', (err) =>
+    results.page_errors.push({ label, text: err.message.slice(0, 240) }),
+  )
   page.on('response', async (res) => {
     let u
     try {
@@ -327,8 +331,14 @@ try {
   }
   log('seed_models', results.seed)
 
-  browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox'] })
-  contextA = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  browser = await chromium.launch({
+    executablePath: '/usr/local/bin/chromium',
+    args: ['--no-sandbox'],
+  })
+  contextA = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  })
   await contextA.addInitScript(() => {
     try {
       window.localStorage.setItem('agentstudio.theme', 'light')
@@ -350,7 +360,11 @@ try {
     if (u.pathname === '/v1/files' && res.request().method() === 'POST') {
       fileUploadRequests.push({ status: res.status(), at: Date.now() })
     }
-    if (u.pathname.startsWith('/v1/documents/') && res.request().method() === 'GET' && res.status() === 200) {
+    if (
+      u.pathname.startsWith('/v1/documents/') &&
+      res.request().method() === 'GET' &&
+      res.status() === 200
+    ) {
       try {
         const body = await res.json()
         docStatuses.push({
@@ -376,7 +390,12 @@ try {
   const embeddingSelect = dialog.locator('select[id$="-embedding"]')
   const agentSelect = dialog.locator('select[id$="-agent"]')
   const vlmSelect = dialog.locator('select[id$="-vlm"]')
-  await poll(async () => (await embeddingSelect.locator('option').count()) >= 2, 15000, 250, 'models loaded')
+  await poll(
+    async () => (await embeddingSelect.locator('option').count()) >= 2,
+    15000,
+    250,
+    'models loaded',
+  )
   await dialog.getByRole('button', { name: '创建知识库' }).click()
   await dialog.getByText('请输入知识库名称').waitFor()
   const vlmOptions = await vlmSelect.locator('option').allTextContents()
@@ -474,8 +493,7 @@ try {
   )
   const createDocResPromise = pageA.waitForResponse(
     (r) =>
-      r.url().includes(`/v1/knowledge-bases/${kbId}/documents`) &&
-      r.request().method() === 'POST',
+      r.url().includes(`/v1/knowledge-bases/${kbId}/documents`) && r.request().method() === 'POST',
     { timeout: 30000 },
   )
   await uploadDialog.getByRole('button', { name: /开始上传/ }).click()
@@ -483,7 +501,10 @@ try {
   const fileBody = await fileRes.json()
   const createDocRes = await createDocResPromise
   const createDocBody = await createDocRes.json()
-  check('ac32_upload_file_http', fileRes.status() === 201, { status: fileRes.status(), id: fileBody.id })
+  check('ac32_upload_file_http', fileRes.status() === 201, {
+    status: fileRes.status(),
+    id: fileBody.id,
+  })
   check('ac32_create_document_queued', createDocRes.status() === 202, {
     status: createDocRes.status(),
     doc_status: createDocBody.status,
@@ -538,7 +559,11 @@ try {
   // table row + chunk preview modal
   const row = pageA.locator('tbody tr').filter({ hasText: fileName })
   await row.waitFor()
-  check('ac32_document_row_indexed', (await row.innerText()).includes('已索引'), await row.innerText())
+  check(
+    'ac32_document_row_indexed',
+    (await row.innerText()).includes('已索引'),
+    await row.innerText(),
+  )
   await row.getByRole('button', { name: '查看分段' }).click()
   const chunkDialog = pageA.getByRole('dialog', { name: '文档分段预览' })
   await chunkDialog.waitFor()
@@ -556,23 +581,21 @@ try {
   await pageA.getByRole('tab', { name: '搜索测试' }).click()
   await pageA.locator('#kb-search-test-query').fill(uniqueCode)
   const searchPromise = pageA.waitForResponse(
-    (r) => r.url().includes(`/v1/knowledge-bases/${kbId}/search-test`) && r.request().method() === 'POST',
+    (r) =>
+      r.url().includes(`/v1/knowledge-bases/${kbId}/search-test`) &&
+      r.request().method() === 'POST',
     { timeout: 60000 },
   )
   await pageA.getByRole('button', { name: '测试搜索' }).click()
   const searchRes = await searchPromise
   const searchBody = await searchRes.json()
-  check(
-    'ac33_search_test_real',
-    searchRes.status() === 200 && searchBody.items?.length > 0,
-    {
-      status: searchRes.status(),
-      hits: searchBody.items?.length,
-      duration_ms: searchBody.duration_ms,
-      first_doc: searchBody.items?.[0]?.document_name ?? searchBody.items?.[0]?.document?.name,
-      first_score: searchBody.items?.[0]?.score,
-    },
-  )
+  check('ac33_search_test_real', searchRes.status() === 200 && searchBody.items?.length > 0, {
+    status: searchRes.status(),
+    hits: searchBody.items?.length,
+    duration_ms: searchBody.duration_ms,
+    first_doc: searchBody.items?.[0]?.document_name ?? searchBody.items?.[0]?.document?.name,
+    first_score: searchBody.items?.[0]?.score,
+  })
   await pageA.getByText(`查询「${uniqueCode}」命中`).waitFor()
   await pageA.getByText(uniqueCode).first().waitFor()
   results.search_evidence = {
@@ -594,7 +617,8 @@ try {
   await shot(pageA, 'production_change_embedding_confirm_1440_light')
   await setViewport(pageA, 1440, 900, 'light')
   const reindexBPromise = pageA.waitForResponse(
-    (r) => r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
+    (r) =>
+      r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
   )
   await confirmB.getByRole('button', { name: '确认更换' }).click()
   const reindexBRes = await reindexBPromise
@@ -616,7 +640,9 @@ try {
   const kbAfterB = await poll(
     async () => {
       const res = await apiCall(`/v1/knowledge-bases/${kbId}`)
-      return res.json?.status === 'ready' && res.json?.embedding_model_id === modelB.id ? res.json : null
+      return res.json?.status === 'ready' && res.json?.embedding_model_id === modelB.id
+        ? res.json
+        : null
     },
     90000,
     1000,
@@ -656,18 +682,27 @@ try {
   // ---------- real worker permanent failure (budget hard limit) -> visible failure -> restore setting -> retry success ----------
   const budgetExhaust = await apiCall(
     '/v1/settings',
-    { method: 'PATCH', body: JSON.stringify({ monthly_token_budget: 1, budget_hard_limit: true, confirm: true }) },
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ monthly_token_budget: 1, budget_hard_limit: true, confirm: true }),
+    },
     userA.accessToken,
   )
   if (budgetExhaust.status !== 200) {
-    throw new Error('set budget hard limit failed ' + budgetExhaust.status + ' ' + budgetExhaust.text.slice(0, 160))
+    throw new Error(
+      'set budget hard limit failed ' +
+        budgetExhaust.status +
+        ' ' +
+        budgetExhaust.text.slice(0, 160),
+    )
   }
   await pageA.locator('#kb-target-embedding').selectOption(modelC.id)
   await pageA.getByRole('button', { name: '更换并重建索引' }).click()
   const confirmC = pageA.getByRole('dialog', { name: '更换嵌入模型？' })
   await confirmC.waitFor()
   const reindexCPromise = pageA.waitForResponse(
-    (r) => r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
+    (r) =>
+      r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
   )
   await confirmC.getByRole('button', { name: '确认更换' }).click()
   const reindexCRes = await reindexCPromise
@@ -692,7 +727,14 @@ try {
   // restore real budget setting, then retry from UI
   const repair = await apiCall(
     '/v1/settings',
-    { method: 'PATCH', body: JSON.stringify({ monthly_token_budget: 2000000, budget_hard_limit: false, confirm: true }) },
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        monthly_token_budget: 2000000,
+        budget_hard_limit: false,
+        confirm: true,
+      }),
+    },
     userA.accessToken,
   )
   check('ac36_restore_budget_setting', repair.status === 200, {
@@ -702,7 +744,8 @@ try {
   })
   await pageA.getByRole('button', { name: '重试重建' }).click()
   const retryPromise = pageA.waitForResponse(
-    (r) => r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
+    (r) =>
+      r.url().includes(`/v1/knowledge-bases/${kbId}/reindex`) && r.request().method() === 'POST',
   )
   const retryRes = await retryPromise
   const retryBody = await retryRes.json()
@@ -713,14 +756,19 @@ try {
   const kbAfterC = await poll(
     async () => {
       const res = await apiCall(`/v1/knowledge-bases/${kbId}`)
-      return res.json?.status === 'ready' && res.json?.embedding_model_id === modelC.id ? res.json : null
+      return res.json?.status === 'ready' && res.json?.embedding_model_id === modelC.id
+        ? res.json
+        : null
     },
     90000,
     1000,
     'reindex C ready after retry',
   )
   await failedBanner.waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {})
-  await pageA.getByTestId('kb-reindex-banner').waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {})
+  await pageA
+    .getByTestId('kb-reindex-banner')
+    .waitFor({ state: 'hidden', timeout: 30000 })
+    .catch(() => {})
   let retryJob = null
   if (retryBody.id) {
     retryJob = await poll(
@@ -795,7 +843,10 @@ try {
   // ---------- user B: no embedding model -> jump to models -> return -> draft restored ----------
   userB = await loginFresh(emailB)
   cleanup.userIds.push(userB.user.id)
-  contextB = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  contextB = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  })
   await contextB.addInitScript(() => {
     try {
       window.localStorage.setItem('agentstudio.theme', 'light')
@@ -861,6 +912,11 @@ try {
   await browser?.close().catch(() => {})
   await redis.quit().catch(() => {})
   await adminPool.end().catch(() => {})
-  console.log('RESULT', results.ok ? 'PASS' : 'FAIL', `out=${OUT}`, `checks=${Object.keys(results.checks).length}`)
+  console.log(
+    'RESULT',
+    results.ok ? 'PASS' : 'FAIL',
+    `out=${OUT}`,
+    `checks=${Object.keys(results.checks).length}`,
+  )
   if (!results.ok) process.exitCode = 1
 }

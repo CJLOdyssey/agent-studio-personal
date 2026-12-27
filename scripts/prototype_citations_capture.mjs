@@ -156,7 +156,9 @@ const THEMES = ['light', 'dark']
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 if (!existsSync(PROTOTYPE)) {
-  console.error(`原型不存在：${PROTOTYPE}\n用 PROTOTYPE_PATH 指向 docs/prototype/prototype_baseline.html 后重跑。`)
+  console.error(
+    `原型不存在：${PROTOTYPE}\n用 PROTOTYPE_PATH 指向 docs/prototype/prototype_baseline.html 后重跑。`,
+  )
   process.exit(1)
 }
 if (!existsSync(CHROMIUM)) {
