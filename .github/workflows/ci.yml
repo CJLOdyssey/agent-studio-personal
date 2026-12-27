@@ -246,6 +246,13 @@ jobs:
           node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
           apps/api/src/kb/m3_10_lifecycle.integration.test.ts
 
+      - name: M3-11 document move across knowledge bases integration tests (real PostgreSQL/Vault/MinIO/Redis)
+        env:
+          RUN_INTEGRATION: '1'
+        run: >-
+          node --env-file=.env.test ./node_modules/vitest/vitest.mjs run
+          apps/api/src/kb/m3_11_document_move.integration.test.ts
+
       - name: Agent, resource library, project, todo, knowledge-base and scheduled task integration tests (real PostgreSQL/Vault/MinIO/Redis)
         env:
           RUN_INTEGRATION: '1'

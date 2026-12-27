@@ -1780,7 +1780,7 @@ export class KnowledgeBasesService {
         )
         const target = targetRes.rows[0]
         if (!target) throw new AppError(404, 'NOT_FOUND', '目标知识库不存在或无权访问')
-        if (target.status !== 'active') {
+        if (target.status !== 'ready') {
           throw new AppError(409, 'CONFLICT', '目标知识库当前不可用')
         }
         const conflict = await client.query(

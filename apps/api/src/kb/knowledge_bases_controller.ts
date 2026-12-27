@@ -224,6 +224,7 @@ export class KnowledgeBasesController {
   }
 
   @Post('documents/:id/move')
+  @HttpCode(200)
   async moveDocument(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.kbs.moveDocument(userId, id, body, requestContext(req))
