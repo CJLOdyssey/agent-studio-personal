@@ -32,7 +32,12 @@ import {
   type EmbedTextsFn,
   type KmsConfig,
 } from './kb_embedding.js'
-import { chunkCsvQaRows, chunkDocument, type KbChunkMode } from './kb_chunker.js'
+import { chunkCsvQaRows, chunkDocument, type KbChunkDraft, type KbChunkMode } from './kb_chunker.js'
+import {
+  extractQaChunks,
+  loadChatModelConnection,
+  recordQaExtractionUsage,
+} from './kb_qa_extract.js'
 import { connectionFromUrl } from './worker.js'
 
 const DEFAULT_PARSE_TIMEOUT_MS = 30 * 60 * 1000
@@ -829,12 +834,13 @@ export async function processKbIngestJob(input: {
     const indexConfig = await withUserContext(pool, userId, async (client) => {
       const res = await client.query<{
         embedding_model_id: string
+        agent_model_id: string | null
         chunk_mode: KbChunkMode
         chunk_size: number | null
         chunk_overlap: number | null
         source_type: string
       }>(
-        `SELECT kb.embedding_model_id, d.chunk_mode::text AS chunk_mode,
+        `SELECT kb.embedding_model_id, kb.agent_model_id, d.chunk_mode::text AS chunk_mode,
                 d.chunk_size, d.chunk_overlap, d.source_type::text AS source_type
          FROM kb_documents d
          JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
@@ -853,16 +859,62 @@ export async function processKbIngestJob(input: {
         errorCode: 'CANCELED',
       }
     }
-    const chunks =
-      indexConfig.source_type === 'csv_import'
-        ? chunkCsvQaRows(parsed.text)
-        : chunkDocument(parsed.text, {
-            mode: indexConfig.chunk_mode,
-            chunkSize: indexConfig.chunk_size,
-            chunkOverlap: indexConfig.chunk_overlap,
-            extension,
-            metadata: parsed.metadata,
-          })
+    const chunks: KbChunkDraft[] = await (async (): Promise<KbChunkDraft[]> => {
+      if (indexConfig.source_type === 'csv_import') return chunkCsvQaRows(parsed.text)
+      if (indexConfig.chunk_mode !== 'qa') {
+        return chunkDocument(parsed.text, {
+          mode: indexConfig.chunk_mode,
+          chunkSize: indexConfig.chunk_size,
+          chunkOverlap: indexConfig.chunk_overlap,
+          extension,
+          metadata: parsed.metadata,
+        })
+      }
+      // qa mode outside CSV templates: split with automatic settings first, then let the
+      // file-processing model extract question/answer pairs per slice. Each slice degrades on its
+      // own (FastGPT generateDatasetQa behaviour), so one bad slice never fails the document.
+      const autoChunks = chunkDocument(parsed.text, {
+        mode: 'auto',
+        extension,
+        metadata: parsed.metadata,
+      })
+      const degraded = (reason: string): KbChunkDraft[] =>
+        autoChunks.map((chunk) => ({
+          content: chunk.content,
+          token_count: chunk.token_count,
+          metadata: { ...chunk.metadata, qa_degraded: true, qa_degrade_reason: reason },
+        }))
+      if (autoChunks.length === 0) return []
+      if (!indexConfig.agent_model_id) return degraded('QA_MODEL_NOT_CONFIGURED')
+      try {
+        const connection = await loadChatModelConnection({
+          pool,
+          userId,
+          modelId: indexConfig.agent_model_id,
+          kmsConfig: resolveKmsConfig(input.kmsConfig),
+        })
+        const extracted = await extractQaChunks({
+          connection,
+          slices: autoChunks.map((chunk) => chunk.content),
+        })
+        await recordQaExtractionUsage({
+          pool,
+          userId,
+          connection,
+          requestId: job.id,
+          inputTokens: extracted.inputTokens,
+          outputTokens: extracted.outputTokens,
+          usageEstimated: extracted.usageEstimated,
+        }).catch(() => undefined)
+        if (extracted.chunks.length > 0) return extracted.chunks
+      } catch (err) {
+        logger?.warn(
+          { job_id: job.id, document_id: doc.id, error: errorName(err) },
+          'qa extraction unavailable, degraded to plain chunks',
+        )
+      }
+      return degraded('QA_MODEL_UNAVAILABLE')
+    })()
     if (chunks.length === 0) {
       if (indexConfig.source_type === 'csv_import') {
         throw new IngestFailure('CSV_TEMPLATE_INVALID', undefined, true)
