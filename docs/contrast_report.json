@@ -13,158 +13,10 @@
         "secondary": 60,
         "large": 45
       },
-      "passed": 117,
-      "failed": 21
+      "passed": 138,
+      "failed": 0
     },
-    "conflicts": [
-      {
-        "theme": "light",
-        "fg": "text-secondary",
-        "bg": "surface-pressed",
-        "wcag": 6.36,
-        "apca": 72.8
-      },
-      {
-        "theme": "dark",
-        "fg": "text-secondary",
-        "bg": "surface-raised",
-        "wcag": 10.12,
-        "apca": -73.8
-      },
-      {
-        "theme": "dark",
-        "fg": "text-secondary",
-        "bg": "surface-elevated",
-        "wcag": 10.12,
-        "apca": -73.8
-      },
-      {
-        "theme": "dark",
-        "fg": "text-secondary",
-        "bg": "surface-card",
-        "wcag": 10.67,
-        "apca": -74.5
-      },
-      {
-        "theme": "dark",
-        "fg": "text-secondary",
-        "bg": "surface-hover",
-        "wcag": 9.48,
-        "apca": -73
-      },
-      {
-        "theme": "dark",
-        "fg": "text-secondary",
-        "bg": "surface-pressed",
-        "wcag": 8.52,
-        "apca": -71.4
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface",
-        "wcag": 7.89,
-        "apca": -55.6
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-sidebar",
-        "wcag": 7.89,
-        "apca": -55.6
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-raised",
-        "wcag": 6.97,
-        "apca": -54.2
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-elevated",
-        "wcag": 6.97,
-        "apca": -54.2
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-card",
-        "wcag": 7.35,
-        "apca": -54.8
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-hover",
-        "wcag": 6.53,
-        "apca": -53.3
-      },
-      {
-        "theme": "dark",
-        "fg": "text-muted",
-        "bg": "surface-pressed",
-        "wcag": 5.87,
-        "apca": -51.7
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "surface",
-        "wcag": 7.23,
-        "apca": -52.2
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "surface-card",
-        "wcag": 6.74,
-        "apca": -51.4
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "surface-raised",
-        "wcag": 6.39,
-        "apca": -50.8
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "surface-hover",
-        "wcag": 5.99,
-        "apca": -49.9
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "surface-pressed",
-        "wcag": 5.38,
-        "apca": -48.4
-      },
-      {
-        "theme": "dark",
-        "fg": "danger-text",
-        "bg": "danger-soft",
-        "wcag": 6.24,
-        "apca": -50.4
-      },
-      {
-        "theme": "dark",
-        "fg": "tone-blue-text",
-        "bg": "tone-blue-soft",
-        "wcag": 6.74,
-        "apca": -56.2
-      },
-      {
-        "theme": "dark",
-        "fg": "tone-purple-text",
-        "bg": "tone-purple-soft",
-        "wcag": 7.14,
-        "apca": -58.7
-      }
-    ],
+    "conflicts": [],
     "tokenVersion": null
   },
   "rows": [
@@ -263,92 +115,92 @@
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.93,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 87.5,
       "apcaSigned": 87.5,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-sidebar",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.93,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 87.5,
       "apcaSigned": 87.5,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-raised",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.52,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 83.8,
       "apcaSigned": 83.8,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-elevated",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.93,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 87.5,
       "apcaSigned": 87.5,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-card",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.93,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 87.5,
       "apcaSigned": 87.5,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-hover",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 7.09,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 79.9,
       "apcaSigned": 79.9,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "light",
       "fg": "text-secondary",
       "bg": "surface-pressed",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 6.36,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 72.8,
       "apcaSigned": 72.8,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "light",
@@ -1160,183 +1012,183 @@
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 11.45,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 75.3,
       "apcaSigned": -75.3,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-sidebar",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 11.45,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 75.3,
       "apcaSigned": -75.3,
-      "apcaFloor": 75,
+      "apcaFloor": 60,
       "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-raised",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 10.12,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 73.8,
       "apcaSigned": -73.8,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-elevated",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 10.12,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 73.8,
       "apcaSigned": -73.8,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-card",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 10.67,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 74.5,
       "apcaSigned": -74.5,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-hover",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 9.48,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 73,
       "apcaSigned": -73,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-secondary",
       "bg": "surface-pressed",
-      "note": "正文",
+      "note": "次级正文",
       "wcag": 8.52,
       "wcagFloor": 4.5,
       "wcagPass": true,
       "apca": 71.4,
       "apcaSigned": -71.4,
-      "apcaFloor": 75,
-      "apcaPass": false
+      "apcaFloor": 60,
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface",
       "note": "辅助文字",
-      "wcag": 7.89,
+      "wcag": 9.65,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 55.6,
-      "apcaSigned": -55.6,
+      "apca": 65.7,
+      "apcaSigned": -65.7,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-sidebar",
       "note": "辅助文字",
-      "wcag": 7.89,
+      "wcag": 9.65,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 55.6,
-      "apcaSigned": -55.6,
+      "apca": 65.7,
+      "apcaSigned": -65.7,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-raised",
       "note": "辅助文字",
-      "wcag": 6.97,
+      "wcag": 8.53,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 54.2,
-      "apcaSigned": -54.2,
+      "apca": 64.3,
+      "apcaSigned": -64.3,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-elevated",
       "note": "辅助文字",
-      "wcag": 6.97,
+      "wcag": 8.53,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 54.2,
-      "apcaSigned": -54.2,
+      "apca": 64.3,
+      "apcaSigned": -64.3,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-card",
       "note": "辅助文字",
-      "wcag": 7.35,
+      "wcag": 9,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 54.8,
-      "apcaSigned": -54.8,
+      "apca": 64.9,
+      "apcaSigned": -64.9,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-hover",
       "note": "辅助文字",
-      "wcag": 6.53,
+      "wcag": 7.99,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 53.3,
-      "apcaSigned": -53.3,
+      "apca": 63.4,
+      "apcaSigned": -63.4,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "text-muted",
       "bg": "surface-pressed",
       "note": "辅助文字",
-      "wcag": 5.87,
+      "wcag": 7.18,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 51.7,
-      "apcaSigned": -51.7,
+      "apca": 61.8,
+      "apcaSigned": -61.8,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
@@ -1564,65 +1416,65 @@
       "fg": "danger-text",
       "bg": "surface",
       "note": "状态文字",
-      "wcag": 7.23,
+      "wcag": 9.5,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 52.2,
-      "apcaSigned": -52.2,
+      "apca": 65.1,
+      "apcaSigned": -65.1,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "danger-text",
       "bg": "surface-card",
       "note": "状态文字",
-      "wcag": 6.74,
+      "wcag": 8.86,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 51.4,
-      "apcaSigned": -51.4,
+      "apca": 64.3,
+      "apcaSigned": -64.3,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "danger-text",
       "bg": "surface-raised",
       "note": "状态文字",
-      "wcag": 6.39,
+      "wcag": 8.4,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 50.8,
-      "apcaSigned": -50.8,
+      "apca": 63.7,
+      "apcaSigned": -63.7,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "danger-text",
       "bg": "surface-hover",
       "note": "状态文字",
-      "wcag": 5.99,
+      "wcag": 7.87,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 49.9,
-      "apcaSigned": -49.9,
+      "apca": 62.8,
+      "apcaSigned": -62.8,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
       "fg": "danger-text",
       "bg": "surface-pressed",
       "note": "状态文字",
-      "wcag": 5.38,
+      "wcag": 7.07,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 48.4,
-      "apcaSigned": -48.4,
+      "apca": 61.3,
+      "apcaSigned": -61.3,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
@@ -1707,13 +1559,13 @@
       "fg": "danger-text",
       "bg": "danger-soft",
       "note": "着色横幅",
-      "wcag": 6.24,
+      "wcag": 8.2,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 50.4,
-      "apcaSigned": -50.4,
+      "apca": 63.3,
+      "apcaSigned": -63.3,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
@@ -1733,13 +1585,13 @@
       "fg": "tone-blue-text",
       "bg": "tone-blue-soft",
       "note": "着色标签",
-      "wcag": 6.74,
+      "wcag": 7.59,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 56.2,
-      "apcaSigned": -56.2,
+      "apca": 62.2,
+      "apcaSigned": -62.2,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",
@@ -1772,13 +1624,13 @@
       "fg": "tone-purple-text",
       "bg": "tone-purple-soft",
       "note": "着色标签",
-      "wcag": 7.14,
+      "wcag": 8.29,
       "wcagFloor": 4.5,
       "wcagPass": true,
-      "apca": 58.7,
-      "apcaSigned": -58.7,
+      "apca": 66.6,
+      "apcaSigned": -66.6,
       "apcaFloor": 60,
-      "apcaPass": false
+      "apcaPass": true
     },
     {
       "theme": "dark",

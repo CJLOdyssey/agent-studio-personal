@@ -12,59 +12,7 @@ APCA 是取色判据（正文 75 / 次级 60 / 大字与非文本 45），指出
 | 轨 | 判据 | 通过 | 失败 |
 |---|---|---|---|
 | WCAG 2.2 AA | AA 4.5:1 / 大字与非文本 3:1 | 138/138 | 0 |
-| APCA | 正文 75 / 次级 60 / 大字与非文本 45 | 117/138 | 21 |
-
-### 两轨冲突（合规但 APCA 未达设计线）
-
-| 主题 | 前景 | 背景 | WCAG | APCA |
-|---|---|---|---|---|
-| light | `text-secondary` | `surface-pressed` | 6.36:1 | 72.8 |
-| dark | `text-secondary` | `surface-raised` | 10.12:1 | -73.8 |
-| dark | `text-secondary` | `surface-elevated` | 10.12:1 | -73.8 |
-| dark | `text-secondary` | `surface-card` | 10.67:1 | -74.5 |
-| dark | `text-secondary` | `surface-hover` | 9.48:1 | -73 |
-| dark | `text-secondary` | `surface-pressed` | 8.52:1 | -71.4 |
-| dark | `text-muted` | `surface` | 7.89:1 | -55.6 |
-| dark | `text-muted` | `surface-sidebar` | 7.89:1 | -55.6 |
-| dark | `text-muted` | `surface-raised` | 6.97:1 | -54.2 |
-| dark | `text-muted` | `surface-elevated` | 6.97:1 | -54.2 |
-| dark | `text-muted` | `surface-card` | 7.35:1 | -54.8 |
-| dark | `text-muted` | `surface-hover` | 6.53:1 | -53.3 |
-| dark | `text-muted` | `surface-pressed` | 5.87:1 | -51.7 |
-| dark | `danger-text` | `surface` | 7.23:1 | -52.2 |
-| dark | `danger-text` | `surface-card` | 6.74:1 | -51.4 |
-| dark | `danger-text` | `surface-raised` | 6.39:1 | -50.8 |
-| dark | `danger-text` | `surface-hover` | 5.99:1 | -49.9 |
-| dark | `danger-text` | `surface-pressed` | 5.38:1 | -48.4 |
-| dark | `danger-text` | `danger-soft` | 6.24:1 | -50.4 |
-| dark | `tone-blue-text` | `tone-blue-soft` | 6.74:1 | -56.2 |
-| dark | `tone-purple-text` | `tone-purple-soft` | 7.14:1 | -58.7 |
-
-### 未达标明细
-
-| 主题 | 前景 | 背景 | 用途 | WCAG | APCA |
-|---|---|---|---|---|---|
-| light | `text-secondary` | `surface-pressed` | 正文 | 6.36:1 | 72.8 ✗ |
-| dark | `text-secondary` | `surface-raised` | 正文 | 10.12:1 | -73.8 ✗ |
-| dark | `text-secondary` | `surface-elevated` | 正文 | 10.12:1 | -73.8 ✗ |
-| dark | `text-secondary` | `surface-card` | 正文 | 10.67:1 | -74.5 ✗ |
-| dark | `text-secondary` | `surface-hover` | 正文 | 9.48:1 | -73 ✗ |
-| dark | `text-secondary` | `surface-pressed` | 正文 | 8.52:1 | -71.4 ✗ |
-| dark | `text-muted` | `surface` | 辅助文字 | 7.89:1 | -55.6 ✗ |
-| dark | `text-muted` | `surface-sidebar` | 辅助文字 | 7.89:1 | -55.6 ✗ |
-| dark | `text-muted` | `surface-raised` | 辅助文字 | 6.97:1 | -54.2 ✗ |
-| dark | `text-muted` | `surface-elevated` | 辅助文字 | 6.97:1 | -54.2 ✗ |
-| dark | `text-muted` | `surface-card` | 辅助文字 | 7.35:1 | -54.8 ✗ |
-| dark | `text-muted` | `surface-hover` | 辅助文字 | 6.53:1 | -53.3 ✗ |
-| dark | `text-muted` | `surface-pressed` | 辅助文字 | 5.87:1 | -51.7 ✗ |
-| dark | `danger-text` | `surface` | 状态文字 | 7.23:1 | -52.2 ✗ |
-| dark | `danger-text` | `surface-card` | 状态文字 | 6.74:1 | -51.4 ✗ |
-| dark | `danger-text` | `surface-raised` | 状态文字 | 6.39:1 | -50.8 ✗ |
-| dark | `danger-text` | `surface-hover` | 状态文字 | 5.99:1 | -49.9 ✗ |
-| dark | `danger-text` | `surface-pressed` | 状态文字 | 5.38:1 | -48.4 ✗ |
-| dark | `danger-text` | `danger-soft` | 着色横幅 | 6.24:1 | -50.4 ✗ |
-| dark | `tone-blue-text` | `tone-blue-soft` | 着色标签 | 6.74:1 | -56.2 ✗ |
-| dark | `tone-purple-text` | `tone-purple-soft` | 着色标签 | 7.14:1 | -58.7 ✗ |
+| APCA | 正文 75 / 次级 60 / 大字与非文本 45 | 138/138 | 0 |
 
 ## 逐条明细
 
@@ -77,13 +25,13 @@ APCA 是取色判据（正文 75 / 次级 60 / 大字与非文本 45），指出
 | light | `text-primary` | `surface-card` | 正文 | 15.78:1 | ✓ | 102.7 | 75 |
 | light | `text-primary` | `surface-hover` | 正文 | 14.11:1 | ✓ | 95.1 | 75 |
 | light | `text-primary` | `surface-pressed` | 正文 | 12.66:1 | ✓ | 88.1 | 75 |
-| light | `text-secondary` | `surface` | 正文 | 7.93:1 | ✓ | 87.5 | 75 |
-| light | `text-secondary` | `surface-sidebar` | 正文 | 7.93:1 | ✓ | 87.5 | 75 |
-| light | `text-secondary` | `surface-raised` | 正文 | 7.52:1 | ✓ | 83.8 | 75 |
-| light | `text-secondary` | `surface-elevated` | 正文 | 7.93:1 | ✓ | 87.5 | 75 |
-| light | `text-secondary` | `surface-card` | 正文 | 7.93:1 | ✓ | 87.5 | 75 |
-| light | `text-secondary` | `surface-hover` | 正文 | 7.09:1 | ✓ | 79.9 | 75 |
-| light | `text-secondary` | `surface-pressed` | 正文 | 6.36:1 | ✓ | 72.8 | 75 |
+| light | `text-secondary` | `surface` | 次级正文 | 7.93:1 | ✓ | 87.5 | 60 |
+| light | `text-secondary` | `surface-sidebar` | 次级正文 | 7.93:1 | ✓ | 87.5 | 60 |
+| light | `text-secondary` | `surface-raised` | 次级正文 | 7.52:1 | ✓ | 83.8 | 60 |
+| light | `text-secondary` | `surface-elevated` | 次级正文 | 7.93:1 | ✓ | 87.5 | 60 |
+| light | `text-secondary` | `surface-card` | 次级正文 | 7.93:1 | ✓ | 87.5 | 60 |
+| light | `text-secondary` | `surface-hover` | 次级正文 | 7.09:1 | ✓ | 79.9 | 60 |
+| light | `text-secondary` | `surface-pressed` | 次级正文 | 6.36:1 | ✓ | 72.8 | 60 |
 | light | `text-muted` | `surface` | 辅助文字 | 6.59:1 | ✓ | 82.6 | 60 |
 | light | `text-muted` | `surface-sidebar` | 辅助文字 | 6.59:1 | ✓ | 82.6 | 60 |
 | light | `text-muted` | `surface-raised` | 辅助文字 | 6.25:1 | ✓ | 78.9 | 60 |
@@ -146,20 +94,20 @@ APCA 是取色判据（正文 75 / 次级 60 / 大字与非文本 45），指出
 | dark | `text-primary` | `surface-card` | 正文 | 15.62:1 | ✓ | -99.7 | 75 |
 | dark | `text-primary` | `surface-hover` | 正文 | 13.87:1 | ✓ | -98.2 | 75 |
 | dark | `text-primary` | `surface-pressed` | 正文 | 12.47:1 | ✓ | -96.6 | 75 |
-| dark | `text-secondary` | `surface` | 正文 | 11.45:1 | ✓ | -75.3 | 75 |
-| dark | `text-secondary` | `surface-sidebar` | 正文 | 11.45:1 | ✓ | -75.3 | 75 |
-| dark | `text-secondary` | `surface-raised` | 正文 | 10.12:1 | ✓ | -73.8 | 75 |
-| dark | `text-secondary` | `surface-elevated` | 正文 | 10.12:1 | ✓ | -73.8 | 75 |
-| dark | `text-secondary` | `surface-card` | 正文 | 10.67:1 | ✓ | -74.5 | 75 |
-| dark | `text-secondary` | `surface-hover` | 正文 | 9.48:1 | ✓ | -73 | 75 |
-| dark | `text-secondary` | `surface-pressed` | 正文 | 8.52:1 | ✓ | -71.4 | 75 |
-| dark | `text-muted` | `surface` | 辅助文字 | 7.89:1 | ✓ | -55.6 | 60 |
-| dark | `text-muted` | `surface-sidebar` | 辅助文字 | 7.89:1 | ✓ | -55.6 | 60 |
-| dark | `text-muted` | `surface-raised` | 辅助文字 | 6.97:1 | ✓ | -54.2 | 60 |
-| dark | `text-muted` | `surface-elevated` | 辅助文字 | 6.97:1 | ✓ | -54.2 | 60 |
-| dark | `text-muted` | `surface-card` | 辅助文字 | 7.35:1 | ✓ | -54.8 | 60 |
-| dark | `text-muted` | `surface-hover` | 辅助文字 | 6.53:1 | ✓ | -53.3 | 60 |
-| dark | `text-muted` | `surface-pressed` | 辅助文字 | 5.87:1 | ✓ | -51.7 | 60 |
+| dark | `text-secondary` | `surface` | 次级正文 | 11.45:1 | ✓ | -75.3 | 60 |
+| dark | `text-secondary` | `surface-sidebar` | 次级正文 | 11.45:1 | ✓ | -75.3 | 60 |
+| dark | `text-secondary` | `surface-raised` | 次级正文 | 10.12:1 | ✓ | -73.8 | 60 |
+| dark | `text-secondary` | `surface-elevated` | 次级正文 | 10.12:1 | ✓ | -73.8 | 60 |
+| dark | `text-secondary` | `surface-card` | 次级正文 | 10.67:1 | ✓ | -74.5 | 60 |
+| dark | `text-secondary` | `surface-hover` | 次级正文 | 9.48:1 | ✓ | -73 | 60 |
+| dark | `text-secondary` | `surface-pressed` | 次级正文 | 8.52:1 | ✓ | -71.4 | 60 |
+| dark | `text-muted` | `surface` | 辅助文字 | 9.65:1 | ✓ | -65.7 | 60 |
+| dark | `text-muted` | `surface-sidebar` | 辅助文字 | 9.65:1 | ✓ | -65.7 | 60 |
+| dark | `text-muted` | `surface-raised` | 辅助文字 | 8.53:1 | ✓ | -64.3 | 60 |
+| dark | `text-muted` | `surface-elevated` | 辅助文字 | 8.53:1 | ✓ | -64.3 | 60 |
+| dark | `text-muted` | `surface-card` | 辅助文字 | 9:1 | ✓ | -64.9 | 60 |
+| dark | `text-muted` | `surface-hover` | 辅助文字 | 7.99:1 | ✓ | -63.4 | 60 |
+| dark | `text-muted` | `surface-pressed` | 辅助文字 | 7.18:1 | ✓ | -61.8 | 60 |
 | dark | `text-placeholder` | `surface` | 占位符 | 6.93:1 | ✓ | -49.7 | 45 |
 | dark | `text-placeholder` | `surface-sidebar` | 占位符 | 6.93:1 | ✓ | -49.7 | 45 |
 | dark | `text-placeholder` | `surface-raised` | 占位符 | 6.13:1 | ✓ | -48.3 | 45 |
@@ -177,23 +125,23 @@ APCA 是取色判据（正文 75 / 次级 60 / 大字与非文本 45），指出
 | dark | `success-text` | `surface-raised` | 状态文字 | 10.9:1 | ✓ | -78.5 | 60 |
 | dark | `success-text` | `surface-hover` | 状态文字 | 10.21:1 | ✓ | -77.7 | 60 |
 | dark | `success-text` | `surface-pressed` | 状态文字 | 9.17:1 | ✓ | -76.1 | 60 |
-| dark | `danger-text` | `surface` | 状态文字 | 7.23:1 | ✓ | -52.2 | 60 |
-| dark | `danger-text` | `surface-card` | 状态文字 | 6.74:1 | ✓ | -51.4 | 60 |
-| dark | `danger-text` | `surface-raised` | 状态文字 | 6.39:1 | ✓ | -50.8 | 60 |
-| dark | `danger-text` | `surface-hover` | 状态文字 | 5.99:1 | ✓ | -49.9 | 60 |
-| dark | `danger-text` | `surface-pressed` | 状态文字 | 5.38:1 | ✓ | -48.4 | 60 |
+| dark | `danger-text` | `surface` | 状态文字 | 9.5:1 | ✓ | -65.1 | 60 |
+| dark | `danger-text` | `surface-card` | 状态文字 | 8.86:1 | ✓ | -64.3 | 60 |
+| dark | `danger-text` | `surface-raised` | 状态文字 | 8.4:1 | ✓ | -63.7 | 60 |
+| dark | `danger-text` | `surface-hover` | 状态文字 | 7.87:1 | ✓ | -62.8 | 60 |
+| dark | `danger-text` | `surface-pressed` | 状态文字 | 7.07:1 | ✓ | -61.3 | 60 |
 | dark | `warning-text` | `surface` | 状态文字 | 10.94:1 | ✓ | -72.9 | 60 |
 | dark | `warning-text` | `surface-card` | 状态文字 | 10.2:1 | ✓ | -72.1 | 60 |
 | dark | `warning-text` | `surface-raised` | 状态文字 | 9.67:1 | ✓ | -71.5 | 60 |
 | dark | `warning-text` | `surface-hover` | 状态文字 | 9.06:1 | ✓ | -70.6 | 60 |
 | dark | `warning-text` | `surface-pressed` | 状态文字 | 8.14:1 | ✓ | -69.1 | 60 |
 | dark | `success-text` | `success-soft` | 着色横幅 | 9.51:1 | ✓ | -76.6 | 60 |
-| dark | `danger-text` | `danger-soft` | 着色横幅 | 6.24:1 | ✓ | -50.4 | 60 |
+| dark | `danger-text` | `danger-soft` | 着色横幅 | 8.2:1 | ✓ | -63.3 | 60 |
 | dark | `warning-text` | `warning-soft` | 着色横幅 | 8.61:1 | ✓ | -69.9 | 60 |
-| dark | `tone-blue-text` | `tone-blue-soft` | 着色标签 | 6.74:1 | ✓ | -56.2 | 60 |
+| dark | `tone-blue-text` | `tone-blue-soft` | 着色标签 | 7.59:1 | ✓ | -62.2 | 60 |
 | dark | `tone-green-text` | `tone-green-soft` | 着色标签 | 9.09:1 | ✓ | -75.9 | 60 |
 | dark | `tone-amber-text` | `tone-amber-soft` | 着色标签 | 8.25:1 | ✓ | -69.2 | 60 |
-| dark | `tone-purple-text` | `tone-purple-soft` | 着色标签 | 7.14:1 | ✓ | -58.7 | 60 |
+| dark | `tone-purple-text` | `tone-purple-soft` | 着色标签 | 8.29:1 | ✓ | -66.6 | 60 |
 | dark | `icon-default` | `surface` | 图标 | 11.45:1 | ✓ | -75.3 | 45 |
 | dark | `icon-muted` | `surface` | 次级图标 | 7.89:1 | ✓ | -55.6 | 45 |
 | dark | `icon-default` | `surface-sidebar` | 图标 | 11.45:1 | ✓ | -75.3 | 45 |

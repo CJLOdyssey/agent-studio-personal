@@ -26,8 +26,8 @@
   --as-color-text-secondary: oklch(0.4348 0.025 255);
   --as-color-text-muted: #535e6c;
   --as-color-text-muted: oklch(0.4777 0.0265 254.5);
-  --as-color-text-disabled: #acb4c1;
-  --as-color-text-disabled: oklch(0.7677 0.0206 260.2);
+  --as-color-text-disabled: #b5bdca;
+  --as-color-text-disabled: oklch(0.7961 0.0204 260.2);
   --as-color-text-placeholder: #5b6676;
   --as-color-text-placeholder: oklch(0.5068 0.0289 257.7);
   --as-color-text-on-accent: #ffffff;
@@ -40,8 +40,8 @@
   --as-color-icon-muted: oklch(0.4777 0.0265 254.5);
   --as-color-icon-on-accent: #ffffff;
   --as-color-icon-on-accent: oklch(1 0 0);
-  --as-color-icon-disabled: #acb4c1;
-  --as-color-icon-disabled: oklch(0.7677 0.0206 260.2);
+  --as-color-icon-disabled: #b5bdca;
+  --as-color-icon-disabled: oklch(0.7961 0.0204 260.2);
   --as-color-border: #e5e6eb;
   --as-color-border: oklch(0.9256 0.0068 277.2);
   --as-color-border-subtle: #f2f2f4;
@@ -148,8 +148,8 @@
   --as-color-text-primary: oklch(0.9702 0.0041 271.4);
   --as-color-text-secondary: #c9cdd4;
   --as-color-text-secondary: oklch(0.8473 0.0106 261.8);
-  --as-color-text-muted: #a4abb5;
-  --as-color-text-muted: oklch(0.7388 0.0164 257.2);
+  --as-color-text-muted: #b5bdca;
+  --as-color-text-muted: oklch(0.7961 0.0204 260.2);
   --as-color-text-disabled: #6b7280;
   --as-color-text-disabled: oklch(0.551 0.0234 264.4);
   --as-color-text-placeholder: #98a0ae;
@@ -192,8 +192,8 @@
   --as-color-success-soft: oklch(0.7729 0.1535 163.2 / 0.14);
   --as-color-danger: #ff4444;
   --as-color-danger: oklch(0.6636 0.2231 25.7);
-  --as-color-danger-text: #ff7a7a;
-  --as-color-danger-text: oklch(0.7346 0.1626 21.9);
+  --as-color-danger-text: #ffa2a0;
+  --as-color-danger-text: oklch(0.8049 0.1111 21.1);
   --as-color-danger-border: rgba(255, 122, 122, 0.34);
   --as-color-danger-border: oklch(0.7346 0.1626 21.9 / 0.34);
   --as-color-danger-soft: rgba(255, 68, 68, 0.14);
@@ -222,8 +222,8 @@
   --as-color-danger-solid-hover: oklch(0.5003 0.1821 29.5);
   --as-color-tone-blue-soft: rgba(74, 130, 255, 0.18);
   --as-color-tone-blue-soft: oklch(0.6347 0.1954 263.6 / 0.18);
-  --as-color-tone-blue-text: #8bb0fd;
-  --as-color-tone-blue-text: oklch(0.7607 0.1186 264.1);
+  --as-color-tone-blue-text: #9cbbff;
+  --as-color-tone-blue-text: oklch(0.7947 0.103 265.3);
   --as-color-tone-green-soft: rgba(52, 211, 153, 0.16);
   --as-color-tone-green-soft: oklch(0.7729 0.1535 163.2 / 0.16);
   --as-color-tone-green-text: #71eab9;
@@ -234,8 +234,8 @@
   --as-color-tone-amber-text: oklch(0.8369 0.1644 84.4);
   --as-color-tone-purple-soft: rgba(147, 104, 255, 0.18);
   --as-color-tone-purple-soft: oklch(0.637 0.2143 292.4 / 0.18);
-  --as-color-tone-purple-text: #c3a6ff;
-  --as-color-tone-purple-text: oklch(0.7836 0.1272 298.4);
+  --as-color-tone-purple-text: #cfb7ff;
+  --as-color-tone-purple-text: oklch(0.8248 0.1023 299.4);
   --as-color-overlay-scrim: rgba(0, 0, 0, 0.60);
   --as-color-overlay-scrim: oklch(0 0 0 / 0.6);
   --as-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
@@ -424,8 +424,8 @@
   --as-palette-red-100: oklch(0.9127 0.0415 21.6);
   --as-palette-red-200: #fcbbb8;
   --as-palette-red-200: oklch(0.8508 0.0757 21.8);
-  --as-palette-red-300: #fd9c9a;
-  --as-palette-red-300: oklch(0.7912 0.1165 21.3);
+  --as-palette-red-300: #ffa2a0;
+  --as-palette-red-300: oklch(0.8049 0.1111 21.1);
   --as-palette-red-400: #ff7a7a;
   --as-palette-red-400: oklch(0.7346 0.1626 21.9);
   --as-palette-red-500: #ff5f5f;
@@ -496,8 +496,8 @@
   --as-palette-slate-100: oklch(0.9702 0.0041 271.4);
   --as-palette-slate-200: #c9cdd4;
   --as-palette-slate-200: oklch(0.8473 0.0106 261.8);
-  --as-palette-slate-300: #acb4c1;
-  --as-palette-slate-300: oklch(0.7677 0.0206 260.2);
+  --as-palette-slate-300: #b5bdca;
+  --as-palette-slate-300: oklch(0.7961 0.0204 260.2);
   --as-palette-slate-400: #a4abb5;
   --as-palette-slate-400: oklch(0.7388 0.0164 257.2);
   --as-palette-slate-500: #98a0ae;

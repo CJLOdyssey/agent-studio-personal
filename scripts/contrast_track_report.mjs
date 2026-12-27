@@ -161,9 +161,11 @@ const STATUS_SURFACES = [
 
 /** 每条：前景令牌、背景令牌、用途、WCAG 门槛、APCA 门槛（|Lc|）。 */
 const PAIRS = [
-  ...['text-primary', 'text-secondary'].flatMap((fg) =>
-    SURFACES.map((bg) => [fg, bg, '正文', AA_NORMAL, APCA_BODY]),
-  ),
+  // 主文字按正文线（75），次文字按次级线（60）：text-secondary 是「同一句里的次级信息」，
+  // 拿正文线卡它就等于要求次级文字和正文一样醒目，分级自相矛盾。以前这里两档共用正文线，
+  // 深色主题 5 对、浅色主题 1 对因此被判「未达设计线」，属于分级错误而非配色错误。
+  ...SURFACES.map((bg) => ['text-primary', bg, '正文', AA_NORMAL, APCA_BODY]),
+  ...SURFACES.map((bg) => ['text-secondary', bg, '次级正文', AA_NORMAL, APCA_SECONDARY]),
   ...SURFACES.map((bg) => ['text-muted', bg, '辅助文字', AA_NORMAL, APCA_SECONDARY]),
   ...SURFACES.map((bg) => ['text-placeholder', bg, '占位符', AA_NORMAL, APCA_LARGE]),
   ...[

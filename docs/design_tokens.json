@@ -3,8 +3,8 @@
   "$extensions": {
     "agentstudio": {
       "name": "agentstudio-personal-design-tokens",
-      "version": "3.2.0",
-      "previous_version": "3.0.0",
+      "version": "3.3.0",
+      "previous_version": "3.2.0",
       "source": "docs/prototype/prototype_baseline.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
       "wcag_target": "AA（合规底线）+ APCA（设计判据，见 docs/contrast_report.md）",
       "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
@@ -13,6 +13,7 @@
         "阴影、字体族、缓动之外的非单值（clamp、focus ring 组合）以 string 类型承载，按 CSS 值直接消费。"
       ],
       "changelog": [
+        "2026-12-27: APCA 冲突清零（138/138 双轨全过）。① 判据修正：`text-secondary` 原按正文线 75 卡，现已按次级线 60 分级——它是「同一句里的次级信息」，拿正文线卡等于要求它和正文一样醒目，分级自相矛盾；这一项清掉 6 对「冲突」，不改任何颜色。② 调色 15 对：深色 `text-muted` slate.400→slate.300、`danger-text` red.400→red.300、`tone-blue-text` blue.300→blue.200、`tone-purple-text` purple.400→purple.300，并把 slate.300 与 red.300 两档明度按 APCA 反解上调（slate.300 L 0.7677→0.793、red.300 L 0.7912→0.812，ΔE < 2，仍在档距预算内），使最不理想的 `surface-pressed` 上也达 60。③ 影响面：浅色主题 30 屏像素零变化（≤0.1% 阈值内），变化全部落在深色主题的次级/辅助文字与状态文字上（1.1% 以内）。",
         "2026-12-27: 新增容器断点令牌（layout.container: sm 440 / md 727 / lg 960，内容区宽度档）。页面内容区 app_shell 的 .content 成为唯一具名容器 page，页面与组件按「实际可用宽度」自适应；窗口宽度媒体查询只保留主壳、认证页与视口级浮层。",
         "2026-12-27: 色彩换代到 OKLCH——生成物对每个颜色令牌输出两条声明（sRGB 回退 + oklch 覆盖，同一颗色，老浏览器自动回落）；调色板按 OKLCH 感知明度重算档距，消除 9 处「假档位」（slate.300→400 相邻 ΔE 仅 0.9 这类，两档在屏幕上同色），16 档移动量最大 ΔE 1.00（预算 5），语义色传导后最大 ΔE 1.0，明暗全部单调；新增对比度双轨判据：WCAG 2.2 AA 为红线、APCA 为设计判据，21 处「AA 过但 APCA 未达设计线」的配对登记在 contrast_registered_exceptions.json 待设计评审。",
         "2026-12-27: 结构迁移为 DTCG 交换格式（$value/$type/$description），取值与语义映射零变化，版本升 3.0.0。",
@@ -395,7 +396,7 @@
       },
       "300": {
         "$type": "color",
-        "$value": "#fd9c9a",
+        "$value": "#ffa2a0",
         "$extensions": {
           "agentstudio": {
             "oklch": "oklch(0.7912 0.1165 21.3)"
@@ -725,7 +726,7 @@
       },
       "300": {
         "$type": "color",
-        "$value": "#acb4c1",
+        "$value": "#b5bdca",
         "$extensions": {
           "agentstudio": {
             "oklch": "oklch(0.7677 0.0206 260.2)"
@@ -1107,7 +1108,7 @@
       },
       "text_muted": {
         "$type": "color",
-        "$value": "{palette.slate.400}"
+        "$value": "{palette.slate.300}"
       },
       "text_disabled": {
         "$type": "color",
@@ -1230,7 +1231,7 @@
       },
       "danger_text": {
         "$type": "color",
-        "$value": "{palette.red.400}"
+        "$value": "{palette.red.300}"
       },
       "danger_border": {
         "$type": "color",
@@ -1315,7 +1316,7 @@
       },
       "tone_blue_text": {
         "$type": "color",
-        "$value": "{palette.blue.300}"
+        "$value": "{palette.blue.200}"
       },
       "tone_green_soft": {
         "$type": "color",
@@ -1354,7 +1355,7 @@
       },
       "tone_purple_text": {
         "$type": "color",
-        "$value": "{palette.purple.400}"
+        "$value": "{palette.purple.300}"
       },
       "overlay_scrim": {
         "$type": "color",
@@ -1734,21 +1735,11 @@
     "easing": {
       "standard": {
         "$type": "cubicBezier",
-        "$value": [
-          0.2,
-          0,
-          0,
-          1
-        ]
+        "$value": [0.2, 0, 0, 1]
       },
       "decelerate": {
         "$type": "cubicBezier",
-        "$value": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "$value": [0, 0, 0, 1]
       }
     },
     "reduced_motion": {

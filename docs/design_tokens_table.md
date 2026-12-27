@@ -1,6 +1,6 @@
 # 设计令牌表（自动生成）
 
-> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.2.0
+> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.3.0
 > 消费方式：组件样式只用 `--as-*` 变量，JS 侧用 `apps/web/src/styles/tokens.gen.ts` 的 `TOKEN_CSS_VARS`。
 
 ### 调色板（primitive）
@@ -46,7 +46,7 @@
 | `palette.red.50` | color | `#fef3f2` |
 | `palette.red.100` | color | `#fdd8d6` |
 | `palette.red.200` | color | `#fcbbb8` |
-| `palette.red.300` | color | `#fd9c9a` |
+| `palette.red.300` | color | `#ffa2a0` |
 | `palette.red.400` | color | `#ff7a7a` |
 | `palette.red.500` | color | `#ff5f5f` |
 | `palette.red.600` | color | `#ff4444` |
@@ -82,7 +82,7 @@
 | `palette.slate.50` | color | `#ffffff` |
 | `palette.slate.100` | color | `#f4f5f8` |
 | `palette.slate.200` | color | `#c9cdd4` |
-| `palette.slate.300` | color | `#acb4c1` |
+| `palette.slate.300` | color | `#b5bdca` |
 | `palette.slate.400` | color | `#a4abb5` |
 | `palette.slate.500` | color | `#98a0ae` |
 | `palette.slate.600` | color | `#6b7280` |
@@ -108,14 +108,14 @@
 | `color.light.text_primary` | color | `#1f2329` |
 | `color.light.text_secondary` | color | `#48525f` |
 | `color.light.text_muted` | color | `#535e6c` |
-| `color.light.text_disabled` | color | `#acb4c1` |
+| `color.light.text_disabled` | color | `#b5bdca` |
 | `color.light.text_placeholder` | color | `#5b6676` |
 | `color.light.text_on_accent` | color | `#ffffff` |
 | `color.light.text_inverse` | color | `#ffffff` |
 | `color.light.icon_default` | color | `#48525f` |
 | `color.light.icon_muted` | color | `#535e6c` |
 | `color.light.icon_on_accent` | color | `#ffffff` |
-| `color.light.icon_disabled` | color | `#acb4c1` |
+| `color.light.icon_disabled` | color | `#b5bdca` |
 | `color.light.border` | color | `#e5e6eb` |
 | `color.light.border_subtle` | color | `#f2f2f4` |
 | `color.light.border_strong` | color | `#d0d5dd` |
@@ -168,7 +168,7 @@
 | `color.dark.surface_inverse` | color | `#f7f9fc` |
 | `color.dark.text_primary` | color | `#f4f5f8` |
 | `color.dark.text_secondary` | color | `#c9cdd4` |
-| `color.dark.text_muted` | color | `#a4abb5` |
+| `color.dark.text_muted` | color | `#b5bdca` |
 | `color.dark.text_disabled` | color | `#6b7280` |
 | `color.dark.text_placeholder` | color | `#98a0ae` |
 | `color.dark.text_on_accent` | color | `#ffffff` |
@@ -190,7 +190,7 @@
 | `color.dark.success_border` | color | `rgba(77, 219, 166, 0.38)` |
 | `color.dark.success_soft` | color | `rgba(52, 211, 153, 0.14)` |
 | `color.dark.danger` | color | `#ff4444` |
-| `color.dark.danger_text` | color | `#ff7a7a` |
+| `color.dark.danger_text` | color | `#ffa2a0` |
 | `color.dark.danger_border` | color | `rgba(255, 122, 122, 0.34)` |
 | `color.dark.danger_soft` | color | `rgba(255, 68, 68, 0.14)` |
 | `color.dark.warning` | color | `#f59e0b` |
@@ -205,13 +205,13 @@
 | `color.dark.warning_solid` | color | `#f59e0b` |
 | `color.dark.danger_solid_hover` | color | `#b42318` |
 | `color.dark.tone_blue_soft` | color | `rgba(74, 130, 255, 0.18)` |
-| `color.dark.tone_blue_text` | color | `#8bb0fd` |
+| `color.dark.tone_blue_text` | color | `#9cbbff` |
 | `color.dark.tone_green_soft` | color | `rgba(52, 211, 153, 0.16)` |
 | `color.dark.tone_green_text` | color | `#71eab9` |
 | `color.dark.tone_amber_soft` | color | `rgba(245, 158, 11, 0.16)` |
 | `color.dark.tone_amber_text` | color | `#fbbf24` |
 | `color.dark.tone_purple_soft` | color | `rgba(147, 104, 255, 0.18)` |
-| `color.dark.tone_purple_text` | color | `#c3a6ff` |
+| `color.dark.tone_purple_text` | color | `#cfb7ff` |
 | `color.dark.overlay_scrim` | color | `rgba(0, 0, 0, 0.60)` |
 
 ### 排版

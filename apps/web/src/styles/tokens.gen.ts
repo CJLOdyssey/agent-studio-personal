@@ -76,14 +76,14 @@ export const TOKEN_CSS_VARS = {
   '--as-color-text-primary': '#1f2329',
   '--as-color-text-secondary': '#48525f',
   '--as-color-text-muted': '#535e6c',
-  '--as-color-text-disabled': '#acb4c1',
+  '--as-color-text-disabled': '#b5bdca',
   '--as-color-text-placeholder': '#5b6676',
   '--as-color-text-on-accent': '#ffffff',
   '--as-color-text-inverse': '#ffffff',
   '--as-color-icon-default': '#48525f',
   '--as-color-icon-muted': '#535e6c',
   '--as-color-icon-on-accent': '#ffffff',
-  '--as-color-icon-disabled': '#acb4c1',
+  '--as-color-icon-disabled': '#b5bdca',
   '--as-color-border': '#e5e6eb',
   '--as-color-border-subtle': '#f2f2f4',
   '--as-color-border-strong': '#d0d5dd',
@@ -125,4 +125,4 @@ export const TOKEN_CSS_VARS = {
 export type TokenCssVar = keyof typeof TOKEN_CSS_VARS
 
 /** Token file version this view was generated from. */
-export const TOKEN_VERSION = '3.2.0'
+export const TOKEN_VERSION = '3.3.0'
