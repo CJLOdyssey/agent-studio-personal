@@ -69,9 +69,9 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
   return (
     <Modal
       open
-      title={editing ? '编辑文件夹' : '新建文件夹'}
-      description="文件夹用于整理知识库；删除文件夹时，其中的知识库会移回根目录"
+      title={editing ? '编辑文件夹' : '创建文件夹'}
       size="sm"
+      width={400}
       onClose={onClose}
       busy={mutation.isPending}
       footer={
@@ -91,15 +91,15 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
             disabled={mutation.isPending}
           >
             {mutation.isPending && <span className={ui.spinner} aria-hidden="true" />}
-            {mutation.isPending ? '保存中…' : editing ? '保存文件夹' : '创建文件夹'}
+            {mutation.isPending ? '保存中…' : '确认'}
           </button>
         </>
       }
     >
-      <form id={`${ids}-form`} className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form id={`${ids}-form`} className={styles.folderForm} onSubmit={handleSubmit} noValidate>
         <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-name`}>
-            文件夹名称
+          <label className={styles.folderLabel} htmlFor={`${ids}-name`}>
+            取个名字
           </label>
           <input
             ref={nameRef}
@@ -107,7 +107,7 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
             className={cn(ui.input, fieldErrors.name && ui.inputError)}
             value={name}
             maxLength={100}
-            placeholder="例如：产品资料"
+            placeholder="请输入文件夹名"
             autoComplete="off"
             data-autofocus
             aria-invalid={Boolean(fieldErrors.name)}
@@ -117,18 +117,16 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
               if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }))
             }}
           />
-          {fieldErrors.name ? (
+          {fieldErrors.name && (
             <p id={`${ids}-name-error`} className={ui.error} role="alert">
               {fieldErrors.name}
             </p>
-          ) : (
-            <p className={ui.hint}>必填，最多 100 个字符；名称不能与已有文件夹重复</p>
           )}
         </div>
 
         <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-description`}>
-            描述（选填）
+          <label className={styles.folderLabel} htmlFor={`${ids}-description`}>
+            文件夹描述
           </label>
           <textarea
             id={`${ids}-description`}
@@ -136,7 +134,7 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
             value={description}
             maxLength={200}
             rows={3}
-            placeholder="简要说明文件夹用途"
+            placeholder="请输入文件夹描述"
             aria-invalid={Boolean(fieldErrors.description)}
             aria-describedby={
               fieldErrors.description ? `${ids}-description-error` : `${ids}-description-hint`
@@ -148,13 +146,9 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
               }
             }}
           />
-          {fieldErrors.description ? (
+          {fieldErrors.description && (
             <p id={`${ids}-description-error`} className={ui.error} role="alert">
               {fieldErrors.description}
-            </p>
-          ) : (
-            <p id={`${ids}-description-hint`} className={ui.hint}>
-              {Array.from(description).length}/200
             </p>
           )}
         </div>

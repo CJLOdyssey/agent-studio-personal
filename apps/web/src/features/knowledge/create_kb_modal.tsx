@@ -39,9 +39,19 @@ interface CreateKbModalProps {
   onRetryModels?: () => void
 }
 
-type FieldErrors = Partial<
-  Record<'name' | 'description' | 'folder_id' | 'embedding_model_id', string>
->
+type FieldErrors = Partial<Record<'name' | 'folder_id' | 'embedding_model_id', string>>
+
+function initialOf(value: string): string {
+  const trimmed = value.trim()
+  return trimmed ? Array.from(trimmed)[0]! : '知'
+}
+
+const TIPS = {
+  embedding:
+    '索引模型由模型服务中的「嵌入模型」担任，用于把知识库内容转成向量进行语义检索。不同索引模型的知识库无法同时查询，切换索引模型需重建全量向量索引，请慎重选择。',
+  agent: '文本理解模型由模型服务中的「对话模型」担任，用于增强索引和 QA 生成。',
+  vlm: '图片理解模型由支持「图片理解」的对话模型担任，自动标注文档里的图片并生成文本描述，辅助文本检索。仅列出模型服务中「图片理解」设为支持的可用对话模型。',
+}
 
 export function CreateKbModal({
   models,
@@ -74,7 +84,6 @@ export function CreateKbModal({
   )
 
   const [name, setName] = useState(initialDraft?.name ?? '')
-  const [description, setDescription] = useState(initialDraft?.description ?? '')
   const [folderId, setFolderId] = useState(initialDraft?.folder_id ?? defaultFolderId)
   const [embeddingId, setEmbeddingId] = useState('')
   const [agentId, setAgentId] = useState(initialDraft?.agent_model_id ?? '')
@@ -108,7 +117,7 @@ export function CreateKbModal({
 
   const draft = (): KbCreateDraft => ({
     name,
-    description,
+    description: '',
     folder_id: folderId,
     agent_model_id: agentId,
     vlm_model_id: vlmId,
@@ -149,7 +158,6 @@ export function CreateKbModal({
     const trimmedName = name.trim()
     if (!trimmedName) errors.name = '请输入知识库名称'
     else if (Array.from(trimmedName).length > 30) errors.name = '知识库名称不能超过 30 个字符'
-    if (Array.from(description.trim()).length > 200) errors.description = '描述不能超过 200 个字符'
     if (folderId && !folders.some((folder) => folder.id === folderId)) {
       errors.folder_id = '所选文件夹不存在，请重新选择'
     }
@@ -167,11 +175,9 @@ export function CreateKbModal({
       return
     }
     const trimmedName = name.trim()
-    const trimmedDesc = description.trim()
     const body: KnowledgeBaseCreateBody = {
       name: trimmedName,
       embedding_model_id: embeddingId,
-      ...(trimmedDesc ? { description: trimmedDesc } : {}),
       ...(folderId ? { folder_id: folderId } : {}),
       ...(agentId ? { agent_model_id: agentId } : {}),
       ...(vlmId ? { vlm_model_id: vlmId } : {}),
@@ -188,20 +194,20 @@ export function CreateKbModal({
   return (
     <Modal
       open
-      title="新建知识库"
-      description="填写基本信息并选择模型；上传文档后系统会真实解析并建立索引"
+      title="创建知识库"
       size="md"
+      width={560}
       onClose={onClose}
       busy={mutation.isPending}
       footer={
         <>
           <button
             type="button"
-            className={cn(ui.btn, ui.btnGhost)}
+            className={cn(ui.btn, ui.btnOutline)}
             onClick={onClose}
             disabled={mutation.isPending}
           >
-            取消
+            关闭
           </button>
           {noEmbedding ? (
             <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={handleGoEmbedding}>
@@ -215,13 +221,13 @@ export function CreateKbModal({
               disabled={mutation.isPending || modelsLoading || Boolean(modelsError)}
             >
               {mutation.isPending && <span className={ui.spinner} aria-hidden="true" />}
-              {mutation.isPending ? '创建中…' : '创建知识库'}
+              {mutation.isPending ? '创建中…' : '创建'}
             </button>
           )}
         </>
       }
     >
-      <form id={`${ids}-form`} className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form id={`${ids}-form`} className={styles.createForm} onSubmit={handleSubmit} noValidate>
         {modelsError && (
           <div className={styles.modalError} role="alert">
             <Icon name="alert" size={ICON_SIZE.md} />
@@ -245,7 +251,7 @@ export function CreateKbModal({
           <div className={styles.notice} role="status">
             <span className={styles.noticeTitle}>还没有可用的嵌入模型</span>
             <span>
-              请先到模型服务添加并启用「嵌入」模型，并确保所属供应商密钥校验通过。当前填写的名称与描述会保留，返回后自动恢复。
+              请先到模型服务添加并启用「嵌入」模型，并确保所属供应商密钥校验通过。当前填写的名称会保留，返回后自动恢复。
             </span>
             <div className={styles.bannerActions}>
               <button
@@ -265,13 +271,13 @@ export function CreateKbModal({
           </div>
         )}
 
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-name`}>
-            名称
+        <div>
+          <label className={styles.createLabel} htmlFor={`${ids}-name`}>
+            头像 &amp; 名称
           </label>
-          <div className={styles.nameRow}>
-            <span className={styles.avatarLg} aria-hidden="true">
-              知
+          <div className={styles.createNameRow}>
+            <span className={styles.kbAvatar} aria-hidden="true">
+              {initialOf(name)}
             </span>
             <input
               ref={nameRef}
@@ -279,7 +285,7 @@ export function CreateKbModal({
               className={cn(ui.input, fieldErrors.name && ui.inputError)}
               value={name}
               maxLength={30}
-              placeholder="例如：产品手册"
+              placeholder="给知识库取一个名字"
               autoComplete="off"
               data-autofocus
               aria-invalid={Boolean(fieldErrors.name)}
@@ -290,168 +296,115 @@ export function CreateKbModal({
               }}
             />
           </div>
-          {fieldErrors.name ? (
+          {fieldErrors.name && (
             <p id={`${ids}-name-error`} className={ui.error} role="alert">
               {fieldErrors.name}
             </p>
-          ) : (
-            <p className={ui.hint}>必填，最多 30 个字符；名称不能与已有知识库重复</p>
           )}
         </div>
 
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-description`}>
-            描述
-          </label>
-          <textarea
-            id={`${ids}-description`}
-            className={cn(ui.textarea, fieldErrors.description && ui.inputError)}
-            value={description}
-            maxLength={200}
-            rows={3}
-            placeholder="简要说明知识库包含的内容与用途（选填）"
-            aria-invalid={Boolean(fieldErrors.description)}
-            aria-describedby={
-              fieldErrors.description ? `${ids}-description-error` : `${ids}-description-hint`
-            }
-            onChange={(event) => {
-              setDescription(event.target.value)
-              if (fieldErrors.description) {
-                setFieldErrors((prev) => ({ ...prev, description: undefined }))
-              }
-            }}
-          />
-          {fieldErrors.description ? (
-            <p id={`${ids}-description-error`} className={ui.error} role="alert">
-              {fieldErrors.description}
-            </p>
-          ) : (
-            <p id={`${ids}-description-hint`} className={ui.hint}>
-              {Array.from(description).length}/200
-            </p>
-          )}
-        </div>
-
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-folder`}>
-            文件夹（选填）
-          </label>
-          <select
-            id={`${ids}-folder`}
-            className={cn(ui.select, fieldErrors.folder_id && ui.inputError)}
-            value={folderId}
-            disabled={foldersLoading}
-            aria-invalid={Boolean(fieldErrors.folder_id)}
-            aria-describedby={fieldErrors.folder_id ? `${ids}-folder-error` : undefined}
-            onChange={(event) => {
-              setFolderId(event.target.value)
-              if (fieldErrors.folder_id)
-                setFieldErrors((prev) => ({ ...prev, folder_id: undefined }))
-            }}
-          >
-            <option value="">根目录（不放入文件夹）</option>
-            {folders.map((folder) => (
-              <option key={folder.id} value={folder.id}>
-                {folder.name}
+        <div className={styles.createRow}>
+          <div className={styles.createRowLabel}>
+            <span className={styles.req} aria-hidden="true">
+              *
+            </span>
+            <label htmlFor={`${ids}-embedding`}>索引模型</label>
+            <span className={styles.tipMark} title={TIPS.embedding} aria-label={TIPS.embedding}>
+              ?
+            </span>
+          </div>
+          <div className={styles.createRowCtrl}>
+            <select
+              id={`${ids}-embedding`}
+              className={cn(ui.select, fieldErrors.embedding_model_id && ui.inputError)}
+              value={embeddingId}
+              disabled={modelsLoading || embeddingModels.length === 0}
+              aria-invalid={Boolean(fieldErrors.embedding_model_id)}
+              onChange={(event) => {
+                setEmbeddingId(event.target.value)
+                if (fieldErrors.embedding_model_id) {
+                  setFieldErrors((prev) => ({ ...prev, embedding_model_id: undefined }))
+                }
+              }}
+            >
+              <option value="">
+                {embeddingModels.length > 0 ? '选择嵌入模型' : '暂无可用嵌入模型'}
               </option>
-            ))}
-          </select>
-          {fieldErrors.folder_id ? (
-            <p id={`${ids}-folder-error`} className={ui.error} role="alert">
-              {fieldErrors.folder_id}
-            </p>
-          ) : (
-            <p id={`${ids}-folder-hint`} className={ui.hint}>
-              {foldersLoading ? '正在加载文件夹…' : '可在知识库列表中新建或管理文件夹'}
-            </p>
-          )}
+              {embeddingModels.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-embedding`}>
-            索引模型（嵌入模型）
-          </label>
-          <select
-            id={`${ids}-embedding`}
-            className={cn(ui.select, fieldErrors.embedding_model_id && ui.inputError)}
-            value={embeddingId}
-            disabled={modelsLoading || embeddingModels.length === 0}
-            aria-invalid={Boolean(fieldErrors.embedding_model_id)}
-            aria-describedby={
-              fieldErrors.embedding_model_id ? `${ids}-embedding-error` : `${ids}-embedding-hint`
-            }
-            onChange={(event) => {
-              setEmbeddingId(event.target.value)
-              if (fieldErrors.embedding_model_id) {
-                setFieldErrors((prev) => ({ ...prev, embedding_model_id: undefined }))
-              }
-            }}
-          >
-            <option value="">
-              {embeddingModels.length > 0 ? '请选择嵌入模型' : '暂无可用嵌入模型'}
-            </option>
-            {embeddingModels.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.embedding_model_id ? (
-            <p id={`${ids}-embedding-error`} className={ui.error} role="alert">
-              {fieldErrors.embedding_model_id}
-            </p>
-          ) : (
-            <p id={`${ids}-embedding-hint`} className={ui.hint}>
-              用于文档向量化与搜索；仅列出已启用且供应商密钥校验通过的嵌入模型
-            </p>
-          )}
-        </div>
-
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-agent`}>
-            文本理解模型（选填）
-          </label>
-          <select
-            id={`${ids}-agent`}
-            className={ui.select}
-            value={agentId}
-            disabled={modelsLoading}
-            onChange={(event) => setAgentId(event.target.value)}
-          >
-            <option value="">不设置</option>
-            {chatModels.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name}
-              </option>
-            ))}
-          </select>
-          <p className={ui.hint}>用于后续智能体基于该知识库的问答，可先不设置</p>
-        </div>
-
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${ids}-vlm`}>
-            图片理解模型（选填）
-          </label>
-          <select
-            id={`${ids}-vlm`}
-            className={ui.select}
-            value={vlmId}
-            disabled={modelsLoading || visionModels.length === 0}
-            onChange={(event) => setVlmId(event.target.value)}
-          >
-            <option value="">
-              {visionModels.length > 0 ? '不设置' : '暂无支持图片理解的模型'}
-            </option>
-            {visionModels.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name}
-              </option>
-            ))}
-          </select>
-          <p className={ui.hint}>
-            仅列出声明掌握视觉能力（supports_vision）的对话模型；当前版本未启用 OCR 解析
+        {fieldErrors.embedding_model_id && (
+          <p className={cn(ui.error, styles.createRowError)} role="alert">
+            {fieldErrors.embedding_model_id}
           </p>
+        )}
+
+        <div className={styles.createRow}>
+          <div className={styles.createRowLabel}>
+            <label htmlFor={`${ids}-agent`}>文本理解模型</label>
+            <span className={styles.tipMark} title={TIPS.agent} aria-label={TIPS.agent}>
+              ?
+            </span>
+          </div>
+          <div className={styles.createRowCtrl}>
+            <select
+              id={`${ids}-agent`}
+              className={ui.select}
+              value={agentId}
+              disabled={modelsLoading}
+              onChange={(event) => setAgentId(event.target.value)}
+            >
+              <option value="">不设置</option>
+              {chatModels.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        <div className={styles.createRow}>
+          <div className={styles.createRowLabel}>
+            <label htmlFor={`${ids}-vlm`}>图片理解模型</label>
+            <span className={styles.tipMark} title={TIPS.vlm} aria-label={TIPS.vlm}>
+              ?
+            </span>
+          </div>
+          <div className={styles.createRowCtrl}>
+            <select
+              id={`${ids}-vlm`}
+              className={ui.select}
+              value={vlmId}
+              disabled={modelsLoading || visionModels.length === 0}
+              onChange={(event) => setVlmId(event.target.value)}
+            >
+              <option value="">
+                {visionModels.length > 0 ? '不设置' : '暂无支持图片理解的对话模型'}
+              </option>
+              {visionModels.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <p className={styles.roleMap}>
+          索引模型使用嵌入模型；文本理解模型使用对话模型；图片理解模型使用支持「图片理解」的对话模型。
+        </p>
+
+        {fieldErrors.folder_id && (
+          <p className={ui.error} role="alert">
+            {fieldErrors.folder_id}
+          </p>
+        )}
 
         {generalError && (
           <div className={styles.modalError} role="alert">
@@ -459,6 +412,10 @@ export function CreateKbModal({
             <span>{generalError}</span>
           </div>
         )}
+
+        <p className={styles.createTip}>
+          请确保您的内容严格遵守相关法律法规，避免包含任何违法或侵权的内容。请谨慎上传可能涉及敏感信息的资料。
+        </p>
       </form>
     </Modal>
   )

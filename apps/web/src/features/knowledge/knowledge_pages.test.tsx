@@ -74,7 +74,6 @@ const reindexKb = vi.mocked(kbApi.reindex)
 const listDocuments = vi.mocked(kbApi.listDocuments)
 const getSearchConfig = vi.mocked(kbApi.getSearchConfig)
 const updateSearchConfig = vi.mocked(kbApi.updateSearchConfig)
-const documentErrorReport = vi.mocked(kbApi.documentErrorReport)
 const updateDocument = vi.mocked(kbApi.updateDocument)
 const createDocument = vi.mocked(kbApi.createDocument)
 const listModels = vi.mocked(modelsApi.listModels)
@@ -209,18 +208,6 @@ const indexedDoc: KbDocument = {
   updated_at: '2026-12-21T09:00:00.000Z',
 }
 
-const failedDoc: KbDocument = {
-  ...indexedDoc,
-  id: 'doc-failed',
-  name: '损坏文件.pdf',
-  status: 'failed',
-  progress: 20,
-  chunk_count: 0,
-  char_count: 0,
-  error_code: 'PARSE_CORRUPTED',
-  error_message: '文件已损坏或受密码保护',
-}
-
 const sampleChunk: KbChunk = {
   id: 'chunk-1',
   document_id: 'doc-1',
@@ -300,9 +287,9 @@ describe('KnowledgeListPage', () => {
     expect(screen.getByText('应用 2')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /新建知识库/ }))
-    const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
+    const dialog = await screen.findByRole('dialog', { name: '创建知识库' })
 
-    const agentSelect = within(dialog).getByLabelText('文本理解模型（选填）')
+    const agentSelect = within(dialog).getByLabelText('文本理解模型')
     await waitFor(() =>
       expect(
         within(agentSelect).getByRole('option', { name: 'DeepSeek Vision' }),
@@ -310,25 +297,22 @@ describe('KnowledgeListPage', () => {
     )
     expect(within(agentSelect).getByRole('option', { name: 'Qwen Max' })).toBeInTheDocument()
 
-    const vlmSelect = within(dialog).getByLabelText('图片理解模型（选填）')
+    const vlmSelect = within(dialog).getByLabelText('图片理解模型')
     expect(within(vlmSelect).getByRole('option', { name: 'DeepSeek Vision' })).toBeInTheDocument()
     expect(within(vlmSelect).queryByRole('option', { name: 'Qwen Max' })).not.toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: '创建知识库' }))
+    await user.click(within(dialog).getByRole('button', { name: '创建' }))
     expect(await within(dialog).findByText('请输入知识库名称')).toBeInTheDocument()
     expect(createKb).not.toHaveBeenCalled()
 
-    await user.type(within(dialog).getByLabelText('名称'), '产品手册')
-    await user.selectOptions(
-      within(dialog).getByLabelText('索引模型（嵌入模型）'),
-      embeddingModel.id,
-    )
+    await user.type(within(dialog).getByLabelText('头像 & 名称'), '产品手册')
+    await user.selectOptions(within(dialog).getByLabelText('索引模型'), embeddingModel.id)
     createKb.mockRejectedValueOnce(
       new ApiError(409, 'CONFLICT', '知识库名称已存在', undefined, [
         { field: 'name', reason: 'duplicate' },
       ]),
     )
-    await user.click(within(dialog).getByRole('button', { name: '创建知识库' }))
+    await user.click(within(dialog).getByRole('button', { name: '创建' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       '知识库名称已存在，请更换后重试',
     )
@@ -358,10 +342,10 @@ describe('KnowledgeListPage', () => {
 
     await user.click(screen.getByRole('button', { name: '编辑信息' }))
     const editDialog = await screen.findByRole('dialog', { name: '编辑文件夹' })
-    expect(within(editDialog).getByLabelText('文件夹名称')).toHaveValue('产品资料')
-    await user.clear(within(editDialog).getByLabelText('文件夹名称'))
-    await user.type(within(editDialog).getByLabelText('文件夹名称'), '产品资料库')
-    await user.click(within(editDialog).getByRole('button', { name: '保存文件夹' }))
+    expect(within(editDialog).getByLabelText('取个名字')).toHaveValue('产品资料')
+    await user.clear(within(editDialog).getByLabelText('取个名字'))
+    await user.type(within(editDialog).getByLabelText('取个名字'), '产品资料库')
+    await user.click(within(editDialog).getByRole('button', { name: '确认' }))
     await waitFor(() =>
       expect(updateFolder).toHaveBeenCalledWith(productFolder.id, {
         name: '产品资料库',
@@ -374,12 +358,12 @@ describe('KnowledgeListPage', () => {
     await user.click(await screen.findByRole('button', { name: '打开文件夹 产品资料库' }))
     await user.click(screen.getByRole('button', { name: '新建与导入选项' }))
     await user.click(await screen.findByRole('menuitem', { name: /新建文件夹/ }))
-    const createDialog = await screen.findByRole('dialog', { name: '新建文件夹' })
-    await user.click(within(createDialog).getByRole('button', { name: '创建文件夹' }))
+    const createDialog = await screen.findByRole('dialog', { name: '创建文件夹' })
+    await user.click(within(createDialog).getByRole('button', { name: '确认' }))
     expect(await within(createDialog).findByText('请输入文件夹名称')).toBeInTheDocument()
-    await user.type(within(createDialog).getByLabelText('文件夹名称'), '客户案例')
-    await user.type(within(createDialog).getByLabelText('描述（选填）'), '客户案例资料')
-    await user.click(within(createDialog).getByRole('button', { name: '创建文件夹' }))
+    await user.type(within(createDialog).getByLabelText('取个名字'), '客户案例')
+    await user.type(within(createDialog).getByLabelText('文件夹描述'), '客户案例资料')
+    await user.click(within(createDialog).getByRole('button', { name: '确认' }))
     await waitFor(() =>
       expect(createFolder).toHaveBeenCalledWith({
         name: '客户案例',
@@ -441,10 +425,10 @@ describe('KnowledgeListPage', () => {
     await user.click(screen.getByRole('button', { name: '更多操作 产品手册' }))
     await user.click(await screen.findByRole('menuitem', { name: '编辑信息' }))
     const dialog = await screen.findByRole('dialog', { name: '编辑信息' })
-    expect(within(dialog).getByLabelText('名称')).toHaveValue('产品手册')
-    await user.clear(within(dialog).getByLabelText('名称'))
-    await user.type(within(dialog).getByLabelText('名称'), '产品手册库')
-    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+    expect(within(dialog).getByLabelText('头像 & 名称')).toHaveValue('产品手册')
+    await user.clear(within(dialog).getByLabelText('头像 & 名称'))
+    await user.type(within(dialog).getByLabelText('头像 & 名称'), '产品手册库')
+    await user.click(within(dialog).getByRole('button', { name: '确认' }))
     await waitFor(() =>
       expect(updateKb).toHaveBeenCalledWith('kb-1', {
         name: '产品手册库',
@@ -454,35 +438,35 @@ describe('KnowledgeListPage', () => {
     expect(await screen.findByText('知识库信息已更新')).toBeInTheDocument()
   })
 
-  it('assigns the selected folder when creating a knowledge base', async () => {
+  it('creates a knowledge base inside the folder being viewed', async () => {
     listFolders.mockResolvedValue({ items: [productFolder, customerFolder] })
+    const created = { ...baseKb, id: 'kb-folder', name: '客户手册', folder_id: productFolder.id }
     createKb.mockResolvedValueOnce({
-      ...baseKb,
-      id: 'kb-2',
-      name: '客户手册',
-      folder_id: customerFolder.id,
+      id: created.id,
+      name: created.name,
+      status: 'ready',
+      embedding_model_id: embeddingModel.id,
+      document_count: 0,
+      created_at: created.created_at,
+      updated_at: created.updated_at,
     })
     const user = userEvent.setup()
     renderAt('/knowledge')
-    await screen.findByText('产品手册')
-    await user.click(screen.getByRole('button', { name: /新建知识库/ }))
-    const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
-    await waitFor(() =>
-      expect(within(dialog).getByRole('option', { name: '客户案例' })).toBeInTheDocument(),
-    )
-    await user.type(within(dialog).getByLabelText('名称'), '客户手册')
-    await user.selectOptions(
-      within(dialog).getByLabelText('索引模型（嵌入模型）'),
-      embeddingModel.id,
-    )
-    await user.selectOptions(within(dialog).getByLabelText('文件夹（选填）'), customerFolder.id)
-    await user.click(within(dialog).getByRole('button', { name: '创建知识库' }))
+    await screen.findByRole('button', { name: '打开文件夹 产品资料' })
+    await user.click(screen.getByRole('button', { name: '打开文件夹 产品资料' }))
+    await screen.findByRole('complementary', { name: '文件夹信息' })
+
+    await user.click(screen.getAllByRole('button', { name: /新建知识库/ })[0]!)
+    const dialog = await screen.findByRole('dialog', { name: '创建知识库' })
+    await user.type(within(dialog).getByLabelText('头像 & 名称'), '客户手册')
+    await user.selectOptions(within(dialog).getByLabelText('索引模型'), embeddingModel.id)
+    await user.click(within(dialog).getByRole('button', { name: '创建' }))
     await waitFor(() =>
       expect(createKb).toHaveBeenCalledWith(
         expect.objectContaining({
           name: '客户手册',
           embedding_model_id: embeddingModel.id,
-          folder_id: customerFolder.id,
+          folder_id: productFolder.id,
         }),
       ),
     )
@@ -498,14 +482,9 @@ describe('KnowledgeListPage', () => {
     expect(screen.queryByText('还没有知识库')).not.toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: /新建知识库/ })[0]!)
-    const dialog = await screen.findByRole('dialog', { name: '新建知识库' })
+    const dialog = await screen.findByRole('dialog', { name: '创建知识库' })
     expect(await within(dialog).findByText('还没有可用的嵌入模型')).toBeInTheDocument()
-    await user.type(within(dialog).getByLabelText('名称'), '待恢复知识库')
-    await user.type(within(dialog).getByLabelText('描述'), '保留这段描述')
-    await waitFor(() =>
-      expect(within(dialog).getByRole('option', { name: '产品资料' })).toBeInTheDocument(),
-    )
-    await user.selectOptions(within(dialog).getByLabelText('文件夹（选填）'), productFolder.id)
+    await user.type(within(dialog).getByLabelText('头像 & 名称'), '待恢复知识库')
 
     await user.click(within(dialog).getAllByRole('button', { name: '去添加嵌入模型' })[0]!)
     expect(await screen.findByTestId('location-probe')).toHaveTextContent(
@@ -513,35 +492,22 @@ describe('KnowledgeListPage', () => {
     )
     const saved = JSON.parse(window.sessionStorage.getItem(KB_CREATE_DRAFT_KEY) ?? '{}') as {
       name?: string
-      description?: string
-      folder_id?: string
     }
     expect(saved.name).toBe('待恢复知识库')
-    expect(saved.description).toBe('保留这段描述')
-    expect(saved.folder_id).toBe(productFolder.id)
 
     view.unmount()
     renderAt('/knowledge?create=1')
-    const restored = await screen.findByRole('dialog', { name: '新建知识库' })
-    await waitFor(() => expect(within(restored).getByLabelText('名称')).toHaveValue('待恢复知识库'))
+    const restored = await screen.findByRole('dialog', { name: '创建知识库' })
     await waitFor(() =>
-      expect(within(restored).getByLabelText('文件夹（选填）')).toHaveValue(productFolder.id),
+      expect(within(restored).getByLabelText('头像 & 名称')).toHaveValue('待恢复知识库'),
     )
-    expect(within(restored).getByLabelText('描述')).toHaveValue('保留这段描述')
   })
 })
 
 describe('UploadDocumentsModal', () => {
   it('rejects unsupported files immediately without calling the upload API', async () => {
     const user = userEvent.setup({ applyAccept: false })
-    render(
-      <UploadDocumentsModal
-        kbId={baseKb.id}
-        kbName={baseKb.name}
-        onClose={vi.fn()}
-        onChanged={vi.fn()}
-      />,
-    )
+    render(<UploadDocumentsModal kbId={baseKb.id} onClose={vi.fn()} onChanged={vi.fn()} />)
     await user.upload(
       screen.getByLabelText('选择上传文件'),
       new File(['bad'], 'payload.exe', { type: 'application/octet-stream' }),
@@ -569,14 +535,7 @@ describe('UploadDocumentsModal', () => {
     })
     const user = userEvent.setup()
     const onChanged = vi.fn()
-    render(
-      <UploadDocumentsModal
-        kbId={baseKb.id}
-        kbName={baseKb.name}
-        onClose={vi.fn()}
-        onChanged={onChanged}
-      />,
-    )
+    render(<UploadDocumentsModal kbId={baseKb.id} onClose={vi.fn()} onChanged={onChanged} />)
     const file = new File(['# 指南\n退款政策说明'], '指南.md', { type: 'text/markdown' })
     await user.upload(screen.getByLabelText('选择上传文件'), file)
     expect(screen.getByText('待上传')).toBeInTheDocument()
@@ -607,10 +566,10 @@ describe('KnowledgeDetailPage', () => {
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}`)
 
-    expect(await screen.findByRole('heading', { name: '产品手册', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '产品手册' })).toBeInTheDocument()
     expect(await screen.findByText('退款政策.md')).toBeInTheDocument()
 
-    const embeddingSelect = await screen.findByLabelText('索引模型')
+    const embeddingSelect = await screen.findByLabelText(/索引模型/)
     await waitFor(() => expect(embeddingSelect).toBeEnabled())
     await user.selectOptions(embeddingSelect, alternativeEmbeddingModel.id)
 
@@ -640,11 +599,11 @@ describe('KnowledgeDetailPage', () => {
     expect(screen.getByText(/Embedding API 401/)).toBeInTheDocument()
     expect(screen.getByText(/EMBEDDING_FAILED/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: '测试' }))
+    await user.click(screen.getByRole('tab', { name: '搜索测试' }))
     expect(screen.getByText('知识库正在重建索引，重建完成前无法执行测试。')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '测试' })).toBeDisabled()
 
-    await user.click(screen.getByRole('tab', { name: '文件（1）' }))
+    await user.click(screen.getByRole('tab', { name: '文件' }))
     expect(await screen.findByRole('button', { name: '重试重建' })).toBeInTheDocument()
     reindexKb.mockResolvedValueOnce({ id: 'job-2', type: 'kb_reindex', status: 'queued' })
     await user.click(screen.getByRole('button', { name: '重试重建' }))
@@ -674,11 +633,11 @@ describe('KnowledgeDetailPage', () => {
     updateSearchConfig.mockResolvedValueOnce(updatedConfig)
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}?tab=search`)
-    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await screen.findByRole('heading', { name: '产品手册' })
     const openButton = await screen.findByRole('button', { name: '搜索配置' })
     await waitFor(() => expect(openButton).toBeEnabled())
     await user.click(openButton)
-    const dialog = await screen.findByRole('dialog', { name: '搜索配置' })
+    const dialog = await screen.findByRole('dialog', { name: '知识库搜索配置' })
 
     await user.click(within(dialog).getByRole('radio', { name: '全文检索' }))
     await user.click(within(dialog).getByRole('tab', { name: '搜索过滤' }))
@@ -703,7 +662,7 @@ describe('KnowledgeDetailPage', () => {
     expect(within(dialog).getByLabelText('最低相关度数值')).toHaveValue(0)
 
     getSearchConfig.mockResolvedValue(updatedConfig)
-    await user.click(within(dialog).getByRole('button', { name: '保存配置' }))
+    await user.click(within(dialog).getByRole('button', { name: '完成' }))
     await waitFor(() =>
       expect(updateSearchConfig).toHaveBeenCalledWith(
         baseKb.id,
@@ -718,13 +677,13 @@ describe('KnowledgeDetailPage', () => {
       ),
     )
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '搜索配置' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog', { name: '知识库搜索配置' })).not.toBeInTheDocument(),
     )
 
     const reopen = screen.getByRole('button', { name: '搜索配置' })
     await waitFor(() => expect(reopen).toBeEnabled())
     await user.click(reopen)
-    const persisted = await screen.findByRole('dialog', { name: '搜索配置' })
+    const persisted = await screen.findByRole('dialog', { name: '知识库搜索配置' })
     await user.click(within(persisted).getByRole('tab', { name: '搜索过滤' }))
     await waitFor(() =>
       expect(within(persisted).getByLabelText('引用上限（tokens）')).toHaveValue(1200),
@@ -754,64 +713,28 @@ describe('KnowledgeDetailPage', () => {
     )
   })
 
-  it('downloads the markdown error report for a failed document and surfaces failures', async () => {
+  it('keeps only rename and delete in the file row menu', async () => {
     getKb.mockResolvedValue(baseKb)
-    listDocuments.mockResolvedValue({ items: [failedDoc], next_cursor: null })
-    documentErrorReport.mockResolvedValueOnce({
-      text: '# 文档解析失败说明\n\n- 错误码：PARSE_CORRUPTED',
-      filename: 'document-error-doc-failed.md',
-    })
-    const createObjectURL = vi.fn(() => 'blob:error-report')
-    const revokeObjectURL = vi.fn()
-    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true })
-    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true })
-    let downloadedFilename = ''
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloadedFilename = this.download
-    })
+    listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}`)
 
-    expect(await screen.findByText('损坏文件.pdf')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '文件操作 损坏文件.pdf' }))
-    await user.click(await screen.findByRole('menuitem', { name: '下载错误说明' }))
-    await waitFor(() => expect(documentErrorReport).toHaveBeenCalledWith(failedDoc.id))
-    expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
-    expect(clickSpy).toHaveBeenCalledTimes(1)
-    expect(downloadedFilename).toBe('document-error-doc-failed.md')
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:error-report')
-
-    documentErrorReport.mockRejectedValueOnce(
-      new ApiError(409, 'CONFLICT', '文档未处于失败状态，无需下载错误说明'),
-    )
-    await user.click(screen.getByRole('button', { name: '文件操作 损坏文件.pdf' }))
-    await user.click(await screen.findByRole('menuitem', { name: '下载错误说明' }))
-    expect(await screen.findByText('文档未处于失败状态，无需下载错误说明')).toBeInTheDocument()
-    clickSpy.mockRestore()
+    expect(await screen.findByText('退款政策.md')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '文件操作 退款政策.md' }))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual(['重命名', '删除'])
   })
 
-  it('deletes a knowledge base after typing its name and returns to the list', async () => {
+  it('has no knowledge-base action menu and returns to the list from the breadcrumb', async () => {
     getKb.mockResolvedValue(baseKb)
-    removeKb.mockResolvedValue(undefined)
     const user = userEvent.setup()
-    renderAt(`/knowledge/${baseKb.id}`, <Route path="/" element={<div>首页</div>} />)
-    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    renderAt(`/knowledge/${baseKb.id}`)
+    await screen.findByRole('heading', { name: '产品手册' })
 
-    await user.click(screen.getByRole('button', { name: '知识库操作' }))
-    await user.click(await screen.findByRole('menuitem', { name: '删除知识库' }))
-    const dialog = await screen.findByRole('dialog', { name: '删除知识库' })
-    expect(dialog).toHaveTextContent('请输入知识库名称「产品手册」以确认删除。')
-    const confirmButton = within(dialog).getByRole('button', { name: '确认删除' })
-    expect(confirmButton).toBeDisabled()
-    await user.type(within(dialog).getByLabelText('知识库名称'), '产品手册')
-    expect(confirmButton).toBeEnabled()
-    await user.click(confirmButton)
+    expect(screen.queryByRole('button', { name: '知识库操作' })).not.toBeInTheDocument()
 
-    await waitFor(() => expect(removeKb).toHaveBeenCalledWith(baseKb.id))
+    await user.click(screen.getByRole('button', { name: '返回知识库列表' }))
     expect(await screen.findByRole('button', { name: /新建知识库/ })).toBeInTheDocument()
-    expect(listKb).toHaveBeenCalled()
   })
 
   it('shows hit summary, score and chunk provenance in search test', async () => {
@@ -848,7 +771,7 @@ describe('KnowledgeDetailPage', () => {
     })
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}?tab=search`)
-    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await screen.findByRole('heading', { name: '产品手册' })
     expect(screen.getByText('测试结果将在这里展示')).toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: '输入测试内容' }), '退款多久到账')
     await user.click(screen.getByRole('button', { name: '测试' }))
@@ -894,7 +817,7 @@ describe('KnowledgeDetailPage', () => {
     })
     const user = userEvent.setup()
     renderAt(`/knowledge/${baseKb.id}?tab=search`)
-    await screen.findByRole('heading', { name: '产品手册', level: 1 })
+    await screen.findByRole('heading', { name: '产品手册' })
     await user.type(screen.getByRole('textbox', { name: '输入测试内容' }), '退款原路退回')
     await user.click(screen.getByRole('button', { name: '测试' }))
 
@@ -906,7 +829,7 @@ describe('KnowledgeDetailPage', () => {
     expect(screen.getByText('来源：退款政策.md · 分块 #1')).toBeInTheDocument()
   })
 
-  it('opens the whole-page data card, renders chunks with metadata and edits a chunk', async () => {
+  it('opens the data card, renders chunks with metadata and edits a chunk', async () => {
     getKb.mockResolvedValue(baseKb)
     vi.mocked(kbApi.getDocument).mockResolvedValue(indexedDoc)
     listChunks.mockResolvedValue({
@@ -925,16 +848,13 @@ describe('KnowledgeDetailPage', () => {
     await screen.findByText('退款政策.md')
 
     await user.click(screen.getByRole('button', { name: '退款政策.md' }))
-    expect(
-      await screen.findByRole('heading', { name: '退款政策.md', level: 1 }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('2 组数据，2 组索引')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '元数据' })).toBeInTheDocument()
+    expect(await screen.findByText('2 组数据, 2 组索引')).toBeInTheDocument()
+    expect(screen.getByLabelText('元数据')).toBeInTheDocument()
     expect(screen.getByText('#1')).toBeInTheDocument()
     expect(screen.getByText('本地上传')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '编辑分块 1' }))
-    const editor = screen.getByRole('textbox', { name: '编辑分块 1 内容' })
+    await user.click(screen.getByRole('button', { name: '编辑数据 1' }))
+    const editor = screen.getByRole('textbox', { name: '数据内容' })
     await user.clear(editor)
     await user.type(editor, '退款申请需在签收后 7 天内提交（更新）。')
     await user.click(screen.getByRole('button', { name: '保存' }))
@@ -945,8 +865,8 @@ describe('KnowledgeDetailPage', () => {
     )
 
     await user.click(screen.getByRole('button', { name: '插入' }))
-    const insertDialog = await screen.findByRole('dialog', { name: '插入分块' })
-    await user.type(within(insertDialog).getByLabelText('分块内容'), '新增的补充说明。')
+    const insertDialog = await screen.findByRole('dialog', { name: '退款政策.md' })
+    await user.type(within(insertDialog).getByLabelText('数据内容'), '新增的补充说明。')
     await user.click(within(insertDialog).getByRole('button', { name: '插入' }))
     await waitFor(() =>
       expect(insertChunk).toHaveBeenCalledWith('doc-1', { content: '新增的补充说明。' }),

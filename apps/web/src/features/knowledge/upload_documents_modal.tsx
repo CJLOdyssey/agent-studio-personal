@@ -11,7 +11,6 @@ import { ICON_SIZE } from '../../lib/icon_size'
 
 interface UploadDocumentsModalProps {
   kbId: string
-  kbName: string
   onClose: () => void
   onChanged: () => void
 }
@@ -41,12 +40,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
-export function UploadDocumentsModal({
-  kbId,
-  kbName,
-  onClose,
-  onChanged,
-}: UploadDocumentsModalProps) {
+export function UploadDocumentsModal({ kbId, onClose, onChanged }: UploadDocumentsModalProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const seqRef = useRef(0)
@@ -278,9 +272,9 @@ export function UploadDocumentsModal({
   return (
     <Modal
       open
-      title="上传文档"
-      description={`上传到「${kbName}」；文件会真实上传、解析并建立索引`}
-      size="lg"
+      title="导入文件"
+      size="md"
+      width={560}
       onClose={() => {
         if (submitting && hasActive && items.some((i) => i.status === 'uploading')) return
         onClose()

@@ -42,7 +42,7 @@ const REMOVED_STANDING_COPY: { sentence: string; where: string }[] = [
   },
   {
     sentence: '配置搜索方式、引用上限、结果重排与问题优化；保存后立即生效并在刷新后保持',
-    where: '知识库详情页页脚复述（该句只允许出现在搜索配置弹窗的 description）',
+    where: '搜索配置弹窗与知识库详情页的页脚复述（配置项本身已自解释）',
   },
   {
     sentence: '即可访问 AgentStudio 的所有服务',
@@ -56,8 +56,6 @@ describe('常驻说明文案', () => {
     for (const { file, text } of sources) {
       for (const { sentence, where } of REMOVED_STANDING_COPY) {
         if (!text.includes(sentence)) continue
-        // 同一句允许作为弹窗 description 存在，但页面级不得复用
-        if (sentence.startsWith('配置搜索方式') && file.includes('search_config_modal')) continue
         hits.push(`${file}: ${where}（“${sentence}…”）`)
       }
     }
@@ -88,10 +86,10 @@ describe('常驻说明文案', () => {
     }
   })
 
-  it('同一句话不得在页面与弹窗各写一遍', () => {
+  it('搜索配置说明不再出现在页面或弹窗', () => {
     const page = read('features/knowledge/knowledge_detail_page.tsx')
     expect(page).not.toContain('配置搜索方式、引用上限、结果重排与问题优化')
     const modal = read('features/knowledge/search_config_modal.tsx')
-    expect(modal).toContain('配置搜索方式、引用上限、结果重排与问题优化')
+    expect(modal).not.toContain('配置搜索方式、引用上限、结果重排与问题优化')
   })
 })

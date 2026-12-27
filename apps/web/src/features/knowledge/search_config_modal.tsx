@@ -225,9 +225,9 @@ export function SearchConfigModal({
   return (
     <Modal
       open
-      title="搜索配置"
-      description="配置搜索方式、引用上限、结果重排与问题优化；保存后立即生效并在刷新后保持"
-      size="lg"
+      title="知识库搜索配置"
+      size="md"
+      width={560}
       onClose={onClose}
       busy={mutation.isPending}
       footer={
@@ -238,7 +238,7 @@ export function SearchConfigModal({
             onClick={onClose}
             disabled={mutation.isPending}
           >
-            取消
+            关闭
           </button>
           <button
             type="submit"
@@ -247,7 +247,7 @@ export function SearchConfigModal({
             disabled={mutation.isPending}
           >
             {mutation.isPending && <span className={ui.spinner} aria-hidden="true" />}
-            {mutation.isPending ? '保存中…' : '保存配置'}
+            {mutation.isPending ? '保存中…' : '完成'}
           </button>
         </>
       }
@@ -358,23 +358,23 @@ export function SearchConfigModal({
 
             <div className={styles.configSwitchRow}>
               <div className={styles.switchLabel}>
-                <span className={styles.switchTitle}>结果重排</span>
-                <span className={styles.switchDesc}>
-                  使用重排模型对候选分段进行二次排序，可增强综合排名。
-                  {rerankModels.length === 0 && (
-                    <>
-                      {' '}
-                      暂无可用的重排模型，
-                      <Link
-                        to="/models?type=rerank&from=kb-search-config"
-                        className={styles.inlineLink}
-                      >
-                        去模型服务添加
-                      </Link>
-                      。
-                    </>
-                  )}
+                <span
+                  className={styles.switchTitle}
+                  title="使用重排模型对候选分段进行二次排序，可增强综合排名。"
+                >
+                  结果重排
                 </span>
+                {rerankModels.length === 0 && (
+                  <span className={styles.switchDesc}>
+                    暂无可用重排模型，
+                    <Link
+                      to="/models?type=rerank&from=kb-search-config"
+                      className={styles.inlineLink}
+                    >
+                      去模型服务添加
+                    </Link>
+                  </span>
+                )}
               </div>
               <label className={styles.switch}>
                 <input

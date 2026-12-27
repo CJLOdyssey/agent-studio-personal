@@ -108,16 +108,29 @@ export function SearchTestPanel({
     <div className={styles.testLayout}>
       <div className={styles.testLeft}>
         <form onSubmit={submit}>
-          <label className={ui.label} htmlFor="kb-search-test-query">
-            输入测试内容
-          </label>
+          <div className={styles.testHead}>
+            <label className={styles.testTitle} htmlFor="kb-search-test-query">
+              输入测试内容
+            </label>
+            {onOpenConfig && (
+              <button
+                type="button"
+                className={cn(ui.btn, ui.btnOutline, ui.btnSm)}
+                disabled={!searchConfig}
+                onClick={onOpenConfig}
+              >
+                <Icon name="settings" size={ICON_SIZE.sm} />
+                搜索配置
+              </button>
+            )}
+          </div>
           <textarea
             id="kb-search-test-query"
             className={cn(ui.textarea, styles.searchTextarea)}
             value={query}
             maxLength={512}
             rows={5}
-            placeholder="输入问题或关键词，例如：退款政策是什么？"
+            placeholder="输入需要测试的内容"
             disabled={reindexing || loading}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -125,16 +138,6 @@ export function SearchTestPanel({
             }}
           />
           <div className={styles.testActions}>
-            {onOpenConfig && (
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnOutline)}
-                disabled={!searchConfig}
-                onClick={onOpenConfig}
-              >
-                搜索配置
-              </button>
-            )}
             <button
               type="submit"
               className={cn(ui.btn, ui.btnPrimary)}
@@ -175,9 +178,7 @@ export function SearchTestPanel({
           <h3 className={styles.historyTitle}>测试历史</h3>
           {historyQuery.isLoading ? (
             <p className={styles.historyEmpty}>正在读取…</p>
-          ) : history.length === 0 ? (
-            <p className={styles.historyEmpty}>还没有测试记录</p>
-          ) : (
+          ) : history.length === 0 ? null : (
             <ul className={styles.historyList}>
               {history.slice(0, 10).map((entry) => (
                 <li key={entry.id}>
@@ -228,6 +229,7 @@ export function SearchTestPanel({
             )}
             {result.items.length === 0 ? (
               <div className={styles.testEmpty}>
+                <Icon name="search" size={ICON_SIZE.xl} />
                 <span>没有命中内容，请调整测试内容或确认文件已索引。</span>
               </div>
             ) : (
@@ -257,6 +259,7 @@ export function SearchTestPanel({
           </>
         ) : (
           <div className={styles.testEmpty}>
+            <Icon name="search" size={ICON_SIZE.xl} />
             <span>测试结果将在这里展示</span>
           </div>
         )}

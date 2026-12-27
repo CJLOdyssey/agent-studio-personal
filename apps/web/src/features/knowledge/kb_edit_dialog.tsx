@@ -7,6 +7,11 @@ import { kbErrorText } from './knowledge_utils'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 
+function initialOf(value: string): string {
+  const trimmed = value.trim()
+  return trimmed ? Array.from(trimmed)[0]! : '知'
+}
+
 interface Props {
   open: boolean
   kb: Pick<KnowledgeBase, 'id' | 'name' | 'description'> | null
@@ -14,7 +19,7 @@ interface Props {
   onSaved?: () => void
 }
 
-/** 编辑知识库信息：名称与描述，详情页与列表页共用同一实现。 */
+/** 编辑知识库信息：头像与名称、介绍；对齐基线原型 openEditKbInfoModal。 */
 export function KbEditDialog({ open, kb, onClose, onSaved }: Props) {
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -50,9 +55,10 @@ export function KbEditDialog({ open, kb, onClose, onSaved }: Props) {
     <Modal
       open={open}
       title="编辑信息"
-      description="名称在同一账号内唯一，描述最多 200 字。"
       busy={busy}
       onClose={busy ? () => undefined : onClose}
+      size="sm"
+      width={400}
       footer={
         <>
           <button
@@ -69,31 +75,40 @@ export function KbEditDialog({ open, kb, onClose, onSaved }: Props) {
             disabled={busy || name.trim() === ''}
             onClick={() => void save()}
           >
-            {busy ? '保存中…' : '保存'}
+            {busy ? '保存中…' : '确认'}
           </button>
         </>
       }
     >
-      <label className={ui.label} htmlFor="kb-edit-name">
-        名称
-      </label>
-      <input
-        id="kb-edit-name"
-        className={ui.input}
-        value={name}
-        maxLength={200}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <label className={ui.label} htmlFor="kb-edit-desc">
-        描述
-      </label>
-      <textarea
-        id="kb-edit-desc"
-        className={ui.textarea}
-        value={description}
-        maxLength={200}
-        onChange={(event) => setDescription(event.target.value)}
-      />
+      <div className={styles.editField}>
+        <label className={styles.editLabel} htmlFor="kb-edit-name">
+          头像 &amp; 名称
+        </label>
+        <div className={styles.editNameRow}>
+          <span className={styles.editAvatar} aria-hidden="true">
+            {initialOf(name)}
+          </span>
+          <input
+            id="kb-edit-name"
+            className={ui.input}
+            value={name}
+            maxLength={30}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      </div>
+      <div className={styles.editField}>
+        <label className={styles.editLabel} htmlFor="kb-edit-desc">
+          介绍
+        </label>
+        <textarea
+          id="kb-edit-desc"
+          className={cn(ui.textarea, styles.editDesc)}
+          value={description}
+          maxLength={200}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </div>
       {error && (
         <p className={styles.fieldError} role="alert">
           {error}

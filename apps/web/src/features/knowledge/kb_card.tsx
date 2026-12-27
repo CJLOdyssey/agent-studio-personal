@@ -2,7 +2,7 @@ import type { KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
-import { formatDateTime, formatRelativeTime } from '../../lib/format'
+import { formatDate, formatDateTime } from '../../lib/format'
 import styles from './knowledge.module.css'
 import { KbCheck, KbMenu, type KbMenuItem } from './kb_controls'
 
@@ -70,7 +70,7 @@ export function KbCard({
           <span className={styles.kbCardFootRight}>
             <span className={styles.kbCardTime} title={formatDateTime(kb.updated_at)}>
               <Icon name="clock" size={ICON_SIZE.sm} />
-              {formatRelativeTime(kb.updated_at)}
+              {formatDate(kb.updated_at)}
             </span>
             {!selecting && (
               <KbMenu
@@ -135,7 +135,7 @@ export function FolderCard({
           <span className={styles.kbCardFootRight}>
             <span className={styles.kbCardTime} title={formatDateTime(updatedAt)}>
               <Icon name="clock" size={ICON_SIZE.sm} />
-              {formatRelativeTime(updatedAt)}
+              {formatDate(updatedAt)}
             </span>
             {!selecting && (
               <KbMenu

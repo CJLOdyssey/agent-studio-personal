@@ -40,7 +40,7 @@ export function routeTitle(pathname: string): RouteTitle {
   if (pathname.startsWith('/workspace')) return { title: '我的工作' }
   if (pathname.startsWith('/agents/')) return { title: '智能体详情', parent: '我的智能体' }
   if (pathname.startsWith('/agents')) return { title: '我的智能体' }
-  if (pathname.startsWith('/knowledge/')) return { title: '知识库详情', parent: '知识库' }
+  if (pathname.startsWith('/knowledge/')) return { title: '知识库' }
   if (pathname.startsWith('/knowledge')) return { title: '知识库' }
   if (pathname.startsWith('/resources')) return { title: '资源库' }
   if (pathname.startsWith('/models')) return { title: '模型服务' }

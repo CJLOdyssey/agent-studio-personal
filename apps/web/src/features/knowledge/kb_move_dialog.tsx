@@ -38,8 +38,8 @@ export function KbMoveDialog({ open, kb, folders, foldersLoading, onClose, onSub
   return (
     <Modal
       open={open}
-      title="移动到"
-      description={kb ? `选择「${kb.name}」所在的文件夹` : undefined}
+      title="移动"
+      width={560}
       onClose={busy ? () => undefined : onClose}
       footer={
         <>

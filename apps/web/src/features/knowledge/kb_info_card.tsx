@@ -1,18 +1,19 @@
 import type { KnowledgeBase, Model, Provider } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { cn } from '../../lib/cn'
-import { formatNumber } from '../../lib/format'
 import { ICON_SIZE } from '../../lib/icon_size'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { isUsableModel, modelName } from './knowledge_utils'
 
+function initialOf(name: string): string {
+  return Array.from(name.trim())[0]?.toUpperCase() ?? '知'
+}
+
 interface Props {
   kb: KnowledgeBase
   models: Model[]
   providers: Provider[]
-  agentNames: string[]
-  agentsLoading: boolean
   embeddingOptions: Model[]
   reindexing: boolean
   onEditInfo: () => void
@@ -21,13 +22,11 @@ interface Props {
   onChangeVlmModel: (modelId: string | null) => void
 }
 
-/** 详情页右侧信息卡：名称、模型三个下拉、文档/分块、引用应用。 */
+/** 详情页右侧信息卡：头像与名称、介绍、知识库 ID、三个模型下拉。 */
 export function KbInfoCard({
   kb,
   models,
   providers,
-  agentNames,
-  agentsLoading,
   embeddingOptions,
   reindexing,
   onEditInfo,
@@ -42,6 +41,9 @@ export function KbInfoCard({
   return (
     <aside className={styles.sideCard} aria-label="知识库信息">
       <div className={styles.sideHead}>
+        <span className={styles.sideAvatar} aria-hidden="true">
+          {initialOf(kb.name)}
+        </span>
         <h2 className={styles.sideName} title={kb.name}>
           {kb.name}
         </h2>
@@ -64,7 +66,9 @@ export function KbInfoCard({
       </div>
 
       <label className={styles.sideField} htmlFor="kb-side-embedding">
-        <span className={styles.sideLabel}>索引模型</span>
+        <span className={styles.sideLabel}>
+          索引模型<span className={styles.sideLabelNote}>（嵌入模型）</span>
+        </span>
         <select
           id="kb-side-embedding"
           className={cn(ui.select, styles.sideSelect)}
@@ -82,14 +86,16 @@ export function KbInfoCard({
       </label>
 
       <label className={styles.sideField} htmlFor="kb-side-agent-model">
-        <span className={styles.sideLabel}>文本理解</span>
+        <span className={styles.sideLabel}>
+          文本理解模型<span className={styles.sideLabelNote}>（对话模型）</span>
+        </span>
         <select
           id="kb-side-agent-model"
           className={cn(ui.select, styles.sideSelect)}
           value={kb.agent_model_id ?? ''}
           onChange={(event) => onChangeAgentModel(event.target.value || null)}
         >
-          <option value="">不指定</option>
+          <option value="">不设置</option>
           {chatModels.map((model) => (
             <option key={model.id} value={model.id}>
               {model.name}
@@ -99,14 +105,16 @@ export function KbInfoCard({
       </label>
 
       <label className={styles.sideField} htmlFor="kb-side-vlm-model">
-        <span className={styles.sideLabel}>图片理解</span>
+        <span className={styles.sideLabel}>
+          图片理解模型<span className={styles.sideLabelNote}>（需图片理解能力）</span>
+        </span>
         <select
           id="kb-side-vlm-model"
           className={cn(ui.select, styles.sideSelect)}
           value={kb.vlm_model_id ?? ''}
           onChange={(event) => onChangeVlmModel(event.target.value || null)}
         >
-          <option value="">不指定</option>
+          <option value="">不设置</option>
           {chatModels.map((model) => (
             <option key={model.id} value={model.id}>
               {model.name}
@@ -114,20 +122,6 @@ export function KbInfoCard({
           ))}
         </select>
       </label>
-
-      <div className={styles.divider} />
-      <div className={styles.sideField}>
-        <span className={styles.sideLabel}>文档 / 分块</span>
-        <span className={styles.sideValue}>
-          {formatNumber(kb.document_count)} / {formatNumber(kb.chunk_count)}
-        </span>
-      </div>
-      <div className={styles.sideField}>
-        <span className={styles.sideLabel}>应用</span>
-        <span className={styles.sideValue} title={agentNames.join('、')}>
-          {agentsLoading ? '读取中…' : formatNumber(agentNames.length)}
-        </span>
-      </div>
     </aside>
   )
 }

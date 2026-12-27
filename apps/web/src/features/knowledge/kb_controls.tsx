@@ -118,25 +118,29 @@ export function KbSwitch({ checked, disabled, label, onChange }: SwitchProps) {
 
 interface CheckProps {
   checked: boolean
+  /** 部分选中：表头全选勾选框用 */
+  indeterminate?: boolean
   label: string
   onChange: (next: boolean) => void
 }
 
 /** 行/卡片勾选框，用于批量管理。 */
-export function KbCheck({ checked, label, onChange }: CheckProps) {
+export function KbCheck({ checked, indeterminate, label, onChange }: CheckProps) {
+  const mixed = !checked && Boolean(indeterminate)
   return (
     <button
       type="button"
       role="checkbox"
-      aria-checked={checked}
+      aria-checked={mixed ? 'mixed' : checked}
       aria-label={label}
-      className={cn(styles.check, checked && styles.checkOn)}
+      className={cn(styles.check, checked && styles.checkOn, mixed && styles.checkMixed)}
       onClick={(event) => {
         event.stopPropagation()
         onChange(!checked)
       }}
     >
       {checked && <Icon name="check" size={ICON_SIZE.xs} />}
+      {mixed && <span className={styles.checkDash} aria-hidden="true" />}
     </button>
   )
 }

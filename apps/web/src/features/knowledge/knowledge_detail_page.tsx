@@ -1,20 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  jobsApi,
-  kbApi,
-  modelsApi,
-  type KBFolder,
-  type KbDocument,
-  type KnowledgeBase,
-} from '../../api/endpoints'
+import { jobsApi, kbApi, modelsApi, type KbDocument, type KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { Modal } from '../../components/ui/modal'
 import { useToast } from '../../components/ui/toast'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
-import { downloadCsv } from '../../lib/download_csv'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { SearchConfigModal } from './search_config_modal'
@@ -22,23 +14,14 @@ import { SearchTestPanel } from './search_test_panel'
 import { UploadDocumentsModal } from './upload_documents_modal'
 import { KbDocumentsTab } from './kb_documents_tab'
 import { KbInfoCard } from './kb_info_card'
-import { KbMenu } from './kb_controls'
 import { KbDataCard } from './kb_data_card'
-import {
-  docStatusLabel,
-  isUsableModel,
-  kbErrorText,
-  kbStatusLabel,
-  modelName,
-} from './knowledge_utils'
+import { KbMetaCard } from './kb_meta_card'
+import { KbEditDialog } from './kb_edit_dialog'
+import { isUsableModel, kbErrorText, modelName } from './knowledge_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { SkeletonList } from '../../components/ui/skeleton'
 
 type DetailTab = 'files' | 'search'
-
-function initialOf(name: string): string {
-  return Array.from(name.trim())[0]?.toUpperCase() ?? '知'
-}
 
 export function KnowledgeDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -51,14 +34,9 @@ export function KnowledgeDetailPage() {
   const dataDocId = searchParams.get('doc')
 
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [docQuery, setDocQuery] = useState('')
   const [searchConfigOpen, setSearchConfigOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
-  const [editName, setEditName] = useState('')
-  const [editDesc, setEditDesc] = useState('')
-  const [moveOpen, setMoveOpen] = useState(false)
-  const [moveTarget, setMoveTarget] = useState<string>('root')
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [targetEmbedding, setTargetEmbedding] = useState('')
   const [confirmEmbedding, setConfirmEmbedding] = useState(false)
   const [retryingReindex, setRetryingReindex] = useState(false)
@@ -86,16 +64,6 @@ export function KnowledgeDetailPage() {
   })
   const models = useMemo(() => modelsQuery.data?.items ?? [], [modelsQuery.data])
   const providers = useMemo(() => providersQuery.data?.items ?? [], [providersQuery.data])
-
-  const agentsQuery = useQuery({
-    queryKey: ['kb', id, 'agents'],
-    queryFn: () => kbApi.listAgents(id!),
-    enabled: Boolean(id),
-  })
-  const agentNames = useMemo(
-    () => (agentsQuery.data?.items ?? []).map((item) => item.name ?? '未命名应用'),
-    [agentsQuery.data],
-  )
 
   const reindexJobId = kb?.status === 'reindexing' ? (kb.reindex_job_id ?? null) : null
   const jobQuery = useQuery({
@@ -132,12 +100,6 @@ export function KnowledgeDetailPage() {
     queryKey: ['kb', id, 'document', dataDocId],
     queryFn: () => kbApi.getDocument(dataDocId!),
     enabled: Boolean(dataDocId),
-  })
-
-  const foldersQuery = useQuery({
-    queryKey: ['kb-folders'],
-    queryFn: () => kbApi.listFolders(),
-    enabled: moveOpen,
   })
 
   const invalidateKb = () => {
@@ -262,112 +224,10 @@ export function KnowledgeDetailPage() {
   const jobProgress =
     job?.progress == null ? null : Math.max(0, Math.min(100, Math.round(job.progress)))
   const uploadDisabled = isReindexing
-  const folders: KBFolder[] = foldersQuery.data?.items ?? []
-
-  if (dataDocId && dataDocQuery.data) {
-    return (
-      <div className={styles.page}>
-        <KbDataCard
-          kbId={kb.id}
-          kbName={kb.name}
-          document={dataDocQuery.data}
-          reindexing={isReindexing}
-          onBack={() => setParam((params) => params.delete('doc'))}
-          onDeleted={() => setParam((params) => params.delete('doc'))}
-        />
-      </div>
-    )
-  }
-
-  const exportDocList = () => {
-    const rows: string[][] = [['文件名称', '状态', '分块数', '创建时间', '更新时间']]
-    for (const doc of docs) {
-      rows.push([
-        doc.name,
-        doc.status === 'indexed' && doc.enabled === false ? '已停用' : docStatusLabel(doc.status),
-        String(doc.chunk_count ?? 0),
-        doc.created_at ?? '',
-        doc.updated_at ?? '',
-      ])
-    }
-    downloadCsv(`${kb.name}-文件清单.csv`, rows)
-    toast('已导出文件清单', 'success')
-  }
+  const dataDoc = dataDocQuery.data
 
   return (
     <div className={styles.page}>
-      <div className={styles.detailHeader}>
-        <button type="button" className={styles.backLink} onClick={() => navigate('/knowledge')}>
-          <Icon name="arrow-left" size={ICON_SIZE.md} />
-          返回知识库
-        </button>
-        <div className={styles.detailHero}>
-          <div className={styles.heroMain}>
-            <span className={styles.heroIcon} aria-hidden="true">
-              {initialOf(kb.name)}
-            </span>
-            <div className={styles.heroText}>
-              <div className={styles.heroTitleRow}>
-                <h1 className={styles.heroTitle}>{kb.name}</h1>
-                <span
-                  className={cn(
-                    styles.statusDot,
-                    kb.status === 'ready' ? styles.statusDotGreen : styles.statusDotAmber,
-                  )}
-                  aria-hidden="true"
-                />
-                <span className={styles.heroStatus}>{kbStatusLabel(kb.status)}</span>
-              </div>
-              <p className={styles.heroDesc}>{kb.description?.trim() || '这个知识库还没有介绍'}</p>
-            </div>
-          </div>
-          <div className={styles.heroActions}>
-            <button
-              type="button"
-              className={cn(ui.btn, ui.btnPrimary)}
-              onClick={() => setUploadOpen(true)}
-              disabled={uploadDisabled}
-              title={uploadDisabled ? '知识库正在重建索引，完成后再导入文件' : undefined}
-            >
-              <Icon name="plus" size={ICON_SIZE.md} />
-              导入文件
-            </button>
-            <KbMenu
-              label="知识库操作"
-              items={[
-                {
-                  key: 'edit',
-                  label: '编辑信息',
-                  onSelect: () => {
-                    setEditName(kb.name)
-                    setEditDesc(kb.description ?? '')
-                    setEditOpen(true)
-                  },
-                },
-                {
-                  key: 'move',
-                  label: '移动到文件夹',
-                  onSelect: () => {
-                    setMoveTarget(kb.folder_id ?? 'root')
-                    setMoveOpen(true)
-                  },
-                },
-                { key: 'export', label: '导出文件清单', onSelect: exportDocList },
-                {
-                  key: 'delete',
-                  label: '删除知识库',
-                  danger: true,
-                  onSelect: () => {
-                    setDeleteConfirmText('')
-                    setDeleteOpen(true)
-                  },
-                },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
-
       {isReindexing && !jobFailed && (
         <div className={styles.banner} role="status" data-testid="kb-reindex-banner">
           <span className={ui.spinner} aria-hidden="true" />
@@ -422,239 +282,179 @@ export function KnowledgeDetailPage() {
 
       <div className={styles.detailLayout}>
         <section className={styles.mainCard} aria-label="知识库内容">
-          <div className={styles.tabs} role="tablist" aria-label="知识库详情视图">
-            {(['files', 'search'] as DetailTab[]).map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="tab"
-                id={`kb-tab-${item}`}
-                aria-selected={tab === item}
-                aria-controls={`kb-panel-${item}`}
-                tabIndex={tab === item ? 0 : -1}
-                className={cn(styles.tab, tab === item && styles.tabActive)}
-                onClick={() =>
-                  setParam((params) =>
-                    item === 'files' ? params.delete('tab') : params.set('tab', item),
-                  )
-                }
-              >
-                {item === 'files' ? `文件（${formatNumber(kb.document_count)}）` : '测试'}
-              </button>
-            ))}
+          <div className={styles.navbar}>
+            <div className={styles.navLeft}>
+              {dataDocId ? (
+                <button
+                  type="button"
+                  className={styles.backBtn}
+                  aria-label="返回文件"
+                  title="返回文件"
+                  onClick={() => setParam((params) => params.delete('doc'))}
+                >
+                  <Icon name="arrow-left" size={ICON_SIZE.sm} />
+                </button>
+              ) : (
+                <div className={styles.breadcrumb}>
+                  <button
+                    type="button"
+                    className={styles.crumbLink}
+                    aria-label="返回知识库列表"
+                    onClick={() => navigate('/knowledge')}
+                  >
+                    知识库
+                  </button>
+                  <span className={styles.crumbSep} aria-hidden="true">
+                    /
+                  </span>
+                  <span className={styles.crumbCurrent} title={kb.name}>
+                    {kb.name}
+                  </span>
+                </div>
+              )}
+            </div>
+            {!dataDocId && (
+              <div className={styles.tabs} role="tablist" aria-label="知识库详情视图">
+                {(['files', 'search'] as DetailTab[]).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    id={`kb-tab-${item}`}
+                    aria-selected={tab === item}
+                    aria-controls={`kb-panel-${item}`}
+                    tabIndex={tab === item ? 0 : -1}
+                    className={cn(styles.tab, tab === item && styles.tabActive)}
+                    onClick={() =>
+                      setParam((params) =>
+                        item === 'files' ? params.delete('tab') : params.set('tab', item),
+                      )
+                    }
+                  >
+                    {item === 'files' ? '文件' : '搜索测试'}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className={styles.navRight} />
           </div>
 
-          {tab === 'files' ? (
-            <div id="kb-panel-files" role="tabpanel" aria-labelledby="kb-tab-files">
-              <KbDocumentsTab
-                kbId={kb.id}
-                docs={docs}
-                totalCount={kb.document_count ?? docs.length}
-                isLoading={docsQuery.isLoading}
-                isError={docsQuery.isError}
-                error={docsQuery.error}
-                reindexing={isReindexing}
-                hasNextPage={Boolean(docsQuery.hasNextPage)}
-                isFetchingNextPage={docsQuery.isFetchingNextPage}
-                onRetry={() => void docsQuery.refetch()}
-                onLoadMore={() => void docsQuery.fetchNextPage()}
-                onOpenData={(doc: KbDocument) => setParam((params) => params.set('doc', doc.id))}
-                onChanged={invalidateKb}
-              />
-            </div>
-          ) : (
-            <div id="kb-panel-search" role="tabpanel" aria-labelledby="kb-tab-search">
-              <SearchTestPanel
-                kb={kb}
-                searchConfig={searchConfig}
-                searchConfigLoading={searchConfigQuery.isLoading}
-                searchConfigError={searchConfigQuery.isError}
-                onOpenConfig={() => setSearchConfigOpen(true)}
-                onRetryConfig={() => void searchConfigQuery.refetch()}
-              />
-            </div>
-          )}
+          <div className={styles.mainBody}>
+            {dataDocId && dataDoc ? (
+              <div className={styles.tabPanel}>
+                <KbDataCard
+                  kbId={kb.id}
+                  document={dataDoc}
+                  reindexing={isReindexing}
+                  onRetrain={() => setUploadOpen(true)}
+                  onDeleted={() => setParam((params) => params.delete('doc'))}
+                />
+              </div>
+            ) : tab === 'files' ? (
+              <div
+                id="kb-panel-files"
+                role="tabpanel"
+                aria-labelledby="kb-tab-files"
+                className={styles.tabPanel}
+              >
+                <div className={styles.colHead}>
+                  <div className={styles.colHeadLeft}>
+                    <span className={styles.colTitle}>
+                      <Icon name="list" size={ICON_SIZE.md} />
+                      <b>文件({formatNumber(kb.document_count ?? docs.length)})</b>
+                    </span>
+                    <label className={styles.colSearch}>
+                      <Icon name="search" size={ICON_SIZE.md} className={styles.searchIcon} />
+                      <input
+                        type="search"
+                        className={cn(ui.input, styles.colSearchInput)}
+                        placeholder="搜索"
+                        aria-label="搜索文件名称"
+                        value={docQuery}
+                        onChange={(event) => setDocQuery(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className={styles.colHeadActions}>
+                    <button
+                      type="button"
+                      className={cn(ui.btn, ui.btnPrimary)}
+                      onClick={() => setUploadOpen(true)}
+                      disabled={uploadDisabled}
+                      title={uploadDisabled ? '知识库正在重建索引，完成后再导入文件' : undefined}
+                    >
+                      <Icon name="plus" size={ICON_SIZE.md} />
+                      导入文件
+                    </button>
+                  </div>
+                </div>
+                <KbDocumentsTab
+                  kbId={kb.id}
+                  docs={docs}
+                  totalCount={kb.document_count ?? docs.length}
+                  isLoading={docsQuery.isLoading}
+                  isError={docsQuery.isError}
+                  error={docsQuery.error}
+                  reindexing={isReindexing}
+                  hasNextPage={Boolean(docsQuery.hasNextPage)}
+                  isFetchingNextPage={docsQuery.isFetchingNextPage}
+                  query={docQuery}
+                  onRetry={() => void docsQuery.refetch()}
+                  onLoadMore={() => void docsQuery.fetchNextPage()}
+                  onOpenData={(doc: KbDocument) => setParam((params) => params.set('doc', doc.id))}
+                  onChanged={invalidateKb}
+                />
+              </div>
+            ) : (
+              <div
+                id="kb-panel-search"
+                role="tabpanel"
+                aria-labelledby="kb-tab-search"
+                className={styles.tabPanel}
+              >
+                <SearchTestPanel
+                  kb={kb}
+                  searchConfig={searchConfig}
+                  searchConfigLoading={searchConfigQuery.isLoading}
+                  searchConfigError={searchConfigQuery.isError}
+                  onOpenConfig={() => setSearchConfigOpen(true)}
+                  onRetryConfig={() => void searchConfigQuery.refetch()}
+                />
+              </div>
+            )}
+          </div>
         </section>
 
-        <KbInfoCard
-          kb={kb}
-          models={models}
-          providers={providers}
-          agentNames={agentNames}
-          agentsLoading={agentsQuery.isLoading}
-          embeddingOptions={embeddingOptions}
-          reindexing={isReindexing}
-          onEditInfo={() => {
-            setEditName(kb.name)
-            setEditDesc(kb.description ?? '')
-            setEditOpen(true)
-          }}
-          onChangeEmbedding={(modelId) => {
-            setTargetEmbedding(modelId)
-            setConfirmEmbedding(true)
-          }}
-          onChangeAgentModel={(modelId) =>
-            patchKbMutation.mutate({ agent_model_id: modelId ?? undefined })
-          }
-          onChangeVlmModel={(modelId) =>
-            patchKbMutation.mutate({ vlm_model_id: modelId ?? undefined })
-          }
-        />
+        {dataDocId && dataDoc ? (
+          <KbMetaCard document={dataDoc} />
+        ) : (
+          <KbInfoCard
+            kb={kb}
+            models={models}
+            providers={providers}
+            embeddingOptions={embeddingOptions}
+            reindexing={isReindexing}
+            onEditInfo={() => setEditOpen(true)}
+            onChangeEmbedding={(modelId) => {
+              setTargetEmbedding(modelId)
+              setConfirmEmbedding(true)
+            }}
+            onChangeAgentModel={(modelId) =>
+              patchKbMutation.mutate({ agent_model_id: modelId ?? undefined })
+            }
+            onChangeVlmModel={(modelId) =>
+              patchKbMutation.mutate({ vlm_model_id: modelId ?? undefined })
+            }
+          />
+        )}
       </div>
 
-      {editOpen && (
-        <Modal
-          open
-          title="编辑信息"
-          description="名称在同一账号内唯一，描述最多 200 字。"
-          busy={patchKbMutation.isPending}
-          onClose={() => setEditOpen(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnOutline)}
-                onClick={() => setEditOpen(false)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnPrimary)}
-                disabled={patchKbMutation.isPending || editName.trim() === ''}
-                onClick={async () => {
-                  await patchKbMutation.mutateAsync({
-                    name: editName.trim(),
-                    description: editDesc.trim(),
-                  })
-                  toast('知识库信息已更新', 'success')
-                  setEditOpen(false)
-                }}
-              >
-                保存
-              </button>
-            </>
-          }
-        >
-          <label className={ui.label} htmlFor="kb-edit-name">
-            名称
-          </label>
-          <input
-            id="kb-edit-name"
-            className={ui.input}
-            value={editName}
-            onChange={(event) => setEditName(event.target.value)}
-          />
-          <label className={ui.label} htmlFor="kb-edit-desc">
-            描述
-          </label>
-          <textarea
-            id="kb-edit-desc"
-            className={ui.textarea}
-            value={editDesc}
-            onChange={(event) => setEditDesc(event.target.value)}
-          />
-        </Modal>
-      )}
-
-      {moveOpen && (
-        <Modal
-          open
-          title="移动到文件夹"
-          busy={patchKbMutation.isPending}
-          onClose={() => setMoveOpen(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnOutline)}
-                onClick={() => setMoveOpen(false)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnPrimary)}
-                disabled={patchKbMutation.isPending}
-                onClick={async () => {
-                  await patchKbMutation.mutateAsync({
-                    folder_id: moveTarget === 'root' ? undefined : moveTarget,
-                  })
-                  toast('已移动知识库', 'success')
-                  setMoveOpen(false)
-                }}
-              >
-                移动
-              </button>
-            </>
-          }
-        >
-          {foldersQuery.isLoading ? (
-            <SkeletonList rows={3} label="正在读取文件夹…" />
-          ) : folders.length === 0 ? (
-            <p className={styles.settingNote}>还没有文件夹，可先到列表页新建文件夹。</p>
-          ) : (
-            <div className={styles.folderPickList} role="radiogroup" aria-label="选择目标文件夹">
-              {[{ id: 'root', name: '根目录' }, ...folders].map((folder) => (
-                <label key={folder.id} className={styles.folderPickItem}>
-                  <input
-                    type="radio"
-                    name="kb-move-folder"
-                    value={folder.id}
-                    checked={moveTarget === folder.id}
-                    onChange={() => setMoveTarget(folder.id)}
-                  />
-                  <span>{folder.name}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </Modal>
-      )}
-
-      {deleteOpen && (
-        <Modal
-          open
-          title="删除知识库"
-          description="删除后全部文件、分块与测试记录会一并清除，且不可恢复。"
-          onClose={() => setDeleteOpen(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnOutline)}
-                onClick={() => setDeleteOpen(false)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnDanger)}
-                disabled={deleteConfirmText.trim() !== kb.name}
-                onClick={async () => {
-                  await kbApi.remove(kb.id)
-                  toast(`知识库「${kb.name}」已删除`, 'success')
-                  await queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] })
-                  navigate('/knowledge', { replace: true })
-                }}
-              >
-                确认删除
-              </button>
-            </>
-          }
-        >
-          <p className={styles.settingNote}>请输入知识库名称「{kb.name}」以确认删除。</p>
-          <label className={ui.label} htmlFor="kb-delete-confirm">
-            知识库名称
-          </label>
-          <input
-            id="kb-delete-confirm"
-            className={ui.input}
-            value={deleteConfirmText}
-            onChange={(event) => setDeleteConfirmText(event.target.value)}
-          />
-        </Modal>
-      )}
+      <KbEditDialog
+        open={editOpen}
+        kb={kb}
+        onClose={() => setEditOpen(false)}
+        onSaved={invalidateKb}
+      />
 
       {searchConfigOpen && searchConfig && (
         <SearchConfigModal
@@ -675,7 +475,6 @@ export function KnowledgeDetailPage() {
       {uploadOpen && (
         <UploadDocumentsModal
           kbId={kb.id}
-          kbName={kb.name}
           onClose={() => setUploadOpen(false)}
           onChanged={invalidateKb}
         />

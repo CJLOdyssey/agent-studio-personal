@@ -14,6 +14,8 @@ interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
+  /** 精确宽度（px）。原型对同类弹窗有固定宽度时用它覆盖档位默认值。 */
+  width?: number
   busy?: boolean
 }
 
@@ -28,6 +30,7 @@ export function Modal({
   children,
   footer,
   size = 'md',
+  width,
   busy = false,
 }: ModalProps) {
   const titleId = useId()
@@ -103,6 +106,7 @@ export function Modal({
       <div
         ref={dialogRef}
         className={cn(modalStyles.modal, modalStyles[size])}
+        style={width ? { width } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
