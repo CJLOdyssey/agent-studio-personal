@@ -2242,6 +2242,41 @@ paths:
                 $ref: '#/components/schemas/Document'
         default:
           $ref: '#/components/responses/Error'
+  /documents/{id}/move:
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 移动到另一个知识库；目标库索引模型相同则只改归属，不同则清分块并按目标库模型重建
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - target_kb_id
+              properties:
+                target_kb_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
   /documents/{id}/chunks:
     get:
       tags:
@@ -5384,6 +5419,15 @@ components:
             - 'null'
           minimum: 0
           maximum: 500
+        pdf_parse_mode:
+          type: string
+          enum:
+            - text
+            - vlm
+          description: 解析方式。text 走文本层，vlm 表示由图片理解模型生成描述后入索引
+        title_in_index:
+          type: boolean
+          description: 文档名是否作为标题并入索引内容
         chunk_count:
           type: integer
         char_count:

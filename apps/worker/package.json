@@ -17,6 +17,7 @@
   "dependencies": {
     "@agentstudio/contracts": "workspace:*",
     "@agentstudio/platform": "workspace:*",
+    "@napi-rs/canvas": "1.2.1",
     "bullmq": "6.9.0",
     "exceljs": "4.4.0",
     "ioredis": "6.2.0",

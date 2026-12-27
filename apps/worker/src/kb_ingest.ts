@@ -14,7 +14,12 @@ import {
   kbDocumentErrorRetryable,
   kbIngestQueueJobId,
 } from '@agentstudio/contracts'
-import { buildSearchTsv, type EmbeddingTransport, type ObjectStorage } from '@agentstudio/platform'
+import {
+  buildSearchTsv,
+  estimateTokens,
+  type EmbeddingTransport,
+  type ObjectStorage,
+} from '@agentstudio/platform'
 import {
   KB_PARSE_ERROR_MESSAGES,
   KbParseError,
@@ -28,16 +33,27 @@ import {
   embeddingIndexErrorFields,
   ensureKbChunkEmbeddingIndex,
   loadEmbeddingModelConnection,
+  readMaxTokens,
   resolveKmsConfig,
   type EmbedTextsFn,
   type KmsConfig,
 } from './kb_embedding.js'
-import { chunkCsvQaRows, chunkDocument, type KbChunkDraft, type KbChunkMode } from './kb_chunker.js'
 import {
+  MAX_CHUNK_CHARS,
+  applyDocumentTitle,
+  chunkCsvQaRows,
+  chunkDocument,
+  type KbChunkDraft,
+  type KbChunkMode,
+} from './kb_chunker.js'
+import {
+  QA_SLICE_CHARS,
   extractQaChunks,
   loadChatModelConnection,
   recordQaExtractionUsage,
+  summarizeChunks,
 } from './kb_qa_extract.js'
+import { captionDocumentPages, loadVisionModelConnection } from './kb_vision_caption.js'
 import { connectionFromUrl } from './worker.js'
 
 const DEFAULT_PARSE_TIMEOUT_MS = 30 * 60 * 1000
@@ -104,6 +120,7 @@ interface ChildPayload {
   ok: boolean
   text?: string
   metadata?: Record<string, unknown>
+  pages?: Array<{ page: number; file: string }>
   code?: string
   message?: string
 }
@@ -322,6 +339,7 @@ async function markJobCanceled(input: {
 interface ParsedOutput {
   text: string
   metadata: Record<string, unknown>
+  pages?: Array<{ page: number; file: string }>
 }
 
 function runParseChild(input: {
@@ -392,6 +410,9 @@ function runParseChild(input: {
           resolve({
             text: parsed.text,
             metadata: parsed.metadata && typeof parsed.metadata === 'object' ? parsed.metadata : {},
+            ...(Array.isArray(parsed.pages) && parsed.pages.length > 0
+              ? { pages: parsed.pages }
+              : {}),
           })
         } catch {
           const detail = code === null ? `signal:${signal ?? 'unknown'}` : `exit:${code}`
@@ -479,6 +500,8 @@ async function finalizeIndexed(input: {
   embeddingModelId: string
   embeddingDim: number
   charCount: number
+  pdfParseMode: 'text' | 'vlm'
+  titleInIndex: boolean
   parser: string
   parserVersion: string
   logger?: KbIngestLogger
@@ -571,9 +594,18 @@ async function finalizeIndexed(input: {
     await client.query(
       `UPDATE kb_documents
        SET status = 'indexed', char_count = $3, chunk_count = $4,
+           pdf_parse_mode = $6, title_in_index = $7,
            error_code = NULL, error_message = NULL, updated_at = now()
        WHERE id = $1 AND user_id = $2 AND generation = $5`,
-      [input.documentId, input.userId, input.charCount, input.chunks.length, input.generation],
+      [
+        input.documentId,
+        input.userId,
+        input.charCount,
+        input.chunks.length,
+        input.generation,
+        input.pdfParseMode,
+        input.titleInIndex,
+      ],
     )
     await client.query(
       `UPDATE async_jobs
@@ -835,12 +867,14 @@ export async function processKbIngestJob(input: {
       const res = await client.query<{
         embedding_model_id: string
         agent_model_id: string | null
+        vlm_model_id: string | null
         chunk_mode: KbChunkMode
         chunk_size: number | null
         chunk_overlap: number | null
         source_type: string
       }>(
-        `SELECT kb.embedding_model_id, kb.agent_model_id, d.chunk_mode::text AS chunk_mode,
+        `SELECT kb.embedding_model_id, kb.agent_model_id, kb.vlm_model_id,
+                d.chunk_mode::text AS chunk_mode,
                 d.chunk_size, d.chunk_overlap, d.source_type::text AS source_type
          FROM kb_documents d
          JOIN knowledge_bases kb ON kb.id = d.kb_id AND kb.user_id = d.user_id
@@ -859,7 +893,9 @@ export async function processKbIngestJob(input: {
         errorCode: 'CANCELED',
       }
     }
-    const chunks: KbChunkDraft[] = await (async (): Promise<KbChunkDraft[]> => {
+    // qa 模式降级到普通分块时，把生效模式写回文档元数据（FastGPT 用 chunkMode 记录实际模式）。
+    let qaDegradeReason: string | null = null
+    let chunks: KbChunkDraft[] = await (async (): Promise<KbChunkDraft[]> => {
       if (indexConfig.source_type === 'csv_import') return chunkCsvQaRows(parsed.text)
       if (indexConfig.chunk_mode !== 'qa') {
         return chunkDocument(parsed.text, {
@@ -870,32 +906,73 @@ export async function processKbIngestJob(input: {
           metadata: parsed.metadata,
         })
       }
-      // qa mode outside CSV templates: split with automatic settings first, then let the
-      // file-processing model extract question/answer pairs per slice. Each slice degrades on its
-      // own (FastGPT generateDatasetQa behaviour), so one bad slice never fails the document.
-      const autoChunks = chunkDocument(parsed.text, {
-        mode: 'auto',
-        extension,
-        metadata: parsed.metadata,
-      })
-      const degraded = (reason: string): KbChunkDraft[] =>
-        autoChunks.map((chunk) => ({
+      // qa mode outside CSV templates: split into model-sized slices, then let the file-processing
+      // model extract question/answer pairs per slice. Slice size follows FastGPT
+      // `getLLMMaxChunkSize` = max(model context window, 4000). Each slice degrades on its own
+      // (FastGPT generateDatasetQa behaviour), so one bad slice never fails the document.
+      const autoChunks = (): KbChunkDraft[] =>
+        chunkDocument(parsed.text, {
+          mode: 'auto',
+          extension,
+          metadata: parsed.metadata,
+        })
+      const degraded = (reason: string): KbChunkDraft[] => {
+        qaDegradeReason = reason
+        return autoChunks().map((chunk) => ({
           content: chunk.content,
           token_count: chunk.token_count,
           metadata: { ...chunk.metadata, qa_degraded: true, qa_degrade_reason: reason },
         }))
-      if (autoChunks.length === 0) return []
+      }
       if (!indexConfig.agent_model_id) return degraded('QA_MODEL_NOT_CONFIGURED')
+      let connection: Awaited<ReturnType<typeof loadChatModelConnection>>
       try {
-        const connection = await loadChatModelConnection({
+        connection = await loadChatModelConnection({
           pool,
           userId,
           modelId: indexConfig.agent_model_id,
           kmsConfig: resolveKmsConfig(input.kmsConfig),
         })
+      } catch (err) {
+        logger?.warn(
+          { job_id: job.id, document_id: doc.id, error: errorName(err) },
+          'qa model unavailable, degraded to plain chunks',
+        )
+        return degraded('QA_MODEL_UNAVAILABLE')
+      }
+      // 索引尺寸还受嵌入模型单条上限约束（FastGPT qa 模式 indexSize 取嵌入 maxToken）。
+      // `estimateTokens` 里 CJK 按 1 字符≈1 token，故这里直接把 maxTokens 当字符预算，绝不超限。
+      const embeddingMaxTokens = await withUserContext(pool, userId, async (client) => {
+        const res = await client.query<{ capabilities: unknown }>(
+          `SELECT capabilities FROM models WHERE id = $1 AND user_id = $2`,
+          [indexConfig.embedding_model_id, userId],
+        )
+        return res.rows[0] ? readMaxTokens(res.rows[0].capabilities) : null
+      }).catch(() => null)
+      const charBudget = embeddingMaxTokens ?? Number.POSITIVE_INFINITY
+      const sliceChars = Math.max(
+        200,
+        Math.min(
+          MAX_CHUNK_CHARS,
+          Math.max(connection.contextWindowTokens ?? 0, QA_SLICE_CHARS),
+          charBudget,
+        ),
+      )
+      const sliceChunks = chunkDocument(parsed.text, {
+        mode: 'custom',
+        chunkSize: sliceChars,
+        chunkOverlap: 0,
+        extension,
+        metadata: parsed.metadata,
+      })
+      const slices = (sliceChunks.length > 0 ? sliceChunks : autoChunks()).map(
+        (chunk) => chunk.content,
+      )
+      if (slices.length === 0) return []
+      try {
         const extracted = await extractQaChunks({
           connection,
-          slices: autoChunks.map((chunk) => chunk.content),
+          slices,
         })
         await recordQaExtractionUsage({
           pool,
@@ -922,6 +999,119 @@ export async function processKbIngestJob(input: {
       throw new IngestFailure('PARSE_EMPTY_TEXT', undefined, true)
     }
     await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 40 })
+    // 「增强索引」：auto 模式用文本理解模型给每块生成一行摘要，摘要并入检索文本；失败只丢摘要。
+    if (
+      indexConfig.chunk_mode === 'auto' &&
+      indexConfig.source_type !== 'csv_import' &&
+      indexConfig.agent_model_id &&
+      chunks.length > 0
+    ) {
+      try {
+        const summaryConnection = await loadChatModelConnection({
+          pool,
+          userId,
+          modelId: indexConfig.agent_model_id,
+          kmsConfig: resolveKmsConfig(input.kmsConfig),
+        })
+        const summarized = await summarizeChunks({
+          connection: summaryConnection,
+          texts: chunks.map((chunk) => chunk.content),
+        })
+        if (summarized.summaries.some((summary) => summary)) {
+          chunks = chunks.map((chunk, index) => {
+            const summary = summarized.summaries[index]
+            if (!summary) return chunk
+            const content = `${chunk.content}\n\n【摘要】${summary}`
+            return {
+              content,
+              token_count: estimateTokens(content),
+              metadata: { ...chunk.metadata, summary },
+            }
+          })
+        }
+        await recordQaExtractionUsage({
+          pool,
+          userId,
+          connection: summaryConnection,
+          requestId: job.id,
+          inputTokens: summarized.inputTokens,
+          outputTokens: summarized.outputTokens,
+          usageEstimated: summarized.usageEstimated,
+        }).catch(() => undefined)
+      } catch (err) {
+        logger?.warn(
+          { job_id: job.id, document_id: doc.id, error: errorName(err) },
+          'chunk summary unavailable, indexing without summaries',
+        )
+      }
+    }
+
+    // 「将标题加入索引」：文档名并入首块内容，检索可命中标题；CSV 导入沿用表头语义不并入。
+    const titleInIndex = indexConfig.source_type !== 'csv_import'
+    if (titleInIndex) {
+      chunks = applyDocumentTitle(chunks, doc.name)
+    }
+    // 「PDF增强解析」：有文本层的页走文本层；文本层几乎为空的扫描页交给图片理解模型转写，
+    // 转写块标 source='vlm_caption' 入索引，此时解析方式记为 vlm。
+    let pdfParseMode: 'text' | 'vlm' = 'text'
+    if (indexConfig.vlm_model_id && parsed.pages && parsed.pages.length > 0) {
+      try {
+        const visionConnection = await loadVisionModelConnection({
+          pool,
+          userId,
+          modelId: indexConfig.vlm_model_id,
+          kmsConfig: resolveKmsConfig(input.kmsConfig),
+        })
+        const pageImages: Array<{ page: number; png: Buffer }> = []
+        for (const page of parsed.pages) {
+          const png = await readFile(page.file).catch(() => null)
+          if (png) pageImages.push({ page: page.page, png })
+        }
+        const captioned = await captionDocumentPages({
+          connection: visionConnection,
+          pages: pageImages,
+        })
+        await recordQaExtractionUsage({
+          pool,
+          userId,
+          connection: visionConnection,
+          requestId: job.id,
+          inputTokens: captioned.inputTokens,
+          outputTokens: captioned.outputTokens,
+          usageEstimated: captioned.usageEstimated,
+        }).catch(() => undefined)
+        if (captioned.captions.length > 0) {
+          chunks = [
+            ...chunks,
+            ...captioned.captions.map((caption) => {
+              const content = `【第 ${caption.page} 页图片】\n${caption.text}`
+              return {
+                content,
+                token_count: estimateTokens(content),
+                metadata: { source: 'vlm_caption', page: caption.page },
+              }
+            }),
+          ]
+          pdfParseMode = 'vlm'
+        }
+        if (captioned.failedPages.length > 0) {
+          logger?.warn(
+            {
+              job_id: job.id,
+              document_id: doc.id,
+              pages: captioned.failedPages,
+              code: captioned.errorCode,
+            },
+            'vision caption partially failed',
+          )
+        }
+      } catch (err) {
+        logger?.warn(
+          { job_id: job.id, document_id: doc.id, error: errorName(err) },
+          'vision caption unavailable, kept text layer only',
+        )
+      }
+    }
     const kmsConfig = resolveKmsConfig(input.kmsConfig)
     const connection = await loadEmbeddingModelConnection({
       pool,
@@ -955,6 +1145,13 @@ export async function processKbIngestJob(input: {
       },
     })
     await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 90 })
+    const parsedMeta = qaDegradeReason
+      ? {
+          ...parsed.metadata,
+          chunk_mode_effective: 'auto',
+          qa_degrade_reason: qaDegradeReason,
+        }
+      : parsed.metadata
     const outcome = await finalizeIndexed({
       pool,
       userId,
@@ -962,12 +1159,14 @@ export async function processKbIngestJob(input: {
       kbId,
       jobId: job.id,
       generation: doc.generation,
-      parsed,
+      parsed: { ...parsed, metadata: parsedMeta },
       chunks,
       embeddings,
       embeddingModelId: connection.modelId,
       embeddingDim: connection.embeddingDim,
       charCount,
+      pdfParseMode,
+      titleInIndex,
       parser: parserName,
       parserVersion,
       logger,

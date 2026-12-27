@@ -60,6 +60,12 @@ function kbWith(
 }
 
 function createHarness(input: {
+  kbRows?: Array<{
+    id: string
+    embedding_model_id: string
+    config?: Partial<SearchConfigData>
+    rerank_model_name?: string | null
+  }>
   vectorRows?: CandidateRow[]
   fullTextRows?: CandidateRow[]
   hasChunks?: boolean
@@ -78,6 +84,19 @@ function createHarness(input: {
         return { rows: [{ has: input.hasChunks ?? true }], rowCount: 1 }
       }
       if (sql.includes('FROM knowledge_bases kb')) {
+        if (input.kbRows) {
+          return {
+            rows: input.kbRows.map((row) => ({
+              id: row.id,
+              name: `knowledge-base-${row.id.slice(0, 8)}`,
+              status: 'ready',
+              embedding_model_id: row.embedding_model_id,
+              search_config: { ...DEFAULT_SEARCH_CONFIG, ...row.config },
+              rerank_model_name: row.rerank_model_name ?? null,
+            })),
+            rowCount: input.kbRows.length,
+          }
+        }
         const kb = kbWith()
         return {
           rows: [
@@ -356,5 +375,72 @@ describe('RAG retrieval unit boundaries', () => {
     })
     expect(result.runSteps[0]?.error_code).toBeUndefined()
     expect(noChunks.embedTexts).not.toHaveBeenCalled()
+  })
+
+  it('refuses to merge knowledge bases that use different embedding models without rerank', async () => {
+    const harness = createHarness({
+      kbRows: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          embedding_model_id: '22222222-2222-4222-8222-222222222222',
+        },
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          embedding_model_id: '66666666-6666-4666-8666-666666666666',
+        },
+      ],
+      vectorRows: [VECTOR_ROW, VECTOR_ROW_TWO],
+    })
+    const result = await harness.service.searchForChat({
+      userId: USER_ID,
+      kbIds: ['11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555'],
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(result).toMatchObject({
+      attempted: true,
+      effectiveKbCount: 2,
+      hitCount: 0,
+      citations: [],
+      failureCode: 'KB_CROSS_EMBEDDING_REQUIRES_RERANK',
+    })
+    expect(result.runSteps[0]).toMatchObject({
+      step: 'retrieve_knowledge',
+      status: 'failed',
+      error_code: 'KB_CROSS_EMBEDDING_REQUIRES_RERANK',
+    })
+    expect(harness.embedTexts).not.toHaveBeenCalled()
+  })
+
+  it('merges knowledge bases with different embedding models once any of them enables rerank', async () => {
+    const harness = createHarness({
+      kbRows: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          embedding_model_id: '22222222-2222-4222-8222-222222222222',
+        },
+        {
+          id: '55555555-5555-4555-8555-555555555555',
+          embedding_model_id: '66666666-6666-4666-8666-666666666666',
+          config: {
+            using_rerank: true,
+            rerank_model_id: RERANK_MODEL_ID,
+          },
+          rerank_model_name: 'rerank-model',
+        },
+      ],
+      vectorRows: [VECTOR_ROW, VECTOR_ROW_TWO],
+      fullTextRows: [VECTOR_ROW, VECTOR_ROW_TWO],
+      rerankImpl: async () => [null, null] as never,
+    })
+    const result = await harness.service.searchForChat({
+      userId: USER_ID,
+      kbIds: ['11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555'],
+      query: 'manual',
+      context: CONTEXT,
+    })
+    expect(result.attempted).toBe(true)
+    expect(result.effectiveKbCount).toBe(2)
+    expect(result.failureCode).not.toBe('KB_CROSS_EMBEDDING_REQUIRES_RERANK')
   })
 })

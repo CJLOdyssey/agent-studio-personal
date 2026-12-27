@@ -28,7 +28,10 @@ interface ModelFormModalProps {
 }
 
 type FieldErrors = Partial<
-  Record<'name' | 'model_key' | 'embedding_dim' | 'context_window' | 'max_output_tokens', string>
+  Record<
+    'name' | 'model_key' | 'embedding_dim' | 'context_window' | 'max_output_tokens' | 'max_tokens',
+    string
+  >
 >
 
 type TriState = 'unset' | 'true' | 'false'
@@ -68,6 +71,9 @@ export function ModelFormModal({
   const [status, setStatus] = useState<Model['status']>(model?.status ?? 'enabled')
   const [contextWindow, setContextWindow] = useState(
     typeof baseCaps.context_window === 'number' ? String(baseCaps.context_window) : '',
+  )
+  const [maxTokens, setMaxTokens] = useState(
+    typeof baseCaps.max_tokens === 'number' ? String(baseCaps.max_tokens) : '',
   )
   const [maxOutput, setMaxOutput] = useState(
     typeof baseCaps.max_output_tokens === 'number' ? String(baseCaps.max_output_tokens) : '',
@@ -123,6 +129,10 @@ export function ModelFormModal({
 
     const ctxParsed = parseOptionalPositiveInt(contextWindow)
     const maxOutParsed = parseOptionalPositiveInt(maxOutput)
+    const maxTokensParsed = parseOptionalPositiveInt(maxTokens)
+    if (type === 'embedding' && maxTokensParsed === 'invalid') {
+      errors.max_tokens = '单条最大 Tokens 需为大于 0 的整数'
+    }
     if (ctxParsed === 'invalid') errors.context_window = '请输入大于 0 的整数'
     if (maxOutParsed === 'invalid') errors.max_output_tokens = '请输入大于 0 的整数'
     if (
@@ -140,6 +150,10 @@ export function ModelFormModal({
     else caps.context_window = ctxParsed
     if (maxOutParsed === null) delete caps.max_output_tokens
     else caps.max_output_tokens = maxOutParsed
+    // 单条最大 Tokens 只对嵌入模型有意义：知识库 qa 模式用它限定索引尺寸。
+    if (type === 'embedding' && typeof maxTokensParsed === 'number')
+      caps.max_tokens = maxTokensParsed
+    else delete caps.max_tokens
     if (supportsVision === 'unset') delete caps.supports_vision
     else caps.supports_vision = supportsVision === 'true'
     if (supportsReasoning === 'unset') {
@@ -207,6 +221,8 @@ export function ModelFormModal({
         else if (issue.field === 'capabilities.context_window') next.context_window = issue.message
         else if (issue.field === 'capabilities.max_output_tokens') {
           next.max_output_tokens = issue.message
+        } else if (issue.field === 'capabilities.max_tokens') {
+          next.max_tokens = issue.message
         }
       }
       setFieldErrors(next)
@@ -441,6 +457,37 @@ export function ModelFormModal({
                   {mode === 'edit'
                     ? '向量维度创建后不可修改；如实际维度变化请新建模型'
                     : '需与模型真实输出维度一致（1～16384）'}
+                </span>
+              )}
+            </div>
+          )}
+
+          {type === 'embedding' && (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="model-max-tokens">
+                单条最大 Tokens
+              </label>
+              <input
+                id="model-max-tokens"
+                className={cn(ui.input, fieldErrors.max_tokens && ui.inputError)}
+                type="number"
+                min={1}
+                step={1}
+                value={maxTokens}
+                disabled={busy}
+                aria-invalid={Boolean(fieldErrors.max_tokens)}
+                aria-describedby={
+                  fieldErrors.max_tokens ? 'model-max-tokens-error' : 'model-max-tokens-hint'
+                }
+                onChange={(event) => setMaxTokens(event.target.value)}
+              />
+              {fieldErrors.max_tokens ? (
+                <span id="model-max-tokens-error" className={ui.error} role="alert">
+                  {fieldErrors.max_tokens}
+                </span>
+              ) : (
+                <span id="model-max-tokens-hint" className={ui.hint}>
+                  嵌入模型单条输入上限；知识库按它限定问答对索引尺寸，留空则用默认值
                 </span>
               )}
             </div>

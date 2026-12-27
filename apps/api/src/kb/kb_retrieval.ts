@@ -589,6 +589,60 @@ export class KbRetrievalService {
     }
   }
 
+  /** 问题优化用量：写入 `kb_query_optimize` 事件与当月预算计数；记账失败不影响检索。 */
+  private async recordQueryOptimizeUsage(input: {
+    userId: string
+    modelId: string
+    requestId: string
+    estimatedTokens: number
+  }): Promise<void> {
+    if (input.estimatedTokens <= 0) return
+    try {
+      await this.withUserContext(input.userId, async (client) => {
+        const found = await client.query<{ model_name: string; provider_name: string }>(
+          `SELECT m.name AS model_name, p.name AS provider_name
+           FROM models m
+           JOIN providers p ON p.id = m.provider_id AND p.user_id = m.user_id
+           WHERE m.id = $1 AND m.user_id = $2`,
+          [input.modelId, input.userId],
+        )
+        const row = found.rows[0]
+        if (!row) return
+        await client.query(
+          `INSERT INTO usage_events
+             (user_id, request_id, model_id, model_name, provider_name, source,
+              input_tokens, output_tokens, calls, usage_estimated, cost_estimate, status)
+           VALUES ($1, $2, $3, $4, $5, 'kb_query_optimize', $6, 0, 1, true, 0, 'succeeded')`,
+          [
+            input.userId,
+            input.requestId ? input.requestId.slice(0, 64) : null,
+            input.modelId,
+            row.model_name.slice(0, 100),
+            row.provider_name.slice(0, 40),
+            input.estimatedTokens,
+          ],
+        )
+        await client.query(
+          `INSERT INTO usage_monthly_budget_counters (user_id, month, tokens_used)
+           VALUES ($1, to_char(now() AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM'), $2)
+           ON CONFLICT (user_id, month) DO UPDATE
+           SET tokens_used = usage_monthly_budget_counters.tokens_used + EXCLUDED.tokens_used,
+               updated_at = now()`,
+          [input.userId, input.estimatedTokens],
+        )
+      })
+    } catch (err) {
+      this.logger?.warn(
+        {
+          event: 'kb_query_optimize_usage_failed',
+          error: err instanceof Error ? err.message : String(err),
+          request_id: input.requestId || undefined,
+        },
+        'failed to record query optimize usage',
+      )
+    }
+  }
+
   /**
    * Applies "问题优化" (query extension) once per search call when the KB enables it. Any failure
    * degrades to the original query: retrieval must never fail because the optional step failed.
@@ -615,6 +669,19 @@ export class KbRetrievalService {
       background: config.query_extension_prompt,
       history: input.history,
     })
+    if (outcome.rewritten) {
+      // 问题优化是一次真实的上游 LLM 调用，必须记进用量；估算口径与聊天一致（4 字符≈1 token）。
+      const estimatedTokens = Math.max(
+        1,
+        Math.ceil((input.query.length + (config.query_extension_prompt?.length ?? 0)) / 4),
+      )
+      await this.recordQueryOptimizeUsage({
+        userId: input.userId,
+        modelId: config.query_extension_model_id,
+        requestId: '',
+        estimatedTokens,
+      })
+    }
     return {
       query: outcome.query,
       rewritten: outcome.rewritten,
@@ -769,6 +836,50 @@ export class KbRetrievalService {
     }
     const retrieveStarted = Date.now()
     const loaded = await this.loadEffectiveKbs(userId, kbIds)
+    // 对齐 FastGPT：不同嵌入模型的知识库不能直接混算相似度，必须靠重排归一；
+    // 未启用重排时直接失败，避免出现「同一问题多个库但分数不可比」的静默错果。
+    const embeddingModels = new Set(loaded.effective.map((kb) => kb.embedding_model_id))
+    const hasRerank = loaded.effective.some((kb) => kb.search_config.using_rerank)
+    if (embeddingModels.size > 1 && !hasRerank) {
+      this.logger?.warn(
+        {
+          event: 'kb_chat_retrieve_blocked',
+          error_code: 'KB_CROSS_EMBEDDING_REQUIRES_RERANK',
+          kb_count: loaded.effective.length,
+          request_id: context.requestId,
+        },
+        'cross-embedding knowledge bases require rerank',
+      )
+      return {
+        attempted: true,
+        requestedKbCount: loaded.effective.length + loaded.skippedCount,
+        effectiveKbCount: loaded.effective.length,
+        hitCount: 0,
+        citations: [],
+        contextText: null,
+        runSteps: [
+          {
+            step: 'retrieve_knowledge',
+            status: 'failed',
+            duration_ms: Date.now() - retrieveStarted,
+            kb_names: loaded.effective.map((kb) => kb.name),
+            hit_count: 0,
+            skipped_kb_count: loaded.skippedCount,
+            failed_kb_count: 0,
+            error_code: 'KB_CROSS_EMBEDDING_REQUIRES_RERANK',
+          },
+        ],
+        rerankDegraded: false,
+        skippedKbCount: loaded.skippedCount,
+        failedKbCount: 0,
+        failureCode: 'KB_CROSS_EMBEDDING_REQUIRES_RERANK',
+        truncatedCount: 0,
+        queryRewritten: false,
+        effectiveQuery: null,
+        queryRewriteErrorCode: null,
+        queryRewriteModelId: null,
+      }
+    }
     // One rewrite per search call. The first KB with "问题优化" enabled owns the model and the
     // background text, and every KB recalls with the same rewritten query — N KBs must not mean
     // N upstream calls for the same question.

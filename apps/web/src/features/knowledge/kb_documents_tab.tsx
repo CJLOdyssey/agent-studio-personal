@@ -13,6 +13,8 @@ import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
 import { KbCheck, KbMenu, KbSwitch } from './kb_controls'
 import { docStatusLabel, docStatusTone, kbErrorText } from './knowledge_utils'
+import { downloadCsv } from '../../lib/download_csv'
+import { DocMoveDialog } from './doc_move_dialog'
 
 const PAGE_SIZES = [20, 50, 100] as const
 
@@ -77,6 +79,7 @@ export function KbDocumentsTab({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
   const [selected, setSelected] = useState<string[]>([])
   const [deleteTarget, setDeleteTarget] = useState<KbDocument | null>(null)
+  const [moveTarget, setMoveTarget] = useState<KbDocument | null>(null)
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
   const [renameTarget, setRenameTarget] = useState<KbDocument | null>(null)
   const [renameValue, setRenameValue] = useState('')
@@ -146,6 +149,30 @@ export function KbDocumentsTab({
       invalidate()
     },
     onError: (err) => setActionError(kbErrorText(err, '删除文件失败，请稍后重试')),
+  })
+
+  const exportMutation = useMutation({
+    mutationFn: async (doc: KbDocument) => {
+      const rows: Array<Array<string | number | null | undefined>> = [
+        ['序号', '内容', '字符数', 'Tokens'],
+      ]
+      let cursor: string | undefined
+      for (let guard = 0; guard < 1000; guard += 1) {
+        const page = await kbApi.listChunks(doc.id, { limit: 100, cursor })
+        for (const chunk of page.items) {
+          rows.push([chunk.seq, chunk.content, Array.from(chunk.content).length, chunk.token_count])
+        }
+        if (!page.next_cursor) break
+        cursor = page.next_cursor
+      }
+      return { filename: `${doc.name}-分块.csv`, rows }
+    },
+    onMutate: () => setActionError(null),
+    onSuccess: ({ filename, rows }) => {
+      downloadCsv(filename, rows)
+      toast('已导出分块 CSV', 'success')
+    },
+    onError: (err) => setActionError(kbErrorText(err, '导出分块失败，请稍后重试')),
   })
 
   const allVisibleSelected = visible.length > 0 && visible.every((doc) => selected.includes(doc.id))
@@ -347,6 +374,16 @@ export function KbDocumentsTab({
                           },
                         },
                         {
+                          key: 'export',
+                          label: '导出分块',
+                          onSelect: () => exportMutation.mutate(doc),
+                        },
+                        {
+                          key: 'move',
+                          label: '移动',
+                          onSelect: () => setMoveTarget(doc),
+                        },
+                        {
                           key: 'delete',
                           label: '删除',
                           danger: true,
@@ -481,6 +518,16 @@ export function KbDocumentsTab({
           />
         </Modal>
       )}
+
+      <DocMoveDialog
+        open={moveTarget !== null}
+        document={moveTarget}
+        onClose={() => setMoveTarget(null)}
+        onMoved={() => {
+          toast('文件已移动', 'success')
+          invalidate()
+        }}
+      />
 
       {deleteTarget && (
         <ConfirmDialog

@@ -14,6 +14,27 @@ export interface KbChunkDraft {
   metadata: Record<string, unknown>
 }
 
+/**
+ * 把文档名作为标题并入首块内容（对应 FastGPT collection 的「将标题加入索引」）。
+ * 只改首块，其余块保持原样；名称空白或无分块时原样返回。
+ */
+export function applyDocumentTitle(chunks: KbChunkDraft[], title: string): KbChunkDraft[] {
+  const name = title.trim()
+  if (!name || chunks.length === 0) return chunks
+  const first = chunks[0]
+  if (!first) return chunks
+  const content = `【文档】${name}\n${first.content}`
+  return [
+    {
+      ...first,
+      content,
+      token_count: estimateTokens(content),
+      metadata: { ...first.metadata, title: name },
+    },
+    ...chunks.slice(1),
+  ]
+}
+
 export interface ChunkDocumentOptions {
   mode: KbChunkMode
   chunkSize?: number | null
@@ -22,7 +43,8 @@ export interface ChunkDocumentOptions {
   metadata?: Record<string, unknown>
 }
 
-export const AUTO_CHUNK_TOKENS = 800
+/** 对齐 FastGPT `chunkAutoChunkSize`（training/utils.ts，1000 tokens）。 */
+export const AUTO_CHUNK_TOKENS = 1000
 export const AUTO_CHUNK_OVERLAP_TOKENS = 120
 export const MAX_CHUNK_CHARS = 16000
 

@@ -223,6 +223,12 @@ export class KnowledgeBasesController {
     return this.kbs.retryDocument(userId, id, requestContext(req))
   }
 
+  @Post('documents/:id/move')
+  async moveDocument(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.moveDocument(userId, id, body, requestContext(req))
+  }
+
   @Get('documents/:id/error-report')
   async downloadErrorReport(
     @Param('id') id: string,

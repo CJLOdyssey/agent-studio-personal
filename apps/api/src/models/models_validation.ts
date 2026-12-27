@@ -85,6 +85,8 @@ export const capabilitiesSchema = z
     supports_vision: z.boolean().optional(),
     supports_streaming: z.boolean().optional(),
     supports_tools: z.boolean().optional(),
+    /** 嵌入模型单条输入的最大 token 数；知识库 qa 模式用它限定索引尺寸。 */
+    max_tokens: tokenLimit.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -240,6 +242,13 @@ export const modelCreateSchema = z
         code: 'custom',
         path: ['embedding_dim'],
         message: '仅嵌入模型可设置 embedding_dim',
+      })
+    }
+    if (value.type !== 'embedding' && value.capabilities?.max_tokens !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['capabilities', 'max_tokens'],
+        message: '仅嵌入模型可设置最大输入 token',
       })
     }
   })

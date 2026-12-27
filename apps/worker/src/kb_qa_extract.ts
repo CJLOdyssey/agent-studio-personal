@@ -75,6 +75,8 @@ export interface ChatModelConnection {
   providerName: string
   baseUrl: string
   apiKey: string
+  /** 模型上下文窗口（tokens）；未配置时为 null，调用方回落到 4000 字分片。 */
+  contextWindowTokens: number | null
 }
 
 interface ChatModelRow {
@@ -93,9 +95,10 @@ interface ChatModelRow {
   credential_tag: Buffer | null
   credential_dek_wrapped: string | null
   credential_kms_key_id: string | null
+  capabilities: unknown
 }
 
-async function withUserContext<T>(
+export async function withUserContext<T>(
   pool: Pool,
   userId: string,
   fn: (client: import('pg').PoolClient) => Promise<T>,
@@ -130,7 +133,8 @@ export async function loadChatModelConnection(input: {
               p.id AS provider_id, p.name AS provider_name, p.vendor_option, p.base_url,
               p.key_status::text AS key_status,
               p.credential_ciphertext, p.credential_iv, p.credential_tag,
-              p.credential_dek_wrapped, p.credential_kms_key_id
+              p.credential_dek_wrapped, p.credential_kms_key_id,
+              m.capabilities
        FROM models m
        JOIN providers p ON p.id = m.provider_id AND p.user_id = m.user_id
        WHERE m.id = $1 AND m.user_id = $2`,
@@ -188,7 +192,15 @@ export async function loadChatModelConnection(input: {
     providerName: row.provider_name,
     baseUrl,
     apiKey,
+    contextWindowTokens: readContextWindow(row.capabilities),
   }
+}
+
+/** 读 `models.capabilities.context_window`；缺失或非法时返回 null，由调用方回落默认分片。 */
+export function readContextWindow(capabilities: unknown): number | null {
+  if (!capabilities || typeof capabilities !== 'object') return null
+  const value = (capabilities as Record<string, unknown>).context_window
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : null
 }
 
 export function buildQaPrompt(text: string): string {
@@ -413,4 +425,120 @@ export async function recordQaExtractionUsage(input: {
       [input.userId, input.inputTokens + input.outputTokens],
     )
   })
+}
+
+/** 「增强索引」摘要：`auto` 模式下每块一行摘要，参与检索文本，仍是同一文本理解模型。 */
+export const SUMMARY_MAX_CHARS = 200
+export const SUMMARY_PROMPT = `用一行不超过 ${SUMMARY_MAX_CHARS} 字的中文概括下面这段文档内容，只输出摘要本身，不要引号、不要列表、不要解释。`
+
+export interface ChunkSummaryResult {
+  summaries: Array<string | null>
+  inputTokens: number
+  outputTokens: number
+  usageEstimated: boolean
+  degradeReason: string | null
+}
+
+/** 单块摘要；失败返回 null 由调用方跳过，保证摘要只是增强、不阻断入库。 */
+export async function summarizeChunk(input: {
+  connection: ChatModelConnection
+  text: string
+  timeoutMs?: number
+  fetchImpl?: typeof fetch
+}): Promise<{
+  summary: string | null
+  inputTokens: number
+  outputTokens: number
+  usageEstimated: boolean
+}> {
+  const fetchImpl = input.fetchImpl ?? fetch
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? QA_CALL_TIMEOUT_MS)
+  try {
+    const response = await fetchImpl(
+      `${input.connection.baseUrl.replace(/\/+$/, '')}/chat/completions`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${input.connection.apiKey}`,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({
+          model: input.connection.modelKey,
+          messages: [
+            { role: 'system', content: SUMMARY_PROMPT },
+            { role: 'user', content: input.text.slice(0, 8000) },
+          ],
+          stream: false,
+          temperature: 0,
+          max_tokens: SUMMARY_MAX_CHARS * 2,
+        }),
+        signal: controller.signal,
+      },
+    )
+    if (!response.ok) {
+      throw new QaExtractionError('QA_MODEL_UNAVAILABLE', '文本理解模型暂不可用，摘要已跳过')
+    }
+    const json = (await response.json().catch(() => null)) as {
+      choices?: Array<{ message?: { content?: unknown } }>
+      usage?: { prompt_tokens?: unknown; completion_tokens?: unknown }
+    } | null
+    const content = json?.choices?.[0]?.message?.content
+    const raw = typeof content === 'string' ? content.replace(/\s+/g, ' ').trim() : ''
+    const summary = raw ? raw.slice(0, SUMMARY_MAX_CHARS) : null
+    const promptTokens = Number(json?.usage?.prompt_tokens)
+    const completionTokens = Number(json?.usage?.completion_tokens)
+    const hasUsage = Number.isFinite(promptTokens) && Number.isFinite(completionTokens)
+    return {
+      summary,
+      inputTokens: hasUsage ? promptTokens : estimateTokens(input.text),
+      outputTokens: hasUsage ? completionTokens : estimateTokens(raw),
+      usageEstimated: !hasUsage,
+    }
+  } catch (err) {
+    if (err instanceof QaExtractionError) throw err
+    throw new QaExtractionError('QA_MODEL_UNAVAILABLE', '文本理解模型暂不可用，摘要已跳过')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 逐块摘要：任一块失败只丢该块摘要，不整体失败。 */
+export async function summarizeChunks(input: {
+  connection: ChatModelConnection
+  texts: string[]
+  timeoutMs?: number
+  fetchImpl?: typeof fetch
+  onChunkComplete?: (completed: number, total: number) => Promise<void> | void
+}): Promise<ChunkSummaryResult> {
+  const summaries: Array<string | null> = []
+  let inputTokens = 0
+  let outputTokens = 0
+  let usageEstimated = false
+  let degradeReason: string | null = null
+  for (const [index, text] of input.texts.entries()) {
+    if (text.trim().length === 0) {
+      summaries.push(null)
+      continue
+    }
+    try {
+      const outcome = await summarizeChunk({
+        connection: input.connection,
+        text,
+        ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+        ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
+      })
+      inputTokens += outcome.inputTokens
+      outputTokens += outcome.outputTokens
+      usageEstimated = usageEstimated || outcome.usageEstimated
+      summaries.push(outcome.summary)
+    } catch (err) {
+      degradeReason =
+        degradeReason ?? (err instanceof QaExtractionError ? err.code : 'QA_MODEL_UNAVAILABLE')
+      summaries.push(null)
+    }
+    if (input.onChunkComplete) await input.onChunkComplete(index + 1, input.texts.length)
+  }
+  return { summaries, inputTokens, outputTokens, usageEstimated, degradeReason }
 }

@@ -11,6 +11,7 @@ import {
   extensionFromFileName,
   isSupportedKbExtension,
   parseDocumentFile,
+  renderPdfPageImages,
 } from './kb_parser.js'
 
 function buildPdf(pages: string[]): Buffer {
@@ -273,4 +274,22 @@ describe('kb_parser', () => {
     expect(cleaned.text).toContain('第一页正文内容')
     expect(cleaned.text).toContain('第三页正文内容')
   })
+})
+
+describe('PDF 页图渲染与扫描页判定', () => {
+  it('marks text-less pages as vision pages and renders them to PNG', async () => {
+    const pdf = buildPdf(['x']) // 文本层几乎为空的一页 ≈ 扫描页
+    const dir = await mkdtemp(path.join(tmpdir(), 'kb-vision-'))
+    const file = path.join(dir, 'scan.pdf')
+    await writeFile(file, pdf)
+    const parsed = await parseDocumentFile(file, 'pdf')
+    const visionPages = (parsed?.metadata as { vision_pages?: number[] } | undefined)?.vision_pages
+    expect(visionPages).toEqual([1])
+
+    const shots = await renderPdfPageImages(pdf, visionPages ?? [1], { scale: 1 })
+    expect(shots).toHaveLength(1)
+    expect(shots[0]?.page).toBe(1)
+    expect(shots[0]?.png.subarray(0, 4).toString('hex')).toBe('89504e47')
+    await rm(dir, { recursive: true, force: true })
+  }, 30_000)
 })

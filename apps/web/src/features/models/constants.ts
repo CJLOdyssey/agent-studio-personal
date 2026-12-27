@@ -63,7 +63,11 @@ export function modelStatusBadge(
 
 export function modelSpecText(model: Model): string {
   if (model.type === 'embedding') {
-    return model.embedding_dim ? `${model.embedding_dim} 维` : '未配置维度'
+    const dim = model.embedding_dim ? `${model.embedding_dim} 维` : '未配置维度'
+    const caps = model.capabilities ?? {}
+    return typeof caps.max_tokens === 'number'
+      ? `${dim} · 单条上限 ${formatTokenCount(caps.max_tokens)}`
+      : dim
   }
   if (model.type === 'rerank') return '重排模型'
   const caps = model.capabilities ?? {}

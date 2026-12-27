@@ -32,13 +32,16 @@ export function KbMetaCard({ document }: Props) {
     { label: '来源大小', value: formatBytes(document.size_bytes) },
     { label: '创建时间', value: formatDateTime(document.created_at) },
     { label: '更新时间', value: formatDateTime(document.updated_at) },
-    { label: 'PDF增强解析', value: '未记录' },
+    {
+      label: 'PDF增强解析',
+      value: document.pdf_parse_mode === 'vlm' ? '图片理解模型' : '文本层',
+    },
     { label: '原文长度', value: formatNumber(document.char_count) },
     {
       label: '处理模式',
       value: document.chunk_mode === 'qa' ? '问答对提取' : '分块存储',
     },
-    { label: '将标题加入索引', value: '未记录' },
+    { label: '将标题加入索引', value: document.title_in_index ? '是' : '否' },
     {
       label: '分块大小',
       value: document.chunk_size != null ? formatNumber(document.chunk_size) : '自动',

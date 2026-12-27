@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { AUTO_CHUNK_TOKENS, MAX_CHUNK_CHARS, chunkCsvQaRows, chunkDocument } from './kb_chunker.js'
+import {
+  AUTO_CHUNK_TOKENS,
+  MAX_CHUNK_CHARS,
+  applyDocumentTitle,
+  chunkCsvQaRows,
+  chunkDocument,
+} from './kb_chunker.js'
 
 describe('chunkDocument', () => {
   it('returns no chunks for blank input', () => {
@@ -104,5 +110,21 @@ describe('chunkCsvQaRows', () => {
     const notQa = '# 标题\n普通文本，不是问答 CSV，也不是问答行。'
     expect(chunkDocument(notQa, { mode: 'qa' }).length).toBeGreaterThan(0)
     expect(chunkCsvQaRows(notQa)).toEqual([])
+  })
+})
+
+describe('applyDocumentTitle', () => {
+  it('prefixes only the first chunk and keeps the rest untouched', () => {
+    const chunks = chunkDocument('第一段内容。\n\n第二段内容。', { mode: 'auto' })
+    const titled = applyDocumentTitle(chunks, '退款政策')
+    expect(titled[0]?.content.startsWith('【文档】退款政策\n')).toBe(true)
+    expect(titled[0]?.metadata.title).toBe('退款政策')
+    expect(titled.slice(1)).toEqual(chunks.slice(1))
+  })
+
+  it('returns the same chunks for blank titles or empty input', () => {
+    const chunks = chunkDocument('只有一段。', { mode: 'auto' })
+    expect(applyDocumentTitle(chunks, '   ')).toBe(chunks)
+    expect(applyDocumentTitle([], '标题')).toEqual([])
   })
 })

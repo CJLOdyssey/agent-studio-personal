@@ -149,6 +149,8 @@ export interface Document {
   chunk_mode?: "auto" | "custom" | "qa"
   chunk_size?: number | null
   chunk_overlap?: number | null
+  pdf_parse_mode?: "text" | "vlm"
+  title_in_index?: boolean
   chunk_count?: number
   char_count?: number
   error_code?: string | null
@@ -1623,6 +1625,16 @@ export interface operations {
     body: undefined
     response: Document
     responses: { '202': Document; default: Error }
+  }
+  'POST /documents/{id}/move': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: {
+  target_kb_id: string
+}
+    response: Document
+    responses: { '200': Document; '400': Error; '404': Error; '409': Error; default: Error }
   }
   'GET /documents/{id}/chunks': {
     path: { id: string }

@@ -15,6 +15,7 @@ const connection = {
   providerName: 'Provider',
   baseUrl: 'https://api.example.com',
   apiKey: 'sk-test',
+  maxTokens: null,
 }
 
 function jsonResponse(status: number, payload: unknown) {

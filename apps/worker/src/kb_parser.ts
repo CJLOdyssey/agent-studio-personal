@@ -130,6 +130,62 @@ export function cleanExtractedText(pages: string[]): {
   return { text, pages: ranges, page_count: normalizedPages.length }
 }
 
+/** 单文档送图片理解模型的最大页数，超出部分只保留文本层。 */
+export const PDF_VISION_MAX_PAGES = 20
+/** 文本层字符数低于该值的页视为「扫描页」，值得交给图片理解模型。 */
+const PDF_VISION_MIN_CHARS = 20
+
+function pickVisionPages(pageTexts: string[]): number[] {
+  const pages: number[] = []
+  for (let index = 0; index < pageTexts.length; index += 1) {
+    if (pages.length >= PDF_VISION_MAX_PAGES) break
+    if ((pageTexts[index] ?? '').trim().length < PDF_VISION_MIN_CHARS) pages.push(index + 1)
+  }
+  return pages
+}
+
+/** 把指定 PDF 页渲染成 PNG，供图片理解模型生成描述。 */
+export async function renderPdfPageImages(
+  buffer: Buffer,
+  pages: number[],
+  options: { scale?: number } = {},
+): Promise<Array<{ page: number; png: Buffer }>> {
+  if (pages.length === 0) return []
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const { createCanvas } = await import('@napi-rs/canvas')
+  const loadingTask = pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    useWorkerFetch: false,
+    disableFontFace: true,
+    useSystemFonts: false,
+    verbosity: 0,
+  })
+  const pdf = await loadingTask.promise
+  const scale = options.scale ?? 1.5
+  const rendered: Array<{ page: number; png: Buffer }> = []
+  try {
+    for (const pageNumber of pages) {
+      if (pageNumber < 1 || pageNumber > pdf.numPages) continue
+      const page = await pdf.getPage(pageNumber)
+      const viewport = page.getViewport({ scale })
+      const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
+      const context = canvas.getContext('2d')
+      // pdfjs 的类型声明面向 DOM，这里传的是 @napi-rs/canvas 的等价实现。
+      const task = page.render({
+        canvasContext: context as never,
+        viewport,
+        canvas: canvas as never,
+      } as never)
+      await task.promise
+      rendered.push({ page: pageNumber, png: canvas.toBuffer('image/png') })
+      page.cleanup()
+    }
+  } finally {
+    await loadingTask.destroy().catch(() => undefined)
+  }
+  return rendered
+}
+
 async function parsePdf(buffer: Buffer): Promise<ParsedDocument> {
   let loadingTask:
     ReturnType<(typeof import('pdfjs-dist/legacy/build/pdf.mjs'))['getDocument']> | undefined
@@ -167,6 +223,7 @@ async function parsePdf(buffer: Buffer): Promise<ParsedDocument> {
         page_count: cleaned.page_count,
         pages: cleaned.pages,
         text_page_count: cleaned.pages.length,
+        vision_pages: pickVisionPages(pageTexts),
       },
     }
   } catch (err) {

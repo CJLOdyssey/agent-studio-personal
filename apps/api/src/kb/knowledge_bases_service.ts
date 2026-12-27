@@ -112,6 +112,12 @@ const insertChunkSchema = z
 
 const searchTestSchema = z.object({ query: z.string().min(1).max(512) }).strict()
 
+const moveDocumentSchema = z
+  .object({
+    target_kb_id: z.string().uuid(),
+  })
+  .strict()
+
 const updateDocumentSchema = z
   .object({
     name: z.string().max(400).optional(),
@@ -181,6 +187,8 @@ export interface DocumentView {
   chunk_mode: 'auto' | 'custom' | 'qa'
   chunk_size: number | null
   chunk_overlap: number | null
+  pdf_parse_mode: 'text' | 'vlm'
+  title_in_index: boolean
   chunk_count: number
   char_count: number
   error_code: string | null
@@ -307,6 +315,8 @@ interface DocumentRow {
   chunk_mode: DocumentView['chunk_mode']
   chunk_size: number | null
   chunk_overlap: number | null
+  pdf_parse_mode: DocumentView['pdf_parse_mode']
+  title_in_index: boolean
   chunk_count: number | string
   char_count: number | string
   error_code: string | null
@@ -342,12 +352,13 @@ const KB_COLUMNS = `
 
 const DOCUMENT_COLUMNS = `
   id, kb_id, name, file_id, size_bytes, source_type, status, enabled, chunk_mode,
-  chunk_size, chunk_overlap, chunk_count, char_count, error_code, error_message,
-  generation, created_at, updated_at`
+  chunk_size, chunk_overlap, pdf_parse_mode, title_in_index, chunk_count, char_count,
+  error_code, error_message, generation, created_at, updated_at`
 
 const DOCUMENT_SELECT_COLUMNS = `
   d.id, d.kb_id, d.name, d.file_id, d.size_bytes, d.source_type, d.status, d.enabled,
-  d.chunk_mode, d.chunk_size, d.chunk_overlap, d.chunk_count, d.char_count,
+  d.chunk_mode, d.chunk_size, d.chunk_overlap, d.pdf_parse_mode, d.title_in_index,
+  d.chunk_count, d.char_count,
   d.error_code, d.error_message, d.generation, d.created_at, d.updated_at,
   COALESCE((
     SELECT j.progress
@@ -496,6 +507,8 @@ function mapDocument(row: DocumentRow): DocumentView {
     chunk_mode: row.chunk_mode,
     chunk_size: row.chunk_size,
     chunk_overlap: row.chunk_overlap,
+    pdf_parse_mode: row.pdf_parse_mode,
+    title_in_index: row.title_in_index,
     chunk_count: Number(row.chunk_count),
     char_count: Number(row.char_count),
     error_code: row.error_code,
@@ -1704,6 +1717,197 @@ export class KnowledgeBasesService {
       metadata: {
         kb_id: row.kb_id,
         document_id: row.id,
+        generation: row.generation,
+      },
+    })
+    return mapDocument(row)
+  }
+
+  /**
+   * 把文档移动到另一个知识库（FastGPT 文件行「移动」）。
+   * 目标库索引模型相同：只改归属，分块随迁；不同：清分块、回到 pending 并按目标库模型重建。
+   */
+  async moveDocument(
+    userId: string,
+    documentId: string,
+    body: unknown,
+    context: RequestContext,
+  ): Promise<DocumentView> {
+    if (!isUuid(documentId)) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+    const parsedBody = moveDocumentSchema.safeParse(body ?? {})
+    if (!parsedBody.success) {
+      throw new AppError(400, 'VALIDATION_FAILED', '目标知识库参数不合法')
+    }
+    const targetKbId = parsedBody.data.target_kb_id
+    const { row, rebuilt, targetName, fromKbId } = await this.withUserContext(
+      userId,
+      async (client) => {
+        const docRes = await client.query<DocumentRow>(
+          `SELECT ${DOCUMENT_COLUMNS}
+         FROM kb_documents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+          [documentId, userId],
+        )
+        const doc = docRes.rows[0]
+        if (!doc) throw new AppError(404, 'NOT_FOUND', '文档不存在或无权访问')
+        if (doc.kb_id === targetKbId) {
+          throw new AppError(409, 'CONFLICT', '文档已在该知识库中')
+        }
+        if (doc.status === 'pending' || doc.status === 'processing') {
+          throw new AppError(409, 'CONFLICT', '文档正在处理中，请等处理完成再移动')
+        }
+        const active = await client.query(
+          `SELECT id FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_ingest'
+           AND status IN ('queued', 'running')
+           AND payload->>'document_id' = $2
+         LIMIT 1`,
+          [userId, documentId],
+        )
+        if (active.rowCount) {
+          throw new AppError(409, 'CONFLICT', '文档已有进行中的处理任务，请稍后再试')
+        }
+        const targetRes = await client.query<{
+          name: string
+          embedding_model_id: string
+          status: string
+        }>(
+          `SELECT name, embedding_model_id, status::text AS status
+         FROM knowledge_bases
+         WHERE id = $1 AND user_id = $2`,
+          [targetKbId, userId],
+        )
+        const target = targetRes.rows[0]
+        if (!target) throw new AppError(404, 'NOT_FOUND', '目标知识库不存在或无权访问')
+        if (target.status !== 'active') {
+          throw new AppError(409, 'CONFLICT', '目标知识库当前不可用')
+        }
+        const conflict = await client.query(
+          `SELECT 1 FROM kb_documents
+         WHERE kb_id = $1 AND user_id = $2 AND id <> $3
+           AND lower(btrim(name)) = lower(btrim($4))
+         LIMIT 1`,
+          [targetKbId, userId, documentId, doc.name],
+        )
+        if (conflict.rowCount) {
+          throw new AppError(409, 'DOCUMENT_NAME_CONFLICT', '目标知识库已有同名文档')
+        }
+        const sourceKb = await client.query<{ embedding_model_id: string }>(
+          `SELECT embedding_model_id FROM knowledge_bases WHERE id = $1 AND user_id = $2`,
+          [doc.kb_id, userId],
+        )
+        const sameModel = sourceKb.rows[0]?.embedding_model_id === target.embedding_model_id
+        if (!sameModel) {
+          if (doc.source_type !== 'upload' || !doc.file_id) {
+            throw new AppError(
+              409,
+              'DOCUMENT_MOVE_REQUIRES_REUPLOAD',
+              '目标知识库索引模型不同，该类型文档无法自动重建，请重新导入',
+            )
+          }
+          const fileRes = await client.query<{ status: string; purpose: string }>(
+            'SELECT status, purpose FROM files WHERE id = $1 AND user_id = $2',
+            [doc.file_id, userId],
+          )
+          const file = fileRes.rows[0]
+          if (!file || file.status !== 'ready' || file.purpose !== 'kb_document') {
+            throw new AppError(409, 'CONFLICT', '原始文件已不存在，请重新上传')
+          }
+          await client.query(
+            'DELETE FROM kb_document_staging WHERE document_id = $1 AND user_id = $2',
+            [documentId, userId],
+          )
+          await client.query('DELETE FROM kb_chunks WHERE document_id = $1 AND user_id = $2', [
+            documentId,
+            userId,
+          ])
+          await client.query(
+            `UPDATE kb_documents
+           SET kb_id = $3, status = 'processing', error_code = NULL, error_message = NULL,
+               chunk_count = 0, char_count = 0, generation = generation + 1, updated_at = now()
+           WHERE id = $1 AND user_id = $2`,
+            [documentId, userId, targetKbId],
+          )
+          const job = await client.query<{ id: string }>(
+            `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+           VALUES ($1, 'kb_ingest', 'queued', $2::jsonb, 3)
+           RETURNING id`,
+            [
+              userId,
+              JSON.stringify({
+                document_id: documentId,
+                kb_id: targetKbId,
+                idempotency_key: `move:${documentId}:${doc.generation + 1}`,
+                request_hash: sha256(
+                  JSON.stringify({
+                    move: true,
+                    document_id: documentId,
+                    kb_id: targetKbId,
+                    generation: doc.generation + 1,
+                  }),
+                ),
+              }),
+            ],
+          )
+          await client.query(
+            `INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
+           VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
+            [
+              documentId,
+              JSON.stringify({
+                job_id: job.rows[0]!.id,
+                document_id: documentId,
+                kb_id: targetKbId,
+              }),
+            ],
+          )
+          const moved = await client.query<DocumentRow>(
+            `SELECT ${DOCUMENT_SELECT_COLUMNS}
+           FROM kb_documents d
+           WHERE d.id = $1 AND d.user_id = $2`,
+            [documentId, userId],
+          )
+          return {
+            row: moved.rows[0]!,
+            rebuilt: true,
+            targetName: target.name,
+            fromKbId: doc.kb_id,
+          }
+        }
+        await client.query(
+          `UPDATE kb_documents SET kb_id = $3, updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+          [documentId, userId, targetKbId],
+        )
+        await client.query(
+          `UPDATE kb_chunks SET kb_id = $3 WHERE document_id = $1 AND user_id = $2`,
+          [documentId, userId, targetKbId],
+        )
+        const moved = await client.query<DocumentRow>(
+          `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.id = $1 AND d.user_id = $2`,
+          [documentId, userId],
+        )
+        return { row: moved.rows[0]!, rebuilt: false, targetName: target.name, fromKbId: doc.kb_id }
+      },
+    )
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.document.move',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        document_id: row.id,
+        from_kb_id: fromKbId,
+        to_kb_id: targetKbId,
+        target_kb_name: targetName,
+        rebuilt,
         generation: row.generation,
       },
     })

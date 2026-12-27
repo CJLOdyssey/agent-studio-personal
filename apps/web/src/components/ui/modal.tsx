@@ -17,6 +17,8 @@ interface ModalProps {
   /** 精确宽度（px）。原型对同类弹窗有固定宽度时用它覆盖档位默认值。 */
   width?: number
   busy?: boolean
+  /** 是否显示头/脚分隔线。原型对无分组需求的弹窗要求不画线时传 false。 */
+  dividers?: boolean
 }
 
 const FOCUSABLE =
@@ -32,6 +34,7 @@ export function Modal({
   size = 'md',
   width,
   busy = false,
+  dividers = true,
 }: ModalProps) {
   const titleId = useId()
   const descId = useId()
@@ -113,7 +116,10 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
       >
-        <header className={modalStyles.header}>
+        <header
+          className={cn(modalStyles.header, !dividers && modalStyles.headerNoRule)}
+          data-dividers={dividers ? 'true' : 'false'}
+        >
           <div className={modalStyles.heading}>
             <h2 id={titleId} className={modalStyles.title}>
               {title}
@@ -135,7 +141,11 @@ export function Modal({
           </button>
         </header>
         <div className={modalStyles.body}>{children}</div>
-        {footer && <footer className={modalStyles.footer}>{footer}</footer>}
+        {footer && (
+          <footer className={cn(modalStyles.footer, !dividers && modalStyles.footerNoRule)}>
+            {footer}
+          </footer>
+        )}
       </div>
     </div>,
     document.body,

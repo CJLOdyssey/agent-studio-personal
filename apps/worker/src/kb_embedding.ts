@@ -49,6 +49,8 @@ export interface EmbeddingModelConnection {
   providerName: string
   baseUrl: string
   apiKey: string
+  /** `capabilities.max_tokens`：单条输入的最大 token 数；未配置时为 null。 */
+  maxTokens: number | null
 }
 
 export interface EmbedTextsCall {
@@ -85,6 +87,7 @@ interface ModelProviderRow {
   credential_tag: Buffer | null
   credential_dek_wrapped: string | null
   credential_kms_key_id: string | null
+  capabilities: unknown
 }
 
 export const DEFAULT_EMBED_BATCH_SIZE = 32
@@ -138,7 +141,8 @@ export async function loadEmbeddingModelConnection(input: {
               p.id AS provider_id, p.name AS provider_name, p.vendor_option, p.base_url,
               p.key_status::text AS key_status,
               p.credential_ciphertext, p.credential_iv, p.credential_tag,
-              p.credential_dek_wrapped, p.credential_kms_key_id
+              p.credential_dek_wrapped, p.credential_kms_key_id,
+              m.capabilities
        FROM models m
        JOIN providers p ON p.id = m.provider_id AND p.user_id = m.user_id
        WHERE m.id = $1 AND m.user_id = $2`,
@@ -200,7 +204,15 @@ export async function loadEmbeddingModelConnection(input: {
     providerName: row.provider_name,
     baseUrl,
     apiKey,
+    maxTokens: readMaxTokens(row.capabilities),
   }
+}
+
+/** 读 `models.capabilities.max_tokens`；缺失或非法返回 null，调用方回落到分块默认值。 */
+export function readMaxTokens(capabilities: unknown): number | null {
+  if (!capabilities || typeof capabilities !== 'object') return null
+  const value = (capabilities as Record<string, unknown>).max_tokens
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : null
 }
 
 export function createEmbeddingClient(

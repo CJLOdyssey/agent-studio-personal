@@ -5,6 +5,8 @@ import {
   extractQaPairs,
   parseQaPairs,
   QA_MAX_QUESTIONS,
+  readContextWindow,
+  summarizeChunks,
   type ChatModelConnection,
 } from './kb_qa_extract.js'
 
@@ -16,6 +18,7 @@ const CONNECTION: ChatModelConnection = {
   providerName: 'provider',
   baseUrl: 'https://llm.example/v1',
   apiKey: 'secret',
+  contextWindowTokens: null,
 }
 
 function jsonFetch(status: number, body: unknown): typeof fetch {
@@ -148,5 +151,68 @@ describe('qa extraction per slice', () => {
     expect(outcome.chunks.map((chunk) => chunk.content)).toEqual(['甲', '乙'])
     expect(outcome.chunks.every((chunk) => chunk.metadata.qa_degraded === true)).toBe(true)
     expect(outcome.degradeReason).toBe('QA_MODEL_UNAVAILABLE')
+  })
+})
+
+describe('knowledge-base QA slice sizing', () => {
+  it('reads context_window from model capabilities so slices follow the model window', () => {
+    expect(readContextWindow({ context_window: 128000 })).toBe(128000)
+    expect(readContextWindow({ context_window: 4001.9 })).toBe(4001)
+  })
+
+  it('falls back to the 4000-character floor when capabilities are missing or invalid', () => {
+    expect(readContextWindow(null)).toBeNull()
+    expect(readContextWindow({})).toBeNull()
+    expect(readContextWindow({ context_window: 'large' })).toBeNull()
+    expect(readContextWindow({ context_window: 0 })).toBeNull()
+    expect(readContextWindow({ context_window: -8 })).toBeNull()
+    expect(readContextWindow({ context_window: Number.NaN })).toBeNull()
+  })
+})
+
+describe('auto-mode chunk summaries', () => {
+  it('summarizes every chunk and reports usage from the provider', async () => {
+    const outcome = await summarizeChunks({
+      connection: CONNECTION,
+      texts: ['第一段原文', '第二段原文'],
+      fetchImpl: jsonFetch(200, {
+        choices: [{ message: { content: '  退款政策要点  ' } }],
+        usage: { prompt_tokens: 30, completion_tokens: 5 },
+      }),
+    })
+    expect(outcome.summaries).toEqual(['退款政策要点', '退款政策要点'])
+    expect(outcome.inputTokens).toBe(60)
+    expect(outcome.outputTokens).toBe(10)
+    expect(outcome.usageEstimated).toBe(false)
+    expect(outcome.degradeReason).toBeNull()
+  })
+
+  it('drops only the failed chunk summary and keeps the rest', async () => {
+    let calls = 0
+    const flaky = (async () => {
+      calls += 1
+      if (calls === 1) return new Response('boom', { status: 500 })
+      return new Response(JSON.stringify({ choices: [{ message: { content: '第二段摘要' } }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }) as unknown as typeof fetch
+    const outcome = await summarizeChunks({
+      connection: CONNECTION,
+      texts: ['第一段原文', '第二段原文'],
+      fetchImpl: flaky,
+    })
+    expect(outcome.summaries[0]).toBeNull()
+    expect(outcome.summaries[1]).toBe('第二段摘要')
+    expect(outcome.degradeReason).toBe('QA_MODEL_UNAVAILABLE')
+  })
+
+  it('treats an empty model answer as no summary instead of an empty string', async () => {
+    const outcome = await summarizeChunks({
+      connection: CONNECTION,
+      texts: ['只有原文'],
+      fetchImpl: jsonFetch(200, { choices: [{ message: { content: '   ' } }] }),
+    })
+    expect(outcome.summaries).toEqual([null])
   })
 })

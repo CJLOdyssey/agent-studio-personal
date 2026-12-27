@@ -1,10 +1,18 @@
-import { writeFile } from 'node:fs/promises'
-import { KB_PARSER_NAME, KB_PARSER_VERSION, KbParseError, parseDocumentFile } from './kb_parser.js'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import {
+  KB_PARSER_NAME,
+  KB_PARSER_VERSION,
+  KbParseError,
+  parseDocumentFile,
+  renderPdfPageImages,
+} from './kb_parser.js'
 
 interface ChildPayload {
   ok: boolean
   text?: string
   metadata?: Record<string, unknown>
+  pages?: Array<{ page: number; file: string }>
   code?: string
   message?: string
 }
@@ -26,6 +34,31 @@ async function run(): Promise<void> {
         parser: KB_PARSER_NAME,
         parser_version: KB_PARSER_VERSION,
       },
+    }
+    const visionPages = Array.isArray(parsed.metadata.vision_pages)
+      ? (parsed.metadata.vision_pages as number[])
+      : []
+    if (extension === 'pdf' && visionPages.length > 0) {
+      // 页图渲染失败不影响文本解析结果，只是少掉图片理解模型的输入。
+      try {
+        const buffer = await readFile(inputPath)
+        const shots = await renderPdfPageImages(buffer, visionPages)
+        if (shots.length > 0) {
+          const dir = path.join(path.dirname(outputPath), 'vision')
+          await mkdir(dir, { recursive: true })
+          const pages: Array<{ page: number; file: string }> = []
+          for (const shot of shots) {
+            const file = path.join(dir, `page-${shot.page}.png`)
+            await writeFile(file, shot.png)
+            pages.push({ page: shot.page, file })
+          }
+          payload.pages = pages
+        }
+      } catch (err) {
+        process.stderr.write(
+          `vision render failed: ${err instanceof Error ? err.message : 'unknown'}\n`,
+        )
+      }
     }
   } catch (err) {
     if (err instanceof KbParseError) {

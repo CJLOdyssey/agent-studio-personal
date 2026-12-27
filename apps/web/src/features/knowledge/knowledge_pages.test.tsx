@@ -31,7 +31,6 @@ vi.mock('../../api/endpoints', () => ({
   filesApi: { uploadKbDocument: vi.fn() },
   kbApi: {
     listFolders: vi.fn(),
-    createFolder: vi.fn(),
     updateFolder: vi.fn(),
     deleteFolder: vi.fn(),
     list: vi.fn(),
@@ -62,7 +61,6 @@ vi.mock('../../api/endpoints', () => ({
 }))
 
 const listFolders = vi.mocked(kbApi.listFolders)
-const createFolder = vi.mocked(kbApi.createFolder)
 const updateFolder = vi.mocked(kbApi.updateFolder)
 const deleteFolder = vi.mocked(kbApi.deleteFolder)
 const listKb = vi.mocked(kbApi.list)
@@ -301,6 +299,32 @@ describe('KnowledgeListPage', () => {
     expect(within(vlmSelect).getByRole('option', { name: 'DeepSeek Vision' })).toBeInTheDocument()
     expect(within(vlmSelect).queryByRole('option', { name: 'Qwen Max' })).not.toBeInTheDocument()
 
+    // 守卫：三个模型选择器默认都是空值，收起态由样式置透明不显示文案，空选项文案只在下拉展开后可见
+    const embeddingSelect = within(dialog).getByLabelText('索引模型')
+    expect(embeddingSelect).toHaveValue('')
+    expect(embeddingSelect).toHaveClass(/createModelSelectEmpty/)
+    expect(
+      within(embeddingSelect).getByRole('option', { name: '请选择嵌入模型' }),
+    ).toBeInTheDocument()
+    expect(agentSelect).toHaveValue('')
+    expect(agentSelect).toHaveClass(/createModelSelectEmpty/)
+    expect(within(agentSelect).getByRole('option', { name: '不设置' })).toBeInTheDocument()
+    expect(vlmSelect).toHaveValue('')
+    expect(vlmSelect).toHaveClass(/createModelSelectEmpty/)
+    expect(within(vlmSelect).getByRole('option', { name: '不设置' })).toBeInTheDocument()
+    await user.selectOptions(agentSelect, 'DeepSeek Vision')
+    expect(agentSelect).not.toHaveClass(/createModelSelectEmpty/)
+
+    // 守卫：有可用模型时，收起态与下拉里都不出现「暂无…」提示
+    expect(within(dialog).queryByText('暂无可用嵌入模型')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('暂无支持图片理解的对话模型')).not.toBeInTheDocument()
+
+    // 守卫：底部只保留合规提示，角色映射说明段已移除
+    expect(
+      within(dialog).queryByText(/索引模型使用嵌入模型；文本理解模型使用对话模型/),
+    ).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/请确保您的内容严格遵守相关法律法规/)).toBeInTheDocument()
+
     await user.click(within(dialog).getByRole('button', { name: '创建' }))
     expect(await within(dialog).findByText('请输入知识库名称')).toBeInTheDocument()
     expect(createKb).not.toHaveBeenCalled()
@@ -318,13 +342,12 @@ describe('KnowledgeListPage', () => {
     )
   })
 
-  it('navigates folders and creates, edits, and deletes folders with real API calls', async () => {
+  it('navigates folders, renames and deletes them, and no longer offers folder creation', async () => {
     const updatedFolder = { ...productFolder, name: '产品资料库' }
     listFolders
       .mockResolvedValueOnce({ items: [productFolder] })
       .mockResolvedValue({ items: [updatedFolder] })
     updateFolder.mockResolvedValueOnce(updatedFolder)
-    createFolder.mockResolvedValueOnce(customerFolder)
     deleteFolder.mockResolvedValueOnce(undefined)
     const user = userEvent.setup()
     renderAt('/knowledge')
@@ -352,25 +375,12 @@ describe('KnowledgeListPage', () => {
         description: '产品与方案资料',
       }),
     )
-    expect(await screen.findByText('文件夹已更新')).toBeInTheDocument()
+    expect(await screen.findByText('文件夹「产品资料库」已更新')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '我的知识库' }))
-    await user.click(await screen.findByRole('button', { name: '打开文件夹 产品资料库' }))
-    await user.click(screen.getByRole('button', { name: '新建与导入选项' }))
-    await user.click(await screen.findByRole('menuitem', { name: /新建文件夹/ }))
-    const createDialog = await screen.findByRole('dialog', { name: '创建文件夹' })
-    await user.click(within(createDialog).getByRole('button', { name: '确认' }))
-    expect(await within(createDialog).findByText('请输入文件夹名称')).toBeInTheDocument()
-    await user.type(within(createDialog).getByLabelText('取个名字'), '客户案例')
-    await user.type(within(createDialog).getByLabelText('文件夹描述'), '客户案例资料')
-    await user.click(within(createDialog).getByRole('button', { name: '确认' }))
-    await waitFor(() =>
-      expect(createFolder).toHaveBeenCalledWith({
-        name: '客户案例',
-        description: '客户案例资料',
-      }),
-    )
-    expect(await screen.findByText('文件夹「客户案例」已创建')).toBeInTheDocument()
+    // 守卫：分裂下拉按钮与新建文件夹入口已移除
+    expect(screen.queryByRole('button', { name: '新建与导入选项' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /新建文件夹/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: '创建文件夹' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '删除文件夹' }))
     const confirmDialog = await screen.findByRole('dialog', { name: '删除文件夹？' })
@@ -484,6 +494,14 @@ describe('KnowledgeListPage', () => {
     await user.click(screen.getAllByRole('button', { name: /新建知识库/ })[0]!)
     const dialog = await screen.findByRole('dialog', { name: '创建知识库' })
     expect(await within(dialog).findByText('还没有可用的嵌入模型')).toBeInTheDocument()
+    // 守卫：无可用模型时选择器仍可展开，收起态空白（透明），「暂无…」只在下拉展开后才看得到
+    const embedSelect = within(dialog).getByLabelText('索引模型')
+    expect(embedSelect).toHaveValue('')
+    expect(embedSelect).not.toBeDisabled()
+    expect(embedSelect).toHaveClass(/createModelSelectEmpty/)
+    expect(
+      within(embedSelect).getByRole('option', { name: '暂无可用嵌入模型' }),
+    ).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('头像 & 名称'), '待恢复知识库')
 
     await user.click(within(dialog).getAllByRole('button', { name: '去添加嵌入模型' })[0]!)
@@ -501,6 +519,23 @@ describe('KnowledgeListPage', () => {
     await waitFor(() =>
       expect(within(restored).getByLabelText('头像 & 名称')).toHaveValue('待恢复知识库'),
     )
+  })
+
+  it('keeps the image-understanding selector expandable to reveal its empty hint', async () => {
+    listModels.mockResolvedValue({ items: [embeddingModel, textOnlyModel] })
+    const user = userEvent.setup()
+    renderAt('/knowledge')
+    await screen.findByText('产品手册')
+    await user.click(screen.getByRole('button', { name: /新建知识库/ }))
+    const dialog = await screen.findByRole('dialog', { name: '创建知识库' })
+    const vlmSelect = within(dialog).getByLabelText('图片理解模型')
+    await waitFor(() => expect(within(dialog).getByLabelText('索引模型')).toHaveValue(''))
+    expect(vlmSelect).toHaveValue('')
+    expect(vlmSelect).not.toBeDisabled()
+    expect(vlmSelect).toHaveClass(/createModelSelectEmpty/)
+    expect(
+      within(vlmSelect).getByRole('option', { name: '暂无支持图片理解的对话模型' }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -557,6 +592,19 @@ describe('UploadDocumentsModal', () => {
 })
 
 describe('KnowledgeDetailPage', () => {
+  it('lists only vision-capable chat models in the info card image-understanding selector', async () => {
+    renderAt(`/knowledge/${baseKb.id}`)
+    expect(await screen.findByRole('heading', { name: '产品手册' })).toBeInTheDocument()
+    const vlmSelect = await screen.findByLabelText(/图片理解模型/)
+    await waitFor(() =>
+      expect(
+        within(vlmSelect).getByRole('option', { name: 'DeepSeek Vision' }),
+      ).toBeInTheDocument(),
+    )
+    expect(within(vlmSelect).getByRole('option', { name: '不设置' })).toBeInTheDocument()
+    expect(within(vlmSelect).queryByRole('option', { name: 'Qwen Max' })).not.toBeInTheDocument()
+  })
+
   it('requires confirmation to change embedding model, surfaces failed reindex and retries', async () => {
     getKb.mockResolvedValueOnce(baseKb)
     listModels.mockResolvedValue({
@@ -713,7 +761,7 @@ describe('KnowledgeDetailPage', () => {
     )
   })
 
-  it('keeps only rename and delete in the file row menu', async () => {
+  it('keeps rename, export, move and delete in the file row menu', async () => {
     getKb.mockResolvedValue(baseKb)
     listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
     const user = userEvent.setup()
@@ -722,7 +770,24 @@ describe('KnowledgeDetailPage', () => {
     expect(await screen.findByText('退款政策.md')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '文件操作 退款政策.md' }))
     const items = await screen.findAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual(['重命名', '删除'])
+    expect(items.map((item) => item.textContent)).toEqual(['重命名', '导出分块', '移动', '删除'])
+  })
+
+  it('opens the move dialog without header and footer rules and offers only other ready bases', async () => {
+    const targetKb: KnowledgeBase = { ...baseKb, id: 'kb-2', name: '客户知识库' }
+    getKb.mockResolvedValue(baseKb)
+    listDocuments.mockResolvedValue({ items: [indexedDoc], next_cursor: null })
+    listKb.mockResolvedValue({ items: [baseKb, targetKb], next_cursor: null })
+    const user = userEvent.setup()
+    renderAt(`/knowledge/${baseKb.id}`)
+
+    await screen.findByText('退款政策.md')
+    await user.click(screen.getByRole('button', { name: '文件操作 退款政策.md' }))
+    await user.click(screen.getByRole('menuitem', { name: '移动' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('[data-dividers="false"]')).not.toBeNull()
+    expect(await within(dialog).findByText('客户知识库')).toBeInTheDocument()
+    expect(within(dialog).queryByText('产品手册')).not.toBeInTheDocument()
   })
 
   it('has no knowledge-base action menu and returns to the list from the breadcrumb', async () => {

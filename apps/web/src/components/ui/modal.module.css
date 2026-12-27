@@ -40,6 +40,10 @@
     border-bottom: 1px solid var(--as-color-border-subtle);
   }
 
+  .headerNoRule {
+    border-bottom: 0;
+  }
+
   .heading {
     display: flex;
     flex-direction: column;
@@ -86,6 +90,10 @@
     padding: var(--as-space-12) var(--as-space-24);
     border-top: 1px solid var(--as-color-border-subtle);
     background: var(--as-color-surface-elevated);
+  }
+
+  .footerNoRule {
+    border-top: 0;
   }
 
   @keyframes modalIn {
