@@ -144,8 +144,8 @@
   --as-color-surface-card: oklch(0.2271 0.0079 274.6);
   --as-color-surface-inverse: #f7f9fc;
   --as-color-surface-inverse: oklch(0.9814 0.0045 258.3);
-  --as-color-text-primary: #f4f4f7;
-  --as-color-text-primary: oklch(0.968 0.004 286.3);
+  --as-color-text-primary: #f4f5f8;
+  --as-color-text-primary: oklch(0.9702 0.0041 271.4);
   --as-color-text-secondary: #c9cdd4;
   --as-color-text-secondary: oklch(0.8473 0.0106 261.8);
   --as-color-text-muted: #b5bdca;
@@ -492,8 +492,8 @@
   --as-palette-neutral-1000: oklch(0.1959 0.0062 271.1);
   --as-palette-slate-50: #ffffff;
   --as-palette-slate-50: oklch(1 0 0);
-  --as-palette-slate-100: #f4f4f7;
-  --as-palette-slate-100: oklch(0.968 0.004 286.3);
+  --as-palette-slate-100: #f4f5f8;
+  --as-palette-slate-100: oklch(0.9702 0.0041 271.4);
   --as-palette-slate-200: #c9cdd4;
   --as-palette-slate-200: oklch(0.8473 0.0106 261.8);
   --as-palette-slate-300: #b5bdca;

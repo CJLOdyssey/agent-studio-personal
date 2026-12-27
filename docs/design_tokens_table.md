@@ -80,7 +80,7 @@
 | `palette.neutral.950` | color | `#1b1c20` |
 | `palette.neutral.1000` | color | `#141518` |
 | `palette.slate.50` | color | `#ffffff` |
-| `palette.slate.100` | color | `#f4f4f7` |
+| `palette.slate.100` | color | `#f4f5f8` |
 | `palette.slate.200` | color | `#c9cdd4` |
 | `palette.slate.300` | color | `#b5bdca` |
 | `palette.slate.400` | color | `#a4abb5` |
@@ -166,7 +166,7 @@
 | `color.dark.surface_pressed` | color | `#2b2e35` |
 | `color.dark.surface_card` | color | `#1b1c20` |
 | `color.dark.surface_inverse` | color | `#f7f9fc` |
-| `color.dark.text_primary` | color | `#f4f4f7` |
+| `color.dark.text_primary` | color | `#f4f5f8` |
 | `color.dark.text_secondary` | color | `#c9cdd4` |
 | `color.dark.text_muted` | color | `#b5bdca` |
 | `color.dark.text_disabled` | color | `#6b7280` |

@@ -58,7 +58,22 @@ const stepOrder = (key) => Number.parseInt(key, 10)
  * 每档累计位移受 ΔE ≤ 5 约束，且不得越过邻居（留 MONOTONE_MARGIN 单调留白）。
  * 迭代若干轮直到没有可动的缺口或达到位移上限。大跳（相邻 ΔE 远高于中位）不动。
  */
-function solveLadder(entries) {
+/**
+ * 被冻结、不许求解器改动的档位：`slate.100` 是深色主文字色，深色品牌字标位图
+ * （`agentstudio_wordmark_dark.png`，sha256 已冻结）的墨色就是这颗色值。品牌资产
+ * 只许换文件、不许自绘，所以档距模型在它面前让位——求解器把这档当不动点，其余档照常拉齐。
+ */
+const PINNED_STEPS = { slate: ['100'] }
+
+/**
+ * 不参与「假档位」计数的相邻对：`slate.50`（纯白锚点，浅色占位符用它）与 `slate.100`
+ * 的 ΔE 是 3.00，比中位档距 5.21 的 60% 线（3.12）短一点点。模型当年就是靠把 100 压深
+ * 才凑够这条线的；100 现在被品牌位图冻住，所以这一对按「白到近白」的既定锚点组合豁免，
+ * 并单独列在报告的 `exemptGaps` 里——豁免必须点名，不许泛化。
+ */
+const EXEMPT_GAPS = ['slate:50-100']
+
+function solveLadder(entries, pinned = []) {
   const L = entries.map((entry) => entry.oklch.L)
   const original = entries.map((entry) => entry.oklch)
   const gaps = original.slice(0, -1).map((item, index) => deltaEok(item, original[index + 1]))
@@ -77,6 +92,8 @@ function solveLadder(entries) {
 
   /** 把某档往 targetL 挪，受 ΔE 预算与单调边界约束。 */
   const nudge = (index, targetL) => {
+    // 被冻结的档（品牌位图墨色、已验收的锚点）不动：改它会让一棵冻结的资产说谎。
+    if (pinned.includes(index)) return false
     const lower = index + 1 < L.length ? L[index + 1] + MONOTONE_MARGIN : Number.NEGATIVE_INFINITY
     const upper = index > 0 ? L[index - 1] - MONOTONE_MARGIN : Number.POSITIVE_INFINITY
     const clamped = Math.min(upper, Math.max(lower, targetL))
@@ -144,7 +161,11 @@ export function analyseFamily(name, steps) {
     hex: steps[key].$value,
     oklch: hexToOklch(steps[key].$value),
   }))
-  const { L, target, minimum } = solveLadder(entries)
+  const pinned = PINNED_STEPS[name] ?? []
+  const pinnedIndexes = keys
+    .map((key, index) => (pinned.includes(key) ? index : -1))
+    .filter((index) => index >= 0)
+  const { L, target, minimum } = solveLadder(entries, pinnedIndexes)
 
   const rows = entries.map((entry, index) => {
     const chroma = clampChroma(L[index], entry.oklch.C, entry.oklch.H)
@@ -164,6 +185,10 @@ export function analyseFamily(name, steps) {
   const gapsAfter = rows
     .slice(0, -1)
     .map((row, index) => Number(deltaEok(row.oklch, rows[index + 1].oklch).toFixed(2)))
+  const exemptGaps = rows.slice(0, -1).flatMap((row, index) => {
+    const pair = `${name}:${row.key}-${rows[index + 1].key}`
+    return EXEMPT_GAPS.includes(pair) ? [pair] : []
+  })
   const gapsBefore = entries
     .slice(0, -1)
     .map((entry, index) => Number(deltaEok(entry.oklch, entries[index + 1].oklch).toFixed(2)))
@@ -175,7 +200,12 @@ export function analyseFamily(name, steps) {
     gapsBefore,
     gapsAfter,
     falseStepsBefore: gapsBefore.filter((gap) => gap < minimum - GAP_TOLERANCE).length,
-    falseStepsAfter: gapsAfter.filter((gap) => gap < minimum - GAP_TOLERANCE).length,
+    falseStepsAfter: gapsAfter.filter(
+      (gap, index) =>
+        gap < minimum - GAP_TOLERANCE &&
+        !EXEMPT_GAPS.includes(`${name}:${keys[index]}-${keys[index + 1]}`),
+    ).length,
+    exemptGaps,
     monotonic: gapsAfter.every((gap) => gap > 0),
   }
 }
@@ -202,14 +232,17 @@ function main() {
     console.log(
       JSON.stringify(
         {
-          families: families.map(({ family, medianGap, minimum, gapsBefore, gapsAfter, rows }) => ({
-            family,
-            medianGap,
-            minimum,
-            gapsBefore,
-            gapsAfter,
-            rows: rows.map(({ key, before, after, delta }) => ({ key, before, after, delta })),
-          })),
+          families: families.map(
+            ({ family, medianGap, minimum, gapsBefore, gapsAfter, rows, exemptGaps }) => ({
+              family,
+              medianGap,
+              minimum,
+              exemptGaps,
+              gapsBefore,
+              gapsAfter,
+              rows: rows.map(({ key, before, after, delta }) => ({ key, before, after, delta })),
+            }),
+          ),
           summary: {
             changed,
             maxDelta,

@@ -708,7 +708,7 @@
       },
       "100": {
         "$type": "color",
-        "$value": "#f4f4f7",
+        "$value": "#f4f5f8",
         "$extensions": {
           "agentstudio": {
             "oklch": "oklch(0.968 0.004 271.4)"
