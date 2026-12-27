@@ -22,7 +22,7 @@
 | D12 | `knowledge_base_rag_spec.md` | 混合检索、RRF、重排、引用、多库合并 | AC-31～38 | 已生成 |
 | D13 | `prompt_agent_tool_spec.md` | 提示词装配、智能体、模板变量、工具/MCP 真实执行、确认、沙箱、SSRF | AC-39～43, 55～58 | 已生成 |
 | D14 | `model_evaluation_spec.md` | 黄金集、指标门槛、专项评测、认证清单 | 发布门禁 | 已生成 |
-| D15 | `design_tokens.json` + `style_guide.md` | 亮暗令牌原值 + 收敛规范 | AC-53 | 已生成 |
+| D15 | `design_tokens.json` + `ui_system_spec.md` | 亮暗令牌原值 + 体系收敛规范 | AC-53 | 已生成 |
 | D16 | `component_spec.md` | 组件清单、状态、交互约束 | AC-53 等 | 已生成 |
 | D17 | `layout_accessibility_spec.md` | 5 断点、核心页面适配、WCAG AA | AC-53 | 已生成 |
 | D18 | `frontend_engineering_spec.md` | 前端结构、API/SSE 工具事件、确认卡片、渲染安全、性能 | AC-21, 54～58 | 已生成 |

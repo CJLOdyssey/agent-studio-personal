@@ -1,13 +1,13 @@
 # AgentStudio 个人版 · 开发前文档包
 
-> 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算五份体系规范，并把过程证据归档）
+> 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
 > 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（42 份 Markdown + `openapi.yaml` + `design_tokens.json`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（60 份 Markdown + 8 份 JSON），见第 7 节
 > 事实来源：`docs/prototype/prototype_baseline.html`（19,662 行 / 1,355,566 字节，单文件 HTML/CSS/JS，sha256 前缀 `0985b041a052440f`，已发布 release `7721546572681464762`）
 
 ## 1. 先看结论
 
-1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **5 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `style_guide.md` 两个文件组成；根目录共 42 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
+1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **6 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`、T06 `ui_system_spec.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `ui_system_spec.md` 两个文件组成；根目录共 42 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
 2. 高保真 HTML 是**交互与视觉基线，不是生产事实基线**。原型中模型回复、知识库检索/分段、定时任务、工具调用、登录、部分导入导出、用量价格均为本地演示或硬编码；生产必须按本包替换，禁止带演示逻辑上线。
 3. 相比原型，上线前必须补齐的关键缺口是：真实账号与会话、服务端持久化、密钥托管与加密、模型 API 适配与流式输出、真实解析/嵌入/混合检索/引用、后台调度与重试、真实用量账本、结构化审计、文件对象存储、限流与成本硬上限、法务与备案材料；以及**真实 HTTP/OpenAPI 工具、MCP（Streamable HTTP/SSE）、代码沙箱（gVisor）、副作用人工确认、SSRF 出站校验、凭据加密与配额审计**。
 4. 若只能先做最小单一纵向切片：**邮箱登录 → 配置供应商与模型 → 创建知识库并上传解析 → 创建智能体并绑定知识库 → 对话流式问答与引用 → 保存成果 → 用量与审计 → 隐私与账号注销**。注意：这是开发顺序上的最小切片，不改变 P0 范围；**工具/MCP/代码沙箱首发完整真实开放**（用户决定 A，见 D01 P-04、D13 v1.4），不得以“首发关闭/隐藏”方式实现；不支持持久化 VM/桌面环境与 stdio MCP。
@@ -32,7 +32,7 @@
 | D12 | `knowledge_base_rag_spec.md` | 混合检索、RRF、重排、引用、评测 | 算法/后端/产品 |
 | D13 | `prompt_agent_tool_spec.md` | 提示词装配、智能体、技能、**工具/MCP 完整执行与确认、沙箱、SSRF、配额** | 后端/AI/产品 |
 | D14 | `model_evaluation_spec.md` | 模型与 RAG 效果验收评测集 | 算法/测试/产品 |
-| D15 | `design_tokens.json` + `style_guide.md` | 颜色/字体/间距/圆角/明暗主题 | 设计/前端 |
+| D15 | `design_tokens.json` + `ui_system_spec.md` | 颜色/字体/间距/圆角/明暗主题与 UI 体系分层 | 设计/前端 |
 | D16 | `component_spec.md` | 组件清单、状态、交互与可访问性 | 设计/前端/测试 |
 | D17 | `layout_accessibility_spec.md` | 断点、响应式、键盘与读屏 | 设计/前端/测试 |
 | D18 | `frontend_engineering_spec.md` | 前端结构、状态、渲染安全、性能 | 前端 |
@@ -56,6 +56,7 @@
 | T03 | `long_list_spec.md` | 长列表渲染策略（CSS 级虚拟化）与阈值 | 前端/测试 |
 | T04 | `i18n_spec.md` | 国际化基础层与边界（文案键、日期与数字格式化） | 前端/测试 |
 | T05 | `performance_budget.md` | 前端体积预算与超限处置 | 前端/测试/运维 |
+| T06 | `ui_system_spec.md` | UI 体系六层结构、技术选型、硬约束与分期验收 | 设计/前端/测试 |
 | L01 | `test_case_catalog.md` | 全项目测试用例目录与覆盖矩阵（现行台账） | 测试/研发 |
 | L02 | `release_external_blockers_register.md` | 发布外部阻塞项登记（现行台账） | 项目负责人/运维 |
 | L03 | `human_action_checklist.html` | 上线人工动作清单（控制台/域名/凭据等不可自动化步骤） | 项目负责人/运维 |
