@@ -2,7 +2,7 @@
   "meta": {
     "name": "agentstudio-personal-design-tokens",
     "version": "2.5.0",
-    "source": "personal_prototype.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
+    "source": "docs/prototype/prototype_baseline.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
     "wcag_target": "AA",
     "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
     "changelog": [

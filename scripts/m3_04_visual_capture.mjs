@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 // Usage: node scripts/m3_04_visual_capture.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
 const OUT = process.env.M304_VISUAL_OUT ?? '/tmp/agentstudio_visual/m304_prototype'
-const PROTOTYPE = process.env.M304_PROTOTYPE ?? '/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html'
+const PROTOTYPE = process.env.M304_PROTOTYPE ?? new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 const { chromium } = createRequire(ROOT + '/apps/web/package.json')('@playwright/test')
 

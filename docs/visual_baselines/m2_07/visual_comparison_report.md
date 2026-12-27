@@ -2,7 +2,7 @@
 
 - 任务：M2-07 前端主壳、设计令牌与模型服务页面
 - 日期：2026-12-22
-- 基线：高保真 HTML `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html` + D15/D16/D17 + D02 + G01
+- 基线：高保真 HTML `docs/prototype/prototype_baseline.html` + D15/D16/D17 + D02 + G01
 - 对照范围：主壳（侧栏/Topbar）、`/models` 模型列表页签、`/models` 供应商页签、添加供应商弹窗（第 1 步）、`/settings` 外观区块；主题覆盖浅色/深色；视口覆盖 1440×900 与 390×844（另做五视口溢出审计）
 
 ## 1. 采集环境与业务状态

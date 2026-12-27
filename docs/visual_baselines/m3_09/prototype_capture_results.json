@@ -1,5 +1,5 @@
 {
-  "prototype": "/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html",
+  "prototype": "docs/prototype/prototype_baseline.html",
   "injectedConvs": 4,
   "knownIssues": [
     {

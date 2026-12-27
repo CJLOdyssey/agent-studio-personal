@@ -110,6 +110,6 @@ src/
 
 ## 9. 从原型的迁移边界
 
-- 不直接把 `personal_prototype.html` 的字符串拼接 DOM/innerHTML 搬入生产；按本规范重写为组件。
+- 不直接把 `docs/prototype/prototype_baseline.html` 的字符串拼接 DOM/innerHTML 搬入生产；按本规范重写为组件。
 - 视觉与交互细节沿用 G01 第 4 节“保留”清单；原型中的演示视图（demo）、演示种子、模拟定时器、工具调试假成功、MCP 假连接与模拟 OAuth、`auditTableHtml`、localStorage 快照全部移除，工具/MCP 页面必须接真实 API 与真实状态。
 - 原型中大量重复内联样式在迁移时替换为令牌与组件类，不在生产复制。

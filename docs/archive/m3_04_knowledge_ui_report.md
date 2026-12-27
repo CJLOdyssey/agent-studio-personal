@@ -97,7 +97,7 @@
 
 ## 5. V-01 视觉对照与差异清单
 
-对照基线：高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`；原型截图由 `scripts/m3_04_visual_capture.mjs` 通过 `showView('kb')`、`openKbModal()`、`openKbDetail('产品知识库')`、`showKbDetailTab('test')`、`setTheme` 采集。生产/原型均覆盖列表、创建弹窗、详情（文件/搜索测试）在 1440×900 与 390×844 的亮暗矩阵；生产额外保存上传、分段、重建中/失败、无模型提示、草稿恢复等真实状态（原型无对应真实状态）。
+对照基线：高保真原型 `docs/prototype/prototype_baseline.html`；原型截图由 `scripts/m3_04_visual_capture.mjs` 通过 `showView('kb')`、`openKbModal()`、`openKbDetail('产品知识库')`、`showKbDetailTab('test')`、`setTheme` 采集。生产/原型均覆盖列表、创建弹窗、详情（文件/搜索测试）在 1440×900 与 390×844 的亮暗矩阵；生产额外保存上传、分段、重建中/失败、无模型提示、草稿恢复等真实状态（原型无对应真实状态）。
 
 ### 5.1 同状态并排截图矩阵
 

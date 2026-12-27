@@ -12,7 +12,7 @@ const WEB = process.env.M5_02_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.M5_02_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =
   process.env.M5_02_PROTOTYPE ??
-  '/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html'
+  new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
 const requireWeb = createRequire(ROOT + '/apps/web/package.json')
 const { chromium } = requireWeb('@playwright/test')
 const axe = requireWeb('axe-core')

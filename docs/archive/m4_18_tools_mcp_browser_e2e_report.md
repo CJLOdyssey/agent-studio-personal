@@ -80,7 +80,7 @@
 | `chat_tool_denied_1440_light.png` | 拒绝后卡片已拒绝、用户拒绝执行、未修改外部数据 |
 | `chat_tool_approved_1440_light.png` | 批准后卡片执行成功、参数/结果摘要与“写入已完成” |
 
-差异清单（对照高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html` 与既有资源/对话基线）：
+差异清单（对照高保真原型 `docs/prototype/prototype_baseline.html` 与既有资源/对话基线）：
 
 - **预期功能差异**：首页输入工具栏按 PRD“选择模型 → 可选选择智能体与项目”增加 `#chat-agent-select` 原生下拉选择器，复用现有 `.modelSelectWrap`/`.modelSelect` 尺寸、边框、圆角与 chevron 图标；原型通过上下文栏打开智能体切换弹窗，进入对话后两者均以只读上下文 chip 展示绑定智能体。
 - **无布局回归**：9 张截图中侧栏宽度、顶栏、输入卡片、弹窗遮罩与按钮排布均与既有设计令牌一致，无遮挡、溢出、错位或横向滚动；确认卡片/断路器提示使用既有 Notice/卡片样式。

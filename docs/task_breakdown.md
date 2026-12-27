@@ -17,7 +17,7 @@
 
 ### 1.1 视觉还原通用验收（V-01，所有 UI 任务适用）
 
-- **基线来源**：高保真 HTML `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html` + G01 `prototype_baseline.md` + D02 `page_inventory.md` + D15 `design_tokens.json`/`style_guide.md` + D16 `component_spec.md` + D17 `layout_accessibility_spec.md`。生产改动仅限 G01/D01 已明确的删减/替换（演示视图、假连接/种子、AI 代写、ZIP 技能导入等），不得把“重构”当成改版理由。
+- **基线来源**：高保真 HTML `docs/prototype/prototype_baseline.html` + G01 `prototype_baseline.md` + D02 `page_inventory.md` + D15 `design_tokens.json`/`style_guide.md` + D16 `component_spec.md` + D17 `layout_accessibility_spec.md`。生产改动仅限 G01/D01 已明确的删减/替换（演示视图、假连接/种子、AI 代写、ZIP 技能导入等），不得把“重构”当成改版理由。
 - **每个 UI 任务完成前必须做**：对涉及页面/弹窗，用同一业务状态对比原型与生产截图（至少 1440×900 与 390×844，必要时覆盖 1280/1024/768；亮暗主题均检查），记录截图链接与差异清单；只允许出现已登记的差异。
 - **统一通过条件**：信息架构、侧栏 280–320px、Topbar 56px、内容内边距 24/32px、卡片/弹窗/表单/表格/空态/加载态/错误态的视觉层级与 D15–D17/D16/原型一致；五视口无横向溢出、截断、重叠、遮挡；颜色/字体/间距/圆角/阴影/主题来自设计令牌；组件状态齐全；D04 第 9 节 9 条回归通过；无未登记偏差。AI 不得只口头声称“已还原”，没有截图/对比记录不得标 `done`。
 - **验收落点**：M2-07 建立主壳与截图基线；各 UI 开发任务按本节完成对应页面对照；M5-02 执行全站逐页对照并出清单；E02 保存证据。

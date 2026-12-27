@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 知识库 → 单个知识库 → 单文件数据详情 的证据采集（对齐 personal_prototype.html）。
+ * 知识库 → 单个知识库 → 单文件数据详情 的证据采集（对齐 docs/prototype/prototype_baseline.html）。
  *
  * 跑在 `vite preview` 的真实构建产物上；后端接口由 page.route 打桩，因为本机没有
  * PostgreSQL/Redis/MinIO/API。断言与截图同源：先量 DOM，再截同一帧。

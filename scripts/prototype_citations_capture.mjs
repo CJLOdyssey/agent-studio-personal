@@ -8,7 +8,7 @@
  * 否则直接失败而不是写图。
  *
  * 用法：
- *   PROTOTYPE_PATH=/abs/path/personal_prototype.html node scripts/prototype_citations_capture.mjs
+ *   PROTOTYPE_PATH=/abs/path/docs/prototype/prototype_baseline.html node scripts/prototype_citations_capture.mjs
  *
  * 原型是 M3 阶段的静态高保真稿，不随 apps/web 变化；脚本只往 localStorage 注入两条演示会话
  * （引用命中 / 引用未命中），不改原型文件本身。
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PROTOTYPE =
   process.env.PROTOTYPE_PATH ??
-  '/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html'
+  new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
 const OUT = join(REPO, 'docs/visual_baselines/m3_09')
 const CHROMIUM =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
@@ -156,7 +156,7 @@ const THEMES = ['light', 'dark']
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 if (!existsSync(PROTOTYPE)) {
-  console.error(`原型不存在：${PROTOTYPE}\n用 PROTOTYPE_PATH 指向 personal_prototype.html 后重跑。`)
+  console.error(`原型不存在：${PROTOTYPE}\n用 PROTOTYPE_PATH 指向 docs/prototype/prototype_baseline.html 后重跑。`)
   process.exit(1)
 }
 if (!existsSync(CHROMIUM)) {

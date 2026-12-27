@@ -113,7 +113,7 @@
 | 本地调试 `artifacts_e2e` 首次运行                             | `previewV3.keyboard` 未定义、footer 断言包含菜单项              | 修正 Playwright Locator API 与 footer 选择器 `:not([role="menuitem"])`                                                                              | 33/33                                                                                | 否（新增测试调试问题）              |
 
 | `browser-e2e` @ `5296cc4`（run `51363727719`） | `chromium.launch` 报 `/usr/local/bin/chromium` 不存在 | 4 个 E2E 脚本硬编码本地 Chromium 路径，GitHub 托管 runner 无此文件；改为 `E2E_CHROMIUM_PATH` 可选，默认使用 Playwright 管理的 Chromium | 提交 `a27db5b` 后进入下一阶段（原型文件缺失失败） | 否（CI 环境适配） |
-| `browser-e2e` @ `a27db5b`（run `51364911464`） | `workspace_todos_e2e` 末尾 `proto.goto(file://…/personal_prototype.html)` 报 `ERR_FILE_NOT_FOUND` | CI 无本地高保真原型文件；用 `existsSync(PROTOTYPE)` 跳过原型截图并记录 `prototype_skipped:true`；本地模拟缺失路径 39 checks / 14 shots 通过 | 提交 `2f5aadb` 后继续推进至原型回归脚本 | 否（CI 环境差异） |
+| `browser-e2e` @ `a27db5b`（run `51364911464`） | `workspace_todos_e2e` 末尾 `proto.goto(file://…/docs/prototype/prototype_baseline.html)` 报 `ERR_FILE_NOT_FOUND` | CI 无本地高保真原型文件；用 `existsSync(PROTOTYPE)` 跳过原型截图并记录 `prototype_skipped:true`；本地模拟缺失路径 39 checks / 14 shots 通过 | 提交 `2f5aadb` 后继续推进至原型回归脚本 | 否（CI 环境差异） |
 | `browser-e2e` @ `2f5aadb`（run `51366199201`） | 原型回归预检 `board_footer_button_right_aligned` 为 false，`justifyContent:"flow-end"`、`rightGap:0`、`leftGap:986` | 新版 Chromium 对 `getComputedStyle(...).justifyContent` 返回规范值 `flow-end`，旧断言只认 `flex-end`；几何位置已右对齐，断言同时接受 `flex-end` 与 `flow-end` | 提交 `3b9a723` run `51368658039` `quality-gate`/`integration-tests`/`browser-e2e` 三 job 全部 success | 否（浏览器版本计算样式差异） |
 
 本轮未发现新的已知 flaky 用例；远程 CI 失败均按“定位根因→修复→重跑→记录”闭环，不以简单重跑掩盖。

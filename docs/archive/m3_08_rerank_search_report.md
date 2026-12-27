@@ -89,7 +89,7 @@
 
 ## 5. V-01 视觉对照与差异清单
 
-对照基线：高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`。生产截图来自真实 API/DB/Worker/Web preview（3 篇真实上传并索引的退款文档），原型截图来自同一脚本打开原型知识库详情 → 搜索测试 tab（输入「退款」并执行原型本地演示检索）。两边均覆盖 1440×900 / 390×844 亮暗模式。
+对照基线：高保真原型 `docs/prototype/prototype_baseline.html`。生产截图来自真实 API/DB/Worker/Web preview（3 篇真实上传并索引的退款文档），原型截图来自同一脚本打开原型知识库详情 → 搜索测试 tab（输入「退款」并执行原型本地演示检索）。两边均覆盖 1440×900 / 390×844 亮暗模式。
 
 ### 5.1 同状态并排截图矩阵
 

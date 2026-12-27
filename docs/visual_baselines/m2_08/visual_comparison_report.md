@@ -2,7 +2,7 @@
 
 - 生成时间：2026-12-22（Asia/Shanghai）
 - 对应任务：M2-08（E03）
-- 对照基线：`/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`
+- 对照基线：`docs/prototype/prototype_baseline.html`
 - 证据目录：`docs/visual_baselines/m2_08/`（本文档、33 张 V-01/审计截图、`capture_results.json`、`e2e/` 13 张 E2E 截图与 `e2e_results.json`）
 
 ## 1. 环境与范围

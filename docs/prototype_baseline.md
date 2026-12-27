@@ -1,6 +1,6 @@
 # G01 · 原型事实基线与生产差距分析
 
-> 分析对象：`personal_prototype.html`（AgentStudio · 个人版，19,662 行，约 1.3 MB，单文件 HTML + 内联 CSS/JS，无构建依赖）。
+> 分析对象：`docs/prototype/prototype_baseline.html`（AgentStudio · 个人版，19,662 行 / 1,355,566 字节，sha256 前缀 `0985b041a052440f`，单文件 HTML + 内联 CSS/JS，无构建依赖）。
 > 分析方法：读取 HTML 结构、种子数据、状态对象、保存/导入快照、弹窗与表单校验、事件监听与本地模拟函数；只记录代码可证实的事实。
 
 ## 1. 原型是什么

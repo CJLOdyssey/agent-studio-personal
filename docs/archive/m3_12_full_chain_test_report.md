@@ -58,7 +58,7 @@
 
 ## 5. V-01 视觉对照与差异清单
 
-对照基线：高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`；既有同状态矩阵见 `docs/archive/m3_04_knowledge_ui_report.md` §5（列表/创建/详情/上传/搜索测试 × 1440/390 × 亮暗共 45 张含原型）、`docs/archive/m3_07_search_config_report.md` §5 与 `docs/archive/m3_08_rerank_search_report.md` §5。本轮为 M3-12 新增真实业务状态补拍生产截图 18 张，全部沿用已登记设计规范与页面结构。
+对照基线：高保真原型 `docs/prototype/prototype_baseline.html`；既有同状态矩阵见 `docs/archive/m3_04_knowledge_ui_report.md` §5（列表/创建/详情/上传/搜索测试 × 1440/390 × 亮暗共 45 张含原型）、`docs/archive/m3_07_search_config_report.md` §5 与 `docs/archive/m3_08_rerank_search_report.md` §5。本轮为 M3-12 新增真实业务状态补拍生产截图 18 张，全部沿用已登记设计规范与页面结构。
 
 ### 5.1 本轮生产截图矩阵
 

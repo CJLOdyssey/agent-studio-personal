@@ -3,7 +3,7 @@
 - 执行日期：2026-12-23（Asia/Shanghai）
 - 任务：M4-09 成果、版本、恢复与删除级联（依赖 M4-07 done）
 - 覆盖验收：AC-29 成果版本、AC-30 成果删除
-- 视觉门禁：V-01，对照高保真原型 `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html` 成果片段
+- 视觉门禁：V-01，对照高保真原型 `docs/prototype/prototype_baseline.html` 成果片段
 
 ## 1. 实现范围
 

@@ -521,7 +521,7 @@ async function main() {
   results.visual_comparison = [
     {
       area: 'settings',
-      prototype_reference: 'personal_prototype.html 5216-5440 设置分区与卡片布局',
+      prototype_reference: 'docs/prototype/prototype_baseline.html 5216-5440 设置分区与卡片布局',
       production_evidence: [
         'production_settings_1440_light.png',
         'production_settings_privacy_1440_light.png',
@@ -536,7 +536,7 @@ async function main() {
     },
     {
       area: 'audit',
-      prototype_reference: 'personal_prototype.html 4787-4865 操作记录列表',
+      prototype_reference: 'docs/prototype/prototype_baseline.html 4787-4865 操作记录列表',
       production_evidence: [
         'production_audit_1440_light.png',
         'production_audit_filtered_1440_light.png',

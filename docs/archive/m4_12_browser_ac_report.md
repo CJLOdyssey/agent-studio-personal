@@ -2,7 +2,7 @@
 
 - 日期：2026-12-23
 - 范围：在真实 API + 构建后 Web 预览 + PostgreSQL/Redis/MinIO/Vault 上运行浏览器回归，补齐 D04 第 9 节缺失交互与删除项目归档任务标记缺陷；所有测试均在本地执行，远程全量由 `develop` CI 复核。
-- 视觉基准：`/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html`；本轮新增/更新的截图与 JSON 位于 `docs/visual_baselines/`。
+- 视觉基准：`docs/prototype/prototype_baseline.html`；本轮新增/更新的截图与 JSON 位于 `docs/visual_baselines/`。
 
 ## 1. 本轮生产改动与缺陷修复
 

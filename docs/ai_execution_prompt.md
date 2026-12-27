@@ -40,7 +40,7 @@
 - 技术栈按 D10 锁定：Node.js 26.15、TypeScript 7.1、NestJS 12 ESM + Fastify 5、React 19 + Vite 8、PostgreSQL 19 + pgvector 1.0、Redis 8.12 + BullMQ 6、手写 `pg` 参数化 SQL；不引入 ORM、Python/FastAPI、Qdrant 或其他替代栈。
 - 关键规则以文档为准：工具定义最多 64 个/32 KB/8000 tokens；确认 TTL 120 秒；每消息最多 8 轮、每轮最多 4 个串行 `tool_calls`；无工具总时长 300 秒、含工具 600 秒；工具配额 120 次/小时/用户、并发 2；沙箱 60 秒、无网络、非 root、资源受限。
 - 工具/MCP 首发不做持久化 VM/桌面环境，不支持 stdio MCP，后台定时任务不预授权副作用工具。
-- 前端视觉与交互以高保真 HTML `/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html` + G01 + D02 + D15–D17 为基线，按 D04 V-01 逐页对照；除 G01/D01 明确的生产删减/替换外，不得借重构改版。
+- 前端视觉与交互以高保真 HTML `docs/prototype/prototype_baseline.html` + G01 + D02 + D15–D17 为基线，按 D04 V-01 逐页对照；除 G01/D01 明确的生产删减/替换外，不得借重构改版。
 
 ## 3. 核心执行循环与进度拉动协议
 

@@ -11,7 +11,7 @@ const WEB = process.env.WORKSPACE_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.WORKSPACE_E2E_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =
   process.env.WORKSPACE_E2E_PROTOTYPE ??
-  '/home/user/Doubao/chats/38460583545246722/output/personal_prototype.html'
+  new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
 const requireWeb = createRequire(ROOT + '/apps/web/package.json')
 const { chromium } = requireWeb('@playwright/test')
 const apiRequire = createRequire(ROOT + '/apps/api/package.json')
