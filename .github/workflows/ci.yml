@@ -507,9 +507,13 @@ jobs:
         if: steps.affected.outputs.any == 'true'
         run: pnpm --filter @agentstudio/web exec playwright install --with-deps chromium
 
-      - name: Build web
+      # web 直接 import 工作区包，不先把 packages 编出来就会 Rolldown failed to resolve
+      # import "@agentstudio/contracts"；只编 web 用得到的两个包，不顺手把 api 也编一遍。
+      - name: Build packages and web
         if: steps.affected.outputs.any == 'true'
-        run: pnpm --filter @agentstudio/web run build
+        run: |
+          pnpm --filter @agentstudio/contracts --filter @agentstudio/platform run build
+          pnpm --filter @agentstudio/web run build
 
       - name: Pixel diff on changed screens
         if: steps.affected.outputs.any == 'true'
