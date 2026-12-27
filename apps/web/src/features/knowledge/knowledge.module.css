@@ -1868,14 +1868,15 @@
 .configForm {
   display: flex;
   flex-direction: column;
-  gap: var(--as-space-12);
+  gap: var(--as-space-16);
 }
 
 .configTabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
-  margin: 0 0 var(--as-space-16);
+  /* 与面板之间的间距只由 .configForm 的 gap 提供，页签自身不再叠一份外边距 */
+  margin: 0;
   border-bottom: 0;
 }
 
@@ -1919,7 +1920,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--as-space-12);
-  min-height: 280px;
+  /* 面板高度随内容，不用最小高度撑出固定留白 */
+  min-height: 0;
 }
 
 .modeList {
