@@ -522,7 +522,7 @@ jobs:
           pnpm --filter @agentstudio/web run build
 
       - name: Capture current commit
-        if: steps.affected.outputs.any == 'true' && steps.affected.outputs.goldens_changed != 'true'
+        if: steps.affected.outputs.any == 'true'
         env:
           VISUAL_DIFF_BASE: ${{ steps.affected.outputs.base }}
         run: |
@@ -541,7 +541,7 @@ jobs:
       # 把工作区拨回基线提交再编一遍、采一遍。只动被 git 跟踪的文件：
       # dist/ 与 node_modules/ 是忽略项，不会被清掉，省掉第二次 install。
       - name: Capture base commit
-        if: steps.affected.outputs.any == 'true' && steps.affected.outputs.goldens_changed != 'true'
+        if: steps.affected.outputs.any == 'true'
         env:
           VISUAL_DIFF_BASE: ${{ steps.affected.outputs.base }}
         run: |
@@ -561,20 +561,25 @@ jobs:
           curl -sf http://127.0.0.1:5299/ >/dev/null
           node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/base --base "$VISUAL_DIFF_BASE"
 
+      # 采集两段照跑，只有「要不要红」取决于本次提交有没有改 golden：
+      # 改了就说明有人重采过并登记了理由，视觉变化已走签署流程，这里只打印不拦。
       - name: Compare base against current
-        if: steps.affected.outputs.any == 'true' && steps.affected.outputs.goldens_changed != 'true'
+        if: steps.affected.outputs.any == 'true'
         run: |
           set -euo pipefail
           git reset --hard "${{ github.sha }}"
           git clean -fd -- apps/web/src packages
-          node scripts/visual_diff_changed.mjs --compare-only \
+          if node scripts/visual_diff_changed.mjs --compare-only \
             --against tmp/visual_diff/base --out tmp/visual_diff/head \
-            --screens "${{ steps.affected.outputs.screens }}"
-
-      - name: Golden updated in this commit
-        if: steps.affected.outputs.goldens_changed == 'true'
-        run: |
-          echo "本次提交改了 docs/visual_baselines/pages 的 golden，视觉变化已按签署流程登记，跳过像素门禁。"
+            --screens "${{ steps.affected.outputs.screens }}"; then
+            exit 0
+          fi
+          if [ "${{ steps.affected.outputs.goldens_changed }}" = "true" ]; then
+            echo "像素有变化，但本次提交改了 docs/visual_baselines/pages 的 golden（已登记理由），不拦。"
+            exit 0
+          fi
+          echo "像素有变化且没有更新 golden：这是未登记的视觉改动。"
+          exit 1
 
       - name: Upload diff evidence
         if: failure() && steps.affected.outputs.any == 'true'
