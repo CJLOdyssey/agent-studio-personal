@@ -161,5 +161,8 @@ describe('visual pages registry', () => {
     }
     // 缺图是采集坏掉，不是视觉回归：必须走独立退出码，不能被 golden 豁免吃掉。
     expect(workflow, '缺图要单独失败').toMatch(/-eq 3/)
+    // 负向探针：基线段先把工作区拨回基线，`git checkout $base -- .` 会把 scripts/ 也拨回去，
+    // 于是基线段跑的是老采集脚本（不认识 --screens），又退化成「反推 0 屏、一张不采」。脚手架必须拨回当前版本。
+    expect(workflow, '基线段要恢复当前脚本').toMatch(/git checkout HEAD -- scripts/)
   })
 })

@@ -548,6 +548,10 @@ jobs:
         run: |
           set -euo pipefail
           git checkout "$VISUAL_DIFF_BASE" -- .
+          # 采集脚手架必须用当前版本：上面这行会把 scripts/ 一并拨回基线，而基线段要用的是
+          # 「当前提交的采集脚本 + 基线提交的页面代码」。少了这句，--screens 会被老脚本忽略，
+          # 工作区干净 → 反推 0 屏 → 一张不采（run 52095170776 就是这样）。
+          git checkout HEAD -- scripts .github
           git clean -fd -- apps/web/src packages
           pnpm --filter @agentstudio/contracts --filter @agentstudio/platform run build
           pnpm --filter @agentstudio/web run build
