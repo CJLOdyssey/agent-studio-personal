@@ -49,15 +49,16 @@ const rules = files.flatMap((file) => rulesOf(file))
 describe('icon colors pair with their surface', () => {
   it('exposes the icon layer in both themes and keeps on-accent pure white', () => {
     const tokens = readFileSync(join(ROOT, 'styles/tokens.css'), 'utf8')
+    // 颜色令牌是双声明：每个主题先写 sRGB 回退、再写 oklch 覆盖。两个主题 × 两条声明 = 4。
     for (const name of ['icon-default', 'icon-muted', 'icon-on-accent', 'icon-disabled']) {
       const hits = tokens.match(new RegExp(`--as-color-${name}:`, 'g')) ?? []
-      expect(hits.length, `--as-color-${name} 必须浅色与深色各声明一次`).toBe(2)
+      expect(hits.length, `--as-color-${name} 必须浅色与深色各声明一次`).toBe(4)
     }
-    const onAccent = tokens.match(/--as-color-icon-on-accent:\s*([^;]+);/g) ?? []
-    expect(onAccent.map((line) => line.split(':')[1]?.trim().replace(';', '') ?? '')).toEqual([
-      '#ffffff',
-      '#ffffff',
-    ])
+    // 实底上的图标色仍是纯白：只取 sRGB 那一档，oklch 是同一颗色的感知写法。
+    const onAccent = (tokens.match(/--as-color-icon-on-accent:\s*([^;]+);/g) ?? [])
+      .map((line) => line.split(':')[1]?.trim().replace(';', '') ?? '')
+      .filter((value) => !value.startsWith('oklch('))
+    expect(onAccent).toEqual(['#ffffff', '#ffffff'])
   })
 
   it('every solid surface declares its own text/icon color', () => {

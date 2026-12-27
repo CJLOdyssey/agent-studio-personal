@@ -18,12 +18,12 @@
 
 | 层 | 职责 | 现行实现 | 目标实现 |
 |---|---|---|---|
-| L1 令牌 | 颜色、字号、间距、圆角、阴影、动效、层级的唯一来源 | `design_tokens.json` DTCG 交换格式（`$value`/`$type`/`$description`）+ `scripts/generate_tokens.mjs` 生成三产物（`tokens.css` / `tokens.gen.ts` / `design_tokens_table.md`） | 同左；色值以 `oklch()` 表达并保留 sRGB 回退 |
+| L1 令牌 | 颜色、字号、间距、圆角、阴影、动效、层级的唯一来源 | `design_tokens.json` DTCG 交换格式（`$value`/`$type`/`$description`）+ `scripts/generate_tokens.mjs` 生成三产物（`tokens.css` / `tokens.gen.ts` / `design_tokens_table.md`）；颜色令牌已双声明——先 sRGB、紧跟同色 `oklch()`（P2 已落地） | 同左；sRGB 回退给老浏览器，`oklch()` 给调色与判据 |
 | L2 层叠 | 样式优先级的唯一控制手段 | 选择器权重 + 少量补丁规则 | `@layer tokens, base, layout, components, utilities`；全站禁 `!important` |
 | L3 响应式 | 组件与页面的自适应 | 768 / 1024 两个媒体查询断点 | 组件级容器查询（`container-type: inline-size`）为主，`clamp()` 流体字号与间距；媒体查询只保留页面级 3 档 |
 | L4 状态表达 | 主题、交互态、浮层语义 | 双套主题变量、JS 状态类、自写浮层定位 | `light-dark()` 收掉双套变量、`:has()` 替代部分状态类、原生 `dialog`/`popover` 语义；浮层定位仍用既有 `FloatingPanel` |
 | L5 校验 | 规则的可执行化 | 正则/文本扫描守卫（8 套）+ 人工逐张核图 | 构建期 PostCSS AST 插件 + `Playwright toHaveScreenshot` 像素基线（阈值 + diff 产出） |
-| L6 对比度 | 可读性与合规 | 仅 WCAG 2.x 相对亮度 | 双轨：WCAG 2.2 AA 作合规底线，APCA（WCAG 3 草案算法）作设计判据；axe 审计保留 |
+| L6 对比度 | 可读性与合规 | 双轨已落地（P2）：`scripts/contrast_track_report.mjs` 按 `tokens.css` 实际值逐对算 WCAG 2.2 与 APCA，产出 `docs/contrast_report.md`；`contrast_track_guard` 守红线与登记表，`token_contrast_guard` 独立实现交叉验证 | 同左；冲突登记在 `docs/contrast_registered_exceptions.json`，axe 审计保留 |
 
 ### 2.1 三层令牌结构
 
@@ -69,7 +69,7 @@ DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 
 |---|---|---|
 | P0 | DTCG 结构迁移 + 生成链（CSS / TS / 文档）+ 组件只许引用令牌名 | `tokens:check` 一致；类型检查 0 error；**界面像素 0 变化** |
 | P1 | `@layer` 分层 + 禁 `!important` | 层叠顺序断言；全站截图 0 变化 |
-| P2 | `oklch` 色彩重算 + APCA 双轨判据 | 逐令牌色差报告；AA 仍全过；色差容忍度 ΔE ≤ 5 |
+| P2 | `oklch` 色彩重算 + APCA 双轨判据 | 已落地（见 5.3）：逐令牌色差报告；AA 138/138 仍全过；最大 ΔE 1.0 ≤ 5 |
 | P3 | 容器查询替换组件内媒体查询 | 每屏三档宽度截图一致或差异逐条说明 |
 | P4 | PostCSS 守卫插件 + 像素基线 | 既有守卫等价迁移（用例数不减）；CI 增加截图 diff |
 
@@ -99,9 +99,22 @@ DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 
 
 守卫口径：`overlay_spacing_guard` 两条通用判据（面板类最后一段选择器不得有非零 `min-height`；注册的页签缝必须由父 `gap` 唯一提供），外加知识库弹窗的注册表断言。之所以不做「所有页签禁 `margin`」的通用规则：选中页签用 `-1px` 负外边距压住页签条下边框、页面级页签条自行给出与正文的间距，这两类都是合法的单一来源，通用禁则会误伤。
 
+### 5.3 P2 落地记录（2026-12-27）
+
+| 判据 | 实测证据 |
+|---|---|
+| 颜色以 oklch 表达并保留 sRGB 回退 | `tokens.css` 每个颜色令牌两条声明（sRGB 在前、同色 `oklch()` 在后），`token_color_space_guard` 校验「成对 + 紧跟 + 通道差 ≤ 1/255 + alpha 一致」 |
+| 调色板按感知明度重算 | `scripts/oklch_palette_recompute.mjs`：族内 L 严格单调、相邻档 ΔE 不低于本族中位档距的 60%；假档位 9 → 0，移动 16 档，最大 ΔE 1.00 |
+| 色差容忍度 | 语义色传导后 23 条变化，最大 ΔE 1.0（预算 5）；三屏 1440 与一屏 390 截图逐张比对，最大通道差 3/255 |
+| AA 仍全过 | `docs/contrast_report.md`：138 对（亮/暗各 69）全部过 WCAG 2.2 AA |
+| APCA 判据落地 | 同报告逐对给 Lc；21 对「AA 过、APCA 未达设计线」登记为待评审例外，守卫禁止新增未登记冲突 |
+| 求解幂等 | 重算脚本再跑一遍 `changed = 0`（守卫断言），杜绝「每次构建悄悄改一档色」 |
+
+两条口径必须成对记住：**`oklch()` 不是第二个设计值**——它由生成器从同一颗 sRGB 色换算，手改任一条都会被守卫判红；**APCA 不能替代合规判定**——深色 `danger-text on surface` 的 WCAG 是 7.23:1 却只有 APCA −52.2，这类冲突以 WCAG 为准、登记待评审，不在 P2 里擅自改色。
+
 ## 6. 主题与对比度口径
 
-- 合规底线是 WCAG 2.2 AA；APCA 只用于取色决策，不替代合规判定。两套结论冲突时以 WCAG 为准，并把差异记入评审。
+- 合规底线是 WCAG 2.2 AA；APCA 只用于取色决策，不替代合规判定。两套结论冲突时以 WCAG 为准，并把差异记入 `docs/contrast_registered_exceptions.json`（P2 起有守卫强制登记）。
 - 明暗两主题共用一套语义名，禁止为某一主题单独造名。
 - 深色主题的层级靠明度阶梯与 1px 描边表达，不靠提高饱和度。
 

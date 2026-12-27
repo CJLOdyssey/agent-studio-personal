@@ -3,16 +3,17 @@
   "$extensions": {
     "agentstudio": {
       "name": "agentstudio-personal-design-tokens",
-      "version": "3.0.0",
-      "previous_version": "2.5.0",
+      "version": "3.1.0",
+      "previous_version": "3.0.0",
       "source": "docs/prototype/prototype_baseline.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
-      "wcag_target": "AA",
+      "wcag_target": "AA（合规底线）+ APCA（设计判据，见 docs/contrast_report.md）",
       "usage": "构建时生成 CSS 变量；组件禁止直接写十六进制颜色、像素圆角与任意断点",
       "notes": [
         "语义色通过 {palette.族.档} 引用调色板，半透明通过 $extensions.agentstudio.alpha 表达。",
         "阴影、字体族、缓动之外的非单值（clamp、focus ring 组合）以 string 类型承载，按 CSS 值直接消费。"
       ],
       "changelog": [
+        "2026-12-27: 色彩换代到 OKLCH——生成物对每个颜色令牌输出两条声明（sRGB 回退 + oklch 覆盖，同一颗色，老浏览器自动回落）；调色板按 OKLCH 感知明度重算档距，消除 9 处「假档位」（slate.300→400 相邻 ΔE 仅 0.9 这类，两档在屏幕上同色），16 档移动量最大 ΔE 1.00（预算 5），语义色传导后最大 ΔE 1.0，明暗全部单调；新增对比度双轨判据：WCAG 2.2 AA 为红线、APCA 为设计判据，21 处「AA 过但 APCA 未达设计线」的配对登记在 contrast_registered_exceptions.json 待设计评审。",
         "2026-12-27: 结构迁移为 DTCG 交换格式（$value/$type/$description），取值与语义映射零变化，版本升 3.0.0。",
         "2026-12-26: 新增图标色语义层 color.{light,dark}.icon_{default,muted,on_accent,disabled}——图标改由 Icon 的 currentColor 继承父级，此前没有任何图标色令牌，图标只能借用文字色，实底上的白色图标也只能靠父级 text_on_accent 偶然偶合；现把「图标只跟所在表面配对」写进令牌层：白底用 icon_default/icon_muted、实底用 icon_on_accent。",
         "2026-12-26: 侧栏与主内容统一为同一表面——semantic color.light.surface_sidebar 由 @neutral.100(#f7f8fa) 改 @neutral.50(#ffffff)，dark 由 @neutral.950(#1b1c21) 改 @neutral.1000(#141518)，层级改由 1px border-divider 承担；浅色侧栏整块灰底取消，折叠导轨同步。",
@@ -36,351 +37,771 @@
     "blue": {
       "50": {
         "$type": "color",
-        "$value": "#eaf1ff"
+        "$value": "#eaf1ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.957 0.0203 264.5)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#b3ccff"
+        "$value": "#b3ccff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8443 0.0767 264.4)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#99b8ff"
+        "$value": "#9cbbff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7947 0.103 265.3)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#8db2ff"
+        "$value": "#8bb0fd",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7607 0.1186 264.1)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#7da4ff"
+        "$value": "#7da4ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7289 0.1396 265.5)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#4a82ff"
+        "$value": "#4a82ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6347 0.1954 263.6)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#2463eb"
+        "$value": "#2463eb",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5459 0.2154 262.7)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#2156d0"
+        "$value": "#2156d0",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4972 0.1969 263.3)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#1c4abd"
+        "$value": "#1c4abd",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4558 0.1877 263.8)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#173ea6"
+        "$value": "#173ea6",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4099 0.173 264.2)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#123287"
+        "$value": "#123287",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.3551 0.147 264.3)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#0d2768"
+        "$value": "#0d2768",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.3003 0.1185 264)"
+          }
+        }
       }
     },
     "green": {
       "50": {
         "$type": "color",
-        "$value": "#e8f8ef"
+        "$value": "#e8f8ef",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9648 0.0206 161.5)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#ccf1de"
+        "$value": "#ccf1de",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9265 0.0462 163.1)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#aeeccf"
+        "$value": "#aeeccf",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8932 0.0744 164.3)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#8fe9c1"
+        "$value": "#8fe9c1",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8664 0.104 164.1)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#6ee7b7"
+        "$value": "#71eab9",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8539 0.1307 164.6)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#5fe3af"
+        "$value": "#5fe3af",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8285 0.1389 164.3)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#50dea8"
+        "$value": "#4ddba6",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8016 0.1441 164.5)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#34d399"
+        "$value": "#34d399",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7729 0.1535 163.2)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#21c386"
+        "$value": "#21c386",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7248 0.1543 161.1)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#16ac71"
+        "$value": "#16ac71",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6585 0.1459 159.4)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#0d925c"
+        "$value": "#0d925c",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5826 0.1329 158.2)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#067647"
+        "$value": "#067647",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4987 0.1168 157.1)"
+          }
+        }
       }
     },
     "amber": {
       "50": {
         "$type": "color",
-        "$value": "#fffaeb"
+        "$value": "#fffbee",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9877 0.0176 92.7)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#fff4e5"
+        "$value": "#fef3e4",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9687 0.0231 75.9)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#ffeacc"
+        "$value": "#ffeacc",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9463 0.0455 76.8)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#ffe2b4"
+        "$value": "#ffe2b4",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9255 0.0675 79.2)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#feda9c"
+        "$value": "#feda9c",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9046 0.0883 80.8)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#fed384"
+        "$value": "#fed384",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8871 0.1087 81.8)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#fdc754"
+        "$value": "#fdc754",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8573 0.1433 83.4)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#fbbf24"
+        "$value": "#fbbf24",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8369 0.1644 84.4)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#f59e0b"
+        "$value": "#f59e0b",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7686 0.1647 70.1)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#d5750a"
+        "$value": "#d5750a",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6572 0.1545 58.2)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#b45309"
+        "$value": "#b45309",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5553 0.1455 49)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#92400e"
+        "$value": "#92400e",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4732 0.1247 46.2)"
+          }
+        }
       }
     },
     "red": {
       "50": {
         "$type": "color",
-        "$value": "#fef3f2"
+        "$value": "#fef3f2",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9725 0.0119 23.7)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#fdd8d6"
+        "$value": "#fdd8d6",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9127 0.0415 21.6)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#fcbbb8"
+        "$value": "#fcbbb8",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8508 0.0757 21.8)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#fd9c9a"
+        "$value": "#fd9c9a",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7912 0.1165 21.3)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#ff7a7a"
+        "$value": "#ff7a7a",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7346 0.1626 21.9)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#ff5f5f"
+        "$value": "#ff5f5f",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6949 0.1953 23.7)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#ff4444"
+        "$value": "#ff4444",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6636 0.2231 25.7)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#f1342d"
+        "$value": "#f2352d",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.627 0.2248 28.3)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#e82e24"
+        "$value": "#e72d23",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6011 0.2211 28.9)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#d92d20"
+        "$value": "#d92d20",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5758 0.2088 29.5)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#c81e1e"
+        "$value": "#c81e1e",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5349 0.2026 27.6)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#b42318"
+        "$value": "#b42318",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5003 0.1821 29.5)"
+          }
+        }
       }
     },
     "purple": {
       "50": {
         "$type": "color",
-        "$value": "#f2ecff"
+        "$value": "#f2ecff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9533 0.0261 300.3)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#e6dbff"
+        "$value": "#e6dbff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9113 0.0499 299.4)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#dac9ff"
+        "$value": "#dac9ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8675 0.0758 299.2)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#cfb7ff"
+        "$value": "#cfb7ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8248 0.1023 299.4)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#c3a6ff"
+        "$value": "#c3a6ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7836 0.1272 298.4)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#b796ff"
+        "$value": "#b796ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7448 0.1505 297.1)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#ac87ff"
+        "$value": "#ac87ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7093 0.172 295.9)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#9368ff"
+        "$value": "#9368ff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.637 0.2143 292.4)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#875af5"
+        "$value": "#875af5",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5983 0.2202 291.7)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#7c4fe8"
+        "$value": "#7c4fe8",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5627 0.2184 291.3)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#7247d8"
+        "$value": "#7247d8",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5295 0.2093 291.2)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#6941c6"
+        "$value": "#6941c6",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.498 0.1953 291.5)"
+          }
+        }
       }
     },
     "neutral": {
       "50": {
         "$type": "color",
-        "$value": "#ffffff"
+        "$value": "#ffffff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(1 0 0)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#f7f8fa"
+        "$value": "#f7f9fc",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9814 0.0045 258.3)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#f2f3f5"
+        "$value": "#f2f2f4",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9617 0.0027 286.3)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#e5e6eb"
+        "$value": "#e5e6eb",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9256 0.0068 277.2)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#d0d5dd"
+        "$value": "#d0d5dd",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8715 0.0123 259.8)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#a8b0bd"
+        "$value": "#a8b0bd",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.755 0.0207 260.2)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#7c8494"
+        "$value": "#7c8494",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.6122 0.026 264.4)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#2b2e35"
+        "$value": "#2b2e35",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.3011 0.0133 267.1)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#24262c"
+        "$value": "#24262c",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.2691 0.0115 271)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#1e2025"
+        "$value": "#1e2126",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.2468 0.0105 260.7)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#1b1c21"
+        "$value": "#1b1c20",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.2271 0.0079 274.6)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#141518"
+        "$value": "#141518",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.1959 0.0062 271.1)"
+          }
+        }
       }
     },
     "slate": {
       "50": {
         "$type": "color",
-        "$value": "#ffffff"
+        "$value": "#ffffff",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(1 0 0)"
+          }
+        }
       },
       "100": {
         "$type": "color",
-        "$value": "#f4f5f8"
+        "$value": "#f4f5f8",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.9702 0.0041 271.4)"
+          }
+        }
       },
       "200": {
         "$type": "color",
-        "$value": "#c9cdd4"
+        "$value": "#c9cdd4",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.8473 0.0106 261.8)"
+          }
+        }
       },
       "300": {
         "$type": "color",
-        "$value": "#a9b1bd"
+        "$value": "#acb4c1",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7677 0.0206 260.2)"
+          }
+        }
       },
       "400": {
         "$type": "color",
-        "$value": "#a7aeb9"
+        "$value": "#a4abb5",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7388 0.0164 257.2)"
+          }
+        }
       },
       "500": {
         "$type": "color",
-        "$value": "#98a0ae"
+        "$value": "#98a0ae",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.7038 0.0224 261.7)"
+          }
+        }
       },
       "600": {
         "$type": "color",
-        "$value": "#6b7280"
+        "$value": "#6b7280",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.551 0.0234 264.4)"
+          }
+        }
       },
       "700": {
         "$type": "color",
-        "$value": "#5a6574"
+        "$value": "#5b6676",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.5068 0.0289 257.7)"
+          }
+        }
       },
       "800": {
         "$type": "color",
-        "$value": "#545f6e"
+        "$value": "#535e6c",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4777 0.0265 254.5)"
+          }
+        }
       },
       "900": {
         "$type": "color",
-        "$value": "#48525f"
+        "$value": "#48525f",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.4348 0.025 255)"
+          }
+        }
       },
       "950": {
         "$type": "color",
-        "$value": "#333a44"
+        "$value": "#333a44",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.346 0.0199 257.3)"
+          }
+        }
       },
       "1000": {
         "$type": "color",
-        "$value": "#1f2329"
+        "$value": "#1f2329",
+        "$extensions": {
+          "agentstudio": {
+            "oklch": "oklch(0.2547 0.0128 258.4)"
+          }
+        }
       }
     }
   },
@@ -1048,13 +1469,6 @@
     }
   },
   "spacing": {
-    "hairline": {
-      "$type": "dimension",
-      "$value": {
-        "value": 1,
-        "unit": "px"
-      }
-    },
     "2": {
       "$type": "dimension",
       "$value": {
@@ -1157,6 +1571,13 @@
       "$type": "dimension",
       "$value": {
         "value": 64,
+        "unit": "px"
+      }
+    },
+    "hairline": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1,
         "unit": "px"
       }
     }
@@ -1314,18 +1735,18 @@
         "$type": "cubicBezier",
         "$value": [
           0.2,
-          0.0,
-          0.0,
-          1.0
+          0,
+          0,
+          1
         ]
       },
       "decelerate": {
         "$type": "cubicBezier",
         "$value": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
+          0,
+          0,
+          0,
+          1
         ]
       }
     },

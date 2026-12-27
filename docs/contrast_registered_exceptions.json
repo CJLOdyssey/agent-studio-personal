@@ -1,0 +1,222 @@
+{
+  "$description": "已登记的「两轨冲突」——WCAG 2.2 AA 通过、但未达 APCA 设计线的配对。P2 只登记不修正：改这些色会动深色主题的观感，属于设计取舍，需单独评审。守卫要求实际冲突集与本表完全一致（新增冲突=红，悄悄消失也=红）。",
+  "policy": "以 WCAG 2.2 AA 为合规底线；APCA 只作取色判据。冲突时以 WCAG 为准，并在此登记，等设计评审决定是否调色。",
+  "registered_at": "2026-12-27",
+  "apca_floors": {
+    "body": 75,
+    "secondary": 60,
+    "large": 45
+  },
+  "entries": [
+    {
+      "theme": "light",
+      "fg": "text-secondary",
+      "bg": "surface-pressed",
+      "note": "正文",
+      "wcag": 6.36,
+      "apca": 72.8,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-secondary",
+      "bg": "surface-raised",
+      "note": "正文",
+      "wcag": 10.12,
+      "apca": -73.8,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-secondary",
+      "bg": "surface-elevated",
+      "note": "正文",
+      "wcag": 10.12,
+      "apca": -73.8,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-secondary",
+      "bg": "surface-card",
+      "note": "正文",
+      "wcag": 10.67,
+      "apca": -74.5,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-secondary",
+      "bg": "surface-hover",
+      "note": "正文",
+      "wcag": 9.48,
+      "apca": -73,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-secondary",
+      "bg": "surface-pressed",
+      "note": "正文",
+      "wcag": 8.52,
+      "apca": -71.4,
+      "apca_floor": 75,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface",
+      "note": "辅助文字",
+      "wcag": 7.89,
+      "apca": -55.6,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-sidebar",
+      "note": "辅助文字",
+      "wcag": 7.89,
+      "apca": -55.6,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-raised",
+      "note": "辅助文字",
+      "wcag": 6.97,
+      "apca": -54.2,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-elevated",
+      "note": "辅助文字",
+      "wcag": 6.97,
+      "apca": -54.2,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-card",
+      "note": "辅助文字",
+      "wcag": 7.35,
+      "apca": -54.8,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-hover",
+      "note": "辅助文字",
+      "wcag": 6.53,
+      "apca": -53.3,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "text-muted",
+      "bg": "surface-pressed",
+      "note": "辅助文字",
+      "wcag": 5.87,
+      "apca": -51.7,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "surface",
+      "note": "状态文字",
+      "wcag": 7.23,
+      "apca": -52.2,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "surface-card",
+      "note": "状态文字",
+      "wcag": 6.74,
+      "apca": -51.4,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "surface-raised",
+      "note": "状态文字",
+      "wcag": 6.39,
+      "apca": -50.8,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "surface-hover",
+      "note": "状态文字",
+      "wcag": 5.99,
+      "apca": -49.9,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "surface-pressed",
+      "note": "状态文字",
+      "wcag": 5.38,
+      "apca": -48.4,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "danger-text",
+      "bg": "danger-soft",
+      "note": "着色横幅",
+      "wcag": 6.24,
+      "apca": -50.4,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "tone-blue-text",
+      "bg": "tone-blue-soft",
+      "note": "着色标签",
+      "wcag": 6.74,
+      "apca": -56.2,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    },
+    {
+      "theme": "dark",
+      "fg": "tone-purple-text",
+      "bg": "tone-purple-soft",
+      "note": "着色标签",
+      "wcag": 7.14,
+      "apca": -58.7,
+      "apca_floor": 60,
+      "reason": "深色主题下该配对的实际阅读负担高于 WCAG 比值所示；APCA 未达设计线。修色需改动深色文字层级，列在设计评审待办，不在 P2 内擅自改。"
+    }
+  ]
+}

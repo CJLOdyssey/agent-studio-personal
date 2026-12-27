@@ -18,7 +18,7 @@
     "check:process-references": "node scripts/check_process_references.mjs",
     "check:commit-message": "node scripts/check_commit_message.mjs",
     "check:ac-traceability": "node scripts/check_ac_traceability.mjs",
-    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines",
+    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "vitest run",
@@ -32,7 +32,10 @@
     "scheduled:worker:start": "pnpm --filter @agentstudio/worker scheduled:worker",
     "scan:release": "node scripts/release_artifact_scan.mjs",
     "drill:restore": "node scripts/backup_restore_drill.mjs",
-    "bundle:check": "node scripts/check_bundle_budget.mjs"
+    "bundle:check": "node scripts/check_bundle_budget.mjs",
+    "colors:recompute": "node scripts/oklch_palette_recompute.mjs --write",
+    "contrast:report": "node scripts/contrast_track_report.mjs",
+    "check:contrast": "node scripts/contrast_track_report.mjs --check"
   },
   "devDependencies": {
     "@types/node": "26",

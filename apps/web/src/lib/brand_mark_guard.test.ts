@@ -82,9 +82,13 @@ function tokenBlock(selector: string): Record<string, string> {
   const open = css.indexOf('{', start)
   const end = css.indexOf('}', open)
   const body = css.slice(open + 1, end)
+  // 颜色令牌现在是双声明（sRGB 回退 + oklch 覆盖）。品牌色是十六进制常量，这里比的是
+  // sRGB 身份，所以只收 hex/rgba 那一档，跳过 oklch 覆盖值。
   const out: Record<string, string> = {}
   for (const match of body.matchAll(/(--as-[a-z-]+):\s*([^;]+);/g)) {
-    out[match[1] ?? ''] = (match[2] ?? '').trim()
+    const value = (match[2] ?? '').trim()
+    if (value.startsWith('oklch(')) continue
+    out[match[1] ?? ''] = value
   }
   return out
 }

@@ -6,6 +6,26 @@
  * real stylesheets, so a token edit is measured rather than trusted.
  */
 
+const linearToSrgb = (value: number): number => {
+  const clamped = Math.min(1, Math.max(0, value))
+  return clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * clamped ** (1 / 2.4) - 0.055
+}
+
+/** OKLCH → sRGB（8 位）。与 scripts/oklch_color.mjs 同一套矩阵常数。 */
+export function oklchToRgba(L: number, C: number, H: number): Omit<Rgba, 'a'> {
+  const rad = (H * Math.PI) / 180
+  const a = C * Math.cos(rad)
+  const b = C * Math.sin(rad)
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return {
+    r: Math.round(linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) * 255),
+    g: Math.round(linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) * 255),
+    b: Math.round(linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s) * 255),
+  }
+}
+
 export interface Rgba {
   r: number
   g: number
@@ -32,6 +52,28 @@ export function parseColor(value: string): Rgba | null {
       b: Number.parseInt(full.slice(4, 6), 16),
       a: 1,
     }
+  }
+  // oklch() 是 tokens.css 里 sRGB 之后的那条覆盖声明：现代浏览器采用它，因此守卫必须量它，
+  // 否则量到的是回退值而不是实际渲染值。L 可按百分比写，alpha 用 `/ a` 或 `/ a%`。
+  const oklch = trimmed.match(
+    /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+)(?:deg)?\s*(?:\/\s*([\d.]+%?))?\s*\)$/i,
+  )
+  if (oklch) {
+    const [, rawL, rawC, rawH, rawAlpha] = oklch
+    const light = rawL ?? '0'
+    const L = light.endsWith('%') ? Number.parseFloat(light) / 100 : Number.parseFloat(light)
+    const chroma = rawC ?? '0'
+    const C = chroma.endsWith('%')
+      ? (Number.parseFloat(chroma) / 100) * 0.4
+      : Number.parseFloat(chroma)
+    const H = Number.parseFloat(rawH ?? '0')
+    const alpha =
+      rawAlpha === undefined || rawAlpha === ''
+        ? 1
+        : rawAlpha.endsWith('%')
+          ? Number.parseFloat(rawAlpha) / 100
+          : Number.parseFloat(rawAlpha)
+    return { ...oklchToRgba(L, C, H), a: alpha }
   }
   const rgba = trimmed.match(/^rgba?\(([^)]+)\)$/i)
   if (rgba) {

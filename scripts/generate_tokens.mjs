@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { formatOklch, hexToOklch } from './oklch_color.mjs'
 
 const root = resolvePath(dirname(fileURLToPath(import.meta.url)), '..')
 const tokensPath = resolvePath(root, 'docs/design_tokens.json')
@@ -112,8 +113,8 @@ function collectLeafPaths(path) {
 }
 
 function colorBlock(theme) {
-  const lines = entries(`color.${theme}`).map(
-    ([key, value]) => `  --as-color-${key.replaceAll('_', '-')}: ${value};`,
+  const lines = entries(`color.${theme}`).flatMap(([key, value]) =>
+    colorDeclarations(`--as-color-${key.replaceAll('_', '-')}`, value),
   )
   // dark_lg / dark_sheet 是对 lg / sheet 的覆盖值，不是独立令牌：此前先输出 lg 再追加一次，
   // 导致深色块里 --as-shadow-lg 声明两次（后者生效），既难排查也会让「键集同构」的直觉失效。
@@ -125,11 +126,14 @@ function colorBlock(theme) {
     return [key, resolve(`shadow.${key}`)]
   })
   lines.push(...shadowEntries.map(([key, value]) => `  --as-shadow-${key}: ${value};`))
+  lines.push(`  color-scheme: ${theme};`)
+  lines.push(`  --as-focus-ring: ${resolve(theme === 'dark' ? 'focus.ring_dark' : 'focus.ring')};`)
+  // 内嵌 outline 用纯色：滚动容器的外扩 box-shadow 会被祖先 overflow:hidden 裁掉
   lines.push(
-    `  --as-focus-ring: ${resolve(theme === 'dark' ? 'focus.ring_dark' : 'focus.ring')};`,
-    // 内嵌 outline 用纯色：滚动容器的外扩 box-shadow 会被祖先 overflow:hidden 裁掉
-    `  --as-focus-color: ${resolve(theme === 'dark' ? 'focus.color_dark' : 'focus.color')};`,
-    `  color-scheme: ${theme};`,
+    ...colorDeclarations(
+      '--as-focus-color',
+      resolve(theme === 'dark' ? 'focus.color_dark' : 'focus.color'),
+    ),
   )
   return lines
 }
@@ -163,6 +167,36 @@ const breakpoints = entries('layout.breakpoints').map(
 )
 const iconSize = entries('icon.size').map(([key, value]) => `  --as-icon-${key}: ${value};`)
 
+/**
+ * 颜色令牌双声明：先写 sRGB（hex 或 rgba），再写同色 OKLCH。
+ *
+ * 为什么两条：OKLCH 的 L/C/H 是感知量，调色、算对比度、套 APCA 判据用的是同一种语言；
+ * 但老浏览器不认 oklch()，后一条会被整条丢弃并回落到前一条 sRGB。两条描述的是同一颗色，
+ * 差别只有 sRGB 量化误差（< 1/255），不是两个设计值——所以不该各自维护，只能由生成器一起产出。
+ */
+function colorDeclarations(cssVar, value) {
+  const lines = [`  ${cssVar}: ${value};`]
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  if (hex) {
+    lines.push(`  ${cssVar}: ${formatOklch(hexToOklch(value))};`)
+    return lines
+  }
+  const rgba = value.match(/^rgba\(([^)]+)\)$/i)
+  if (rgba) {
+    const [r, g, b, alpha] = (rgba[1] ?? '')
+      .split(',')
+      .map((part) => Number.parseFloat(part.trim()))
+    const toHex = (channel) =>
+      Math.max(0, Math.min(255, Math.round(channel ?? 0)))
+        .toString(16)
+        .padStart(2, '0')
+    const { L, C, H } = hexToOklch(`#${toHex(r)}${toHex(g)}${toHex(b)}`)
+    const round = (num, digits) => Number(num.toFixed(digits))
+    lines.push(`  ${cssVar}: oklch(${round(L, 4)} ${round(C, 4)} ${round(H, 1)} / ${alpha});`)
+  }
+  return lines
+}
+
 function block(selector, lines) {
   return `${selector} {\n${lines.join('\n')}\n}`
 }
@@ -171,8 +205,8 @@ function block(selector, lines) {
 // palette swatch page and for anyone debugging which step a semantic colour came from; product
 // CSS keeps consuming the --as-color-* aliases.
 const paletteLines = leafKeys('palette').flatMap((hue) =>
-  leafKeys(`palette.${hue}`).map(
-    (step) => `  --as-palette-${hue}-${step}: ${resolve(`palette.${hue}.${step}`)};`,
+  leafKeys(`palette.${hue}`).flatMap((step) =>
+    colorDeclarations(`--as-palette-${hue}-${step}`, resolve(`palette.${hue}.${step}`)),
   ),
 )
 

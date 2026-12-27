@@ -1,6 +1,6 @@
 # 设计令牌表（自动生成）
 
-> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.0.0
+> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.1.0
 > 消费方式：组件样式只用 `--as-*` 变量，JS 侧用 `apps/web/src/styles/tokens.gen.ts` 的 `TOKEN_CSS_VARS`。
 
 ### 调色板（primitive）
@@ -9,8 +9,8 @@
 | --- | --- | --- |
 | `palette.blue.50` | color | `#eaf1ff` |
 | `palette.blue.100` | color | `#b3ccff` |
-| `palette.blue.200` | color | `#99b8ff` |
-| `palette.blue.300` | color | `#8db2ff` |
+| `palette.blue.200` | color | `#9cbbff` |
+| `palette.blue.300` | color | `#8bb0fd` |
 | `palette.blue.400` | color | `#7da4ff` |
 | `palette.blue.500` | color | `#4a82ff` |
 | `palette.blue.600` | color | `#2463eb` |
@@ -23,16 +23,16 @@
 | `palette.green.100` | color | `#ccf1de` |
 | `palette.green.200` | color | `#aeeccf` |
 | `palette.green.300` | color | `#8fe9c1` |
-| `palette.green.400` | color | `#6ee7b7` |
+| `palette.green.400` | color | `#71eab9` |
 | `palette.green.500` | color | `#5fe3af` |
-| `palette.green.600` | color | `#50dea8` |
+| `palette.green.600` | color | `#4ddba6` |
 | `palette.green.700` | color | `#34d399` |
 | `palette.green.800` | color | `#21c386` |
 | `palette.green.900` | color | `#16ac71` |
 | `palette.green.950` | color | `#0d925c` |
 | `palette.green.1000` | color | `#067647` |
-| `palette.amber.50` | color | `#fffaeb` |
-| `palette.amber.100` | color | `#fff4e5` |
+| `palette.amber.50` | color | `#fffbee` |
+| `palette.amber.100` | color | `#fef3e4` |
 | `palette.amber.200` | color | `#ffeacc` |
 | `palette.amber.300` | color | `#ffe2b4` |
 | `palette.amber.400` | color | `#feda9c` |
@@ -50,8 +50,8 @@
 | `palette.red.400` | color | `#ff7a7a` |
 | `palette.red.500` | color | `#ff5f5f` |
 | `palette.red.600` | color | `#ff4444` |
-| `palette.red.700` | color | `#f1342d` |
-| `palette.red.800` | color | `#e82e24` |
+| `palette.red.700` | color | `#f2352d` |
+| `palette.red.800` | color | `#e72d23` |
 | `palette.red.900` | color | `#d92d20` |
 | `palette.red.950` | color | `#c81e1e` |
 | `palette.red.1000` | color | `#b42318` |
@@ -68,26 +68,26 @@
 | `palette.purple.950` | color | `#7247d8` |
 | `palette.purple.1000` | color | `#6941c6` |
 | `palette.neutral.50` | color | `#ffffff` |
-| `palette.neutral.100` | color | `#f7f8fa` |
-| `palette.neutral.200` | color | `#f2f3f5` |
+| `palette.neutral.100` | color | `#f7f9fc` |
+| `palette.neutral.200` | color | `#f2f2f4` |
 | `palette.neutral.300` | color | `#e5e6eb` |
 | `palette.neutral.400` | color | `#d0d5dd` |
 | `palette.neutral.500` | color | `#a8b0bd` |
 | `palette.neutral.600` | color | `#7c8494` |
 | `palette.neutral.700` | color | `#2b2e35` |
 | `palette.neutral.800` | color | `#24262c` |
-| `palette.neutral.900` | color | `#1e2025` |
-| `palette.neutral.950` | color | `#1b1c21` |
+| `palette.neutral.900` | color | `#1e2126` |
+| `palette.neutral.950` | color | `#1b1c20` |
 | `palette.neutral.1000` | color | `#141518` |
 | `palette.slate.50` | color | `#ffffff` |
 | `palette.slate.100` | color | `#f4f5f8` |
 | `palette.slate.200` | color | `#c9cdd4` |
-| `palette.slate.300` | color | `#a9b1bd` |
-| `palette.slate.400` | color | `#a7aeb9` |
+| `palette.slate.300` | color | `#acb4c1` |
+| `palette.slate.400` | color | `#a4abb5` |
 | `palette.slate.500` | color | `#98a0ae` |
 | `palette.slate.600` | color | `#6b7280` |
-| `palette.slate.700` | color | `#5a6574` |
-| `palette.slate.800` | color | `#545f6e` |
+| `palette.slate.700` | color | `#5b6676` |
+| `palette.slate.800` | color | `#535e6c` |
 | `palette.slate.900` | color | `#48525f` |
 | `palette.slate.950` | color | `#333a44` |
 | `palette.slate.1000` | color | `#1f2329` |
@@ -98,26 +98,26 @@
 | --- | --- | --- |
 | `color.light.surface` | color | `#ffffff` |
 | `color.light.surface_sidebar` | color | `#ffffff` |
-| `color.light.surface_raised` | color | `#f7f8fa` |
+| `color.light.surface_raised` | color | `#f7f9fc` |
 | `color.light.surface_overlay` | color | `#ffffff` |
 | `color.light.surface_elevated` | color | `#ffffff` |
-| `color.light.surface_hover` | color | `#f2f3f5` |
+| `color.light.surface_hover` | color | `#f2f2f4` |
 | `color.light.surface_pressed` | color | `#e5e6eb` |
 | `color.light.surface_card` | color | `#ffffff` |
-| `color.light.surface_inverse` | color | `#1e2025` |
+| `color.light.surface_inverse` | color | `#1e2126` |
 | `color.light.text_primary` | color | `#1f2329` |
 | `color.light.text_secondary` | color | `#48525f` |
-| `color.light.text_muted` | color | `#545f6e` |
-| `color.light.text_disabled` | color | `#a9b1bd` |
-| `color.light.text_placeholder` | color | `#5a6574` |
+| `color.light.text_muted` | color | `#535e6c` |
+| `color.light.text_disabled` | color | `#acb4c1` |
+| `color.light.text_placeholder` | color | `#5b6676` |
 | `color.light.text_on_accent` | color | `#ffffff` |
 | `color.light.text_inverse` | color | `#ffffff` |
 | `color.light.icon_default` | color | `#48525f` |
-| `color.light.icon_muted` | color | `#545f6e` |
+| `color.light.icon_muted` | color | `#535e6c` |
 | `color.light.icon_on_accent` | color | `#ffffff` |
-| `color.light.icon_disabled` | color | `#a9b1bd` |
+| `color.light.icon_disabled` | color | `#acb4c1` |
 | `color.light.border` | color | `#e5e6eb` |
-| `color.light.border_subtle` | color | `#f2f3f5` |
+| `color.light.border_subtle` | color | `#f2f2f4` |
 | `color.light.border_strong` | color | `#d0d5dd` |
 | `color.light.accent` | color | `#2156d0` |
 | `color.light.accent_border` | color | `rgba(33, 86, 208, 0.22)` |
@@ -135,7 +135,7 @@
 | `color.light.warning` | color | `#f59e0b` |
 | `color.light.warning_text` | color | `#92400e` |
 | `color.light.warning_border` | color | `rgba(245, 158, 11, 0.36)` |
-| `color.light.warning_soft` | color | `#fffaeb` |
+| `color.light.warning_soft` | color | `#fffbee` |
 | `color.light.accent_solid` | color | `#2156d0` |
 | `color.light.accent_solid_hover` | color | `#173ea6` |
 | `color.light.accent_solid_pressed` | color | `#0d2768` |
@@ -147,7 +147,7 @@
 | `color.light.tone_blue_text` | color | `#2463eb` |
 | `color.light.tone_green_soft` | color | `#e8f8ef` |
 | `color.light.tone_green_text` | color | `#067647` |
-| `color.light.tone_amber_soft` | color | `#fff4e5` |
+| `color.light.tone_amber_soft` | color | `#fef3e4` |
 | `color.light.tone_amber_text` | color | `#b45309` |
 | `color.light.tone_purple_soft` | color | `#f2ecff` |
 | `color.light.tone_purple_text` | color | `#6941c6` |
@@ -159,22 +159,22 @@
 | --- | --- | --- |
 | `color.dark.surface` | color | `#141518` |
 | `color.dark.surface_sidebar` | color | `#141518` |
-| `color.dark.surface_raised` | color | `#1e2025` |
-| `color.dark.surface_overlay` | color | `#1e2025` |
-| `color.dark.surface_elevated` | color | `#1e2025` |
+| `color.dark.surface_raised` | color | `#1e2126` |
+| `color.dark.surface_overlay` | color | `#1e2126` |
+| `color.dark.surface_elevated` | color | `#1e2126` |
 | `color.dark.surface_hover` | color | `#24262c` |
 | `color.dark.surface_pressed` | color | `#2b2e35` |
-| `color.dark.surface_card` | color | `#1b1c21` |
-| `color.dark.surface_inverse` | color | `#f7f8fa` |
+| `color.dark.surface_card` | color | `#1b1c20` |
+| `color.dark.surface_inverse` | color | `#f7f9fc` |
 | `color.dark.text_primary` | color | `#f4f5f8` |
 | `color.dark.text_secondary` | color | `#c9cdd4` |
-| `color.dark.text_muted` | color | `#a7aeb9` |
+| `color.dark.text_muted` | color | `#a4abb5` |
 | `color.dark.text_disabled` | color | `#6b7280` |
 | `color.dark.text_placeholder` | color | `#98a0ae` |
 | `color.dark.text_on_accent` | color | `#ffffff` |
 | `color.dark.text_inverse` | color | `#141518` |
 | `color.dark.icon_default` | color | `#c9cdd4` |
-| `color.dark.icon_muted` | color | `#a7aeb9` |
+| `color.dark.icon_muted` | color | `#a4abb5` |
 | `color.dark.icon_on_accent` | color | `#ffffff` |
 | `color.dark.icon_disabled` | color | `#6b7280` |
 | `color.dark.border` | color | `rgba(255, 255, 255, 0.1)` |
@@ -182,12 +182,12 @@
 | `color.dark.border_strong` | color | `rgba(255, 255, 255, 0.16)` |
 | `color.dark.accent` | color | `#7da4ff` |
 | `color.dark.accent_border` | color | `rgba(125, 164, 255, 0.32)` |
-| `color.dark.accent_hover` | color | `#99b8ff` |
+| `color.dark.accent_hover` | color | `#9cbbff` |
 | `color.dark.accent_pressed` | color | `#b3ccff` |
 | `color.dark.accent_soft` | color | `rgba(125, 164, 255, 0.16)` |
 | `color.dark.success` | color | `#34d399` |
-| `color.dark.success_text` | color | `#6ee7b7` |
-| `color.dark.success_border` | color | `rgba(80, 222, 168, 0.38)` |
+| `color.dark.success_text` | color | `#71eab9` |
+| `color.dark.success_border` | color | `rgba(77, 219, 166, 0.38)` |
 | `color.dark.success_soft` | color | `rgba(52, 211, 153, 0.14)` |
 | `color.dark.danger` | color | `#ff4444` |
 | `color.dark.danger_text` | color | `#ff7a7a` |
@@ -205,9 +205,9 @@
 | `color.dark.warning_solid` | color | `#f59e0b` |
 | `color.dark.danger_solid_hover` | color | `#b42318` |
 | `color.dark.tone_blue_soft` | color | `rgba(74, 130, 255, 0.18)` |
-| `color.dark.tone_blue_text` | color | `#8db2ff` |
+| `color.dark.tone_blue_text` | color | `#8bb0fd` |
 | `color.dark.tone_green_soft` | color | `rgba(52, 211, 153, 0.16)` |
-| `color.dark.tone_green_text` | color | `#6ee7b7` |
+| `color.dark.tone_green_text` | color | `#71eab9` |
 | `color.dark.tone_amber_soft` | color | `rgba(245, 158, 11, 0.16)` |
 | `color.dark.tone_amber_text` | color | `#fbbf24` |
 | `color.dark.tone_purple_soft` | color | `rgba(147, 104, 255, 0.18)` |
