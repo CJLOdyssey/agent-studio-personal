@@ -1,0 +1,103 @@
+// @vitest-environment node
+/**
+ * 页面像素基线覆盖守卫（U-16）。
+ *
+ * CI 只对「改动的屏」跑像素 diff，这个策略成立的前提是三件事同时成立：
+ *   1. 屏注册表与真实路由对得上——路由改名后注册表还指着老路径，diff 就永远比同一张旧页；
+ *   2. 注册表里的每一屏、每一档都有 golden，且 sha256 与磁盘一致——否则「没变化」可能只是图丢了；
+ *   3. web 源码里没有归属不了的目录——不可归属的改动会被一律按全屏处理，但那只兜底，
+ *      不该成为常态。
+ *
+ * 期望值全部取自注册表与磁盘的真实状态，不从被测代码反推。
+ */
+import { describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+const REPO = new URL('../../../../', import.meta.url).pathname
+const WEB_SRC = join(REPO, 'apps/web/src')
+const PAGES_DIR = join(REPO, 'docs/visual_baselines/pages')
+
+type Screen = { name: string; route: string; sources: string[] }
+type Registry = {
+  widths: number[]
+  heights: Record<string, number>
+  shared_sources: string[]
+  screens: Screen[]
+}
+
+const registry: Registry = JSON.parse(readFileSync(join(PAGES_DIR, 'screens.json'), 'utf8'))
+const manifest = JSON.parse(readFileSync(join(PAGES_DIR, 'manifest.json'), 'utf8'))
+const appSource = readFileSync(join(WEB_SRC, 'app.tsx'), 'utf8')
+
+describe('visual pages registry', () => {
+  it('每屏的 route 都真实存在于 app.tsx', () => {
+    for (const screen of registry.screens) {
+      expect(appSource, `${screen.name} 的 ${screen.route}`).toContain(`"${screen.route}"`)
+    }
+  })
+
+  it('features 下每个模块都有归属屏', () => {
+    for (const dir of readdirSync(join(WEB_SRC, 'features'))) {
+      if (!statSync(join(WEB_SRC, 'features', dir)).isDirectory()) continue
+      const owner = registry.screens.find((screen) =>
+        screen.sources.some((prefix) => prefix.startsWith(`features/${dir}/`)),
+      )
+      expect(Boolean(owner), `features/${dir} 没有归属屏`).toBe(true)
+    }
+  })
+
+  it('共享层前缀都真的存在于 apps/web/src 下', () => {
+    for (const prefix of registry.shared_sources) {
+      expect(existsSync(join(WEB_SRC, prefix)), `共享层 ${prefix} 不存在`).toBe(true)
+    }
+  })
+
+  it('每屏每档都有 golden，且 sha256 与清单一致', () => {
+    const entries = new Map<string, { sha256: string; viewport: string; pixels?: string }>(
+      (manifest.entries ?? []).map(
+        (entry: { path: string; sha256: string; viewport: string; pixels?: string }) => [
+          entry.path,
+          entry,
+        ],
+      ),
+    )
+    for (const screen of registry.screens) {
+      for (const width of registry.widths) {
+        const name = `${screen.name}_${width}.png`
+        const file = join(PAGES_DIR, name)
+        expect(existsSync(file), `${name} 缺 golden`).toBe(true)
+        const entry = entries.get(name)
+        expect(Boolean(entry), `${name} 未入清单`).toBe(true)
+        const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+        expect(sha, `${name} 的 sha256 与清单不一致（重截后未 --accept）`).toBe(entry?.sha256)
+        expect(entry?.viewport).toBe(`${width}x${registry.heights[String(width)] ?? 900}@1x`)
+        expect(manifest.capture?.api ?? '', '必须声明是桩数据采集').toContain('桩')
+      }
+    }
+  })
+
+  it('清单里没有注册表之外的孤儿条目', () => {
+    const allowed = new Set(
+      registry.screens.flatMap((screen) =>
+        registry.widths.map((width) => `${screen.name}_${width}.png`),
+      ),
+    )
+    for (const entry of manifest.entries ?? []) {
+      expect(allowed.has(entry.path), `${entry.path} 不在注册表覆盖范围内`).toBe(true)
+    }
+  })
+
+  it('没有被搁置在 pending_acceptance 的条目', () => {
+    const pending = (manifest.entries ?? []).filter(
+      (entry: { signature_kind?: string }) =>
+        entry.signature_kind !== 'machine' && entry.signature_kind !== 'human',
+    )
+    expect(pending.map((entry: { path: string }) => entry.path)).toEqual([])
+  })
+
+  it('像素阈值与容差与文档口径一致（0.1% / 12 每通道）', () => {
+    expect(manifest.threshold).toEqual({ tolerance_per_channel: 12, ratio: 0.001 })
+  })
+})

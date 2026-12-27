@@ -454,3 +454,85 @@ jobs:
           curl -sf http://127.0.0.1:18082/health/live >/dev/null
           curl -sf http://127.0.0.1:14173/ >/dev/null
           M5_02_OUT=/tmp/e2e/m5_02 node scripts/m5_02_visual_a11y_audit.mjs
+
+  # 只对「改动的屏」跑像素 diff（U-16）。整站重采是发布前的动作，不是每次推送的成本：
+  # 一次改动通常只碰一屏，全站 30 张要 60 秒以上的采集，跑久了就会被绕开。
+  # 采集走 scripts/visual_screens.mjs 的 /v1 桩，不拉数据库/对象存储/KMS，10 分钟上限内富余。
+  visual-diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+
+      - name: Detect changed screens
+        id: affected
+        env:
+          VISUAL_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          base="${VISUAL_DIFF_BASE:-}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base="HEAD~1"
+          fi
+          git cat-file -e "${base}^{commit}" 2>/dev/null || base="HEAD~1"
+          node scripts/visual_diff_changed.mjs --check --base "$base" | tee /tmp/affected.json
+          node -e "
+            const r = require('/tmp/affected.json');
+            console.log('any=' + (r.screens.length ? 'true' : 'false'));
+            console.log('screens=' + r.screens.join(','));
+          " >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: steps.affected.outputs.any == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # golden 在云主机上采的，字体必须对齐：缺 CJK 字体时中文会退到别的字形，
+      # 整屏文字全部位移，diff 会红成一片假阳性。
+      - name: Install CJK fonts
+        if: steps.affected.outputs.any == 'true'
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+
+      - name: Install Playwright Chromium
+        if: steps.affected.outputs.any == 'true'
+        run: pnpm --filter @agentstudio/web exec playwright install --with-deps chromium
+
+      - name: Build web
+        if: steps.affected.outputs.any == 'true'
+        run: pnpm --filter @agentstudio/web run build
+
+      - name: Pixel diff on changed screens
+        if: steps.affected.outputs.any == 'true'
+        env:
+          VISUAL_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          (cd apps/web && VITE_API_PROXY_TARGET=http://127.0.0.1:1 ../../node_modules/.bin/vite preview \
+            --host 127.0.0.1 --port 5299 --strictPort > /tmp/visual-web.log 2>&1) &
+          WEB_PID=$!
+          trap 'kill $WEB_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:5299/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:5299/ >/dev/null
+          node scripts/visual_diff_changed.mjs
+
+      - name: Upload diff evidence
+        if: failure() && steps.affected.outputs.any == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: tmp/visual_diff
+          retention-days: 7
+          if-no-files-found: ignore

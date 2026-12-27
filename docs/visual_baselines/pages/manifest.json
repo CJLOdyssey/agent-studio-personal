@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "$description": "页面像素基线指纹。sha256 变化必须先 --accept 说明理由（通常是用户看过改前/改后截图并拍板），否则本清单保持 pending_acceptance，守卫会红。",
+  "capture": {
+    "script": "scripts/visual_pages_capture.mjs",
+    "device_scale_factor": 1,
+    "animations": "disabled",
+    "frozen_now": "2026-12-06T10:00:00+08:00",
+    "api": "页面全部 /v1/** 由 scripts/visual_screens.mjs 的桩应答，不连真后端"
+  },
+  "threshold": {
+    "tolerance_per_channel": 12,
+    "ratio": 0.001
+  },
+  "entries": [
+    {
+      "path": "chat_1440.png",
+      "screen": "chat",
+      "route": "/chat",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "6df61a27edeb81401331bb6b479f6ae7ee9c04e170961f0cb23d3def1c77d2d8",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "chat_1024.png",
+      "screen": "chat",
+      "route": "/chat",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "5430dde45db9fa6d6d3f2fe3f0070132ca4f4de9687bf134e2da2839f823fcb0",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "chat_390.png",
+      "screen": "chat",
+      "route": "/chat",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "8b9f2ce659e58bd59ead7ae5349187bb0725f982151a7a76568a4f25fb6434eb",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "workspace_1440.png",
+      "screen": "workspace",
+      "route": "/workspace",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "38357ea18012b0952c1e29eef80c841e979296f83600afbe3817e76728f1ecff",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "workspace_1024.png",
+      "screen": "workspace",
+      "route": "/workspace",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "02f0bcf7b54381a18c4036dbf047cfa99d85651a2620f60dd1f0a440624a29e1",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "workspace_390.png",
+      "screen": "workspace",
+      "route": "/workspace",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "144950454bf80d9380c9f6d1ababf6c4c05d15560d4497848e25f9d0a7c42545",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "agents_1440.png",
+      "screen": "agents",
+      "route": "/agents",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "922638bbf0f91e614827f2f536b950dcfdc5c7c628e82f321ebe21c070821b3e",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "agents_1024.png",
+      "screen": "agents",
+      "route": "/agents",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "f9e41049cc79cd9e0a2785b45c72c392336172550fdd3271513e9ffea0f52ee6",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "agents_390.png",
+      "screen": "agents",
+      "route": "/agents",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "f800f34d3145c95a2e4346d4e6bd82eafdb0b54369c89af29a0e10ca58fae3ab",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "knowledge_1440.png",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "c497e29ce62e43e1eac1053fc77e5432be977771a13565ba65dd187146a62e0e",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "knowledge_1024.png",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "844b9eb8b92eef9e9d7b564860b935e0c82c9758135b32e01ac111eb05e7e6c4",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "knowledge_390.png",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "7a884b966a9e26e9c96554cba06f73df6d468e37892a9d6941a70fd22d983a7d",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "resources_1440.png",
+      "screen": "resources",
+      "route": "/resources",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "68056b6186cfa54b81e3f705b356f136f281a54cfa5c8118942e4a4e6b8e7ab8",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "resources_1024.png",
+      "screen": "resources",
+      "route": "/resources",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "d77fe534d337a554c602a5ce7438ce30110a91424214fd044e91c125bd5adb34",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "resources_390.png",
+      "screen": "resources",
+      "route": "/resources",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "2787b7c272fbc4f3f98fe6ed0a103549d81c1952a09ae62e6bc94a1cfa347bf4",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "models_1440.png",
+      "screen": "models",
+      "route": "/models",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "0275a34504b312cc3659a683988ce18cdf7aaac2f4572275538ab02b83f1fd98",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "models_1024.png",
+      "screen": "models",
+      "route": "/models",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "efcf0246e9beaac6ac52a76f3e7b3bbce81cdd75790aca18cf1fee6e6d05ff5e",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "models_390.png",
+      "screen": "models",
+      "route": "/models",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "1dd9db19a5204cdd957b6d0f8189f4c942e47f69a6e3a7057697ab4804024329",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "usage_1440.png",
+      "screen": "usage",
+      "route": "/usage",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "e7503a7be766650e460488a67397fea2209b826d18e57cb07951faad9ff63349",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "usage_1024.png",
+      "screen": "usage",
+      "route": "/usage",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "10cfc80bc72f34d344a6db1154d153c1e7c56539f5545131fbd0ee8dce4ce0ec",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "usage_390.png",
+      "screen": "usage",
+      "route": "/usage",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "c8c5a6d241099601447716d630e0410a538a3a0e821cbdf76f2140bf3ee75841",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "notifications_1440.png",
+      "screen": "notifications",
+      "route": "/notifications",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "ec8a60a661318c5e361bded6b94b954547e5ebf9d145c5d8d623942d3304854e",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "notifications_1024.png",
+      "screen": "notifications",
+      "route": "/notifications",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "19a6da63f088887bcb6434eec558f56b121bfea1edce566d5139634d53c1c037",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "notifications_390.png",
+      "screen": "notifications",
+      "route": "/notifications",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "2da23ec717ead993debcac84f4f60f2558f6301824484d2ca737a67780851345",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "settings_1440.png",
+      "screen": "settings",
+      "route": "/settings",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "947cea0077558fc4907fd7554404ef6c20fdd64642f559c247e7c5f4c794b4be",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "settings_1024.png",
+      "screen": "settings",
+      "route": "/settings",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "71f09b2896177f7ef97e26b6de0f5e4531e1efb8279596e638eb4734c02bc4a1",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "settings_390.png",
+      "screen": "settings",
+      "route": "/settings",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "252edf81a89e89caf49901b9688b5abe22573ff5af2e2e3fdd56deebcea48502",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "audit_1440.png",
+      "screen": "audit",
+      "route": "/settings/audit",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "3d7f3a64a0fa5a676a56f034616706d690083b2e87821a64b85b0d4e3bfa27a9",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "audit_1024.png",
+      "screen": "audit",
+      "route": "/settings/audit",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "18f903bfda8bcc2cc0bd0c310f6e0b0c7c998ddc69b0bffeb040fa61a7e81597",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    },
+    {
+      "path": "audit_390.png",
+      "screen": "audit",
+      "route": "/settings/audit",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "67056962e060011a60c34f1892a3ad57199556eae3ae03544d1d16e403ff2dea",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "machine"
+    }
+  ]
+}

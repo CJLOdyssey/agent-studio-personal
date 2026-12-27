@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+/**
+ * 像素基线共用件：屏注册表、变更 → 屏的映射、离线数据桩、确定性采集。
+ *
+ * 三个约束决定了这里必须自己做桩，而不是连真后端：
+ *   1. CI 只对改动的屏跑 diff，不能为了截图把 PostgreSQL/Vault/MinIO 全拉起来；
+ *   2. 差分要求同一份数据两次采集字节一致，真库里的 id/时间戳做不到；
+ *   3. 本地要能复跑出与 CI 相同的结果，否则 CI 红了没法定位。
+ * 所以 /v1/** 全部在这里应答固定夹具，页面只负责渲染。
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const PAGES_DIR = join(REPO, 'docs/visual_baselines/pages')
+export const REGISTRY = join(PAGES_DIR, 'screens.json')
+
+export function loadRegistry() {
+  return JSON.parse(readFileSync(REGISTRY, 'utf8'))
+}
+
+/**
+ * 变更文件 → 受影响屏。
+ *
+ * 命中共享目录（组件库/样式令牌/路由/认证）时全屏重跑：这些文件的影响面本来就不可枚举，
+ * 漏检的代价比多截 30 张图高得多。web 源码里出现无法归属的文件同样按全屏处理，
+ * 宁可慢一点，也不允许「改了却没人比」。
+ */
+export function screensForFiles(files, registry = loadRegistry()) {
+  const webFiles = files
+    .filter((file) => file.startsWith('apps/web/src/'))
+    .map((file) => file.slice('apps/web/src/'.length))
+  const shared = registry.shared_sources ?? []
+  const hitShared = webFiles.filter((file) => shared.some((prefix) => file.startsWith(prefix)))
+  if (hitShared.length) {
+    return {
+      screens: registry.screens.map((screen) => screen.name),
+      reason: `共享层改动：${hitShared.slice(0, 5).join('、')}${hitShared.length > 5 ? ` 等 ${hitShared.length} 个` : ''}`,
+      unmapped: [],
+    }
+  }
+  const screens = new Set()
+  const unmapped = []
+  for (const file of webFiles) {
+    const owner = registry.screens.find((screen) =>
+      screen.sources.some((prefix) => file.startsWith(prefix)),
+    )
+    if (owner) screens.add(owner.name)
+    else unmapped.push(file)
+  }
+  if (unmapped.length) {
+    return {
+      screens: registry.screens.map((screen) => screen.name),
+      reason: `存在未登记的 web 源码改动（按全屏处理）：${unmapped.slice(0, 5).join('、')}`,
+      unmapped,
+    }
+  }
+  return { screens: [...screens], reason: screens.size ? '按归属屏命中' : '无 web 源码改动', unmapped }
+}
+
+const USER = {
+  id: 'user-1',
+  email_masked: 't***@example.com',
+  status: 'active',
+  created_at: '2026-12-01T00:00:00.000Z',
+}
+const PROVIDER = { id: 'provider-deepseek', name: 'DeepSeek', vendor_option: 'deepseek' }
+const MODELS = [
+  {
+    id: 'm1',
+    name: 'deepseek-chat',
+    model_key: 'deepseek-chat',
+    provider_id: 'provider-deepseek',
+    type: 'chat',
+    status: 'enabled',
+    created_at: '2026-12-02T00:00:00.000Z',
+  },
+  {
+    id: 'm2',
+    name: 'qwen3-embedding',
+    model_key: 'qwen3-embedding',
+    provider_id: 'provider-deepseek',
+    type: 'embedding',
+    status: 'enabled',
+    created_at: '2026-12-03T00:00:00.000Z',
+  },
+]
+const AGENTS = [
+  {
+    id: 'a1',
+    name: '资料整理助手',
+    description: '整理会议纪要并生成待办',
+    status: 'active',
+    created_at: '2026-12-02T00:00:00.000Z',
+    updated_at: '2026-12-02T00:00:00.000Z',
+  },
+  {
+    id: 'a2',
+    name: '知识库问答',
+    description: '基于知识库回答内部问题',
+    status: 'active',
+    created_at: '2026-12-03T00:00:00.000Z',
+    updated_at: '2026-12-03T00:00:00.000Z',
+  },
+]
+const KNOWLEDGE_BASES = [
+  {
+    id: 'kb1',
+    name: '产品手册',
+    description: '对外发布的产品说明与常见问题',
+    document_count: 12,
+    chunk_count: 340,
+    status: 'ready',
+    updated_at: '2026-12-05T00:00:00.000Z',
+    created_at: '2026-12-01T00:00:00.000Z',
+  },
+  {
+    id: 'kb2',
+    name: '客服话术库',
+    description: '一线客服答复口径',
+    document_count: 5,
+    chunk_count: 128,
+    status: 'ready',
+    updated_at: '2026-12-04T00:00:00.000Z',
+    created_at: '2026-12-02T00:00:00.000Z',
+  },
+]
+const CONVERSATIONS = [
+  {
+    id: 'c1',
+    title: '季度复盘要点',
+    updated_at: '2026-12-06T00:00:00.000Z',
+    created_at: '2026-12-05T00:00:00.000Z',
+  },
+  {
+    id: 'c2',
+    title: '知识库接入方案',
+    updated_at: '2026-12-05T12:00:00.000Z',
+    created_at: '2026-12-04T00:00:00.000Z',
+  },
+]
+const TODOS = [
+  {
+    id: 't1',
+    title: '补齐知识库权限说明',
+    status: 'pending',
+    priority: 'high',
+    due_at: '2026-12-10T00:00:00.000Z',
+    created_at: '2026-12-02T00:00:00.000Z',
+    updated_at: '2026-12-02T00:00:00.000Z',
+  },
+  {
+    id: 't2',
+    title: '整理本周会议纪要',
+    status: 'done',
+    priority: 'normal',
+    due_at: '2026-12-08T00:00:00.000Z',
+    created_at: '2026-12-01T00:00:00.000Z',
+    updated_at: '2026-12-03T00:00:00.000Z',
+  },
+]
+const PROJECTS = [
+  {
+    id: 'p1',
+    name: '企业知识库上线',
+    description: '知识库与智能体的联合上线项目',
+    status: 'active',
+    created_at: '2026-12-01T00:00:00.000Z',
+    updated_at: '2026-12-05T00:00:00.000Z',
+  },
+]
+const RESOURCES = [
+  {
+    id: 'r1',
+    name: '内部检索工具',
+    type: 'tool',
+    status: 'ready',
+    description: '按关键词检索内部文档',
+    created_at: '2026-12-02T00:00:00.000Z',
+    updated_at: '2026-12-02T00:00:00.000Z',
+  },
+]
+
+const USAGE_SUMMARY = {
+  totals: { calls: 12, input_tokens: 42000, output_tokens: 18000, cost_estimate: 1.36 },
+  budget: {
+    monthly_token_budget: 1000000,
+    used_tokens: 60000,
+    remaining_tokens: 940000,
+    ratio: 0.06,
+    status: 'normal',
+  },
+  by_model: [],
+  by_source: [],
+  series: [],
+}
+
+const list = (items) => ({ items, next_cursor: null })
+
+/**
+ * 页面侧的数据桩。
+ *
+ * 只固化「渲染用得到」的字段，形状与 api_types 生成的一致；返回空列表也比连真库好——
+ * 空态同样是产品的一部分，同样需要像素基线兜住。
+ */
+export async function installStubs(page) {
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route('**/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/v1/auth/refresh') return json(route, { access_token: 'stub-token' })
+    if (path === '/v1/me') return json(route, USER)
+    if (path === '/v1/settings') return json(route, { theme: 'light' })
+    if (path === '/v1/notifications/unread-count') return json(route, { unread_count: 0 })
+    if (path === '/v1/providers') return json(route, list([PROVIDER]))
+    if (path === '/v1/models') return json(route, list(MODELS))
+    if (path === '/v1/agents') return json(route, list(AGENTS))
+    if (path === '/v1/knowledge-bases') return json(route, list(KNOWLEDGE_BASES))
+    if (path === '/v1/kb-folders') return json(route, list([]))
+    if (path === '/v1/resources') return json(route, list(RESOURCES))
+    if (path === '/v1/projects') return json(route, list(PROJECTS))
+    if (path === '/v1/conversations') return json(route, list(CONVERSATIONS))
+    if (path === '/v1/todos') return json(route, list(TODOS))
+    if (path === '/v1/scheduled-tasks') return json(route, list([]))
+    if (path === '/v1/usage/summary') return json(route, USAGE_SUMMARY)
+    if (path === '/v1/notifications') return json(route, list([]))
+    if (request.method() === 'GET') return json(route, list([]))
+    return json(route, {})
+  })
+}
+
+/** 冻结 Date：页面里的「今天」不能随运行日期漂移，否则基线每天都在变 */
+export const FROZEN_NOW = '2026-12-06T10:00:00+08:00'
+
+export async function preparePage(page) {
+  await page.addInitScript(() => localStorage.setItem('agentstudio.theme', 'light'))
+  await page.clock.setFixedTime(new Date(FROZEN_NOW))
+  await installStubs(page)
+}
+
+/**
+ * 采集一张。用 DSF=1：差分只需要几何与颜色，2 倍图会让仓库体积翻四倍而判据不变。
+ */
+export async function captureScreen(browser, screen, width, height, filePath) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 1,
+    reducedMotion: 'reduce',
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  await preparePage(page)
+  await page.goto(`${BASE_URL()}${screen.route}`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(400)
+  const layout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    text: document.body.innerText.slice(0, 200),
+  }))
+  await page.screenshot({ path: filePath, fullPage: false, animations: 'disabled' })
+  await context.close()
+  return { layout, errors }
+}
+
+export function BASE_URL() {
+  return process.env.VISUAL_BASE_URL ?? 'http://127.0.0.1:5299'
+}
+
+export function loadPlaywright() {
+  const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))
+  const { chromium } = requireWeb('@playwright/test')
+  return chromium
+}
+
+/** 本地缓存里的 headless shell 优先，CI 上退回 Playwright 自己解析的浏览器 */
+export function launchOptions() {
+  const local =
+    '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
+  const executablePath = process.env.PLAYWRIGHT_EXEC ?? (existsSync(local) ? local : undefined)
+  return executablePath ? { executablePath } : {}
+}
