@@ -3,7 +3,7 @@
 > 用途：把 95 条 automated 签署的基线升级为 human 签署。逐组确认「这一组截图仍然代表当前实现」即可；
 > 发现某条已过期时，指出文件名，按 `docs/ui_system_spec.md` 的口径重采并作废旧条目。
 
-共 95 条、11 组。签署动作会写回 `manifest.json` 的 `signature_kind: human`。
+共 95 条、11 组。**2026-12-27 已由产品负责人全部确认并签署为 `signature_kind: human`**（95/95）。
 
 | 组 | 条数 | 覆盖内容 |
 |---|---|---|
@@ -194,10 +194,11 @@
 ## 签署方式
 
 1. 逐组核对上表；手机上主要看每组代表图（组内同名不同断点的图差异只在宽度）。
-2. 确认无误后回复「全部确认」或「X 组确认」，执行：
+2. 确认无误后回复「全部确认」或「X 组确认」，执行（按组或全部）：
 
 ```bash
-node scripts/signoff_visual_baselines.mjs --by "<签署人>" --scopes typography,feedback_ui
+node scripts/sign_visual_baseline.mjs --as "<签署人>" --scopes typography,feedback_ui
+node scripts/sign_visual_baseline.mjs --as "<签署人>"          # 不指定范围 = 全部待签署条目
 ```
 
-3. 脚本把对应组的 `status` 改为 `signed`、`signature_kind` 改为 `human`，并写入签署人与日期；`visual_baseline_guard` 会校验签署字段完整。
+3. 脚本把对应组的 `status` 改为 `signed`、`signature_kind` 改为 `human`，写入签署人与日期，并同步清单顶层的 `signed_at` / `signed_by`；`visual_baseline_guard` 会校验签署字段完整。重新采集导致 sha256 变化时，该条会退回待签。

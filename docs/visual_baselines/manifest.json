@@ -28,9 +28,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/legal_desktop_dark.png",
@@ -40,9 +40,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/login_desktop_dark.png",
@@ -52,9 +52,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/logout_toast_desktop_light.png",
@@ -64,9 +64,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/settings_export_failed_desktop_light.png",
@@ -76,9 +76,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/settings_export_retry_desktop_light.png",
@@ -88,9 +88,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/settings_theme_from_account_desktop_dark.png",
@@ -100,9 +100,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_error_desktop_light.png",
@@ -112,9 +112,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_esc_desktop_light.png",
@@ -124,9 +124,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_mobile_light.png",
@@ -136,9 +136,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_stack_desktop_light.png",
@@ -148,9 +148,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_success_desktop_dark.png",
@@ -160,9 +160,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/toast_success_desktop_light.png",
@@ -172,9 +172,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "feedback_ui/usage_export_failed_desktop_dark.png",
@@ -184,9 +184,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/chat_desktop_dark.png",
@@ -196,9 +196,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/chat_desktop_light.png",
@@ -208,9 +208,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/chat_mobile_light.png",
@@ -220,9 +220,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/chat_thread_desktop_light.png",
@@ -232,9 +232,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/legal_desktop_light.png",
@@ -244,9 +244,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/login_desktop_light.png",
@@ -256,9 +256,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/login_mobile_light.png",
@@ -268,9 +268,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/pending_desktop_dark.png",
@@ -280,9 +280,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/pending_desktop_light.png",
@@ -292,9 +292,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/pending_mobile_light.png",
@@ -304,9 +304,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/settings_desktop_light.png",
@@ -316,9 +316,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/type_spec_desktop_dark.png",
@@ -328,9 +328,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/type_spec_desktop_light.png",
@@ -340,9 +340,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/usage_desktop_light.png",
@@ -352,9 +352,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/workspace_desktop_dark.png",
@@ -364,9 +364,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "typography/workspace_desktop_light.png",
@@ -376,9 +376,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/audit_table_desktop_dark.png",
@@ -388,9 +388,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/audit_table_desktop_dark_keyboard_focus.png",
@@ -400,9 +400,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/audit_table_desktop_light.png",
@@ -412,9 +412,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/audit_table_desktop_light_keyboard_focus.png",
@@ -424,9 +424,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_desktop_dark.png",
@@ -436,9 +436,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_desktop_dark_keyboard_focus.png",
@@ -448,9 +448,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_desktop_light.png",
@@ -460,9 +460,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_desktop_light_keyboard_focus.png",
@@ -472,9 +472,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_mobile_light.png",
@@ -484,9 +484,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/kb_table_mobile_light_keyboard_focus.png",
@@ -496,9 +496,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "external_standards/models_table_desktop_light.png",
@@ -508,9 +508,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/login_error_desktop_dark.png",
@@ -520,9 +520,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/login_error_desktop_light.png",
@@ -532,9 +532,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/login_mobile_dark.png",
@@ -544,9 +544,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/models_desktop_dark.png",
@@ -556,9 +556,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/models_desktop_light.png",
@@ -568,9 +568,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/pending_deletion_desktop_dark.png",
@@ -580,9 +580,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/pending_deletion_desktop_light.png",
@@ -592,9 +592,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "token_scale/register_desktop_dark.png",
@@ -604,9 +604,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/agents_1024.png",
@@ -616,9 +616,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/agents_768.png",
@@ -628,9 +628,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/login_375.png",
@@ -640,9 +640,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/models_1024.png",
@@ -652,9 +652,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/models_768.png",
@@ -664,9 +664,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "layout_breakpoints/workspace_1280.png",
@@ -676,9 +676,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/sidebar_last_item_menu.png",
@@ -688,9 +688,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/sidebar_last_item_menu_flip.png",
@@ -700,9 +700,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/sidebar_user_menu.png",
@@ -712,9 +712,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/sidebar_user_menu_flip.png",
@@ -724,9 +724,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/workspace_artifact_more_menu.png",
@@ -736,9 +736,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "floating_overlay/workspace_move_menu.png",
@@ -748,9 +748,9 @@
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-25"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/audit_skeleton.png",
@@ -760,9 +760,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/chat_send_blocked_reason.png",
@@ -772,9 +772,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/knowledge_skeleton.png",
@@ -784,9 +784,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/legal_brand_light.png",
@@ -796,9 +796,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/login_brand_dark.png",
@@ -808,9 +808,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/login_brand_light.png",
@@ -820,9 +820,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/long_list_conversations.png",
@@ -832,9 +832,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/models_disabled_reason.png",
@@ -844,9 +844,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "state_expression/sidebar_collapsed_glyph.png",
@@ -856,9 +856,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_attach_menu_light.png",
@@ -868,9 +868,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_attachments_light.png",
@@ -880,9 +880,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_default_light.png",
@@ -892,9 +892,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_kb_empty_light.png",
@@ -904,9 +904,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_kb_picker_dark.png",
@@ -916,9 +916,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_kb_picker_light.png",
@@ -928,9 +928,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_mobile_kb_menu.png",
@@ -940,9 +940,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_mobile_light.png",
@@ -952,9 +952,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_mobile_model_menu.png",
@@ -964,9 +964,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_model_empty_light.png",
@@ -976,9 +976,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "composer_attachments/composer_model_menu_light.png",
@@ -988,9 +988,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "icon_states/actions_desktop_dark.png",
@@ -1000,9 +1000,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "icon_states/actions_desktop_light.png",
@@ -1012,9 +1012,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "icon_states/actions_desktop_light_hover.png",
@@ -1024,9 +1024,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "icon_states/actions_desktop_light_pressed.png",
@@ -1036,9 +1036,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "icon_states/actions_mobile_light.png",
@@ -1048,9 +1048,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "nav_toggle/desktop_collapsed_light.png",
@@ -1060,9 +1060,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "nav_toggle/desktop_expanded_light.png",
@@ -1072,9 +1072,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "nav_toggle/mobile_compact_light.png",
@@ -1084,9 +1084,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "nav_toggle/mobile_drawer_open_light.png",
@@ -1096,9 +1096,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "copy_noise/chat_home_light.png",
@@ -1108,9 +1108,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "copy_noise/knowledge_detail_light.png",
@@ -1120,9 +1120,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "copy_noise/models_list_light.png",
@@ -1132,9 +1132,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "copy_noise/register_light.png",
@@ -1144,9 +1144,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     },
     {
       "path": "copy_noise/workspace_todo_drawer_light.png",
@@ -1156,9 +1156,9 @@
       "captured_at": "2026-12-26",
       "captured_by": "agent",
       "status": "signed",
-      "signature_kind": "automated",
-      "signed_by": "agent visual review",
-      "signed_at": "2026-12-26"
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-27"
     }
   ],
   "obsolete": [
@@ -1378,6 +1378,6 @@
       "marked_at": "2026-12-25"
     }
   ],
-  "signed_at": "2026-12-26",
-  "signed_by": "agent visual review"
+  "signed_at": "2026-12-27",
+  "signed_by": "产品负责人"
 }
