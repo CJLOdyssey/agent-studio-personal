@@ -30,7 +30,6 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date)
 }
 
-/** 表格内的紧凑时间：省略年份（当年场景），完整值请用 hover title 呈现。 */
 /** 纯日期（YYYY-MM-DD），用于卡片页脚等只需要日期的时间展示。 */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—'
@@ -40,6 +39,7 @@ export function formatDate(value: string | null | undefined): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** 表格内的紧凑时间：省略年份（当年场景），完整值请用 hover title 呈现。 */
 export function formatShortDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)

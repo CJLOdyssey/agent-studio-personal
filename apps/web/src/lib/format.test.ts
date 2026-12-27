@@ -5,6 +5,7 @@ import {
   cn,
   formatBytes,
   formatCurrency,
+  formatDate,
   formatDateTime,
   formatDuration,
   formatNumber,
@@ -58,6 +59,13 @@ describe('number formatting helpers', () => {
     expect(formatShortDateTime('')).toBe('—')
     expect(formatShortDateTime('not-a-date')).toBe('—')
     expect(formatShortDateTime('2026-12-25T12:00:00.000Z')).toMatch(/^\d{2}-\d{2} \d{2}:\d{2}$/)
+  })
+
+  it('formats a plain date and keeps the em dash for invalid input', () => {
+    expect(formatDate(null)).toBe('—')
+    expect(formatDate(undefined)).toBe('—')
+    expect(formatDate('not-a-date')).toBe('—')
+    expect(formatDate('2026-12-17T02:00:00.000Z')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   it('joins truthy class names and drops empty entries', () => {
