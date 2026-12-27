@@ -10,18 +10,18 @@
     "facts": {
       "scheme": "dark",
       "dataTheme": "dark",
-      "surface": "#141518",
-      "textPrimary": "#f4f5f8",
-      "accent": "#7da4ff",
-      "dangerText": "#ff7a7a",
-      "successSolid": "#16ac71",
-      "warningSolid": "#f59e0b"
+      "surface": "oklch(19.59% .0062 271.1)",
+      "textPrimary": "oklch(97.02% .0041 271.4)",
+      "accent": "oklch(72.89% .1396 265.5)",
+      "dangerText": "oklch(73.46% .1626 21.9)",
+      "successSolid": "oklch(65.85% .1459 159.4)",
+      "warningSolid": "oklch(76.86% .1647 70.1)"
     },
     "measured": [
       {
         "selector": ".authTitle, h1",
         "text": "登录 AgentStudio",
-        "color": "rgb(244, 245, 248)",
+        "color": "oklch(0.9702 0.0041 271.4)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "28px",
         "fontWeight": "700",
@@ -30,7 +30,7 @@
       {
         "selector": ".auth-primary",
         "text": "登录",
-        "color": "rgb(255, 255, 255)",
+        "color": "oklch(1 0 0)",
         "background": "rgb(33, 86, 208)",
         "fontSize": "16px",
         "fontWeight": "500",
@@ -50,18 +50,18 @@
     "facts": {
       "scheme": "light",
       "dataTheme": "light",
-      "surface": "#fff",
-      "textPrimary": "#1f2329",
-      "accent": "#2156d0",
-      "dangerText": "#c81e1e",
-      "successSolid": "#067647",
-      "warningSolid": "#b45309"
+      "surface": "oklch(100% 0 0)",
+      "textPrimary": "oklch(25.47% .0128 258.4)",
+      "accent": "oklch(49.72% .1969 263.3)",
+      "dangerText": "oklch(53.49% .2026 27.6)",
+      "successSolid": "oklch(49.87% .1168 157.1)",
+      "warningSolid": "oklch(55.53% .1455 49)"
     },
     "measured": [
       {
         "selector": "[role=\"alert\"]",
         "text": "请输入邮箱地址",
-        "color": "rgb(200, 30, 30)",
+        "color": "oklch(0.5349 0.2026 27.6)",
         "background": "rgb(255, 255, 255)",
         "fontSize": "12px",
         "fontWeight": "400",
@@ -74,7 +74,7 @@
       {
         "selector": "h1",
         "text": "登录 AgentStudio",
-        "color": "rgb(31, 35, 41)",
+        "color": "oklch(0.2547 0.0128 258.4)",
         "background": "rgb(255, 255, 255)",
         "fontSize": "28px",
         "fontWeight": "700",
@@ -94,18 +94,18 @@
     "facts": {
       "scheme": "dark",
       "dataTheme": "dark",
-      "surface": "#141518",
-      "textPrimary": "#f4f5f8",
-      "accent": "#7da4ff",
-      "dangerText": "#ff7a7a",
-      "successSolid": "#16ac71",
-      "warningSolid": "#f59e0b"
+      "surface": "oklch(19.59% .0062 271.1)",
+      "textPrimary": "oklch(97.02% .0041 271.4)",
+      "accent": "oklch(72.89% .1396 265.5)",
+      "dangerText": "oklch(73.46% .1626 21.9)",
+      "successSolid": "oklch(65.85% .1459 159.4)",
+      "warningSolid": "oklch(76.86% .1647 70.1)"
     },
     "measured": [
       {
         "selector": "[role=\"alert\"]",
         "text": "请输入邮箱地址",
-        "color": "rgb(255, 122, 122)",
+        "color": "oklch(0.7346 0.1626 21.9)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "12px",
         "fontWeight": "400",
@@ -118,7 +118,7 @@
       {
         "selector": "h1",
         "text": "登录 AgentStudio",
-        "color": "rgb(244, 245, 248)",
+        "color": "oklch(0.9702 0.0041 271.4)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "28px",
         "fontWeight": "700",
@@ -138,18 +138,18 @@
     "facts": {
       "scheme": "dark",
       "dataTheme": "dark",
-      "surface": "#141518",
-      "textPrimary": "#f4f5f8",
-      "accent": "#7da4ff",
-      "dangerText": "#ff7a7a",
-      "successSolid": "#16ac71",
-      "warningSolid": "#f59e0b"
+      "surface": "oklch(19.59% .0062 271.1)",
+      "textPrimary": "oklch(97.02% .0041 271.4)",
+      "accent": "oklch(72.89% .1396 265.5)",
+      "dangerText": "oklch(73.46% .1626 21.9)",
+      "successSolid": "oklch(65.85% .1459 159.4)",
+      "warningSolid": "oklch(76.86% .1647 70.1)"
     },
     "measured": [
       {
         "selector": "h1",
         "text": "注册 AgentStudio",
-        "color": "rgb(244, 245, 248)",
+        "color": "oklch(0.9702 0.0041 271.4)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "28px",
         "fontWeight": "700",
@@ -158,7 +158,7 @@
       {
         "selector": ".auth-primary",
         "text": "注册",
-        "color": "rgb(255, 255, 255)",
+        "color": "oklch(1 0 0)",
         "background": "rgb(33, 86, 208)",
         "fontSize": "16px",
         "fontWeight": "500",
@@ -178,27 +178,27 @@
     "facts": {
       "scheme": "light",
       "dataTheme": "light",
-      "surface": "#fff",
-      "textPrimary": "#1f2329",
-      "accent": "#2156d0",
-      "dangerText": "#c81e1e",
-      "successSolid": "#067647",
-      "warningSolid": "#b45309"
+      "surface": "oklch(100% 0 0)",
+      "textPrimary": "oklch(25.47% .0128 258.4)",
+      "accent": "oklch(49.72% .1969 263.3)",
+      "dangerText": "oklch(53.49% .2026 27.6)",
+      "successSolid": "oklch(49.87% .1168 157.1)",
+      "warningSolid": "oklch(55.53% .1455 49)"
     },
     "measured": [
       {
         "selector": "table th",
         "text": "模型名称",
-        "color": "rgb(84, 95, 110)",
-        "background": "rgb(247, 248, 250)",
+        "color": "oklch(0.4777 0.0265 254.5)",
+        "background": "rgb(247, 249, 252)",
         "fontSize": "12px",
         "fontWeight": "500",
-        "ratio": 6.1
+        "ratio": 6.25
       },
       {
         "selector": "table td",
         "text": "deepseek-chat",
-        "color": "rgb(72, 82, 95)",
+        "color": "oklch(0.4348 0.025 255)",
         "background": "rgb(255, 255, 255)",
         "fontSize": "12px",
         "fontWeight": "400",
@@ -207,11 +207,11 @@
       {
         "selector": "h1",
         "text": "模型服务",
-        "color": "rgb(31, 35, 41)",
-        "background": "rgb(247, 248, 250)",
+        "color": "oklch(0.2547 0.0128 258.4)",
+        "background": "rgb(255, 255, 255)",
         "fontSize": "20px",
         "fontWeight": "700",
-        "ratio": 14.85
+        "ratio": 15.78
       }
     ],
     "errors": []
@@ -227,27 +227,27 @@
     "facts": {
       "scheme": "dark",
       "dataTheme": "dark",
-      "surface": "#141518",
-      "textPrimary": "#f4f5f8",
-      "accent": "#7da4ff",
-      "dangerText": "#ff7a7a",
-      "successSolid": "#16ac71",
-      "warningSolid": "#f59e0b"
+      "surface": "oklch(19.59% .0062 271.1)",
+      "textPrimary": "oklch(97.02% .0041 271.4)",
+      "accent": "oklch(72.89% .1396 265.5)",
+      "dangerText": "oklch(73.46% .1626 21.9)",
+      "successSolid": "oklch(65.85% .1459 159.4)",
+      "warningSolid": "oklch(76.86% .1647 70.1)"
     },
     "measured": [
       {
         "selector": "table th",
         "text": "模型名称",
-        "color": "rgb(167, 174, 185)",
-        "background": "rgb(30, 32, 37)",
+        "color": "oklch(0.7388 0.0164 257.2)",
+        "background": "rgb(30, 33, 38)",
         "fontSize": "12px",
         "fontWeight": "500",
-        "ratio": 7.29
+        "ratio": 6.97
       },
       {
         "selector": "table td",
         "text": "deepseek-chat",
-        "color": "rgb(201, 205, 212)",
+        "color": "oklch(0.8473 0.0106 261.8)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "12px",
         "fontWeight": "400",
@@ -256,11 +256,11 @@
       {
         "selector": "h1",
         "text": "模型服务",
-        "color": "rgb(244, 245, 248)",
-        "background": "rgb(30, 32, 37)",
+        "color": "oklch(0.9702 0.0041 271.4)",
+        "background": "rgb(20, 21, 24)",
         "fontSize": "20px",
         "fontWeight": "700",
-        "ratio": 14.95
+        "ratio": 16.75
       }
     ],
     "errors": []
@@ -276,18 +276,18 @@
     "facts": {
       "scheme": "light",
       "dataTheme": "light",
-      "surface": "#fff",
-      "textPrimary": "#1f2329",
-      "accent": "#2156d0",
-      "dangerText": "#c81e1e",
-      "successSolid": "#067647",
-      "warningSolid": "#b45309"
+      "surface": "oklch(100% 0 0)",
+      "textPrimary": "oklch(25.47% .0128 258.4)",
+      "accent": "oklch(49.72% .1969 263.3)",
+      "dangerText": "oklch(53.49% .2026 27.6)",
+      "successSolid": "oklch(49.87% .1168 157.1)",
+      "warningSolid": "oklch(55.53% .1455 49)"
     },
     "measured": [
       {
         "selector": "h1",
         "text": "账号正在等待注销",
-        "color": "rgb(31, 35, 41)",
+        "color": "oklch(0.2547 0.0128 258.4)",
         "background": "rgb(255, 255, 255)",
         "fontSize": "24px",
         "fontWeight": "600",
@@ -296,7 +296,7 @@
       {
         "selector": "p",
         "text": "当前账号 t***@example.com 已提交注销申请。冷静期内你可以导出数",
-        "color": "rgb(72, 82, 95)",
+        "color": "oklch(0.4348 0.025 255)",
         "background": "rgb(255, 255, 255)",
         "fontSize": "14px",
         "fontWeight": "400",
@@ -305,7 +305,7 @@
       {
         "selector": "button",
         "text": "创建导出任务",
-        "color": "rgb(255, 255, 255)",
+        "color": "oklch(1 0 0)",
         "background": "rgb(33, 86, 208)",
         "fontSize": "14px",
         "fontWeight": "500",
@@ -325,18 +325,18 @@
     "facts": {
       "scheme": "dark",
       "dataTheme": "dark",
-      "surface": "#141518",
-      "textPrimary": "#f4f5f8",
-      "accent": "#7da4ff",
-      "dangerText": "#ff7a7a",
-      "successSolid": "#16ac71",
-      "warningSolid": "#f59e0b"
+      "surface": "oklch(19.59% .0062 271.1)",
+      "textPrimary": "oklch(97.02% .0041 271.4)",
+      "accent": "oklch(72.89% .1396 265.5)",
+      "dangerText": "oklch(73.46% .1626 21.9)",
+      "successSolid": "oklch(65.85% .1459 159.4)",
+      "warningSolid": "oklch(76.86% .1647 70.1)"
     },
     "measured": [
       {
         "selector": "h1",
         "text": "账号正在等待注销",
-        "color": "rgb(244, 245, 248)",
+        "color": "oklch(0.9702 0.0041 271.4)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "24px",
         "fontWeight": "600",
@@ -345,7 +345,7 @@
       {
         "selector": "p",
         "text": "当前账号 t***@example.com 已提交注销申请。冷静期内你可以导出数",
-        "color": "rgb(201, 205, 212)",
+        "color": "oklch(0.8473 0.0106 261.8)",
         "background": "rgb(20, 21, 24)",
         "fontSize": "14px",
         "fontWeight": "400",
@@ -354,7 +354,7 @@
       {
         "selector": "button",
         "text": "创建导出任务",
-        "color": "rgb(255, 255, 255)",
+        "color": "oklch(1 0 0)",
         "background": "rgb(33, 86, 208)",
         "fontSize": "14px",
         "fontWeight": "500",

@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T15:00:15.126Z",
+  "capturedAt": "2026-12-27T06:45:03.841Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -220,8 +220,9 @@
             "text": "供应商密钥已停用，请先启用"
           }
         ],
-        "reasonColor": "rgb(84, 95, 110)",
-        "reasonFontSize": "12px"
+        "reasonColor": "oklch(0.4777 0.0265 254.5)",
+        "reasonFontSize": "12px",
+        "tokenColor": "oklch(0.4777 0.0265 254.5)"
       },
       "assertions": {
         "visible": true,

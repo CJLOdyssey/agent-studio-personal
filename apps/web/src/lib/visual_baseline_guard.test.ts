@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -160,5 +161,14 @@ describe('视觉基线清单', () => {
     for (const entry of loginEntries) {
       expect(sha256(join(BASELINES, entry.path)), entry.path).toBe(entry.sha256)
     }
+  })
+
+  it('确认清单由 manifest 生成，手改或重采后忘记重生成即判红', () => {
+    // 判据只有一份：子进程调生成器的 --check，不在测试里复刻表结构
+    const result = spawnSync('node', ['scripts/generate_signoff_sheet.mjs', '--check'], {
+      cwd: REPO,
+      encoding: 'utf8',
+    })
+    expect(result.status, result.stderr || result.stdout).toBe(0)
   })
 })

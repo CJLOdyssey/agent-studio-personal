@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-27T06:32:40.022Z",
+  "checked_at": "2026-12-27T06:59:35.753Z",
   "checker": "scripts/machine_check_visual_baselines.mjs",
-  "manifest_generated_at": "2026-12-27T06:08:26.139Z",
+  "manifest_generated_at": "2026-12-27T06:58:41.844Z",
   "human_signed": 95,
   "total": 95,
   "passed": 95,
@@ -314,21 +314,21 @@
     },
     {
       "path": "typography/type_spec_desktop_dark.png",
-      "viewport": "1280x900@2x",
+      "viewport": "1440x900@2x",
       "theme": "dark",
       "signed_by": "产品负责人",
       "signature_kind": "human",
-      "pixels": "2360x1646",
+      "pixels": "2880x1568",
       "ok": true,
       "problems": []
     },
     {
       "path": "typography/type_spec_desktop_light.png",
-      "viewport": "1280x900@2x",
+      "viewport": "1440x900@2x",
       "theme": "light",
       "signed_by": "产品负责人",
       "signature_kind": "human",
-      "pixels": "2360x1646",
+      "pixels": "2880x1568",
       "ok": true,
       "problems": []
     },
@@ -948,7 +948,7 @@
       "theme": "light",
       "signed_by": "产品负责人",
       "signature_kind": "human",
-      "pixels": "780x1688",
+      "pixels": "780x240",
       "ok": true,
       "problems": []
     },

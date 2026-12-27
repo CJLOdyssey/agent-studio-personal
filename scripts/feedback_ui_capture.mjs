@@ -14,6 +14,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
 const OUT = join(REPO, 'docs/visual_baselines/feedback_ui')
@@ -162,52 +163,13 @@ async function newPage(browser, { viewport, theme, hasTouch = false }) {
     isMobile: hasTouch,
   })
   const page = await ctx.newPage()
+  await page.addInitScript({ content: PAGE_COLOR_PROBE })
   if (theme) await page.addInitScript((t) => localStorage.setItem('agentstudio.theme', t), theme)
   const errors = []
   const failed = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('requestfailed', (req) => failed.push(`${req.method()} ${req.url()}`))
   return { ctx, page, errors, failed }
-}
-
-const contrastInPage = () => {
-  const parse = (value) => {
-    const nums = value.match(/[\d.]+/g)?.map(Number) ?? []
-    return { r: nums[0] ?? 0, g: nums[1] ?? 0, b: nums[2] ?? 0, a: nums[3] ?? 1 }
-  }
-  const over = (fg, bg) => ({
-    r: fg.r * fg.a + bg.r * (1 - fg.a),
-    g: fg.g * fg.a + bg.g * (1 - fg.a),
-    b: fg.b * fg.a + bg.b * (1 - fg.a),
-    a: 1,
-  })
-  const lum = (c) => {
-    const f = (v) => {
-      const s = v / 255
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-    }
-    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
-  }
-  const ratio = (a, b) => {
-    const l1 = lum(a)
-    const l2 = lum(b)
-    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-  }
-  const surfaceBehind = (el) => {
-    let node = el
-    const stack = []
-    while (node) {
-      const bg = parse(getComputedStyle(node).backgroundColor)
-      if (bg.a > 0) stack.push(bg)
-      if (bg.a === 1) break
-      node = node.parentElement
-    }
-    let base = { r: 255, g: 255, b: 255, a: 1 }
-    const bodyBg = parse(getComputedStyle(document.body).backgroundColor)
-    if (bodyBg.a === 1) base = bodyBg
-    return stack.reverse().reduce((acc, layer) => over(layer, acc), base)
-  }
-  return { parse, over, ratio, surfaceBehind }
 }
 
 async function main() {
@@ -455,17 +417,14 @@ async function main() {
         el ? { display: getComputedStyle(el).display, filter: getComputedStyle(el).filter } : null
       return { light: read(light), dark: read(dark) }
     })
-    const placeholder = await page.evaluate((helpersSource) => {
-      const { ratio, surfaceBehind } = new Function(`return (${helpersSource})()`)()
+    const placeholder = await page.evaluate(() => {
+      const { parse, ratio, surfaceBehind } = window.__colorProbe
       const input = document.querySelector('input')
       const ph = getComputedStyle(input, '::placeholder')
-      const fg = (() => {
-        const nums = ph.color.match(/[\d.]+/g)?.map(Number) ?? []
-        return { r: nums[0], g: nums[1], b: nums[2], a: nums[3] ?? 1 }
-      })()
+      const fg = parse(ph.color)
       const bg = surfaceBehind(input)
       return { color: ph.color, ratio: Number(ratio(fg, bg).toFixed(2)) }
-    }, contrastInPage.toString())
+    })
     // 浅色登录页与 typography 组同视口同内容，重复留档等于伪造第二份证据，故只留深色截图
     if (theme === 'dark') await page.screenshot({ path: join(OUT, `login_desktop_${theme}.png`) })
     record(`TC-F-07/09-${theme}`, {
@@ -485,22 +444,18 @@ async function main() {
     await installStubs(page, state)
     await page.goto(`${BASE}/legal/privacy`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(400)
-    const version = await page.evaluate((helpersSource) => {
-      const { ratio, surfaceBehind } = new Function(`return (${helpersSource})()`)()
+    const version = await page.evaluate(() => {
+      const { parse, ratio, surfaceBehind } = window.__colorProbe
       const node = [...document.querySelectorAll('p,span,div')].find((el) =>
         /^版本：/.test((el.textContent ?? '').trim()),
       )
       if (!node) return null
-      const nums =
-        getComputedStyle(node)
-          .color.match(/[\d.]+/g)
-          ?.map(Number) ?? []
-      const fg = { r: nums[0], g: nums[1], b: nums[2], a: nums[3] ?? 1 }
+      const fg = parse(getComputedStyle(node).color)
       return {
         color: getComputedStyle(node).color,
         ratio: Number(ratio(fg, surfaceBehind(node)).toFixed(2)),
       }
-    }, contrastInPage.toString())
+    })
     await page.screenshot({ path: join(OUT, 'legal_desktop_dark.png') })
     record('TC-F-08', { version, pageErrors: errors })
     await ctx.close()

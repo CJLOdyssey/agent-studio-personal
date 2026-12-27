@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generated_at": "2026-12-26T15:01:50.414Z",
+  "generated_at": "2026-12-27T06:41:57.283Z",
   "results": [
     {
       "name": "chat_home_no_standing_copy",
@@ -25,7 +25,8 @@
       "ok": true,
       "detail": {
         "footnote": false,
-        "hasSearchBlock": true
+        "hasSearchBlock": true,
+        "hasOpenButton": true
       }
     },
     {

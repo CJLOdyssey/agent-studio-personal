@@ -4,12 +4,12 @@
     "theme": {
       "theme": "light",
       "preference": "light",
-      "bodyBg": "rgb(247, 248, 250)"
+      "bodyBg": "oklch(1 0 0)"
     },
     "table": {
       "label": "知识库文件列表",
-      "headers": 6,
-      "scopedHeaders": 6,
+      "headers": 8,
+      "scopedHeaders": 8,
       "wrapper": {
         "role": "region",
         "tabIndex": "0",
@@ -18,25 +18,25 @@
       }
     },
     "scroll": {
-      "scrollWidth": 760,
-      "clientWidth": 760,
+      "scrollWidth": 802,
+      "clientWidth": 802,
       "overflows": false
     },
     "keyboardReach": {
-      "reachedAtTabStep": 6,
+      "reachedAtTabStep": 5,
       "label": "知识库文件列表，可横向滚动",
-      "focusIndicator": "solid 2px rgb(33, 86, 208)",
+      "focusIndicator": "solid 2px oklch(0.4972 0.1969 263.3)",
       "boxShadow": "none"
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-nlZCoo2r.js",
+      "index-BtGU94Ns.js",
       "vendor-query-CBd7NK45.js",
-      "cn-CEMUZ_QR.js",
-      "format-DnMBrZCp.js",
+      "cn-PPJFLPIf.js",
+      "format-CYIon7f3.js",
       "idempotency-BYromBCR.js",
-      "knowledge_utils-zLFGByXZ.js",
-      "knowledge_detail_page-BfwLvCh2.js"
+      "kb_edit_dialog-2GOZEfQP.js",
+      "knowledge_detail_page-COpFsuFn.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -46,12 +46,12 @@
     "theme": {
       "theme": "dark",
       "preference": "dark",
-      "bodyBg": "rgb(30, 32, 37)"
+      "bodyBg": "oklch(0.1959 0.0062 271.1)"
     },
     "table": {
       "label": "知识库文件列表",
-      "headers": 6,
-      "scopedHeaders": 6,
+      "headers": 8,
+      "scopedHeaders": 8,
       "wrapper": {
         "role": "region",
         "tabIndex": "0",
@@ -60,25 +60,25 @@
       }
     },
     "scroll": {
-      "scrollWidth": 760,
-      "clientWidth": 760,
+      "scrollWidth": 802,
+      "clientWidth": 802,
       "overflows": false
     },
     "keyboardReach": {
-      "reachedAtTabStep": 6,
+      "reachedAtTabStep": 5,
       "label": "知识库文件列表，可横向滚动",
-      "focusIndicator": "solid 2px rgb(74, 130, 255)",
+      "focusIndicator": "solid 2px oklch(0.6347 0.1954 263.6)",
       "boxShadow": "none"
     },
     "chunksLoadedBeyondEntry": [
+      "index-BtGU94Ns.js",
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-nlZCoo2r.js",
+      "cn-PPJFLPIf.js",
+      "format-CYIon7f3.js",
       "vendor-query-CBd7NK45.js",
-      "cn-CEMUZ_QR.js",
-      "format-DnMBrZCp.js",
-      "knowledge_utils-zLFGByXZ.js",
       "idempotency-BYromBCR.js",
-      "knowledge_detail_page-BfwLvCh2.js"
+      "kb_edit_dialog-2GOZEfQP.js",
+      "knowledge_detail_page-COpFsuFn.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -88,12 +88,12 @@
     "theme": {
       "theme": "light",
       "preference": "light",
-      "bodyBg": "rgb(247, 248, 250)"
+      "bodyBg": "oklch(1 0 0)"
     },
     "table": {
       "label": "知识库文件列表",
-      "headers": 6,
-      "scopedHeaders": 6,
+      "headers": 8,
+      "scopedHeaders": 8,
       "wrapper": {
         "role": "region",
         "tabIndex": "0",
@@ -102,25 +102,25 @@
       }
     },
     "scroll": {
-      "scrollWidth": 688,
-      "clientWidth": 338,
+      "scrollWidth": 760,
+      "clientWidth": 364,
       "overflows": true
     },
     "keyboardReach": {
-      "reachedAtTabStep": 6,
+      "reachedAtTabStep": 5,
       "label": "知识库文件列表，可横向滚动",
-      "focusIndicator": "solid 2px rgb(33, 86, 208)",
+      "focusIndicator": "solid 2px oklch(0.4972 0.1969 263.3)",
       "boxShadow": "none"
     },
     "chunksLoadedBeyondEntry": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-nlZCoo2r.js",
-      "cn-CEMUZ_QR.js",
+      "index-BtGU94Ns.js",
       "vendor-query-CBd7NK45.js",
-      "format-DnMBrZCp.js",
-      "knowledge_utils-zLFGByXZ.js",
-      "idempotency-BYromBCR.js",
-      "knowledge_detail_page-BfwLvCh2.js"
+      "format-CYIon7f3.js",
+      "cn-PPJFLPIf.js",
+      "knowledge_detail_page-COpFsuFn.js",
+      "kb_edit_dialog-2GOZEfQP.js",
+      "idempotency-BYromBCR.js"
     ],
     "pageErrors": [],
     "failedRequests": []
@@ -145,7 +145,7 @@
     "theme": {
       "theme": "light",
       "preference": "light",
-      "bodyBg": "rgb(247, 248, 250)"
+      "bodyBg": "oklch(1 0 0)"
     },
     "table": {
       "label": "操作记录",
@@ -161,7 +161,7 @@
     "keyboardReach": {
       "reachedAtTabStep": 7,
       "label": "操作记录，可横向滚动",
-      "focusIndicator": "solid 2px rgb(33, 86, 208)",
+      "focusIndicator": "solid 2px oklch(0.4972 0.1969 263.3)",
       "boxShadow": "none"
     },
     "pageErrors": []
@@ -171,7 +171,7 @@
     "theme": {
       "theme": "dark",
       "preference": "dark",
-      "bodyBg": "rgb(30, 32, 37)"
+      "bodyBg": "oklch(0.1959 0.0062 271.1)"
     },
     "table": {
       "label": "操作记录",
@@ -187,7 +187,7 @@
     "keyboardReach": {
       "reachedAtTabStep": 7,
       "label": "操作记录，可横向滚动",
-      "focusIndicator": "solid 2px rgb(74, 130, 255)",
+      "focusIndicator": "solid 2px oklch(0.6347 0.1954 263.6)",
       "boxShadow": "none"
     },
     "pageErrors": []
@@ -195,17 +195,17 @@
   {
     "id": "LOGIN-ENTRY-desktop_light",
     "routeChunks": [
-      "format-DnMBrZCp.js"
+      "format-CYIon7f3.js"
     ],
     "loaded": [
       "rolldown-runtime-Dl_DZoUm.js",
-      "index-nlZCoo2r.js",
-      "cn-CEMUZ_QR.js",
       "vendor-query-CBd7NK45.js",
-      "format-DnMBrZCp.js"
+      "index-BtGU94Ns.js",
+      "format-CYIon7f3.js",
+      "cn-PPJFLPIf.js"
     ],
     "businessChunksLeaked": [
-      "format-DnMBrZCp.js"
+      "format-CYIon7f3.js"
     ],
     "pageErrors": []
   }

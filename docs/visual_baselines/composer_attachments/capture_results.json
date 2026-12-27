@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T15:00:38.471Z",
+  "capturedAt": "2026-12-27T06:48:11.956Z",
   "base": "http://127.0.0.1:5199",
   "results": [
     {
@@ -225,8 +225,8 @@
       },
       "theme": "dark",
       "probe": {
-        "panelBg": "rgb(30, 32, 37)",
-        "cardBg": "rgb(27, 28, 33)",
+        "panelBg": "oklch(0.2468 0.0105 260.7)",
+        "cardBg": "oklch(0.2271 0.0079 274.6)",
         "theme": "dark"
       },
       "assertions": {

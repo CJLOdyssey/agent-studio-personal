@@ -15,6 +15,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
 const OUT = join(REPO, 'docs/visual_baselines/typography')
@@ -29,9 +30,11 @@ const EXEC =
 /** 标尺直接取自生成产物 tokens.css，避免在脚本里手抄第二份字号档位。 */
 const SCALE = [
   ...new Set(
-    [...readFileSync(join(REPO, 'apps/web/src/styles/tokens.css'), 'utf8').matchAll(
-      /--as-font-size-[a-z0-9]+:\s*(\d+)px/g,
-    )].map((match) => Number(match[1])),
+    [
+      ...readFileSync(join(REPO, 'apps/web/src/styles/tokens.css'), 'utf8').matchAll(
+        /--as-font-size-[a-z0-9]+:\s*(\d+)px/g,
+      ),
+    ].map((match) => Number(match[1])),
   ),
 ].sort((a, b) => a - b)
 
@@ -156,6 +159,7 @@ async function newPage(browser, { viewport, theme, hasTouch = false }) {
     isMobile: hasTouch,
   })
   const page = await ctx.newPage()
+  await page.addInitScript({ content: PAGE_COLOR_PROBE })
   await page.addInitScript((t) => {
     localStorage.setItem('agentstudio.theme', t)
     localStorage.setItem('agentstudio.onboarded', '1')
@@ -199,49 +203,18 @@ const auditInPage = (scale) => {
 const specInPage = () => {
   const root = getComputedStyle(document.documentElement)
   const token = (name) => root.getPropertyValue(name).trim()
-  // 令牌值既有 #hex 也有 rgba()：只按数字抓会把 #2156d0 读成 (2156, 0, 0)
-  const parse = (value) => {
-    const text = String(value).trim()
-    const hex = text.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-    if (hex) {
-      const body = hex[1]
-      const full =
-        body.length === 3
-          ? body
-              .split('')
-              .map((c) => c + c)
-              .join('')
-          : body
-      return {
-        r: Number.parseInt(full.slice(0, 2), 16),
-        g: Number.parseInt(full.slice(2, 4), 16),
-        b: Number.parseInt(full.slice(4, 6), 16),
-        a: 1,
-      }
-    }
-    const nums = text.match(/[\d.]+/g)?.map(Number) ?? []
-    return { r: nums[0] ?? 0, g: nums[1] ?? 0, b: nums[2] ?? 0, a: nums[3] ?? 1 }
-  }
-  const over = (fg, bg) => ({
-    r: fg.r * fg.a + bg.r * (1 - fg.a),
-    g: fg.g * fg.a + bg.g * (1 - fg.a),
-    b: fg.b * fg.a + bg.b * (1 - fg.a),
-    a: 1,
-  })
-  const lum = (c) => {
-    const f = (v) => {
-      const s = v / 255
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-    }
-    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
-  }
-  const ratio = (a, b) => {
-    const l1 = lum(a)
-    const l2 = lum(b)
-    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-  }
-  const rgbOf = (name) => {
-    const parsed = parse(token(name))
+  // 颜色解析统一走页面里的 __colorProbe：令牌现在是 sRGB + oklch 双声明，
+  // 旧实现把 `oklch(1 0 0)` 的 L/C/H 当 RGB 读，样张底会变成 rgb(1,0,0)（近黑红）——
+  // 这不是样式问题，是读数问题。交给浏览器渲染成 sRGB 像素再取，hex 与 oklch 都能读。
+  const { parse, over, ratio } = window.__colorProbe
+
+  // 入参既可能是指令名（--as-color-x）也可能是已解析的色值（oklch(...)/#hex）。
+  // 改造前这里一律当令牌名去查，传入色值时查到空串，旧 parse 返回黑色而看不出来；
+  // 现在空值会返回 null，所以显式分流，并且解析不出来直接抛错而不是画成黑色。
+  const rgbOf = (input) => {
+    const raw = input.startsWith('--') ? token(input) : input
+    const parsed = parse(raw)
+    if (!parsed) throw new Error(`样张色值解析失败：${input} -> ${JSON.stringify(raw)}`)
     const surface = over(parse(token('--as-color-surface')), parse('#ffffff'))
     const solid = over(parsed, surface)
     return `rgb(${Math.round(solid.r)}, ${Math.round(solid.g)}, ${Math.round(solid.b)})`
@@ -265,7 +238,7 @@ const specInPage = () => {
       return `<tr>
         <td class="token">--as-font-size-${rung}</td>
         <td class="num">${size}</td>
-        <td style="font-size:${size};line-height:1.35;white-space:nowrap">AgentStudio 字体层级 Aa 0123</td>
+        <td style="font-size:${size};line-height:1.35;overflow-wrap:anywhere">AgentStudio 字体层级 Aa 0123</td>
       </tr>`
     })
     .join('')
@@ -277,8 +250,8 @@ const specInPage = () => {
       const measured = ratio(colour, surface).toFixed(2)
       return `<tr>
         <td class="token">${varName}</td>
-        <td class="num"><span class="swatch" style="background:${rgbOf(value)}"></span>${value}</td>
-        <td class="num">${measured}</td>
+        <td class="num"><span class="swatch" style="background:${rgbOf(value)}"></span><span class="value">${value}</span></td>
+        <td class="num"><span class="ratio">${measured}</span></td>
         <td style="color:${rgbOf(value)}">${note}：设置已保存，将用于后续对话。</td>
       </tr>`
     })
@@ -292,7 +265,7 @@ const specInPage = () => {
 
   document.body.innerHTML = `
   <div id="spec" style="
-    width:1180px;padding:40px 44px;box-sizing:border-box;
+    width:1440px;padding:40px 44px;box-sizing:border-box;
     background:rgb(${Math.round(surface.r)}, ${Math.round(surface.g)}, ${Math.round(surface.b)});
     color:${rgbOf('--as-color-text-primary')};
     font-family:${fontSans};">
@@ -312,14 +285,15 @@ const specInPage = () => {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px">
       <section>
         <div class="h">字号标尺（7 档，单调递增）</div>
-        <table>${scaleHtml}</table>
+        <table><colgroup><col style="width:40%"><col style="width:14%"><col style="width:46%"></colgroup>${scaleHtml}</table>
       </section>
       <section>
         <div class="h">文字色令牌（surface 底实测对比度）</div>
         <table>
+          <colgroup><col style="width:30%"><col style="width:31%"><col style="width:9%"><col style="width:30%"></colgroup>
           <tr><td class="token">--as-color-text-on-accent</td>
-            <td class="num"><span class="swatch" style="background:${rgbOf('--as-color-text-on-accent')};border:1px solid #d0d5dd"></span>${token('--as-color-text-on-accent')}</td>
-            <td class="num">${onAccent.toFixed(2)}</td>
+            <td class="num"><span class="swatch" style="background:${rgbOf('--as-color-text-on-accent')};border:1px solid #d0d5dd"></span><span class="value">${token('--as-color-text-on-accent')}</span></td>
+            <td class="num"><span class="ratio">${onAccent.toFixed(2)}</span></td>
             <td>实底按钮文字：<span style="display:inline-block;padding:2px 10px;border-radius:6px;background:${rgbOf('--as-color-accent-solid')};color:${rgbOf('--as-color-text-on-accent')}">确定</span></td>
           </tr>
           ${tierHtml}
@@ -357,17 +331,33 @@ const specInPage = () => {
     </section>
 
     <style>
-      #spec table{width:100%;border-collapse:collapse;margin-top:8px}
+      #spec table{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
       #spec td{padding:5px 6px;vertical-align:middle;border-bottom:1px solid ${rgbOf('--as-color-border-subtle')};font-size:var(--as-font-size-sm)}
-      #spec .token{font-family:var(--as-font-mono);color:${rgbOf('--as-color-text-muted')};font-size:var(--as-font-size-sm);white-space:nowrap}
-      #spec .num{font-family:var(--as-font-mono);white-space:nowrap;color:${rgbOf('--as-color-text-secondary')}}
+      #spec .token{font-family:var(--as-font-mono);color:${rgbOf('--as-color-text-muted')};font-size:var(--as-font-size-sm);white-space:normal;word-break:break-all;line-height:1.35}
+      #spec .num{font-family:var(--as-font-mono);color:${rgbOf('--as-color-text-secondary')}}
+      #spec .value{display:block;font-size:11px;line-height:1.35;white-space:normal;word-break:break-word}
+      #spec .ratio{display:block;white-space:nowrap}
       #spec .h{font-size:var(--as-font-size-base);font-weight:600;color:${rgbOf('--as-color-text-primary')}}
       #spec .note{font-size:var(--as-font-size-sm);color:${rgbOf('--as-color-text-muted')};margin-top:10px;line-height:1.6}
       #spec .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
     </style>
   </div>`
 
-  return { onAccent: onAccent.toFixed(2), fontFamily: fontSans, base: token('--as-font-size-base') }
+  const specEl = document.getElementById('spec')
+  const layout = {
+    width: specEl.clientWidth,
+    height: specEl.clientHeight,
+    scrollWidth: specEl.scrollWidth,
+    scrollHeight: specEl.scrollHeight,
+    overflowX: specEl.scrollWidth > specEl.clientWidth + 1,
+    overflowY: specEl.scrollHeight > specEl.clientHeight + 1,
+  }
+  return {
+    onAccent: onAccent.toFixed(2),
+    fontFamily: fontSans,
+    base: token('--as-font-size-base'),
+    layout,
+  }
 }
 
 const AUTH_ROUTES = ['/login', '/register', '/reset-password']
@@ -449,13 +439,19 @@ async function main() {
   // 1) 令牌样张（浅色 / 深色）
   for (const theme of ['light', 'dark']) {
     const { ctx, page, errors } = await newPage(browser, {
-      viewport: { width: 1280, height: 900 },
+      viewport: { width: 1440, height: 900 },
       theme,
     })
     await installStubs(page, { theme })
     await page.goto(`${BASE}/chat`, { waitUntil: 'networkidle' })
+    const selfcheck = await page.evaluate(PAGE_COLOR_SELFCHECK)
+    if (!selfcheck.ok) throw new Error(`颜色解析器自检失败：${JSON.stringify(selfcheck)}`)
     const spec = await page.evaluate(specInPage)
     report.spec[theme] = { ...spec, pageErrors: errors }
+    // 样张被内部滚动或横向溢出时，clip 截图会静默少截一截，这种「看起来成功」必须判红
+    if (spec.layout?.overflowX || spec.layout?.overflowY) {
+      throw new Error(`样张布局溢出（${theme}）：${JSON.stringify(spec.layout)}`)
+    }
     const box = await page.locator('#spec').boundingBox()
     await page.screenshot({
       path: join(OUT, `type_spec_desktop_${theme}.png`),

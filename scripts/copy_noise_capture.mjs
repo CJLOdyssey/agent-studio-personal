@@ -231,7 +231,9 @@ try {
     await ctx.close()
   }
 
-  // 3) 知识库详情：搜索配置区块不再有页脚复述
+  // 3) 知识库详情：搜索配置弹窗里不再有页脚复述
+  //    详情页页签已由「文件 / 搜索测试 / 设置」收为「文件 / 搜索测试」，搜索配置搬进弹窗，
+  //    所以场景随之改为：进「搜索测试」页签 → 打开「搜索配置」弹窗 → 断言页脚那句不在。
   {
     const ctx = await browser.newContext({
       viewport: { width: 1280, height: 900 },
@@ -240,21 +242,27 @@ try {
     const page = await ctx.newPage()
     await stub(page, { todos: [] })
     await page.addInitScript(() => localStorage.setItem('agentstudio.theme', 'light'))
-    await page.goto(`${BASE}/knowledge/kb-1`, { waitUntil: 'networkidle' })
+    await page.goto(`${BASE}/knowledge/kb-1?tab=search`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(400)
-    const settingsTab = page.getByRole('tab', { name: '设置' })
-    if (await settingsTab.count()) {
-      await settingsTab.first().click()
+    const openButton = page.getByRole('button', { name: '搜索配置' })
+    const hasOpenButton = (await openButton.count()) > 0
+    if (hasOpenButton) {
+      await openButton.first().click()
       await page.waitForTimeout(400)
     }
     const probe = await page.evaluate(() => {
       const text = document.body.innerText
+      const dialog = document.querySelector('[role="dialog"]')
       return {
         footnote: text.includes('配置搜索方式、引用上限、结果重排与问题优化；保存后立即生效'),
-        hasSearchBlock: text.includes('搜索配置'),
+        hasSearchBlock: Boolean(dialog) && text.includes('知识库搜索配置'),
       }
     })
-    record('knowledge_search_block_no_footnote', !probe.footnote && probe.hasSearchBlock, probe)
+    record(
+      'knowledge_search_block_no_footnote',
+      !probe.footnote && probe.hasSearchBlock && hasOpenButton,
+      { ...probe, hasOpenButton },
+    )
     await page.screenshot({ path: join(OUT, 'knowledge_detail_light.png'), fullPage: false })
     await ctx.close()
   }

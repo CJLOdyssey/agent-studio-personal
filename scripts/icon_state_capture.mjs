@@ -31,10 +31,29 @@ const BASE = process.env.CAPTURE_BASE || 'http://127.0.0.1:5199'
 const EXEC =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
 
-const SURFACE_HOVER = 'rgb(242, 243, 245)' // @neutral.200
-const SURFACE_PRESSED = 'rgb(229, 230, 235)' // @neutral.300
-const ICON_MUTED = 'rgb(84, 95, 110)' // #545f6e
-const ICON_DEFAULT = 'rgb(72, 82, 95)' // #48525f
+/**
+ * 判据比对的是「浏览器解析后的令牌值」，不是手抄的十六进制。
+ * 手抄值在 P2 把令牌改成 sRGB + oklch 双声明后全部失效——计算值是 `oklch(...)`，
+ * 字符串永远不等于 `rgb(...)`；而再抄一份 oklch 又等于第二份真值。
+ * 做法：在页面里用同一变量画一个探针元素读回计算值，两条路径由浏览器同一套解析产生。
+ */
+const TOKEN_PROBE = (names) => {
+  const out = {}
+  for (const name of names) {
+    const el = document.createElement('div')
+    el.style.color = `var(${name})`
+    document.body.appendChild(el)
+    out[name] = getComputedStyle(el).color
+    el.remove()
+  }
+  return out
+}
+const TOKENS = [
+  '--as-color-surface-hover',
+  '--as-color-surface-pressed',
+  '--as-color-icon-muted',
+  '--as-color-icon-default',
+]
 
 const USER = {
   id: 'user-1',
@@ -169,6 +188,9 @@ async function main() {
     )
   }
 
+  // 浅色页的令牌解析值在深色块里仍要用来做差异断言，故提到外层
+  let lightTokens = null
+
   // 1. 桌面浅色：静、悬停、按下三态
   {
     const { context, page } = await openChat(browser, {
@@ -184,11 +206,12 @@ async function main() {
       shape,
     )
 
+    lightTokens = await page.evaluate(TOKEN_PROBE, TOKENS)
     const rest = await page.evaluate(STYLE_PROBE, 0)
     record(
       'resting state is transparent with the muted icon',
       rest.background === 'rgba(0, 0, 0, 0)' &&
-        rest.color === ICON_MUTED &&
+        rest.color === lightTokens['--as-color-icon-muted'] &&
         rest.width === 28 &&
         rest.height === 28,
       rest,
@@ -203,7 +226,8 @@ async function main() {
     const hovered = await page.evaluate(STYLE_PROBE, 0)
     record(
       'hover lands on surface-hover and raises the icon',
-      hovered.background === SURFACE_HOVER && hovered.color === ICON_DEFAULT,
+      hovered.background === lightTokens['--as-color-surface-hover'] &&
+        hovered.color === lightTokens['--as-color-icon-default'],
       hovered,
     )
     await page.screenshot({ path: join(OUT, 'actions_desktop_light_hover.png') })
@@ -216,7 +240,11 @@ async function main() {
     await page.mouse.down()
     await page.waitForTimeout(150)
     const pressed = await page.evaluate(STYLE_PROBE, 0)
-    record('pressed lands on surface-pressed', pressed.background === SURFACE_PRESSED, pressed)
+    record(
+      'pressed lands on surface-pressed',
+      pressed.background === lightTokens['--as-color-surface-pressed'],
+      pressed,
+    )
     await page.screenshot({ path: join(OUT, 'actions_desktop_light_pressed.png') })
     await page.mouse.up()
 
@@ -231,10 +259,11 @@ async function main() {
       isMobile: false,
     })
     await page.screenshot({ path: join(OUT, 'actions_desktop_dark.png') })
+    const darkTokens = await page.evaluate(TOKEN_PROBE, TOKENS)
     const dark = await page.evaluate(STYLE_PROBE, 0)
     record(
       'dark theme keeps the pairing',
-      dark.background === 'rgba(0, 0, 0, 0)' && dark.color === 'rgb(167, 174, 185)',
+      dark.background === 'rgba(0, 0, 0, 0)' && dark.color === darkTokens['--as-color-icon-muted'],
       dark,
     )
     await page.hover('[role="group"][aria-label="回答操作"] button')
@@ -242,8 +271,14 @@ async function main() {
     const darkHover = await page.evaluate(STYLE_PROBE, 0)
     record(
       'dark hover uses the dark surface-hover',
-      darkHover.background === 'rgb(36, 38, 44)',
+      darkHover.background === darkTokens['--as-color-surface-hover'],
       darkHover,
+    )
+    record(
+      'dark tokens differ from light tokens',
+      darkTokens['--as-color-icon-muted'] !== lightTokens['--as-color-icon-muted'] &&
+        darkTokens['--as-color-surface-hover'] !== lightTokens['--as-color-surface-hover'],
+      darkTokens,
     )
     await context.close()
   }

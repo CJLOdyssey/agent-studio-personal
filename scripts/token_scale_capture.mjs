@@ -16,6 +16,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
 const OUT = join(REPO, 'docs/visual_baselines/token_scale')
@@ -81,7 +82,8 @@ async function installStubs(page, state) {
         : json(route, { access_token: 'stub-access-token' })
     }
     if (path === '/v1/me') {
-      if (state.authed === false) return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
+      if (state.authed === false)
+        return json(route, { code: 'UNAUTHENTICATED', message: '未登录' }, 401)
       return json(route, state.pendingDeletion ? PENDING_USER : USER)
     }
     if (path === '/v1/auth/logout') return route.fulfill({ status: 204, body: '' })
@@ -128,44 +130,10 @@ const THEME_FACTS = () => {
 
 /** 在真实渲染页上量文字与其背景的对比度（背景沿祖先链合成到不透明为止）。 */
 const MEASURE = (selectors) => {
-  const parse = (value) => {
-    const m = value.match(/rgba?\(([^)]+)\)/)
-    if (!m) return null
-    const parts = m[1].split(/[,/]/).map((p) => parseFloat(p.trim()))
-    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 }
-  }
-  const over = (top, bottom) => ({
-    r: top.r * top.a + bottom.r * (1 - top.a),
-    g: top.g * top.a + bottom.g * (1 - top.a),
-    b: top.b * top.a + bottom.b * (1 - top.a),
-    a: 1,
-  })
-  const luminance = ({ r, g, b }) => {
-    const c = (v) => {
-      const x = v / 255
-      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-    }
-    return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b)
-  }
-  const ratio = (fg, bg) => {
-    const a = luminance(fg)
-    const b = luminance(bg)
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-  }
-  const backgroundOf = (el) => {
-    let stack = []
-    let node = el
-    while (node) {
-      const bg = parse(getComputedStyle(node).backgroundColor)
-      if (bg && bg.a > 0) stack.push(bg)
-      if (bg && bg.a === 1) break
-      node = node.parentElement
-    }
-    let base = { r: 255, g: 255, b: 255, a: 1 }
-    if (getComputedStyle(document.documentElement).colorScheme.includes('dark')) base = { r: 20, g: 21, b: 24, a: 1 }
-    for (let i = stack.length - 1; i >= 0; i -= 1) base = over(stack[i], base)
-    return base
-  }
+  // 颜色解析统一走页面里的 __colorProbe（支持 oklch 等任意色彩空间，由浏览器落成 sRGB 像素）
+  const parse = (value) => window.__colorProbe.parse(value)
+  const { over, ratio } = window.__colorProbe
+  const backgroundOf = (el) => window.__colorProbe.surfaceBehind(el)
   return selectors.map((selector) => {
     const el = document.querySelector(selector)
     if (!el) return { selector, missing: true }
@@ -265,17 +233,22 @@ try {
       isMobile: Boolean(view.hasTouch),
     })
     const page = await ctx.newPage()
+    await page.addInitScript({ content: PAGE_COLOR_PROBE })
     await page.addInitScript((t) => localStorage.setItem('agentstudio.theme', t), view.theme)
     await installStubs(page, {
       theme: view.theme,
       authed:
         view.authed ??
-        !['/login', '/register', '/legal', '/reset-password'].some((prefix) => view.url.startsWith(prefix)),
+        !['/login', '/register', '/legal', '/reset-password'].some((prefix) =>
+          view.url.startsWith(prefix),
+        ),
       pendingDeletion: Boolean(view.pendingDeletion),
     })
     const errors = []
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(`${BASE}${view.url}`, { waitUntil: 'networkidle' })
+    const selfcheck = await page.evaluate(PAGE_COLOR_SELFCHECK)
+    if (!selfcheck.ok) throw new Error(`颜色解析器自检失败：${JSON.stringify(selfcheck)}`)
     if (view.submit) {
       // 触发一次真实的客户端校验失败，让错误文字色进入截图
       await page.locator('.auth-primary').first().click()
@@ -287,9 +260,19 @@ try {
     const schemeOk = view.theme === 'dark' ? facts.scheme === 'dark' : facts.scheme !== 'dark'
     if (!schemeOk) throw new Error(`${view.id}: theme self-check failed (${JSON.stringify(facts)})`)
     await page.screenshot({ path: join(OUT, `${view.id}.png`), fullPage: false })
-    const entry = { id: view.id, url: view.url, theme: view.theme, viewport: view.viewport, facts, measured, errors }
+    const entry = {
+      id: view.id,
+      url: view.url,
+      theme: view.theme,
+      viewport: view.viewport,
+      facts,
+      measured,
+      errors,
+    }
     results.push(entry)
-    console.log(`  ${view.id}: ${measured.map((m) => `${m.selector}=${m.ratio ?? 'n/a'}`).join(' ')}`)
+    console.log(
+      `  ${view.id}: ${measured.map((m) => `${m.selector}=${m.ratio ?? 'n/a'}`).join(' ')}`,
+    )
     if (errors.length) console.log(`    page errors: ${errors.join(' | ')}`)
     await ctx.close()
   }

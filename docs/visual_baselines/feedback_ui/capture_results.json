@@ -4,7 +4,7 @@
     "message": "全局指令已保存",
     "rightAligned": true,
     "topAligned": true,
-    "vanishedAfterMs": 2684
+    "vanishedAfterMs": 2640
   },
   {
     "id": "TC-F-03",
@@ -21,7 +21,7 @@
     "id": "TC-F-02",
     "text": "请求失败，请稍后重试",
     "role": "alert",
-    "dwellMs": 5113,
+    "dwellMs": 5402,
     "containsRequestId": false
   },
   {
@@ -53,7 +53,7 @@
   {
     "id": "TC-F-19",
     "htmlDataTheme": "dark",
-    "bodyBg": "rgb(30, 32, 37)",
+    "bodyBg": "oklch(0.1959 0.0062 271.1)",
     "storage": "dark",
     "pageErrors": []
   },
@@ -61,8 +61,8 @@
     "id": "TC-F-18",
     "text": "全局指令已保存",
     "style": {
-      "background": "rgb(30, 32, 37)",
-      "color": "rgb(244, 245, 248)"
+      "background": "oklch(0.2468 0.0105 260.7)",
+      "color": "oklch(0.9702 0.0041 271.4)"
     },
     "pageErrors": []
   },
@@ -87,8 +87,8 @@
       "dark": null
     },
     "placeholder": {
-      "color": "rgb(90, 101, 116)",
-      "ratio": 5.57
+      "color": "oklch(0.5068 0.0289 257.7)",
+      "ratio": 5.52
     },
     "pageErrors": [],
     "failedRequests": []
@@ -100,8 +100,8 @@
       "dark": null
     },
     "placeholder": {
-      "color": "rgb(152, 160, 174)",
-      "ratio": 6.19
+      "color": "oklch(0.7038 0.0224 261.7)",
+      "ratio": 6.13
     },
     "pageErrors": [],
     "failedRequests": []
@@ -109,8 +109,8 @@
   {
     "id": "TC-F-08",
     "version": {
-      "color": "rgb(167, 174, 185)",
-      "ratio": 8.17
+      "color": "oklch(0.7388 0.0164 257.2)",
+      "ratio": 7.89
     },
     "pageErrors": []
   },

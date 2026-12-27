@@ -354,19 +354,27 @@ const SCENES = [
         })
         .filter(Boolean)
       const style = reasons[0] ? getComputedStyle(reasons[0]) : null
+      // 令牌在 P2 里是 sRGB + oklch 双声明，计算值可能是 `oklch(...)`；
+      // 判据改成「等于该令牌的解析值」，由浏览器用同一条声明解析，不手抄色值。
+      const probeToken = document.createElement('div')
+      probeToken.style.color = 'var(--as-color-text-muted)'
+      document.body.appendChild(probeToken)
+      const tokenColor = getComputedStyle(probeToken).color
+      probeToken.remove()
       return {
         reasonCount: reasons.length,
         reasons: reasons.map((node) => node.textContent?.trim() ?? ''),
         linked,
         reasonColor: style?.color ?? null,
         reasonFontSize: style?.fontSize ?? null,
+        tokenColor,
       }
     },
     assertions: (probe) => ({
       visible: probe.reasonCount >= 1,
       text: probe.reasons.some((text) => text.includes('密钥已停用')),
       describedBy: probe.linked.some((item) => item.disabled && item.text.includes('密钥已停用')),
-      tokenColor: typeof probe.reasonColor === 'string' && probe.reasonColor.startsWith('rgb('),
+      tokenColor: probe.reasonColor === probe.tokenColor,
     }),
   },
   {
@@ -407,7 +415,9 @@ const SCENES = [
         brandWidth: brandBox ? Math.round(brandBox.width) : 0,
         toggleLabel: toggle?.getAttribute('aria-label') ?? null,
         toggleInTopbar: Boolean(
-          toggleBox && toggleBox.top < 56 && toggleBox.left >= (rail?.getBoundingClientRect().right ?? 0),
+          toggleBox &&
+          toggleBox.top < 56 &&
+          toggleBox.left >= (rail?.getBoundingClientRect().right ?? 0),
         ),
         railHasButton: Boolean(rail?.firstElementChild?.querySelector('button')),
         intersects,
@@ -448,7 +458,9 @@ const SCENES = [
         describedBy: id,
         reasonText: reason?.textContent?.trim() ?? null,
         homeBrandVariant: homeBrand?.getAttribute('data-brand-variant') ?? null,
-        homeBrandBox: homeRect ? `${Math.round(homeRect.width)}x${Math.round(homeRect.height)}` : null,
+        homeBrandBox: homeRect
+          ? `${Math.round(homeRect.width)}x${Math.round(homeRect.height)}`
+          : null,
       }
     },
     assertions: (probe) => ({

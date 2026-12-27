@@ -18,7 +18,7 @@
     "check:process-references": "node scripts/check_process_references.mjs",
     "check:commit-message": "node scripts/check_commit_message.mjs",
     "check:ac-traceability": "node scripts/check_ac_traceability.mjs",
-    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast",
+    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast && node scripts/generate_signoff_sheet.mjs --check",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "vitest run",
@@ -35,7 +35,8 @@
     "bundle:check": "node scripts/check_bundle_budget.mjs",
     "colors:recompute": "node scripts/oklch_palette_recompute.mjs --write",
     "contrast:report": "node scripts/contrast_track_report.mjs",
-    "check:contrast": "node scripts/contrast_track_report.mjs --check"
+    "check:contrast": "node scripts/contrast_track_report.mjs --check",
+    "signoff:sheet": "node scripts/generate_signoff_sheet.mjs"
   },
   "devDependencies": {
     "@types/node": "26",

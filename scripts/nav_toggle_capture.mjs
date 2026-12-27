@@ -61,7 +61,8 @@ async function installStubs(page, { theme = 'light', conversations = CONVERSATIO
     if (path === '/v1/settings') return json(route, { theme })
     if (path === '/v1/providers') return json(route, { items: [] })
     if (path === '/v1/models') return json(route, { items: [] })
-    if (path === '/v1/conversations') return json(route, { items: conversations, next_cursor: null })
+    if (path === '/v1/conversations')
+      return json(route, { items: conversations, next_cursor: null })
     if (req.method() === 'GET') return json(route, { items: [], next_cursor: null })
     return json(route, {})
   })
@@ -116,7 +117,9 @@ async function openShell(browser, { theme = 'light', viewport, isMobile = false,
   })
   const page = await context.newPage()
   if (collapsed) {
-    await page.addInitScript(() => window.localStorage.setItem('agentstudio.sidebar_collapsed', '1'))
+    await page.addInitScript(() =>
+      window.localStorage.setItem('agentstudio.sidebar_collapsed', '1'),
+    )
   }
   await installStubs(page, { theme })
   await page.goto(`${BASE}/chat`, { waitUntil: 'networkidle' })
@@ -181,7 +184,10 @@ async function main() {
       expandedToggle?.height === 36 &&
       collapsedToggle?.width === 36 &&
       collapsedToggle?.height === 36,
-    { expanded: [expandedToggle?.width, expandedToggle?.height], collapsed: [collapsedToggle?.width, collapsedToggle?.height] },
+    {
+      expanded: [expandedToggle?.width, expandedToggle?.height],
+      collapsed: [collapsedToggle?.width, collapsedToggle?.height],
+    },
   )
   record(
     'both states share one vertical centre line',
@@ -190,7 +196,9 @@ async function main() {
   )
   record(
     'both states sit equidistant from the divider',
-    Math.abs((expandedToggle?.insetFromRailRight ?? 0) - (collapsedToggle?.insetFromMainLeft ?? 999)) <= 1,
+    Math.abs(
+      (expandedToggle?.insetFromRailRight ?? 0) - (collapsedToggle?.insetFromMainLeft ?? 999),
+    ) <= 1,
     {
       note: '侧栏右缘含 1px 分隔线，所以 17 与 16 是同一个 16px 视觉内缩',
       expandedInset: expandedToggle?.insetFromRailRight,
@@ -199,10 +207,14 @@ async function main() {
       mainLeft: collapsed.mainLeft,
     },
   )
-  record('no hamburger glyph on desktop', expanded.hamburgerCount === 0 && collapsed.hamburgerCount === 0, {
-    expanded: expanded.hamburgerCount,
-    collapsed: collapsed.hamburgerCount,
-  })
+  record(
+    'no hamburger glyph on desktop',
+    expanded.hamburgerCount === 0 && collapsed.hamburgerCount === 0,
+    {
+      expanded: expanded.hamburgerCount,
+      collapsed: collapsed.hamburgerCount,
+    },
+  )
 
   // 3. 窄屏 390
   {
@@ -211,12 +223,19 @@ async function main() {
       isMobile: true,
       collapsed: true,
     })
-    await page.screenshot({ path: join(OUT, 'mobile_compact_light.png') })
+    // 整页 390 截图与 typography/chat_mobile_light.png 是同一屏同一状态，留着等于同一份证据登记两次；
+    // 本组要证明的是「折叠入口」这颗控件，故只截顶部 120px 顶栏（整页版由 typography 组承担）。
+    await page.screenshot({
+      path: join(OUT, 'mobile_compact_light.png'),
+      clip: { x: 0, y: 0, width: 390, height: 120 },
+    })
     const mobile = await page.evaluate(TOGGLE_PROBE)
     const toggle = mobile.toggles[0]
     record(
       'compact width keeps one panel toggle and drops the hamburger',
-      mobile.toggles.length === 1 && toggle?.label === '打开导航菜单' && mobile.hamburgerCount === 0,
+      mobile.toggles.length === 1 &&
+        toggle?.label === '打开导航菜单' &&
+        mobile.hamburgerCount === 0,
       { labels: mobile.toggles.map((entry) => entry.label), hamburger: mobile.hamburgerCount },
     )
     record('compact toggle uses the panel-left icon', Boolean(toggle?.panelLeft), {
@@ -232,9 +251,15 @@ async function main() {
     await page.screenshot({ path: join(OUT, 'mobile_drawer_open_light.png') })
     const drawer = await page.evaluate(() => ({
       closeVisible: Boolean(document.querySelector('button[aria-label="关闭导航菜单"]')),
-      expanded: document.querySelector('button[aria-label="打开导航菜单"]')?.getAttribute('aria-expanded'),
+      expanded: document
+        .querySelector('button[aria-label="打开导航菜单"]')
+        ?.getAttribute('aria-expanded'),
     }))
-    record('compact toggle opens the drawer and reports expansion', drawer.closeVisible && drawer.expanded === 'true', drawer)
+    record(
+      'compact toggle opens the drawer and reports expansion',
+      drawer.closeVisible && drawer.expanded === 'true',
+      drawer,
+    )
     await context.close()
   }
 
