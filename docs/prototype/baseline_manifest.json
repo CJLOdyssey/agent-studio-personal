@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "baseline": "docs/prototype/prototype_baseline.html",
+  "description": "原型指纹与回流清单。改原型必须先同步实现/文档/守卫，再用 scripts/check_prototype_baseline.mjs --accept 登记。",
+  "entries": [
+    {
+      "kind": "anchor",
+      "sha256": "0985b041a052440fc2b1cb21d95fd0de1737a0f419d51ab4aadbba22231e8402",
+      "bytes": 1355566,
+      "at": "2026-12-27",
+      "summary": "锚点：M5 设计与知识库对齐均以这一版原型为判据，此前无指纹记录，就地补锚点"
+    }
+  ]
+}

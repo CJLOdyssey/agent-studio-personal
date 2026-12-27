@@ -74,6 +74,8 @@
 
 当开发发现原型与文档不一致：**不要静默照抄原型**，先查 `prototype_baseline.md` 的差异表和 `traceability_matrix.md`；属于遗漏时提交文档变更记录，再编码。
 
+**原型改动是一条四步链**：改原型 → 回流实现 → 回流文档与守卫 → 截图拍板 → 登记指纹。原型文件的 sha256 与每次变更的「受影响页面 / 文档 / 守卫」清单一并记在 `prototype/baseline_manifest.json`，由 `scripts/check_prototype_baseline.mjs`（已挂进 `pnpm run check:conventions`）校验；只改原型不回流，门禁直接判红。流程与判据见 `prototype/README.md`。
+
 ## 4. 全包通用约定
 
 - **ID**：外部可见实体统一使用服务端生成 UUIDv7 字符串；不使用原型中的 `proj_xxx`/`Date.now()` 作为生产主键。
