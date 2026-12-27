@@ -18,13 +18,13 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 
 | 字段 | 界面 | ① 请求体 | ② schema | ③ 业务读取 | 判定 |
 |---|---|---|---|---|---|
-| `content` | 输入框（≤20000） | 有 | `apps/api/src/chat/chat_validation.ts:17-21`（非空 + 上限） | 直接进 prompt，空串被拒 | 真实 |
-| `conversation_id` | 隐式 | 有 | 同上 `:15` | 存在则续写；加锁防并发（`status='replying'` → 409，`apps/api/src/chat/chat.service.ts:1146-1150`） | 真实 |
-| `model_id` | 输入区模型胶囊（per-request） | 有 | `apps/api/src/chat/chat_validation.ts:20` | `resolveChatModel` 严格校验归属与可用性，失败回落默认并带 `action.route`（`apps/api/src/models/provider_models.service.ts:532-575`） | 真实 |
-| `kb_ids`（≤10） | 输入区知识库选择 | 有 | `.max(10)`（`apps/api/src/chat/chat_validation.ts:19`） | 检索注入 + 引用面板；`mergeKbIds` 二次去重截断（`apps/api/src/chat/project_context.ts:10-22`） | 真实 |
-| `agent_id` | 试运行 / 会话绑定 | 有 | `apps/api/src/chat/chat_validation.ts:18` | 决定系统提示词、技能、工具、知识库装配（`apps/api/src/chat/chat.service.ts:1670-1760`） | 真实 |
-| `project_id` | 项目内对话 | 有 | 同上 `:16` | 项目块 = 指令（≤1000 字符）+ 记忆（随机边界包裹）+ 可读资料摘要（`apps/api/src/chat/project_context.ts:34-70`）；装配点 `apps/api/src/chat/chat.service.ts:1201/1484` | 真实 |
-| `attachment_file_ids`（≤5） | 输入区附件 | 有 | `.max(5)`（`apps/api/src/chat/chat_validation.ts:25`） | 逐文件抽取正文（≤6000 字符，`apps/api/src/files/files_validation.ts:6/139`）拼进用户消息；类型/大小在上传阶段即拒（`apps/api/src/files/files_validation.ts:92-130`） | 真实 |
+| `content` | 输入框（≤20000） | 有 | `apps/api/src/chat/chat_validation.ts:18-22`（非空 + 上限） | 直接进 prompt，空串被拒 | 真实 |
+| `conversation_id` | 隐式 | 有 | 同上 `:13` | 存在则续写；加锁防并发（`status='replying'` → 409，`apps/api/src/chat/chat.service.ts:1148-1149`） | 真实 |
+| `model_id` | 输入区模型胶囊（per-request） | 有 | `apps/api/src/chat/chat_validation.ts:17` | `resolveChatModel` 严格校验归属与可用性，失败回落默认并带 `action.route`（`apps/api/src/models/provider_models.service.ts:533-575`） | 真实 |
+| `kb_ids`（≤10） | 输入区知识库选择 | 有 | `.max(10)`（`apps/api/src/chat/chat_validation.ts:16`） | 检索注入 + 引用面板；`mergeKbIds` 二次去重截断（`apps/api/src/chat/project_context.ts:10-22`） | 真实 |
+| `agent_id` | 试运行 / 会话绑定 | 有 | `apps/api/src/chat/chat_validation.ts:15` | 决定系统提示词、技能、工具、知识库装配（`apps/api/src/chat/chat.service.ts:1670-1760`） | 真实 |
+| `project_id` | 项目内对话 | 有 | 同上 `:14` | 项目块 = 指令（≤1000 字符）+ 记忆（随机边界包裹）+ 可读资料摘要（`apps/api/src/chat/project_context.ts:34-70`）；装配点 `apps/api/src/chat/chat.service.ts:1201/1484` | 真实 |
+| `attachment_file_ids`（≤5） | 输入区附件 | 有 | `.max(5)`（`apps/api/src/chat/chat_validation.ts:23`） | 逐文件抽取正文（≤6000 字符，`apps/api/src/files/files_validation.ts:6/139`）拼进用户消息；类型/大小在上传阶段即拒（`apps/api/src/files/files_validation.ts:92-130`） | 真实 |
 | 停止生成 | 停止按钮 | `POST /conversations/:id/stop` + `message_id` | `stopConversationSchema`（`apps/api/src/chat/chat.controller.ts:235-246`） | 落库 `stopped` 并中断流 | 真实 |
 | 失败重试 | 助手消息失败态 | `POST /conversations/:id/messages/:message_id/retry` | 同路由（`apps/api/src/chat/chat.controller.ts:249-251`） | 仅允许失败消息重试，重建 prompt 与预算预留 | 真实 |
 | 引用溯源 | 消息内引用条 | — | — | 引用读取路由 `apps/api/src/chat/chat.controller.ts:216`；落库 `message_citations` | 真实 |
@@ -41,7 +41,7 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 ## 二、白名单差集 W1：附件 `accept` 大于可提交集合（P2 · 类型④）
 
 - **现象**：选择器能选到 `.sh`、`.sql`、`.toml`、`.ini`、`.conf`、`.bat` 等（它们都属 `text/*`），选完在附件卡上能预览，上传时才收到"不支持的文件类型"。
-- **证据链**：`apps/web/src/features/chat/chat_composer.tsx:14-15` 的 `ACCEPT` 末尾 `text/*`；后端 `apps/api/src/files/files_validation.ts:10-29` 是 20 项固定集合（txt/md/markdown/json/csv/tsv/log/js/jsx/ts/tsx/py/java/go/html/htm/css/xml/yaml/yml）；前端选择前校验用同一 20 项集合（`apps/web/src/features/chat/attachments.ts:8-28`，校验点 `:49-52`）。后端 `isAllowedAttachmentMime` 虽放行 `text/*`，但扩展名检查先于 MIME 生效（`apps/api/src/files/files_validation.ts:99-112`），所以拒绝是确定的。
+- **证据链**：`apps/web/src/features/chat/chat_composer.tsx:14-15` 的 `ACCEPT` 末尾 `text/*`；后端 `apps/api/src/files/files_validation.ts:8-29` 是 20 项固定集合（txt/md/markdown/json/csv/tsv/log/js/jsx/ts/tsx/py/java/go/html/htm/css/xml/yaml/yml）；前端选择前校验用同一 20 项集合（`apps/web/src/features/chat/attachments.ts:8-29`，校验点 `:41-54`）。后端 `isAllowedAttachmentMime` 虽放行 `text/*`，但扩展名检查先于 MIME 生效（`apps/api/src/files/files_validation.ts:99-112`），所以拒绝是确定的。
 - **三问判定**：请求体 ✓ / schema ✓ / 落库 ✓ —— 断在"前端声明范围 > 后端白名单"，即类型④。逐文件上传，单文件被拒，不会整批失败。
 - **影响面**：浪费一次拖拽 + 一次失败提示；用户会怀疑"这个平台连 txt 之外都不收"。
 - **处置（批次 C，契约守卫）**：删掉 `text/*`，`accept` 由共享扩展名常量生成（常量上移到 `@agentstudio/contracts`）；前端选择时对未知扩展名立即拒绝，复用现有 toast 通道，不新增 UI。

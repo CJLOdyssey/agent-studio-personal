@@ -20,14 +20,14 @@ grep -n "长期记忆" -A 3 apps/web/src/pages/settings_page.tsx
 |---|---|---|---|---|---|
 | `theme`（light/dark/system） | 外观与偏好 | 有 | `apps/api/src/settings/settings_validation.ts:10`，落 `user_settings` | 前端启动按 `/v1/settings` 应用：`apps/web/src/components/layout/app_shell.tsx:102` → `apps/web/src/lib/theme.ts:30`；截图采集同用该字段判深色 | 真实 |
 | `global_instructions`（≤2000） | 助手与记忆 | 有 | `apps/api/src/settings/settings_validation.ts:12` | 作为首条 system 并截断 2000（`apps/api/src/chat/chat.service.ts:863-865`） | 真实 |
-| `memory_enabled` | 助手与记忆「长期记忆」开关（`apps/web/src/pages/settings_page.tsx:689-701`） | 有 | `apps/api/src/settings/settings_validation.ts:13`，落库 | **零读取**：对话/检索/worker 均不读该列（见 K1） | **不成立 K1** |
+| `memory_enabled` | 助手与记忆「长期记忆」开关（`apps/web/src/pages/settings_page.tsx:688-700`） | 有 | `apps/api/src/settings/settings_validation.ts:13`，落库 | **零读取**：对话/检索/worker 均不读该列（见 K1） | **不成立 K1** |
 | 记忆条目（增删，≤20 条） | 助手与记忆 | 有 | `assistant_memories`（`apps/api/src/memories/memories.service.ts:101`） | **零读取**：`memories.service` 只做 CRUD；导出（`apps/worker/src/data_archive_ops.ts:178`）与注销清理（`apps/worker/src/account_deletion.ts:31`）会读；对话装配从不读 | **不成立 K1** |
 | `sensitive_filter_enabled` | 隐私与数据 | 有 | 同上 | 每次对话读一次（`apps/api/src/chat/chat.service.ts:663-669`），命中写审计但原文不入库 | 真实 |
 | `auto_cleanup_enabled` | 隐私与数据 | 有 | 同上 | 作为清理资格条件（`apps/worker/src/conversation_cleanup.ts:52`） | 真实 |
-| `auto_cleanup_days`（90/180/365） | 隐私与数据 | 有 | 同上（`z.union` 三档） | 作为保留窗口（`apps/worker/src/conversation_cleanup.ts:57` 取 `s.auto_cleanup_days` 参与 SQL） | 真实 |
+| `auto_cleanup_days`（90/180/365） | 隐私与数据 | 有 | 同上（`z.union` 三档） | 作为保留窗口（`apps/worker/src/conversation_cleanup.ts:56` 取 `s.auto_cleanup_days` 参与 SQL） | 真实 |
 | `monthly_token_budget` | 隐私与数据 | 有 | 同上 | 预算预制在 `apps/api/src/usage/budget.ts:103-112`（对话专用）；嵌入 `apps/api/src/kb/kb_embedding.ts:164-168`、重排 `apps/api/src/kb/kb_rerank.ts:150-154` 各读同列；定时任务 `apps/worker/src/scheduled_tasks_executor.ts:521-533` | 真实 |
 | `budget_hard_limit` | 隐私与数据 | 有 | 同上 | 同上四处，决定超额是"硬拒"还是"仅记录" | 真实 |
-| `audit_retention_days` | 隐私与数据 | 有 | 同上 | 限制可查询范围（`apps/api/src/audit/audit_query.service.ts:54-59`）；导出筛选（`apps/worker/src/data_jobs.ts:505-512`）；数据权利读取（`apps/api/src/data_rights/data_rights.service.ts:345-349`） | 真实 |
+| `audit_retention_days` | 隐私与数据 | 有 | 同上 | 限制可查询范围（`apps/api/src/audit/audit_query.service.ts:54-59`）；导出筛选（`apps/worker/src/data_jobs.ts:508-512`）；数据权利读取（`apps/api/src/data_rights/data_rights.service.ts:345-349`） | 真实 |
 | 导出 `types` / `include_original_files` / `knowledge_base_ids` | 导出卡片 | 有 | `apps/api/src/data_rights/data_rights.service.ts:25-31` 收，落 `async_jobs.payload` | 打包时读（`apps/worker/src/data_archive_ops.ts:125-132`），原文件在 `:622` 与 `:731` 实际入包 | 真实 |
 | 导入（`.zip`） | 导入卡片 | 有 `file_id` | 同上 | `data_archive_ops` 解析并写回；超 20 条记忆等上限明确失败 | 真实 |
 | 清空业务数据（`confirmation='清空'` + 6 位码） | 清空卡片 | 有 | 同上 | 真实删除业务表并写审计 | 真实 |

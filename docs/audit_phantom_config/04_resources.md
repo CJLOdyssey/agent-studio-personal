@@ -50,7 +50,7 @@ grep -n "BLOCKED_AUTH_HEADERS" -A 6 apps/api/src/tools/tool_executor.ts
 | `transport`（streamable_http / sse） | 有 | `resource_mcp` | 按 transport 选协议（`apps/api/src/resources/resources_service.ts:452/517` 取值 → `mcp_client` 分流） | 真实 |
 | `endpoint_url` | 有 | 同上 | 连接与工具发现（`apps/api/src/resources/resources_service.ts:452/517`） | 真实 |
 | `auth_type` / `auth_location` / `auth_key_name` | 有 | 同上 | 连接时注入凭据（`apps/api/src/resources/resources_service.ts:1630-1646`） | 真实 |
-| OAuth：`oauth_authorize_url` / `token_url` / `client_id` / `scopes` | 有 | 同上 | `apps/api/src/mcp/mcp_oauth.ts:302-346` 授权码 + PKCE(S256) 流程，scope 进授权请求 | 真实 |
+| OAuth：`oauth_authorize_url` / `token_url` / `client_id` / `scopes` | 有 | 同上 | `apps/api/src/mcp/mcp_oauth.ts:310-346` 授权码 + PKCE(S256) 流程，scope 进授权请求 | 真实 |
 | `connection_status` | 只读 | 连接测试写入 | 智能体绑定要求 `connected` 且至少 1 个启用工具（`apps/web/src/features/agents/agent_detail_page.tsx:1006-1010`） | 真实 |
 
 ---

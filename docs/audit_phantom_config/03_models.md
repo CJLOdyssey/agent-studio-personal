@@ -21,7 +21,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 | 字段 | ① 请求体 | ② 落库 | ③ 业务读取 | 判定 |
 |---|---|---|---|---|
 | `vendor_option`（厂商） | 有 | `providers` | `runtimeBaseUrl`（`apps/api/src/models/provider_models.service.ts:319`）与 `PROVIDER_BY_VENDOR` 决定地址与鉴权形态 | 真实 |
-| `base_url`（自定义地址） | 有 | 同上 | `runtimeBaseUrl` 覆盖厂商默认（同 `:319`，调用点 `:626/949`），出站前经 `outbound_url` 做 SSRF 校验 | 真实 |
+| `base_url`（自定义地址） | 有 | 同上 | `runtimeBaseUrl` 覆盖厂商默认（同 `:319`，调用点 `:626/949`，另有 `:1102/1139/1213/1535`），出站前经 `outbound_url` 做 SSRF 校验 | 真实 |
 | `alias`（别名） | 有 | 同上 | 展示层 | 真实（纯展示） |
 | `api_key` | 有 | 信封加密（`credential_ciphertext/iv/tag/dek` 等） | chat / kb / worker 出站前解密注入 | 真实 |
 | `key_status`（active/invalid/disabled） | 有 | 同上 | 校验模型可用性时先判 `key_status !== 'active'` 即拒（`apps/api/src/kb/knowledge_bases_service.ts:665-672` 同类判定；对话侧 `resolveChatModel` 同源） | 真实 |
@@ -36,7 +36,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 | `supports_tools` | 同上 | `apps/api/src/tools/tool_loop_runtime.ts:485`、`apps/api/src/agents/agents_service.ts:404` 双向拦截 | 真实 |
 | `supports_temperature` / `temperature_min/max/step` | 同上 | `apps/api/src/chat/chat.service.ts:1590-1596`（仅 `supports_temperature` 为真才透传）+ 前端范围提示 | 真实 |
 | `supports_vision` | 同上 | 「图片理解模型」下拉的 SQL 过滤（`apps/api/src/kb/knowledge_bases_service.ts:659`）；但下游 VLM 链路未实现（01 的 K3） | 真实（声明有效，链路已判死） |
-| `embedding_dim` | 添加嵌入模型 | `apps/worker/src/kb_embedding.ts:137-156` 校验并作为向量维度；写入 `kb_chunks.embedding_dim`（`apps/worker/src/kb_ingest.ts:455-460`）；检索按维度过滤（`apps/api/src/kb/kb_retrieval.ts:258-268`） | 真实 |
+| `embedding_dim` | 添加嵌入模型 | `apps/worker/src/kb_embedding.ts:137-156` 校验并作为向量维度；写入 `kb_chunks.embedding_dim`（`apps/worker/src/kb_ingest.ts:455-460`）；检索按维度过滤（`apps/api/src/kb/kb_retrieval.ts:230/278`） | 真实 |
 | `reasoning_levels` | 能力折叠区 | 只作为智能体档位选项来源，不驱动请求 | 半真实（见 02 的 K4） |
 | `context_window` | 能力折叠区「上下文长度」 | 仅两处：`apps/api/src/models/models_validation.ts:92-95`（最大输出 ≤ 上下文的校验）、`apps/web/src/features/models/constants.ts:71-72`（卡片副标题展示）；不参与上下文预算/截断 | **弱假 K8** |
 | `supports_streaming` | **无界面** | 仅 schema（`apps/api/src/models/models_validation.ts:86`）与契约（`packages/contracts/src/models.ts:129`），无读取方 | **弱假 K9** |
@@ -73,7 +73,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 
 1. 密钥信封加密，解密失败给"到模型服务更新密钥"的可执行提示。
 2. 出站地址统一走 `safeHttpRequest` + SSRF 校验，`base_url` 覆盖后仍受同一套校验。
-3. `resolveChatModel` 三级回落（请求指定 → 用户默认 → 最早启用）与结构化"不可用"错误（含 `action.route = /models`，`apps/api/src/models/provider_models.service.ts:532-575`）。
+3. `resolveChatModel` 三级回落（请求指定 → 用户默认 → 最早启用）与结构化"不可用"错误（含 `action.route = /models`，`apps/api/src/models/provider_models.service.ts:533-575`）。
 4. 模型删除前的引用守卫：知识库 `agent_model_id`/`vlm_model_id`、智能体 `model_id`、默认模型 `default_model_id` 都会阻止删除（`apps/api/src/models/provider_models.service.ts:429-444`）。
 5. 能力校验有真实失败路径：档位非法、最大输出大于上下文、温度超出区间均返回字段级错误。
 

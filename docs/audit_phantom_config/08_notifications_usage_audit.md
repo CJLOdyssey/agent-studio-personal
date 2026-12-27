@@ -8,7 +8,7 @@
 **复现命令**：
 ```bash
 sed -n 570,600p apps/api/src/settings/settings.service.ts   # 用量：服务端 WHERE 条件
-sed -n 25,55p apps/api/src/audit/audit_filter.ts            # 审计：筛选字段集合
+sed -n 38,55p apps/api/src/audit/audit_filter.ts            # 审计：筛选字段集合
 grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 ```
 
@@ -28,9 +28,9 @@ grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 
 | 项 | 请求体 | 读取点 | 判定 |
 |---|---|---|---|
-| 时间范围 `range`（month/7d/30d） | 查询参数，枚举 + 默认 month（`apps/api/src/settings/settings_validation.ts:34`） | SQL 条件（`apps/api/src/settings/settings.service.ts:577-583`） | 真实 |
-| 模型筛选 `model` | 同上（`:35`） | `model_id::text = $n OR model_name = $n`（`apps/api/src/settings/settings.service.ts:584-587`） | 真实 |
-| 来源筛选 `source` | 同上（`:36`，9 个枚举值） | `source = $n::usage_source`（`apps/api/src/settings/settings.service.ts:588-591`） | 真实 |
+| 时间范围 `range`（month/7d/30d） | 查询参数，枚举 + 默认 month（`apps/api/src/settings/settings_validation.ts:40`） | SQL 条件（`apps/api/src/settings/settings.service.ts:577-583`） | 真实 |
+| 模型筛选 `model` | 同上（`:41`） | `model_id::text = $n OR model_name = $n`（`apps/api/src/settings/settings.service.ts:584-587`） | 真实 |
+| 来源筛选 `source` | 同上（`:42`，9 个枚举值） | `source = $n::usage_source`（`apps/api/src/settings/settings.service.ts:588-591`） | 真实 |
 | 明细分页 `cursor` / `limit`（1–100，默认 20） | 同上（`apps/api/src/settings/settings_validation.ts:63-67`） | keyset 分页（`apps/api/src/settings/settings.service.ts:686`） | 真实 |
 | 用量导出（CSV） | 有（`apps/api/src/settings/settings_validation.ts:71-77`） | 生成真实 CSV，审计留 `usage/export` 记录 | 真实 |
 | 汇总卡片（调用数/输入输出 token/估算标记/按模型/按日） | 只读 | 全部服务端聚合，`usage_estimated` 单独计数（`apps/api/src/settings/settings.service.ts:593-635`） | 真实 |
@@ -40,15 +40,15 @@ grep -n "read_at" apps/api/src/notifications/notifications.service.ts | head
 
 | 项 | 请求体 | 读取点 | 判定 |
 |---|---|---|---|
-| 时间范围 `range` | 查询参数，枚举（`apps/api/src/audit/audit_filter.ts:26`） | 窗口条件 + `audit_retention_days` 上限（`apps/api/src/audit/audit_query.service.ts:54-59`） | 真实 |
-| 分类 `category` | 同上（`:27`） | SQL 精确过滤（`apps/api/src/audit/audit_filter.ts:76-90`） | 真实 |
-| 关键字 `q`（≤100，前后空白裁剪） | 同上（`:28-36`） | `ILIKE … ESCAPE '\'` 转义后模糊匹配（`apps/api/src/audit/audit_filter.ts:87-90`） | 真实 |
-| 分页 `cursor`（时间+id 复合游标）/ `limit` | 同上（`:42-53`） | keyset，防重防漏（`apps/api/src/audit/audit_filter.ts:130-150`） | 真实 |
+| 时间范围 `range` | 查询参数，枚举（`apps/api/src/audit/audit_filter.ts:40`） | 窗口条件 + `audit_retention_days` 上限（`apps/api/src/audit/audit_query.service.ts:54-59`） | 真实 |
+| 分类 `category` | 同上（`:41`） | SQL 精确过滤（`apps/api/src/audit/audit_filter.ts:76-90`） | 真实 |
+| 关键字 `q`（≤100，前后空白裁剪） | 同上（`:42-48`） | `ILIKE … ESCAPE '\'` 转义后模糊匹配（`apps/api/src/audit/audit_filter.ts:87-90`） | 真实 |
+| 分页 `cursor`（时间+id 复合游标）/ `limit` | 同上（`:49-53`） | keyset，防重防漏（`apps/api/src/audit/audit_filter.ts:130-150`） | 真实 |
 | 导出 CSV | 有（导出 schema 与列表同字段集合） | 脱敏后导出，并再记一条审计 | 真实 |
 | 留存提示（"仅保留最近 N 天"） | 只读 | 按 `audit_retention_days` 显示，与实际查询上限同源 | 真实 |
 | `result`（success/blocked/failed） | **不是筛选字段**，是返回字段 | 展示与导出可见（`apps/api/src/audit/audit_query.service.ts:11/22/39`） | 真实（口径已纠正，见下） |
 
-**口径纠正（本轮复核发现）**：上一轮文档把 `result` 写成"筛选条件"，实际 `apps/api/src/audit/audit_filter.ts:25-55` 的列表与导出 schema 只有 `range/category/q/cursor/limit` 五个键，`result` 只出现在返回结构里。若产品希望"只看失败操作"，需要新增该筛选键——这属于功能缺口，不是假配置；当前界面既然没有这个筛选控件，就不存在误导。
+**口径纠正（本轮复核发现）**：上一轮文档把 `result` 写成"筛选条件"，实际 `apps/api/src/audit/audit_filter.ts:38-55` 的列表与导出 schema 只有 `range/category/q/cursor/limit` 五个键，`result` 只出现在返回结构里。若产品希望"只看失败操作"，需要新增该筛选键——这属于功能缺口，不是假配置；当前界面既然没有这个筛选控件，就不存在误导。
 
 ## 四、本模块的"隐性假配置"防线
 

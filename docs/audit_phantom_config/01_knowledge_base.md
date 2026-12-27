@@ -46,9 +46,9 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 
 | 字段 | 请求体 | 落库 | 业务读取 | 判定 |
 |---|---|---|---|---|
-| `embedding_model_id`（索引模型） | `apps/web/src/features/knowledge/create_kb_modal.tsx:181` | `knowledge_bases.embedding_model_id` | 取维度与向量化：`apps/worker/src/kb_embedding.ts:137-156`；维度写入 `kb_chunks.embedding_dim`：`apps/worker/src/kb_ingest.ts:455-460`；检索按 `embedding_model_id` 过滤：`apps/api/src/kb/kb_retrieval.ts:258-268` | 真实 |
-| `agent_model_id`（文本理解模型） | `apps/web/src/features/knowledge/create_kb_modal.tsx:183` | `apps/api/src/kb/knowledge_bases_service.ts:891-913` | 仅两处：删除守卫 `apps/api/src/models/provider_models.service.ts:429-444`、导出 `apps/worker/src/data_archive_ops.ts:574-582` | **不成立 K3** |
-| `vlm_model_id`（图片理解模型） | 同上 `:184` | 同 `:894-913`（额外要求 `supports_vision`） | 同上两处；`apps/worker` 全链路无 VLM 调用 | **不成立 K3** |
+| `embedding_model_id`（索引模型） | `apps/web/src/features/knowledge/create_kb_modal.tsx:180` | `knowledge_bases.embedding_model_id` | 取维度与向量化：`apps/worker/src/kb_embedding.ts:137-156`；维度写入 `kb_chunks.embedding_dim`：`apps/worker/src/kb_ingest.ts:455-460`；检索按 `embedding_model_id` 过滤：`apps/api/src/kb/kb_retrieval.ts:230/278` | 真实 |
+| `agent_model_id`（文本理解模型） | `apps/web/src/features/knowledge/create_kb_modal.tsx:182` | `apps/api/src/kb/knowledge_bases_service.ts:891-913` | 仅两处：删除守卫 `apps/api/src/models/provider_models.service.ts:429-444`、导出 `apps/worker/src/data_archive_ops.ts:574-582` | **不成立 K3** |
+| `vlm_model_id`（图片理解模型） | 同上 `:183` | 同 `:894-913`（额外要求 `supports_vision`） | 同上两处；`apps/worker` 全链路无 VLM 调用 | **不成立 K3** |
 | `folder_id`（文件夹） | 有 | 落库 | 列表分组/筛选 | 真实 |
 | `name` / `description` | 有 | 落库 | 展示与重名约束 | 真实 |
 
@@ -64,7 +64,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 
 ### E. 文件白名单
 
-前端 `KB_ACCEPTED_EXTENSIONS`（`apps/web/src/features/knowledge/knowledge_utils.ts:10-21`）与后端 `KB_DOCUMENT_EXTENSIONS`（`apps/api/src/kb/kb_validation.ts:7-18`）逐项相同（txt/md/markdown/docx/csv/xlsx/pdf/html/htm/pptx）；`accept` 由同一常量拼接（`apps/web/src/features/knowledge/knowledge_utils.ts:24`），大小上限同为 500 MiB（`:25` 与 `apps/api/src/kb/kb_validation.ts:4`）；分段范围三处一致。**差集为空**（与 05/06 两处差集不同，这里没有缺口）。
+前端 `KB_ACCEPTED_EXTENSIONS`（`apps/web/src/features/knowledge/knowledge_utils.ts:10-21`）与后端 `KB_DOCUMENT_EXTENSIONS`（`apps/api/src/kb/kb_validation.ts:7-18`）逐项相同（txt/md/markdown/docx/csv/xlsx/pdf/html/htm/pptx）；`accept` 由同一常量拼接（`apps/web/src/features/knowledge/knowledge_utils.ts:23`），大小上限同为 500 MiB（`:24` 与 `apps/api/src/kb/kb_validation.ts:4`）；分段范围三处一致。**差集为空**（与 05/06 两处差集不同，这里没有缺口）。
 
 ---
 
@@ -113,7 +113,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 
 ## 四、闭环自检
 
-- 计数：字段行真实 14 / 不成立 3 处（K2 三行、K3 两行、K7 一处），与第一章表格逐行可数。
+- 计数：字段行 19 行 ＝ 真实 14 + 不成立 5 行（K2 三行、K3 两行）；另 K7 是 `chunk_mode` 上的语义降级，按"处"计不另占行，故不成立 3 处。第一章表格逐行可数。
 - 结构：三处均含 现象 / 证据链 / 三问判定 / 影响 / 处置 / 验收 / 批次 / 守卫，无缺项。
 - 归属：K2、K3、K7 → 批次 A（K2 若改走接线则转 B）。
 - 白名单差集为空，依据在 E 节；进度/超时/重建属流程项，单列不混入字段计数。
