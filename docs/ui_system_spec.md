@@ -1,7 +1,7 @@
 # T06 · UI 体系规范（六层目标体系与分期）
 
 > 文档版本：v1.0.0　|　日期：2026-12-27　|　状态：现行规范，替代 D15 旧版样式说明
-> 机器可读令牌：`design_tokens.json`（当前 2.5.0）。本文件规定 UI 体系的**分层结构、技术选型、约束与验收**，令牌取值与语义映射见 T01 与令牌文件本身。
+> 机器可读令牌：`design_tokens.json`（当前 3.0.0，DTCG 交换格式）。本文件规定 UI 体系的**分层结构、技术选型、约束与验收**，令牌取值与语义映射见 T01 与令牌文件本身。
 > 与既有文档的关系：T01 颜色体系、T02 布局刻度、T03 长列表、T04 国际化、T05 体积预算各管一层细节；本文件管"这六层用什么技术做、按什么顺序换代、怎么判合规"。
 
 ## 1. 定位与判据
@@ -18,7 +18,7 @@
 
 | 层 | 职责 | 现行实现 | 目标实现 |
 |---|---|---|---|
-| L1 令牌 | 颜色、字号、间距、圆角、阴影、动效、层级的唯一来源 | `design_tokens.json` 自有结构 + `scripts/generate_tokens.mjs` 生成 `tokens.css` | DTCG 标准结构（`$value`/`$type`/`$description`）+ 三产物（CSS 变量 / TS 常量与类型 / 文档表）；色值以 `oklch()` 表达并保留 sRGB 回退 |
+| L1 令牌 | 颜色、字号、间距、圆角、阴影、动效、层级的唯一来源 | `design_tokens.json` DTCG 交换格式（`$value`/`$type`/`$description`）+ `scripts/generate_tokens.mjs` 生成三产物（`tokens.css` / `tokens.gen.ts` / `design_tokens_table.md`） | 同左；色值以 `oklch()` 表达并保留 sRGB 回退 |
 | L2 层叠 | 样式优先级的唯一控制手段 | 选择器权重 + 少量补丁规则 | `@layer tokens, base, layout, components, utilities`；全站禁 `!important` |
 | L3 响应式 | 组件与页面的自适应 | 768 / 1024 两个媒体查询断点 | 组件级容器查询（`container-type: inline-size`）为主，`clamp()` 流体字号与间距；媒体查询只保留页面级 3 档 |
 | L4 状态表达 | 主题、交互态、浮层语义 | 双套主题变量、JS 状态类、自写浮层定位 | `light-dark()` 收掉双套变量、`:has()` 替代部分状态类、原生 `dialog`/`popover` 语义；浮层定位仍用既有 `FloatingPanel` |
@@ -34,6 +34,8 @@
 | component | 组件私有变量（仅在该组件作用域声明） | 只在该组件文件内使用 | `--local-row-height` |
 
 规则：业务样式**只许引用 semantic**；组件私有变量必须以 `--local-` 前缀且在组件文件内声明；primitive 出现在业务样式中视为违规。
+
+DTCG 写法约定（令牌文件内）：原始色叶 `$type: "color"`、值为 hex；语义色叶值写 `{palette.<hue>.<step>}`，半透明由 `$extensions.agentstudio.alpha` 承载；尺寸类叶为 `{ value, unit }`；动效时长为 `{ value, unit: "ms" }`；缓动为 `cubicBezier` 四元数组。守卫不直接读 DTCG 结构，统一经由 `apps/web/src/lib/token_source.ts` 派生扁平视图，避免出现第二份取值。
 
 ## 3. 现行硬约束（已生效，守卫在跑）
 
@@ -72,6 +74,18 @@
 | P4 | PostCSS 守卫插件 + 像素基线 + U-11～U-13 | 既有守卫等价迁移（用例数不减）；CI 增加截图 diff |
 
 分期纪律：P0、P1 是**形态零变化**的底层换代，可先行；P2、P3 会动视觉，必须逐屏比对后才签署。
+
+### 5.1 P0 落地记录（2026-12-27）
+
+| 判据 | 实测证据 |
+|---|---|
+| 生成链一致 | `node scripts/generate_tokens.mjs --check` 通过，三产物与令牌文件同源 |
+| CSS 零差异 | 迁移前后 `apps/web/src/styles/tokens.css` SHA-256 同为 `a58cd53f…`，逐字节相同 |
+| 界面像素零变化 | 知识库列表 / 知识库详情 / 对话空态三屏，1440×900、DPR1、`reducedMotion: reduce`、禁用动画，迁移前后 PNG 逐字节相同 |
+| 守卫等价 | `vitest run src/lib` 29 文件 320 例全过；守卫改读 `token_source.ts` 派生视图，断言判据未放宽 |
+| 类型与风格 | `tsc --noEmit` 0 error；`oxlint` 0 warning；生成产物通过 `prettier --check` |
+
+新增产物说明：`tokens.gen.ts` 提供 `TOKEN_CSS_VARS` 与 `TokenCssVar` 类型，供 TS 侧引用令牌名而不手抄字面值；`design_tokens_table.md` 由生成器按分组自动出表，是令牌的人类可读索引，禁止手改。
 
 ## 6. 主题与对比度口径
 

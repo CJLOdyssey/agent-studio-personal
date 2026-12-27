@@ -12,15 +12,15 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { ICON_SIZE, ICON_STROKE } from './icon_size'
+import { loadFlatTokens } from './token_source'
 
 const SRC_ROOT = new URL('..', import.meta.url).pathname
-const TOKENS = join(SRC_ROOT, '..', '..', '..', 'docs', 'design_tokens.json')
 
 interface Tokens {
   icon: { size: Record<string, number>; stroke_width: number }
 }
 
-const tokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as Tokens
+const tokens = loadFlatTokens() as unknown as Tokens
 const TOKEN_SIZES = Object.values(tokens.icon.size).sort((a, b) => a - b)
 const CODE_SIZES = Object.values(ICON_SIZE).sort((a, b) => a - b)
 

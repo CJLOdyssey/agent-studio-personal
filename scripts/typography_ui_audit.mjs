@@ -13,7 +13,7 @@
  * 然后：  node scripts/typography_ui_audit.mjs
  */
 import { createRequire } from 'node:module'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
@@ -26,8 +26,14 @@ const BASE = 'http://127.0.0.1:5199'
 const EXEC =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
 
-/** 标尺：docs/design_tokens.json -> typography.font_size */
-const SCALE = [12, 14, 16, 18, 20, 24, 28]
+/** 标尺直接取自生成产物 tokens.css，避免在脚本里手抄第二份字号档位。 */
+const SCALE = [
+  ...new Set(
+    [...readFileSync(join(REPO, 'apps/web/src/styles/tokens.css'), 'utf8').matchAll(
+      /--as-font-size-[a-z0-9]+:\s*(\d+)px/g,
+    )].map((match) => Number(match[1])),
+  ),
+].sort((a, b) => a - b)
 
 const SETTINGS = {
   theme: 'light',

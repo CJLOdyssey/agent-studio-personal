@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { loadFlatTokens } from './token_source'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -19,7 +20,6 @@ import { describe, expect, it } from 'vitest'
  */
 
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url))
-const TOKENS_JSON = fileURLToPath(new URL('../../../../docs/design_tokens.json', import.meta.url))
 
 const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950', '1000']
 /** Neutral scrims are compositing parameters, not brand colours: they stay literal by design. */
@@ -176,7 +176,7 @@ export function auditTextTokens(sheets: Array<{ path: string; css: string }>): s
   return problems
 }
 
-const tokens = JSON.parse(readFileSync(TOKENS_JSON, 'utf8')) as Tokens
+const tokens = loadFlatTokens() as unknown as Tokens
 const sheets = collectCssFiles(SRC_DIR).map((path) => ({
   path: path.slice(SRC_DIR.length),
   css: readFileSync(path, 'utf8'),

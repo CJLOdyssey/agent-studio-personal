@@ -13,9 +13,9 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { loadFlatTokens } from './token_source'
 
 const SRC_ROOT = new URL('..', import.meta.url).pathname
-const TOKENS = join(SRC_ROOT, '..', '..', '..', 'docs', 'design_tokens.json')
 
 interface Tokens {
   spacing: Record<string, string>
@@ -23,7 +23,7 @@ interface Tokens {
   layout: { fluid?: Record<string, string> }
 }
 
-const tokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as Tokens
+const tokens = loadFlatTokens() as unknown as Tokens
 const SPACING = Object.entries(tokens.spacing)
 const RADIUS = Object.entries(tokens.radius)
 

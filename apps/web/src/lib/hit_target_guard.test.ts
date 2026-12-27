@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { loadFlatTokens } from './token_source'
 
 const SRC_ROOT = new URL('..', import.meta.url).pathname
 
@@ -83,14 +84,12 @@ function px(value: string | null): number | null {
   return match ? Number(match[1]) : null
 }
 
-const TOKENS = join(SRC_ROOT, '..', '..', '..', 'docs', 'design_tokens.json')
-
 interface OffsetTokens {
   spacing: Record<string, string>
   layout: { tap_expand?: Record<string, string> }
 }
 
-const offsetTokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as OffsetTokens
+const offsetTokens = loadFlatTokens() as unknown as OffsetTokens
 
 /** Resolve `-6px`, `var(--as-space-8)` and `calc(-1 * var(--as-tap-expand-sm))` to a number. */
 function offset(value: string | null): number | null {
