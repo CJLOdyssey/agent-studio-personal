@@ -37,6 +37,23 @@ const CONTAINER_PILOT: Record<string, string> = {
   'features/usage/usage_page.module.css': '用量统计（试点第二屏，2026-12-27 拍板）',
 }
 
+/**
+ * 页面级档位只剩两种合法归属：进试点清单按内容区换档，或永久按窗口三档。
+ * 下面 9 个文件属于后者——它们的证据不是「先这样」，而是内容区宽度非单调这条几何事实
+ * （1024 视口内容 696px，768 视口内容 728px），任何容器阈值都会翻转其中一侧。
+ */
+const PAGE_TIER_FILES = [
+  'features/agents/agents.module.css',
+  'features/models/models_page.module.css',
+  'features/notifications/notifications_page.module.css',
+  'features/resources/resources.module.css',
+  'features/workspace/workspace.module.css',
+  'pages/audit_page.module.css',
+  'pages/legal_page.module.css',
+  'pages/pending_deletion_page.module.css',
+  'pages/settings_page.module.css',
+]
+
 /** 与 `app_shell.tsx` 的 `PAGE_CONTAINER_ROUTES` 同源的前缀，供一致性断言使用。 */
 const PILOT_ROUTE_PREFIXES = ['/knowledge', '/usage']
 
@@ -53,16 +70,24 @@ const WINDOW_QUERY_EXEMPTIONS: Record<string, string> = {
   'components/ui/ui.module.css': '按指针/触控设备判定控件尺寸，不随容器宽度',
   'features/agents/agent_trial_panel.module.css': '试运行浮层按视口定位，页面未容器化',
   'features/chat/chat_page.module.css': '对话页内容区无内距且 max-width:none，容器宽恒等于视口宽',
-  'features/agents/agents.module.css': '试点外：2026-12-27 拍板该屏 1024 保持宽版，暂不容器化',
-  'features/models/models_page.module.css': '试点外：2026-12-27 拍板该屏 1024 保持宽表，暂不容器化',
-  'features/notifications/notifications_page.module.css': '试点外：该屏 1024 保持宽版，暂不容器化',
-  'features/resources/resources.module.css': '试点外：该屏 1024 保持宽版，暂不容器化',
+  'features/agents/agents.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'features/models/models_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'features/notifications/notifications_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'features/resources/resources.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
   'features/workspace/workspace.module.css':
-    '试点外：2026-12-27 拍板该屏 1024 保持宽版，暂不容器化',
-  'pages/audit_page.module.css': '试点外：操作记录页 1024 保持宽版，暂不容器化',
-  'pages/legal_page.module.css': '试点外：法务页 1024 保持宽版，暂不容器化',
-  'pages/pending_deletion_page.module.css': '试点外：待删除页 1024 保持宽版，暂不容器化',
-  'pages/settings_page.module.css': '试点外：系统设置页 1024 保持宽版，暂不容器化',
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'pages/audit_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'pages/legal_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'pages/pending_deletion_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
+  'pages/settings_page.module.css':
+    '永久窗口三档：内容区宽度对窗口宽度非单调（1024 视口内容仅 696px，768 视口反而 728px），任何容器阈值都会让 1024 或 768 之一翻转，无法像素等价',
 }
 
 export interface CssFile {
@@ -231,6 +256,21 @@ describe('container query guard', () => {
     })) {
       expect(files.has(file), `清单路径写错会让判据失效：${file}`).toBe(true)
       expect(reason.length, `清单必须写理由：${file}`).toBeGreaterThan(10)
+    }
+  })
+
+  it('窗口三档是定论，不是待办：理由必须量化且不得出现可撤销措辞', () => {
+    // 「暂不/暂时/待定」这类措辞会让逻辑双轨永远悬着——两年后没人知道还算不算数。
+    // 要么容器化（进试点清单并逐屏拍板），要么给出数学依据写成永久口径。
+    const hedge = /暂不|暂时|待定|以后再说|条件成熟/
+    for (const [file, reason] of Object.entries(WINDOW_QUERY_EXEMPTIONS)) {
+      expect(hedge.test(reason), `${file} 的理由含可撤销措辞`).toBe(false)
+    }
+    for (const file of PAGE_TIER_FILES) {
+      const reason = WINDOW_QUERY_EXEMPTIONS[file]
+      expect(reason, `${file} 没有登记窗口三档定论`).toBeTruthy()
+      expect(reason, `${file} 未给出非单调的量化依据`).toContain('非单调')
+      expect(reason, `${file} 未给出具体像素值`).toMatch(/696|728/)
     }
   })
 
