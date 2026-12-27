@@ -509,6 +509,14 @@
     padding: var(--as-space-8) var(--as-space-24) var(--as-space-40);
   }
 
+  /* 容器化试点（P3）：只有登记过的页面把内容区当查询容器，页面按自己拿到的宽度换档。
+     container-type 会让本元素成为「固定定位的包含块」，按路由开关可避免其它页面
+     继承这个副作用（页面内 position: fixed 浮层会被困在内容区）。 */
+  .content[data-container='page'] {
+    container-name: page;
+    container-type: inline-size;
+  }
+
   .pageHead {
     display: flex;
     align-items: flex-start;

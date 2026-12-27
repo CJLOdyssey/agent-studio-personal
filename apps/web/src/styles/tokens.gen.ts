@@ -56,6 +56,9 @@ export const TOKEN_CSS_VARS = {
   '--as-breakpoint-md': '768px',
   '--as-breakpoint-lg': '1024px',
   '--as-breakpoint-xl': '1280px',
+  '--as-container-sm': '440px',
+  '--as-container-md': '727px',
+  '--as-container-lg': '800px',
   '--as-icon-xs': '12px',
   '--as-icon-sm': '14px',
   '--as-icon-md': '16px',
@@ -122,4 +125,4 @@ export const TOKEN_CSS_VARS = {
 export type TokenCssVar = keyof typeof TOKEN_CSS_VARS
 
 /** Token file version this view was generated from. */
-export const TOKEN_VERSION = '3.1.0'
+export const TOKEN_VERSION = '3.2.0'

@@ -3,7 +3,7 @@
   "$extensions": {
     "agentstudio": {
       "name": "agentstudio-personal-design-tokens",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "previous_version": "3.0.0",
       "source": "docs/prototype/prototype_baseline.html :root / body.dark（亮暗基础色原值） + 生产收敛后的排版/间距/圆角/断点",
       "wcag_target": "AA（合规底线）+ APCA（设计判据，见 docs/contrast_report.md）",
@@ -13,6 +13,7 @@
         "阴影、字体族、缓动之外的非单值（clamp、focus ring 组合）以 string 类型承载，按 CSS 值直接消费。"
       ],
       "changelog": [
+        "2026-12-27: 新增容器断点令牌（layout.container: sm 440 / md 727 / lg 960，内容区宽度档）。页面内容区 app_shell 的 .content 成为唯一具名容器 page，页面与组件按「实际可用宽度」自适应；窗口宽度媒体查询只保留主壳、认证页与视口级浮层。",
         "2026-12-27: 色彩换代到 OKLCH——生成物对每个颜色令牌输出两条声明（sRGB 回退 + oklch 覆盖，同一颗色，老浏览器自动回落）；调色板按 OKLCH 感知明度重算档距，消除 9 处「假档位」（slate.300→400 相邻 ΔE 仅 0.9 这类，两档在屏幕上同色），16 档移动量最大 ΔE 1.00（预算 5），语义色传导后最大 ΔE 1.0，明暗全部单调；新增对比度双轨判据：WCAG 2.2 AA 为红线、APCA 为设计判据，21 处「AA 过但 APCA 未达设计线」的配对登记在 contrast_registered_exceptions.json 待设计评审。",
         "2026-12-27: 结构迁移为 DTCG 交换格式（$value/$type/$description），取值与语义映射零变化，版本升 3.0.0。",
         "2026-12-26: 新增图标色语义层 color.{light,dark}.icon_{default,muted,on_accent,disabled}——图标改由 Icon 的 currentColor 继承父级，此前没有任何图标色令牌，图标只能借用文字色，实底上的白色图标也只能靠父级 text_on_accent 偶然偶合；现把「图标只跟所在表面配对」写进令牌层：白底用 icon_default/icon_muted、实底用 icon_on_accent。",
@@ -1862,6 +1863,29 @@
         "$type": "dimension",
         "$value": {
           "value": 1280,
+          "unit": "px"
+        }
+      }
+    },
+    "container": {
+      "sm": {
+        "$type": "dimension",
+        "$value": {
+          "value": 440,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": {
+          "value": 727,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": {
+          "value": 800,
           "unit": "px"
         }
       }

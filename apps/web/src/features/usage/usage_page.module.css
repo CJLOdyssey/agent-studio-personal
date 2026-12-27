@@ -562,13 +562,13 @@
     text-align: right;
   }
 
-  @media (max-width: 1023px) {
+  @container page (max-width: 800px) {
     .dashGrid {
       grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  @media (max-width: 767px) {
+  @container page (max-width: 727px) {
     .headActions {
       width: 100%;
     }
@@ -609,8 +609,10 @@
       max-width: none;
     }
 
+    /* 能放几列放几列：容器 696 时仍是三卡一行（与窗口版一致），
+       真正的手机宽度（366）才落回单列，避免桌面被拉成一列长页 */
     .kpiGrid {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: var(--as-space-8);
     }
 

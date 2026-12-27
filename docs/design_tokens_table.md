@@ -1,6 +1,6 @@
 # 设计令牌表（自动生成）
 
-> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.1.0
+> 由 `scripts/generate_tokens.mjs` 从 `docs/design_tokens.json` 生成，请勿手改。版本：3.2.0
 > 消费方式：组件样式只用 `--as-*` 变量，JS 侧用 `apps/web/src/styles/tokens.gen.ts` 的 `TOKEN_CSS_VARS`。
 
 ### 调色板（primitive）
@@ -327,6 +327,9 @@
 | `layout.breakpoints.md` | dimension | `768px` |
 | `layout.breakpoints.lg` | dimension | `1024px` |
 | `layout.breakpoints.xl` | dimension | `1280px` |
+| `layout.container.sm` | dimension | `440px` |
+| `layout.container.md` | dimension | `727px` |
+| `layout.container.lg` | dimension | `800px` |
 | `layout.z_index.base` | number | `0` |
 | `layout.z_index.sticky` | number | `100` |
 | `layout.z_index.sidebar_drawer` | number | `300` |

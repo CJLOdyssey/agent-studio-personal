@@ -1751,7 +1751,7 @@
     justify-content: center;
   }
 
-  @media (max-width: 1023px) {
+  @container page (max-width: 800px) {
     .detailLayout {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1775,7 +1775,7 @@
     }
   }
 
-  @media (max-width: 767px) {
+  @container page (max-width: 727px) {
     .grid {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -2189,7 +2189,7 @@
     font-size: var(--as-font-size-sm);
   }
 
-  @media (max-width: 767px) {
+  @container page (max-width: 727px) {
     .configFormRow {
       flex-direction: column;
       gap: var(--as-space-4);
@@ -3065,7 +3065,7 @@
     width: 100%;
   }
 
-  @media (max-width: 1023px) {
+  @container page (max-width: 800px) {
     .dataLayout {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -3195,6 +3195,8 @@
     background: var(--as-color-surface-card);
     color: var(--as-color-text-primary);
     font-size: var(--as-font-size-base);
+    /* 高度固定 36px：一旦标签折行会溢出控件，必须禁止换行 */
+    white-space: nowrap;
     cursor: pointer;
   }
 
@@ -3598,17 +3600,27 @@
     font-size: var(--as-font-size-sm);
   }
 
-  @media (max-width: 1023px) {
+  @container page (max-width: 800px) {
     .folderShellSplit {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .listSearch {
-      width: 100%;
+    /* 排序按钮占满一行会把同行的取数按钮挤成 min-content；
+       改为：搜索吃剩余宽度、排序按内容定宽，够就同行、不够再换行 */
+    .listFilters {
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      min-width: 0;
     }
 
-    .listFilters {
-      flex: 1 1 100%;
+    .listSearch {
+      flex: 1 1 200px;
+      width: auto;
+      min-width: 150px;
+    }
+
+    .filterWrap {
+      flex: 0 0 auto;
     }
   }
 }

@@ -55,6 +55,19 @@ function isNavActive(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`)
 }
 
+/**
+ * 容器化试点路由（P3）：只有这些页面的内容区成为 `@container page` 的查询容器，
+ * 页面按「自己实际拿到的宽度」换档；其余页面继续按窗口三档，视觉零变化。
+ * 与 `container_query_guard` 的试点清单必须保持一致。
+ */
+const PAGE_CONTAINER_ROUTES = ['/knowledge', '/usage']
+
+export function usesPageContainer(pathname: string): boolean {
+  return PAGE_CONTAINER_ROUTES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
 function readCollapsed(): boolean {
   try {
     return window.localStorage.getItem('agentstudio.sidebar_collapsed') === '1'
@@ -397,7 +410,10 @@ export function AppShell() {
               styles.mainChat,
           )}
         >
-          <div className={styles.content}>
+          <div
+            className={styles.content}
+            data-container={usesPageContainer(location.pathname) ? 'page' : undefined}
+          >
             <Outlet />
           </div>
         </main>

@@ -46,6 +46,7 @@ export interface FlatTokens {
     tap_expand: Record<string, string>
     control_height: Record<string, string>
     breakpoints: Record<string, string>
+    container: Record<string, string>
     z_index: Record<string, number>
   }
   focus: Record<string, string>
@@ -174,6 +175,7 @@ export function loadFlatTokens(): FlatTokens {
       tap_expand: renderGroup(root, 'layout.tap_expand'),
       control_height: renderGroup(root, 'layout.control_height'),
       breakpoints: renderGroup(root, 'layout.breakpoints'),
+      container: renderGroup(root, 'layout.container'),
       z_index: numberGroup(root, 'layout.z_index'),
     },
     focus: Object.fromEntries(

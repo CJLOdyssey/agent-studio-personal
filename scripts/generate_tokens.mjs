@@ -165,6 +165,11 @@ const zIndex = entries('layout.z_index').map(
 const breakpoints = entries('layout.breakpoints').map(
   ([key, value]) => `  --as-breakpoint-${key}: ${value};`,
 )
+// 容器断点：页面内容区（container-type: inline-size 的具名容器 page）可用宽度档位。
+// 与窗口断点分开，因为内容区 = 视口 - 侧栏 - 内容内距，两者不是同一个量。
+const containerBreakpoints = entries('layout.container').map(
+  ([key, value]) => `  --as-container-${key}: ${value};`,
+)
 const iconSize = entries('icon.size').map(([key, value]) => `  --as-icon-${key}: ${value};`)
 
 /**
@@ -230,6 +235,7 @@ ${[
   ...controlHeight,
   ...zIndex,
   ...breakpoints,
+  ...containerBreakpoints,
   ...iconSize,
   `  --as-icon-stroke: ${resolve('icon.stroke_width')};`,
   `  --as-font-sans: ${resolve('typography.font_family_sans')};`,
@@ -280,6 +286,7 @@ for (const [key, value] of entries('layout.z_index')) {
   cssVars[`--as-z-${key.replaceAll('_', '-')}`] = value
 }
 for (const [key, value] of entries('layout.breakpoints')) cssVars[`--as-breakpoint-${key}`] = value
+for (const [key, value] of entries('layout.container')) cssVars[`--as-container-${key}`] = value
 for (const [key, value] of entries('icon.size')) cssVars[`--as-icon-${key}`] = value
 for (const [key, value] of entries('color.light')) {
   cssVars[`--as-color-${key.replaceAll('_', '-')}`] = value

@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
@@ -23,7 +25,9 @@ export function KbBatchBar({
   onDelete,
 }: Props) {
   const empty = selectedCount === 0
-  return (
+  /* 知识库页内容区是 @container 查询容器，会成为固定定位的包含块；
+     悬浮条必须挂到 body，否则会被困在内容区里。 */
+  return createPortal(
     <div className={styles.batchBar} role="region" aria-label="批量管理操作栏">
       <label className={styles.batchAll}>
         <KbCheck
@@ -54,6 +58,7 @@ export function KbBatchBar({
           批量删除
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
