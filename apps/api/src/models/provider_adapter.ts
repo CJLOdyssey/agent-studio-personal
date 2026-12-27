@@ -476,6 +476,39 @@ export class OpenAICompatibleAdapter {
     return items
   }
 
+  /**
+   * One-shot (non-streaming) chat completion. Knowledge-base query rewrite needs the whole answer
+   * under a hard deadline and must not hold an open SSE stream for a 3-second budget.
+   */
+  async chatOnce(
+    connection: ProviderConnection,
+    request: ChatStreamRequest,
+    timeoutMs = 30_000,
+  ): Promise<{ content: string }> {
+    const body: Record<string, unknown> = {
+      model: request.model_key,
+      messages: request.messages,
+      stream: false,
+    }
+    if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
+    if (request.temperature !== undefined) body.temperature = request.temperature
+    const { json } = await requestJson(
+      this.transport,
+      connection,
+      'POST',
+      '/chat/completions',
+      body,
+      timeoutMs,
+    )
+    const choices = (json as { choices?: unknown } | null)?.choices
+    if (!Array.isArray(choices) || choices.length === 0) {
+      throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned no choices')
+    }
+    const message = (choices[0] as { message?: { content?: unknown } } | null)?.message
+    const content = typeof message?.content === 'string' ? message.content : ''
+    return { content }
+  }
+
   async testModel(connection: ProviderConnection, model: ModelTestTarget): Promise<void> {
     if (model.type === 'chat') {
       const { json } = await requestJson(

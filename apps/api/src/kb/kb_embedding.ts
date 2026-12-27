@@ -28,6 +28,14 @@ export interface ApiEmbeddingConnection {
   apiKey: string
 }
 
+export interface ApiChatConnection {
+  modelId: string
+  modelKey: string
+  providerId: string
+  baseUrl: string
+  apiKey: string
+}
+
 export type QueryEmbeddingSource = 'kb_ingest_embedding' | 'kb_query_embedding'
 
 interface ConnectionRow {
@@ -147,6 +155,68 @@ export class KbEmbeddingService {
       embeddingDim: row.embedding_dim,
       providerId: row.provider_id,
       providerName: row.provider_name,
+      baseUrl,
+      apiKey,
+    }
+  }
+
+  /**
+   * Loads an enabled chat model connection for knowledge-base query rewrite. Credential and vendor
+   * address resolution is identical to embedding connections, restricted to `chat` models.
+   */
+  async loadChatConnection(userId: string, modelId: string): Promise<ApiChatConnection> {
+    const row = await this.withUserContext(userId, async (client) => {
+      const res = await client.query<ConnectionRow>(
+        `SELECT m.id AS model_id, m.name AS model_name, m.model_key,
+                m.type::text AS model_type, m.status::text AS model_status, m.embedding_dim,
+                p.id AS provider_id, p.name AS provider_name, p.vendor_option, p.base_url,
+                p.key_status::text AS key_status,
+                p.credential_ciphertext, p.credential_iv, p.credential_tag,
+                p.credential_dek_wrapped, p.credential_kms_key_id
+         FROM models m
+         JOIN providers p ON p.id = m.provider_id AND p.user_id = m.user_id
+         WHERE m.id = $1 AND m.user_id = $2`,
+        [modelId, userId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (
+      !row ||
+      row.model_type !== 'chat' ||
+      row.model_status !== 'enabled' ||
+      row.key_status !== 'active'
+    ) {
+      throw new AppError(503, 'MODEL_UNAVAILABLE', '问题优化模型不可用，请启用或更换模型后重试')
+    }
+    const stored: StoredCredential = {
+      ciphertext: row.credential_ciphertext,
+      iv: row.credential_iv,
+      tag: row.credential_tag,
+      dekWrapped: row.credential_dek_wrapped,
+      kmsKeyId: row.credential_kms_key_id,
+    }
+    let apiKey: string
+    try {
+      apiKey = await this.cipher.decrypt(row.provider_id, stored)
+    } catch {
+      throw new AppError(
+        503,
+        'MODEL_UNAVAILABLE',
+        '无法读取问题优化模型密钥，请在模型服务中更新密钥后重试',
+      )
+    }
+    let baseUrl: string
+    try {
+      const catalog = PROVIDER_BY_VENDOR[row.vendor_option as VendorOption]
+      if (!catalog) throw new Error('unknown vendor')
+      baseUrl = providerRuntimeBaseUrl(catalog, row.base_url)
+    } catch {
+      throw new AppError(503, 'MODEL_UNAVAILABLE', '问题优化供应商地址未配置，请检查供应商设置')
+    }
+    return {
+      modelId: row.model_id,
+      modelKey: row.model_key,
+      providerId: row.provider_id,
       baseUrl,
       apiKey,
     }

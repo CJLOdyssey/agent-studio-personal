@@ -1004,6 +1004,7 @@ export class ChatService {
     kbIds: string[],
     query: string,
     context: RequestContext,
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>,
   ): Promise<KnowledgeRetrievalResult> {
     if (kbIds.length === 0) {
       return {
@@ -1019,12 +1020,22 @@ export class ChatService {
         failedKbCount: 0,
         failureCode: null,
         truncatedCount: 0,
+        queryRewritten: false,
+        effectiveQuery: null,
+        queryRewriteErrorCode: null,
+        queryRewriteModelId: null,
       }
     }
     if (!this.retrieval) {
       throw new AppError(503, 'SERVICE_UNAVAILABLE', '知识库服务暂不可用，请稍后重试')
     }
-    return this.retrieval.searchForChat({ userId, kbIds, query, context })
+    return this.retrieval.searchForChat({
+      userId,
+      kbIds,
+      query,
+      context,
+      ...(history && history.length > 0 ? { history } : {}),
+    })
   }
 
   private retrievalFailureError(retrieval: KnowledgeRetrievalResult): AppError | null {
@@ -1043,6 +1054,27 @@ export class ChatService {
       throw new AppError(503, 'SERVICE_UNAVAILABLE', '附件服务暂不可用，请稍后重试')
     }
     return this.filesService.loadChatAttachments(userId, fileIds)
+  }
+
+  /**
+   * Reads the latest turns for query rewrite ("问题优化"). Separate from `loadHistoryBefore` on
+   * purpose: it runs before the conversation lock and never widens that transaction.
+   */
+  private async loadRecentHistory(
+    userId: string,
+    conversationId: string,
+    limit = 6,
+  ): Promise<Array<{ role: 'user' | 'assistant'; content: string }>> {
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ role: 'user' | 'assistant'; content: string }>(
+        `SELECT role, content FROM messages
+         WHERE user_id = $1 AND conversation_id = $2 AND role IN ('user', 'assistant')
+         ORDER BY created_at DESC, id DESC
+         LIMIT $3`,
+        [userId, conversationId, limit],
+      )
+      return res.rows.reverse()
+    })
   }
 
   private async loadHistoryBefore(
@@ -1197,7 +1229,13 @@ export class ChatService {
       input.agent_id ?? existing?.agent_id ?? null,
       model,
     )
-    const retrieval = await this.retrieveKnowledge(userId, effectiveKbIds, input.content, context)
+    const retrieval = await this.retrieveKnowledge(
+      userId,
+      effectiveKbIds,
+      input.content,
+      context,
+      existing ? await this.loadRecentHistory(userId, existing.id) : [],
+    )
     const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
 
     const created = await this.withUserContext(userId, async (client) => {
@@ -1480,6 +1518,7 @@ export class ChatService {
       kbIds,
       loaded.lastHistory.content,
       context,
+      await this.loadRecentHistory(userId, conversationId),
     )
     const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
 

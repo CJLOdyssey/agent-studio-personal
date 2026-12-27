@@ -15,6 +15,7 @@ import { AppError } from '../errors.js'
 import type { RequestContext } from '../chat/chat.service.js'
 import type { KbEmbeddingService } from './kb_embedding.js'
 import type { KbRerankService } from './kb_rerank.js'
+import type { QueryRewriteHistoryItem, QueryRewriteService } from './query_rewrite.js'
 import {
   normalizeSearchConfig,
   resolveCandidateLimit,
@@ -77,6 +78,10 @@ export interface SingleKbSearchOutcome {
   rows: RankedKnowledgeCandidate[]
   rerankStatus?: SearchTestRerankStatus
   embeddingDim?: number
+  queryRewritten?: boolean
+  effectiveQuery?: string
+  queryRewriteErrorCode?: string | null
+  queryRewriteModelId?: string | null
 }
 
 export interface KnowledgeRetrievalRunStep {
@@ -104,6 +109,10 @@ export interface KnowledgeRetrievalResult {
   failedKbCount: number
   failureCode: string | null
   truncatedCount: number
+  queryRewritten: boolean
+  effectiveQuery: string | null
+  queryRewriteErrorCode: string | null
+  queryRewriteModelId: string | null
 }
 
 interface KnowledgeBaseSearchRow {
@@ -121,6 +130,7 @@ export class KbRetrievalService {
   private readonly rerank: KbRerankService
   private readonly audit: AuditService
   private readonly logger?: Logger
+  private readonly rewrite?: QueryRewriteService
 
   constructor(deps: {
     pool: Pool
@@ -128,12 +138,14 @@ export class KbRetrievalService {
     rerank: KbRerankService
     audit: AuditService
     logger?: Logger
+    rewrite?: QueryRewriteService
   }) {
     this.pool = deps.pool
     this.embedding = deps.embedding
     this.rerank = deps.rerank
     this.audit = deps.audit
     this.logger = deps.logger
+    this.rewrite = deps.rewrite
   }
 
   private async withUserContext<T>(
@@ -577,16 +589,59 @@ export class KbRetrievalService {
     }
   }
 
+  /**
+   * Applies "问题优化" (query extension) once per search call when the KB enables it. Any failure
+   * degrades to the original query: retrieval must never fail because the optional step failed.
+   */
+  private async resolveEffectiveQuery(input: {
+    userId: string
+    kb: SearchableKnowledgeBase
+    query: string
+    history?: ReadonlyArray<QueryRewriteHistoryItem>
+  }): Promise<{
+    query: string
+    rewritten: boolean
+    errorCode: string | null
+    modelId: string | null
+  }> {
+    const config = input.kb.search_config
+    if (!config.query_extension || !config.query_extension_model_id || !this.rewrite) {
+      return { query: input.query, rewritten: false, errorCode: null, modelId: null }
+    }
+    const outcome = await this.rewrite.rewrite({
+      userId: input.userId,
+      modelId: config.query_extension_model_id,
+      query: input.query,
+      background: config.query_extension_prompt,
+      history: input.history,
+    })
+    return {
+      query: outcome.query,
+      rewritten: outcome.rewritten,
+      errorCode: outcome.rewritten ? null : outcome.errorCode,
+      modelId: config.query_extension_model_id,
+    }
+  }
+
   /** Shared pipeline used by search-test and chat retrieval for a single KB. */
   async searchSingleKb(input: {
     userId: string
     kb: SearchableKnowledgeBase
     query: string
     context: RequestContext
+    history?: ReadonlyArray<QueryRewriteHistoryItem>
   }): Promise<SingleKbSearchOutcome> {
-    const { userId, kb, query, context } = input
+    const { userId, kb, context } = input
     const config = kb.search_config
-    const recall = await this.recallSingleKb(input)
+    const rewrite = await this.resolveEffectiveQuery(input)
+    const query = rewrite.query
+    const rewriteFields = {
+      queryRewritten: rewrite.rewritten,
+      effectiveQuery: rewrite.query,
+      queryRewriteErrorCode: rewrite.errorCode,
+      queryRewriteModelId: rewrite.modelId,
+    }
+    const recall = await this.recallSingleKb({ userId, kb, query, context })
     if (!recall.hasChunks) {
       const skippedRerank: SearchTestRerankStatus | undefined = config.using_rerank
         ? {
@@ -602,6 +657,7 @@ export class KbRetrievalService {
       return {
         hasChunks: false,
         rows: [],
+        ...rewriteFields,
         ...(skippedRerank ? { rerankStatus: skippedRerank } : {}),
       }
     }
@@ -609,6 +665,7 @@ export class KbRetrievalService {
       return {
         hasChunks: true,
         rows: recall.rows,
+        ...rewriteFields,
         ...(recall.embeddingDim ? { embeddingDim: recall.embeddingDim } : {}),
       }
     }
@@ -631,6 +688,7 @@ export class KbRetrievalService {
       hasChunks: true,
       rows: reranked.rows,
       rerankStatus: reranked.status,
+      ...rewriteFields,
       ...(recall.embeddingDim ? { embeddingDim: recall.embeddingDim } : {}),
     }
   }
@@ -686,6 +744,7 @@ export class KbRetrievalService {
     kbIds: string[]
     query: string
     context: RequestContext
+    history?: ReadonlyArray<QueryRewriteHistoryItem>
   }): Promise<KnowledgeRetrievalResult> {
     const { userId, kbIds, query, context } = input
     if (kbIds.length === 0) {
@@ -702,10 +761,24 @@ export class KbRetrievalService {
         failedKbCount: 0,
         failureCode: null,
         truncatedCount: 0,
+        queryRewritten: false,
+        effectiveQuery: null,
+        queryRewriteErrorCode: null,
+        queryRewriteModelId: null,
       }
     }
     const retrieveStarted = Date.now()
     const loaded = await this.loadEffectiveKbs(userId, kbIds)
+    // One rewrite per search call. The first KB with "问题优化" enabled owns the model and the
+    // background text, and every KB recalls with the same rewritten query — N KBs must not mean
+    // N upstream calls for the same question.
+    const rewriteKb = loaded.effective.find(
+      (kb) => kb.search_config.query_extension && kb.search_config.query_extension_model_id,
+    )
+    const rewriteOutcome = rewriteKb
+      ? await this.resolveEffectiveQuery({ userId, kb: rewriteKb, query, history: input.history })
+      : { query, rewritten: false, errorCode: null, modelId: null }
+    const effectiveQuery = rewriteOutcome.query
     const recalled: Array<{
       kb: SearchableKnowledgeBase
       rows: RankedKnowledgeCandidate[]
@@ -715,7 +788,7 @@ export class KbRetrievalService {
     let skippedKbCount = loaded.skippedCount
     for (const kb of loaded.effective) {
       try {
-        const outcome = await this.recallSingleKb({ userId, kb, query, context })
+        const outcome = await this.recallSingleKb({ userId, kb, query: effectiveQuery, context })
         if (!outcome.hasChunks || outcome.rows.length === 0) {
           skippedKbCount += 1
           continue
@@ -780,7 +853,7 @@ export class KbRetrievalService {
         kbIds: loaded.effective.map((kb) => kb.id),
         config,
         rerankModelName: rerankKb.rerank_model_name,
-        query,
+        query: effectiveQuery,
         candidates: mergedRows,
         fallbackRows,
         context,
@@ -847,6 +920,10 @@ export class KbRetrievalService {
       failedKbCount,
       failureCode,
       truncatedCount: assembled.truncatedCount,
+      queryRewritten: rewriteOutcome.rewritten,
+      effectiveQuery: rewriteOutcome.query,
+      queryRewriteErrorCode: rewriteOutcome.errorCode,
+      queryRewriteModelId: rewriteOutcome.modelId,
     }
   }
 }

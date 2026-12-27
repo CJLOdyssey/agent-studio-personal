@@ -15,6 +15,7 @@ import {
 } from '@agentstudio/platform'
 import { KbEmbeddingService } from './kb_embedding.js'
 import { KbRerankService } from './kb_rerank.js'
+import { QueryRewriteService } from './query_rewrite.js'
 import { KbRetrievalService, vectorLiteral, type SearchTestRerankStatus } from './kb_retrieval.js'
 import {
   isUuid,
@@ -266,6 +267,10 @@ export interface SearchTestResult {
   duration_ms: number
   items: SearchTestItem[]
   rerank?: SearchTestRerankStatus
+  query_rewritten?: boolean
+  effective_query?: string
+  query_rewrite_error_code?: string | null
+  query_rewrite_model_id?: string | null
 }
 
 export interface SearchConfigView extends SearchConfigData {
@@ -590,6 +595,7 @@ export class KnowledgeBasesService {
   private readonly audit: AuditService
   private readonly embedding: KbEmbeddingService
   private readonly rerank: KbRerankService
+  private readonly rewrite: QueryRewriteService
   private readonly retrieval: KbRetrievalService
   private readonly logger?: Logger
 
@@ -608,11 +614,13 @@ export class KnowledgeBasesService {
       config: deps.config,
       ...(deps.rerankTransport ? { transport: deps.rerankTransport } : {}),
     })
+    this.rewrite = new QueryRewriteService({ embedding: this.embedding })
     this.retrieval = new KbRetrievalService({
       pool: deps.pool,
       embedding: this.embedding,
       rerank: this.rerank,
       audit: deps.audit,
+      rewrite: this.rewrite,
       ...(deps.logger ? { logger: deps.logger } : {}),
     })
     this.logger = deps.logger
@@ -2739,6 +2747,10 @@ export class KnowledgeBasesService {
         duration_ms: duration,
         items: [],
         ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}),
+        query_rewritten: outcome.queryRewritten ?? false,
+        effective_query: outcome.effectiveQuery ?? query,
+        query_rewrite_error_code: outcome.queryRewriteErrorCode ?? null,
+        query_rewrite_model_id: outcome.queryRewriteModelId ?? null,
       }
     }
     const budgeted = selectByTokenBudget(outcome.rows, config.limit)
@@ -2776,6 +2788,10 @@ export class KnowledgeBasesService {
       duration_ms: duration,
       items,
       ...(outcome.rerankStatus ? { rerank: outcome.rerankStatus } : {}),
+      query_rewritten: outcome.queryRewritten ?? false,
+      effective_query: outcome.effectiveQuery ?? query,
+      query_rewrite_error_code: outcome.queryRewriteErrorCode ?? null,
+      query_rewrite_model_id: outcome.queryRewriteModelId ?? null,
     }
   }
 
