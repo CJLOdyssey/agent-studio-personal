@@ -18,7 +18,7 @@
     "nav_toggle",
     "copy_noise"
   ],
-  "generated_at": "2026-12-26T15:16:24.140Z",
+  "generated_at": "2026-12-27T06:08:26.139Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -323,8 +323,10 @@
     {
       "path": "typography/type_spec_desktop_dark.png",
       "sha256": "548c1d88cd6ee5514db66eff17fe2ff36434d1a39333e35c280cbab267c10f38",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "dark",
+      "kind": "clip",
+      "crop": "2360x1646",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
@@ -335,8 +337,10 @@
     {
       "path": "typography/type_spec_desktop_light.png",
       "sha256": "a2791e6b406b57c79a5a7d1ae73ac6b1e3e7f48000ff3686ef97b0db116fa94c",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "light",
+      "kind": "clip",
+      "crop": "2360x1646",
       "captured_at": "2026-12-25",
       "captured_by": "agent",
       "status": "signed",
@@ -539,7 +543,7 @@
     {
       "path": "token_scale/login_mobile_dark.png",
       "sha256": "ffa8132feb79d4ecc9694c35b623fa5763809cfdf3a49379869160d4117dc52d",
-      "viewport": "390x844@2x",
+      "viewport": "360x800@2x",
       "theme": "dark",
       "captured_at": "2026-12-26",
       "captured_by": "agent",
@@ -995,7 +999,7 @@
     {
       "path": "icon_states/actions_desktop_dark.png",
       "sha256": "710704ce9f0b74185a783f14a2a099fa8539ed85928693239647626e45640a1a",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "dark",
       "captured_at": "2026-12-26",
       "captured_by": "agent",
@@ -1007,7 +1011,7 @@
     {
       "path": "icon_states/actions_desktop_light.png",
       "sha256": "10c11dfb9fdfbbfff520349c84609a891a8e7f7c5a46a2f359d4f0a5666f9bfb",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
       "captured_by": "agent",
@@ -1019,7 +1023,7 @@
     {
       "path": "icon_states/actions_desktop_light_hover.png",
       "sha256": "5831d4591a6b1214376ca7ae8ca3fa9909daed662e97d736c5715a2ec66641c4",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
       "captured_by": "agent",
@@ -1031,7 +1035,7 @@
     {
       "path": "icon_states/actions_desktop_light_pressed.png",
       "sha256": "9be6b8be062def4fb01ef215aa50876eac4bee257dc10bed85e6c635ce1a038a",
-      "viewport": "1440x900@2x",
+      "viewport": "1280x900@2x",
       "theme": "light",
       "captured_at": "2026-12-26",
       "captured_by": "agent",

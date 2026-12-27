@@ -315,7 +315,12 @@ function infer(relPath) {
   const name = relPath.split('/').at(-1) ?? ''
   const declared = readDirMeta(relPath)?.[name]
   if (declared?.viewport && declared?.theme) {
-    return { viewport: declared.viewport, theme: declared.theme }
+    // meta.json 是采集脚本的真实参数来源，优先于文件名推断；clip 产物额外记录裁剪尺寸。
+    return {
+      viewport: declared.viewport,
+      theme: declared.theme,
+      ...(declared.kind === 'clip' ? { kind: 'clip', crop: declared.crop ?? null } : {}),
+    }
   }
   const viewport = name.includes('1440')
     ? '1440x900@2x'
@@ -331,9 +336,10 @@ function infer(relPath) {
 }
 
 const existing = new Map()
+let previousManifest = null
 try {
-  const previous = JSON.parse(readFileSync(MANIFEST, 'utf8'))
-  for (const entry of previous.entries ?? []) existing.set(entry.path, entry)
+  previousManifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))
+  for (const entry of previousManifest.entries ?? []) existing.set(entry.path, entry)
 } catch {
   // 首次生成
 }
@@ -369,6 +375,9 @@ const manifest = {
   generated_at: new Date().toISOString(),
   entries,
   obsolete: OBSOLETE,
+  // 顶层签署人代表「本清单最近一次人工确认」，重算清单不得冲掉它。
+  ...(previousManifest?.signed_at ? { signed_at: previousManifest.signed_at } : {}),
+  ...(previousManifest?.signed_by ? { signed_by: previousManifest.signed_by } : {}),
 }
 
 writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`)

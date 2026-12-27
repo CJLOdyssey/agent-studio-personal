@@ -1,0 +1,16 @@
+{
+  "type_spec_desktop_light.png": {
+    "viewport": "1280x900@2x",
+    "theme": "light",
+    "kind": "clip",
+    "crop": "2360x1646",
+    "source": "typography_ui_audit.mjs（clip 自 1280x900 视口）"
+  },
+  "type_spec_desktop_dark.png": {
+    "viewport": "1280x900@2x",
+    "theme": "dark",
+    "kind": "clip",
+    "crop": "2360x1646",
+    "source": "typography_ui_audit.mjs（clip 自 1280x900 视口）"
+  }
+}
