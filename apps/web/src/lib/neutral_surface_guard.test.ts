@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { globSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { unwrapLayer } from './css_layer_source'
 
 const ROOT = new URL('..', import.meta.url).pathname
 const STATE = /:(hover|active|focus|focus-visible|disabled|checked|target)\b|\[aria-|::|:not\(/
@@ -39,7 +40,7 @@ interface Rule {
 }
 
 function rulesOf(file: string): Rule[] {
-  const css = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = unwrapLayer(readFileSync(join(ROOT, file), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
   const found: Rule[] = []
   for (let index = 0; index < css.length; index += 1) {
     if (css[index] !== '{') continue

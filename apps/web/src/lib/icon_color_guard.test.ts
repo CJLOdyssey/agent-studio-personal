@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, globSync } from 'node:fs'
 import { join } from 'node:path'
+import { unwrapLayer } from './css_layer_source'
 
 const ROOT = new URL('..', import.meta.url).pathname
 const SOLID = [
@@ -30,7 +31,7 @@ const SHAPE =
 const files = globSync('**/*.css', { cwd: ROOT }).filter((file) => !file.includes('tokens.css'))
 
 function rulesOf(file: string) {
-  const css = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = unwrapLayer(readFileSync(join(ROOT, file), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
   const out: { selector: string; body: string; file: string }[] = []
   for (let index = 0; index < css.length; index += 1) {
     if (css[index] !== '{') continue

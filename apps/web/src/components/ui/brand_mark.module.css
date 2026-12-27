@@ -1,24 +1,26 @@
-.lockup {
-  display: inline-flex;
-  align-items: center;
-  line-height: 0;
-  user-select: none;
-}
+@layer components {
+  .lockup {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    user-select: none;
+  }
 
-.asset {
-  display: block;
-  flex: none;
-}
+  .asset {
+    display: block;
+    flex: none;
+  }
 
-/* 位图字标不参与令牌着色，深浅主题各一份验收件；只切换显隐，不做滤镜。 */
-.dark {
-  display: none;
-}
+  /* 位图字标不参与令牌着色，深浅主题各一份验收件；只切换显隐，不做滤镜。 */
+  .dark {
+    display: none;
+  }
 
-:global(:root[data-theme='dark']) .light {
-  display: none;
-}
+  :global(:root[data-theme='dark']) .light {
+    display: none;
+  }
 
-:global(:root[data-theme='dark']) .dark {
-  display: block;
+  :global(:root[data-theme='dark']) .dark {
+    display: block;
+  }
 }

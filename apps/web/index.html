@@ -23,6 +23,11 @@
     />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
     <title>AgentStudio</title>
+    <!-- 层顺序必须先于任何样式表出现：打包后的 CSS 分块顺序由构建器决定，
+         顺序声明写在 CSS 里会被挪到后面，导致 components 层低于 base 层。 -->
+    <style>
+      @layer base, components, utilities;
+    </style>
   </head>
   <body>
     <div id="root"></div>

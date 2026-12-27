@@ -1,100 +1,102 @@
-.page {
-  min-height: 100dvh;
-  padding: var(--as-space-48) var(--as-space-20) var(--as-space-64);
-  background: var(--legal-page-bg);
-  color: var(--legal-text);
-}
-
-.column {
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: var(--as-space-28);
-}
-
-.title {
-  margin: 0 0 var(--as-space-8);
-  font-size: var(--as-font-size-3xl);
-  font-weight: 600;
-}
-
-.meta {
-  margin: 0 0 var(--as-space-16);
-  color: var(--legal-text-faint);
-  font-size: var(--as-font-size-base);
-}
-
-.summary {
-  margin: 0 0 var(--as-space-24);
-  color: var(--legal-text-muted);
-  font-size: var(--as-font-size-base);
-  line-height: 1.75;
-}
-
-.section {
-  margin-top: var(--as-space-20);
-}
-
-.heading {
-  margin: 0 0 var(--as-space-8);
-  font-size: var(--as-font-size-xl);
-  font-weight: 600;
-}
-
-.paragraph {
-  margin: 0 0 var(--as-space-8);
-  color: var(--legal-text-body);
-  font-size: var(--as-font-size-base);
-  line-height: 1.85;
-}
-
-.disclaimer {
-  margin: var(--as-space-28) 0 0;
-  padding-top: var(--as-space-16);
-  border-top: 1px solid var(--legal-border);
-  color: var(--legal-text-faint);
-  font-size: var(--as-font-size-sm);
-  line-height: 1.7;
-}
-
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--as-space-8) var(--as-space-16);
-  margin-top: var(--as-space-24);
-  font-size: var(--as-font-size-base);
-}
-
-.footer a {
-  color: var(--legal-link);
-  text-decoration: none;
-}
-
-.footer a:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 479px) {
+@layer components {
   .page {
-    padding: var(--as-space-28) var(--as-space-16) var(--as-space-48);
+    min-height: 100dvh;
+    padding: var(--as-space-48) var(--as-space-20) var(--as-space-64);
+    background: var(--legal-page-bg);
+    color: var(--legal-text);
+  }
+
+  .column {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: var(--as-space-28);
   }
 
   .title {
-    font-size: var(--as-font-size-2xl);
+    margin: 0 0 var(--as-space-8);
+    font-size: var(--as-font-size-3xl);
+    font-weight: 600;
   }
-}
 
-/* 局部语义变量：只做「页面语义 → 全局令牌」的映射，主题切换由令牌层负责。 */
-:root {
-  --legal-page-bg: var(--as-color-surface);
-  --legal-text: var(--as-color-text-primary);
-  --legal-text-muted: var(--as-color-text-secondary);
-  --legal-text-body: var(--as-color-text-secondary);
-  --legal-text-faint: var(--as-color-text-muted);
-  --legal-border: var(--as-color-border);
-  --legal-link: var(--as-color-accent);
+  .meta {
+    margin: 0 0 var(--as-space-16);
+    color: var(--legal-text-faint);
+    font-size: var(--as-font-size-base);
+  }
+
+  .summary {
+    margin: 0 0 var(--as-space-24);
+    color: var(--legal-text-muted);
+    font-size: var(--as-font-size-base);
+    line-height: 1.75;
+  }
+
+  .section {
+    margin-top: var(--as-space-20);
+  }
+
+  .heading {
+    margin: 0 0 var(--as-space-8);
+    font-size: var(--as-font-size-xl);
+    font-weight: 600;
+  }
+
+  .paragraph {
+    margin: 0 0 var(--as-space-8);
+    color: var(--legal-text-body);
+    font-size: var(--as-font-size-base);
+    line-height: 1.85;
+  }
+
+  .disclaimer {
+    margin: var(--as-space-28) 0 0;
+    padding-top: var(--as-space-16);
+    border-top: 1px solid var(--legal-border);
+    color: var(--legal-text-faint);
+    font-size: var(--as-font-size-sm);
+    line-height: 1.7;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--as-space-8) var(--as-space-16);
+    margin-top: var(--as-space-24);
+    font-size: var(--as-font-size-base);
+  }
+
+  .footer a {
+    color: var(--legal-link);
+    text-decoration: none;
+  }
+
+  .footer a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 479px) {
+    .page {
+      padding: var(--as-space-28) var(--as-space-16) var(--as-space-48);
+    }
+
+    .title {
+      font-size: var(--as-font-size-2xl);
+    }
+  }
+
+  /* 局部语义变量：只做「页面语义 → 全局令牌」的映射，主题切换由令牌层负责。 */
+  :root {
+    --legal-page-bg: var(--as-color-surface);
+    --legal-text: var(--as-color-text-primary);
+    --legal-text-muted: var(--as-color-text-secondary);
+    --legal-text-body: var(--as-color-text-secondary);
+    --legal-text-faint: var(--as-color-text-muted);
+    --legal-border: var(--as-color-border);
+    --legal-link: var(--as-color-accent);
+  }
 }

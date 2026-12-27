@@ -1,104 +1,106 @@
-.viewport {
-  position: fixed;
-  top: var(--as-space-24);
-  right: var(--as-space-24);
-  z-index: var(--as-z-toast);
-  display: flex;
-  flex-direction: column;
-  gap: var(--as-space-8);
-  width: min(360px, calc(100vw - 2 * var(--as-space-16)));
-  pointer-events: none;
-}
-
-.toast {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--as-space-8);
-  padding: var(--as-space-12) var(--as-space-12);
-  border: 1px solid var(--as-color-border);
-  border-radius: var(--as-radius-lg);
-  background: var(--as-color-surface-elevated);
-  box-shadow: var(--as-shadow-lg);
-  color: var(--as-color-text-primary);
-  font-size: var(--as-font-size-base);
-  line-height: var(--as-line-height-snug);
-  pointer-events: auto;
-}
-
-.toast > svg {
-  flex: none;
-  margin-top: var(--as-space-2);
-}
-
-.success {
-  border-color: color-mix(in srgb, var(--as-color-success-solid) 35%, var(--as-color-border));
-}
-
-.success > svg {
-  color: var(--as-color-success-text);
-}
-
-.error {
-  border-color: color-mix(in srgb, var(--as-color-danger-solid) 40%, var(--as-color-border));
-}
-
-.error > svg {
-  color: var(--as-color-danger-text);
-}
-
-.info > svg {
-  color: var(--as-color-accent);
-}
-
-.message {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.close {
-  position: relative;
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--as-radius-xs);
-  background: transparent;
-  color: var(--as-color-icon-muted);
-}
-
-.close:hover {
-  background: var(--as-color-surface-hover);
-  color: var(--as-color-icon-default);
-}
-
-.close:active {
-  background: var(--as-color-surface-pressed);
-  color: var(--as-color-icon-default);
-}
-
-/* 视觉尺寸保持 24px，触控区扩到 36px（docs/component_spec.md §1 IconButton 触控区 ≥36） */
-.close::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--as-tap-expand-sm));
-  border-radius: var(--as-radius-sm);
-}
-
-@media (pointer: coarse) {
-  .close::after {
-    inset: calc(-1 * var(--as-tap-expand-md));
-  }
-}
-
-@media (max-width: 767px) {
+@layer components {
   .viewport {
-    right: 50%;
-    top: calc(var(--as-space-16) + env(safe-area-inset-top));
-    transform: translateX(50%);
-    width: calc(100vw - 2 * var(--as-space-12));
+    position: fixed;
+    top: var(--as-space-24);
+    right: var(--as-space-24);
+    z-index: var(--as-z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--as-space-8);
+    width: min(360px, calc(100vw - 2 * var(--as-space-16)));
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--as-space-8);
+    padding: var(--as-space-12) var(--as-space-12);
+    border: 1px solid var(--as-color-border);
+    border-radius: var(--as-radius-lg);
+    background: var(--as-color-surface-elevated);
+    box-shadow: var(--as-shadow-lg);
+    color: var(--as-color-text-primary);
+    font-size: var(--as-font-size-base);
+    line-height: var(--as-line-height-snug);
+    pointer-events: auto;
+  }
+
+  .toast > svg {
+    flex: none;
+    margin-top: var(--as-space-2);
+  }
+
+  .success {
+    border-color: color-mix(in srgb, var(--as-color-success-solid) 35%, var(--as-color-border));
+  }
+
+  .success > svg {
+    color: var(--as-color-success-text);
+  }
+
+  .error {
+    border-color: color-mix(in srgb, var(--as-color-danger-solid) 40%, var(--as-color-border));
+  }
+
+  .error > svg {
+    color: var(--as-color-danger-text);
+  }
+
+  .info > svg {
+    color: var(--as-color-accent);
+  }
+
+  .message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .close {
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--as-radius-xs);
+    background: transparent;
+    color: var(--as-color-icon-muted);
+  }
+
+  .close:hover {
+    background: var(--as-color-surface-hover);
+    color: var(--as-color-icon-default);
+  }
+
+  .close:active {
+    background: var(--as-color-surface-pressed);
+    color: var(--as-color-icon-default);
+  }
+
+  /* 视觉尺寸保持 24px，触控区扩到 36px（docs/component_spec.md §1 IconButton 触控区 ≥36） */
+  .close::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--as-tap-expand-sm));
+    border-radius: var(--as-radius-sm);
+  }
+
+  @media (pointer: coarse) {
+    .close::after {
+      inset: calc(-1 * var(--as-tap-expand-md));
+    }
+  }
+
+  @media (max-width: 767px) {
+    .viewport {
+      right: 50%;
+      top: calc(var(--as-space-16) + env(safe-area-inset-top));
+      transform: translateX(50%);
+      width: calc(100vw - 2 * var(--as-space-12));
+    }
   }
 }

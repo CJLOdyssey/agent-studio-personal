@@ -21,6 +21,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { unwrapLayer } from './css_layer_source'
 
 const SRC_ROOT = new URL('..', import.meta.url).pathname
 
@@ -66,7 +67,7 @@ interface Rule {
 
 /** Minimal but quote/paren aware CSS walker: returns every rule with its media context. */
 function parseRules(source: string): Rule[] {
-  const css = source.replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = unwrapLayer(source).replace(/\/\*[\s\S]*?\*\//g, '')
   const rules: Rule[] = []
   const mediaStack: string[] = []
   let buffer = ''
