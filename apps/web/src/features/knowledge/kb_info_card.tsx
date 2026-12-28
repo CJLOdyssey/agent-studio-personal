@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 import { ICON_SIZE } from '../../lib/icon_size'
 import ui from '../../components/ui/ui.module.css'
 import styles from './knowledge.module.css'
-import { isUsableModel, modelName } from './knowledge_utils'
+import { isUsableModel, modelName, supportsVision } from './knowledge_utils'
 
 function initialOf(name: string): string {
   return Array.from(name.trim())[0]?.toUpperCase() ?? '知'
@@ -37,6 +37,10 @@ export function KbInfoCard({
   const chatModels = models.filter(
     (model) => model.type === 'chat' && isUsableModel(model, providers),
   )
+  // 与原型、与创建弹窗一致：图片理解模型只列具备图片理解能力的对话模型
+  const visionModels = chatModels.filter((model) => supportsVision(model))
+  const vlmSelected = kb.vlm_model_id ?? ''
+  const vlmOrphan = vlmSelected !== '' && !visionModels.some((model) => model.id === vlmSelected)
 
   return (
     <aside className={styles.sideCard} aria-label="知识库信息">
@@ -111,11 +115,12 @@ export function KbInfoCard({
         <select
           id="kb-side-vlm-model"
           className={cn(ui.select, styles.sideSelect)}
-          value={kb.vlm_model_id ?? ''}
+          value={vlmSelected}
           onChange={(event) => onChangeVlmModel(event.target.value || null)}
         >
-          <option value="">不设置</option>
-          {chatModels.map((model) => (
+          <option value="">{visionModels.length > 0 ? '不设置' : '暂无支持图片理解的模型'}</option>
+          {vlmOrphan && <option value={vlmSelected}>{modelName(models, vlmSelected)}</option>}
+          {visionModels.map((model) => (
             <option key={model.id} value={model.id}>
               {model.name}
             </option>

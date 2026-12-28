@@ -316,9 +316,13 @@ export function CreateKbModal({
           <div className={styles.createRowCtrl}>
             <select
               id={`${ids}-embedding`}
-              className={cn(ui.select, fieldErrors.embedding_model_id && ui.inputError)}
+              className={cn(
+                ui.select,
+                embeddingId === '' && styles.createModelSelectEmpty,
+                fieldErrors.embedding_model_id && ui.inputError,
+              )}
               value={embeddingId}
-              disabled={modelsLoading || embeddingModels.length === 0}
+              disabled={modelsLoading}
               aria-invalid={Boolean(fieldErrors.embedding_model_id)}
               onChange={(event) => {
                 setEmbeddingId(event.target.value)
@@ -328,7 +332,7 @@ export function CreateKbModal({
               }}
             >
               <option value="">
-                {embeddingModels.length > 0 ? '选择嵌入模型' : '暂无可用嵌入模型'}
+                {embeddingModels.length > 0 ? '请选择嵌入模型' : '暂无可用嵌入模型'}
               </option>
               {embeddingModels.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -354,7 +358,7 @@ export function CreateKbModal({
           <div className={styles.createRowCtrl}>
             <select
               id={`${ids}-agent`}
-              className={ui.select}
+              className={cn(ui.select, agentId === '' && styles.createModelSelectEmpty)}
               value={agentId}
               disabled={modelsLoading}
               onChange={(event) => setAgentId(event.target.value)}
@@ -379,9 +383,9 @@ export function CreateKbModal({
           <div className={styles.createRowCtrl}>
             <select
               id={`${ids}-vlm`}
-              className={ui.select}
+              className={cn(ui.select, vlmId === '' && styles.createModelSelectEmpty)}
               value={vlmId}
-              disabled={modelsLoading || visionModels.length === 0}
+              disabled={modelsLoading}
               onChange={(event) => setVlmId(event.target.value)}
             >
               <option value="">
@@ -395,10 +399,6 @@ export function CreateKbModal({
             </select>
           </div>
         </div>
-
-        <p className={styles.roleMap}>
-          索引模型使用嵌入模型；文本理解模型使用对话模型；图片理解模型使用支持「图片理解」的对话模型。
-        </p>
 
         {fieldErrors.folder_id && (
           <p className={ui.error} role="alert">

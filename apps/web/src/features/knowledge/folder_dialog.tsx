@@ -11,31 +11,30 @@ import { kbErrorText } from './knowledge_utils'
 import { ICON_SIZE } from '../../lib/icon_size'
 
 interface FolderDialogProps {
-  folder?: KBFolder | null
+  folder: KBFolder
   onClose: () => void
-  onSaved: (folder: KBFolder, mode: 'create' | 'edit') => void
+  onSaved: (folder: KBFolder) => void
 }
 
 type FolderFieldErrors = Partial<Record<'name' | 'description', string>>
 
-export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogProps) {
+export function FolderDialog({ folder, onClose, onSaved }: FolderDialogProps) {
   const ids = useId()
   const nameRef = useRef<HTMLInputElement>(null)
-  const editing = Boolean(folder)
-  const [name, setName] = useState(folder?.name ?? '')
-  const [description, setDescription] = useState(folder?.description ?? '')
+  const [name, setName] = useState(folder.name)
+  const [description, setDescription] = useState(folder.description ?? '')
   const [fieldErrors, setFieldErrors] = useState<FolderFieldErrors>({})
   const [generalError, setGeneralError] = useState<string | null>(null)
 
   const mutation = useMutation({
     mutationFn: (body: { name: string; description: string | null }) =>
-      folder ? kbApi.updateFolder(folder.id, body) : kbApi.createFolder(body),
+      kbApi.updateFolder(folder.id, body),
     onMutate: () => {
       setFieldErrors({})
       setGeneralError(null)
     },
     onSuccess: (saved) => {
-      onSaved(saved, editing ? 'edit' : 'create')
+      onSaved(saved)
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'CONFLICT') {
@@ -69,7 +68,7 @@ export function FolderDialog({ folder = null, onClose, onSaved }: FolderDialogPr
   return (
     <Modal
       open
-      title={editing ? '编辑文件夹' : '创建文件夹'}
+      title="编辑文件夹"
       size="sm"
       width={400}
       onClose={onClose}

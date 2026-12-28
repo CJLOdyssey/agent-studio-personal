@@ -91,7 +91,7 @@ export function KbMoveDialog({ open, kb, folders, foldersLoading, onClose, onSub
         {foldersLoading && <SkeletonList label="正在加载可移动的文件夹" rows={2} />}
         {!foldersLoading && folders.length === 0 && (
           <span className={styles.folderPickHint}>
-            还没有文件夹，可先在「新建知识库」旁新建文件夹
+            还没有可移动的文件夹，知识库暂时只能放在根目录
           </span>
         )}
       </div>

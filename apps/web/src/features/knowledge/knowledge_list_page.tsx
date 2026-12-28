@@ -42,10 +42,6 @@ function asSort(value: string | null): KbSort {
   return SORT_OPTIONS.includes(value as KbSort) ? (value as KbSort) : 'updated_at:desc'
 }
 
-interface MenuAnchor {
-  kind: 'sort' | 'create'
-}
-
 export function KnowledgeListPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
@@ -56,9 +52,7 @@ export function KnowledgeListPage() {
   const [debouncedQ, setDebouncedQ] = useState('')
   const sort = asSort(searchParams.get('sort'))
   const [activeFolder, setActiveFolder] = useState<string | null>(null)
-  const [folderDialog, setFolderDialog] = useState<
-    { mode: 'create' } | { mode: 'edit'; folder: KBFolder } | null
-  >(null)
+  const [folderDialog, setFolderDialog] = useState<KBFolder | null>(null)
   const [deleteFolderTarget, setDeleteFolderTarget] = useState<KBFolder | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [createDraft, setCreateDraft] = useState<Partial<KbCreateDraft> | null>(null)
@@ -71,11 +65,9 @@ export function KnowledgeListPage() {
   const [moveTarget, setMoveTarget] = useState<KnowledgeBase | null>(null)
   const [editTarget, setEditTarget] = useState<KnowledgeBase | null>(null)
 
-  const [menu, setMenu] = useState<MenuAnchor['kind'] | null>(null)
+  const [menu, setMenu] = useState<'sort' | null>(null)
   const sortBtnRef = useRef<HTMLButtonElement>(null)
   const sortPanelRef = useRef<HTMLDivElement>(null)
-  const createBtnRef = useRef<HTMLButtonElement>(null)
-  const createPanelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(q), 220)
@@ -96,7 +88,6 @@ export function KnowledgeListPage() {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (sortBtnRef.current?.contains(target) || sortPanelRef.current?.contains(target)) return
-      if (createBtnRef.current?.contains(target) || createPanelRef.current?.contains(target)) return
       setMenu(null)
     }
     const onKeyDown = (event: KeyboardEvent) => {
@@ -202,11 +193,11 @@ export function KnowledgeListPage() {
     navigate(`/knowledge/${kb.id}`)
   }
 
-  const handleFolderSaved = (folder: KBFolder, mode: 'create' | 'edit') => {
+  const handleFolderSaved = (folder: KBFolder) => {
     setFolderDialog(null)
     void queryClient.invalidateQueries({ queryKey: ['kb-folders'] })
     void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] })
-    toast(mode === 'create' ? `文件夹「${folder.name}」已创建` : '文件夹已更新', 'success')
+    toast(`文件夹「${folder.name}」已更新`, 'success')
   }
 
   const handleDeleteFolder = async (folder: KBFolder) => {
@@ -378,46 +369,10 @@ export function KnowledgeListPage() {
                 批量管理
               </button>
             )}
-            <div className={styles.createSplit}>
-              <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
-                <Icon name="plus" size={ICON_SIZE.md} />
-                新建知识库
-              </button>
-              <button
-                type="button"
-                ref={createBtnRef}
-                className={cn(ui.btn, ui.btnPrimary, styles.createCaret)}
-                aria-label="新建与导入选项"
-                aria-haspopup="menu"
-                aria-expanded={menu === 'create'}
-                onClick={() => setMenu(menu === 'create' ? null : 'create')}
-              >
-                <Icon name="chevron-down" size={ICON_SIZE.sm} />
-              </button>
-              <FloatingPanel
-                open={menu === 'create'}
-                anchorRef={createBtnRef}
-                panelRef={createPanelRef}
-                className={styles.menuPanel}
-                align="end"
-                gap={4}
-                label="新建与导入"
-                onClose={() => setMenu(null)}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={styles.menuItemStack}
-                  onClick={() => {
-                    setMenu(null)
-                    setFolderDialog({ mode: 'create' })
-                  }}
-                >
-                  <b>新建文件夹</b>
-                  <small>创建知识库分组目录</small>
-                </button>
-              </FloatingPanel>
-            </div>
+            <button type="button" className={cn(ui.btn, ui.btnPrimary)} onClick={openCreate}>
+              <Icon name="plus" size={ICON_SIZE.md} />
+              新建知识库
+            </button>
           </div>
         </div>
 
@@ -495,7 +450,7 @@ export function KnowledgeListPage() {
                           {
                             key: 'edit',
                             label: '编辑信息',
-                            onSelect: () => setFolderDialog({ mode: 'edit', folder }),
+                            onSelect: () => setFolderDialog(folder),
                           },
                           {
                             key: 'delete',
@@ -563,7 +518,7 @@ export function KnowledgeListPage() {
                   className={styles.iconButton}
                   title="编辑信息"
                   aria-label="编辑信息"
-                  onClick={() => setFolderDialog({ mode: 'edit', folder: activeFolderObject })}
+                  onClick={() => setFolderDialog(activeFolderObject)}
                 >
                   <Icon name="edit" size={ICON_SIZE.md} />
                 </button>
@@ -625,8 +580,8 @@ export function KnowledgeListPage() {
 
       {folderDialog && (
         <FolderDialog
-          key={folderDialog.mode === 'edit' ? folderDialog.folder.id : 'new-folder'}
-          folder={folderDialog.mode === 'edit' ? folderDialog.folder : null}
+          key={folderDialog.id}
+          folder={folderDialog}
           onClose={() => setFolderDialog(null)}
           onSaved={handleFolderSaved}
         />
