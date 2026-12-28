@@ -22,7 +22,7 @@ grep -n "长期记忆" -A 3 apps/web/src/pages/settings_page.tsx
 | `global_instructions`（≤2000） | 助手与记忆 | 有 | `apps/api/src/settings/settings_validation.ts:12` | 作为首条 system 并截断 2000（`apps/api/src/chat/chat.service.ts:863-865`） | 真实 |
 | `memory_enabled` | 助手与记忆「长期记忆」开关（`apps/web/src/pages/settings_page.tsx:688-700`） | 有 | `apps/api/src/settings/settings_validation.ts:13`，落库 | **零读取**：对话/检索/worker 均不读该列（见 07-1） | **不成立 07-1** |
 | 记忆条目（增删，≤20 条） | 助手与记忆 | 有 | `assistant_memories`（`apps/api/src/memories/memories.service.ts:101`） | **零读取**：`memories.service` 只做 CRUD；导出（`apps/worker/src/data_archive_ops.ts:178`）与注销清理（`apps/worker/src/account_deletion.ts:31`）会读；对话装配从不读 | **不成立 07-1** |
-| `sensitive_filter_enabled` | 隐私与数据 | 有 | 同上 | 每次对话读一次（`apps/api/src/chat/chat.service.ts:663-669`），命中写审计但原文不入库 | 真实 |
+| `sensitive_filter_enabled` | 隐私与数据 | 有 | 同上 | 每次对话读一次（`apps/api/src/chat/chat.service.ts:666-670`），命中写审计但原文不入库 | 真实 |
 | `auto_cleanup_enabled` | 隐私与数据 | 有 | 同上 | 作为清理资格条件（`apps/worker/src/conversation_cleanup.ts:52`） | 真实 |
 | `auto_cleanup_days`（90/180/365） | 隐私与数据 | 有 | 同上（`z.union` 三档） | 作为保留窗口（`apps/worker/src/conversation_cleanup.ts:56` 取 `s.auto_cleanup_days` 参与 SQL） | 真实 |
 | `monthly_token_budget` | 隐私与数据 | 有 | 同上 | 预算预制在 `apps/api/src/usage/budget.ts:103-112`（对话专用）；嵌入 `apps/api/src/kb/kb_embedding.ts:164-168`、重排 `apps/api/src/kb/kb_rerank.ts:150-154` 各读同列；定时任务 `apps/worker/src/scheduled_tasks_executor.ts:521-533` | 真实 |

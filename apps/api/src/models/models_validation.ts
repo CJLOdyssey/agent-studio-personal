@@ -87,9 +87,20 @@ export const capabilitiesSchema = z
     supports_tools: z.boolean().optional(),
     /** 嵌入模型单条输入的最大 token 数；知识库 qa 模式用它限定索引尺寸。 */
     max_tokens: tokenLimit.optional(),
+    /** 嵌入模型单次请求最多条数；未配置时 worker 回落 32。 */
+    max_batch_size: z.number().int().min(1).max(2048).optional(),
+    /** 嵌入模型单次请求合计 token 上限（厂商差异大，如 OpenAI 限 300000）。 */
+    max_batch_tokens: tokenLimit.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.max_batch_tokens !== undefined && value.max_batch_size === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['max_batch_tokens'],
+        message: '设置单请求合计 Tokens 前需先设置单请求最多条数',
+      })
+    }
     if (
       value.context_window !== undefined &&
       value.max_output_tokens !== undefined &&
@@ -249,6 +260,20 @@ export const modelCreateSchema = z
         code: 'custom',
         path: ['capabilities', 'max_tokens'],
         message: '仅嵌入模型可设置最大输入 token',
+      })
+    }
+    if (value.type !== 'embedding' && value.capabilities?.max_batch_size !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['capabilities', 'max_batch_size'],
+        message: '仅嵌入模型可设置单请求最多条数',
+      })
+    }
+    if (value.type !== 'embedding' && value.capabilities?.max_batch_tokens !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['capabilities', 'max_batch_tokens'],
+        message: '仅嵌入模型可设置单请求合计 Tokens',
       })
     }
   })

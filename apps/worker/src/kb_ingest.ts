@@ -1127,6 +1127,8 @@ export async function processKbIngestJob(input: {
       source: 'kb_ingest_embedding',
       requestId: job.id,
       ...(input.embedBatchSize !== undefined ? { batchSize: input.embedBatchSize } : {}),
+      maxBatchSize: connection.maxBatchSize,
+      maxBatchTokens: connection.maxBatchTokens,
       ...(input.embedTimeoutMs !== undefined ? { timeoutMs: input.embedTimeoutMs } : {}),
       ...(input.embedTexts ? { embedTexts: input.embedTexts } : {}),
       ...(input.embedRetryDelaysMs !== undefined

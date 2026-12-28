@@ -85,9 +85,12 @@ export interface SingleKbSearchOutcome {
 }
 
 export interface KnowledgeRetrievalRunStep {
-  step: 'retrieve_knowledge' | 'rerank'
-  status: 'done' | 'skipped' | 'failed'
-  duration_ms: number
+  step: 'retrieve_knowledge' | 'rerank' | 'context_trim'
+  /** `context_trim` 无检索语义，可不带状态与耗时。 */
+  status?: 'done' | 'skipped' | 'failed'
+  duration_ms?: number
+  /** 直接展示用文案（如「已裁剪 N 条历史」），存在时优先于结构化拼装。 */
+  label?: string
   kb_names?: string[]
   hit_count?: number
   skipped_kb_count?: number

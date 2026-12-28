@@ -126,6 +126,9 @@
 | `supports_vision` | boolean | 默认 false |
 | `supports_streaming` | boolean | 默认 true；false 时前端在连接前提示将一次性返回，不伪称流式 |
 | `supports_tools` | boolean | 默认 false；仅声明 true 的模型可绑定/调用工具与 MCP；声明后必须通过适配器真实 tool_calls 能力测试 |
+| `max_tokens` | integer | 嵌入模型单条输入上限，≥1，可选；知识库问答对索引按它限定尺寸 |
+| `max_batch_size` | integer | 嵌入模型单请求最多条数，1–2048，可选；worker 未配置时回落 32，硬上限 2048 |
+| `max_batch_tokens` | integer | 嵌入模型单请求合计 tokens，≥1，可选；设置前必须先设 `max_batch_size`，worker 按累计 token 提前拆批 |
 
 ## 4. 知识库与文件
 

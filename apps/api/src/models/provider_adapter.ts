@@ -207,6 +207,11 @@ export const DEFAULT_CHAT_STREAM_TIMEOUTS: Readonly<ChatStreamTimeouts> = {
 export interface ChatStreamCallOptions {
   signal?: AbortSignal
   timeouts?: Partial<ChatStreamTimeouts>
+  /**
+   * 是否走流式上游请求，默认 true。模型 `capabilities.supports_streaming === false` 时传 false，
+   * 适配器改发一次性补全并按等价 chunks（文本/工具调用/用量/结束原因）产出。
+   */
+  stream?: boolean
 }
 
 export type ChatFinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other'
@@ -509,6 +514,89 @@ export class OpenAICompatibleAdapter {
     return { content }
   }
 
+  /**
+   * 非流式补全：供 `supports_streaming=false` 的模型使用，把一次性响应拆成与流式等价的 chunks，
+   * 让上层工具循环、用量统计与 SSE 输出无需分支。
+   */
+  private async *chatCompletionChunks(
+    connection: ProviderConnection,
+    request: ChatStreamRequest,
+    timeoutMs: number,
+  ): AsyncGenerator<ChatStreamChunk> {
+    const body: Record<string, unknown> = {
+      model: request.model_key,
+      messages: request.messages,
+      stream: false,
+    }
+    if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
+    if (request.temperature !== undefined) body.temperature = request.temperature
+    if (request.tools && request.tools.length > 0) {
+      body.tools = request.tools
+      body.tool_choice = request.tool_choice ?? 'auto'
+    }
+    const { json } = await requestJson(
+      this.transport,
+      connection,
+      'POST',
+      '/chat/completions',
+      body,
+      Math.max(1_000, timeoutMs),
+    )
+    const object = (json ?? {}) as Record<string, unknown>
+    if (object.error !== undefined && object.error !== null) {
+      throw streamErrorFromPayload(object.error)
+    }
+    const usage = parseStreamUsage(object.usage)
+    const choices = object.choices
+    if (!Array.isArray(choices) || choices.length === 0) {
+      throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider returned no choices')
+    }
+    const choice = (choices[0] ?? {}) as Record<string, unknown>
+    const message = (choice.message ?? {}) as Record<string, unknown>
+    const reasoning = message.reasoning_content ?? message.reasoning
+    if (typeof reasoning === 'string' && reasoning.length > 0) {
+      yield { type: 'reasoning_delta', text: reasoning }
+    }
+    const text = extractDeltaText(message.content)
+    if (text.length > 0) yield { type: 'text_delta', text }
+    const toolCalls = message.tool_calls
+    let toolCallCount = 0
+    if (Array.isArray(toolCalls)) {
+      for (const rawCall of toolCalls) {
+        if (typeof rawCall !== 'object' || rawCall === null) continue
+        const call = rawCall as Record<string, unknown>
+        const fn =
+          typeof call.function === 'object' && call.function !== null
+            ? (call.function as Record<string, unknown>)
+            : {}
+        const id = typeof call.id === 'string' && call.id.length > 0 ? call.id : undefined
+        const name = typeof fn.name === 'string' && fn.name.length > 0 ? fn.name : undefined
+        const args =
+          typeof fn.arguments === 'string' && fn.arguments.length > 0 ? fn.arguments : undefined
+        if (!id && !name && !args) continue
+        yield {
+          type: 'tool_call_delta',
+          index: toolCallCount,
+          ...(id ? { id } : {}),
+          ...(name ? { name } : {}),
+          ...(args ? { arguments: args } : {}),
+        }
+        toolCallCount += 1
+      }
+    }
+    const finish = choice.finish_reason
+    if (typeof finish === 'string' && finish.length > 0) {
+      yield { type: 'finish_reason', finish_reason: normalizeFinishReason(finish) }
+    } else {
+      yield {
+        type: 'finish_reason',
+        finish_reason: toolCallCount > 0 ? 'tool_calls' : 'stop',
+      }
+    }
+    // 与流式一致：用量放在结束原因之后，上层按事件累计，不依赖顺序。
+    if (usage) yield { type: 'usage', ...usage }
+  }
+
   async testModel(connection: ProviderConnection, model: ModelTestTarget): Promise<void> {
     if (model.type === 'chat') {
       const { json } = await requestJson(
@@ -615,6 +703,11 @@ export class OpenAICompatibleAdapter {
       controller.abort()
     } else {
       options.signal?.addEventListener('abort', onExternalAbort, { once: true })
+    }
+
+    if (options.stream === false) {
+      yield* this.chatCompletionChunks(connection, request, timeouts.totalMs)
+      return
     }
 
     let response: OutboundStreamResponse | null = null

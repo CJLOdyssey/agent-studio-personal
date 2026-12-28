@@ -19,7 +19,7 @@ grep -n "function buildProjectBlock" -A 30 apps/worker/src/scheduled_tasks_execu
 | 字段 | ① 请求体 | ② 落库 | ③ 业务读取 | 判定 |
 |---|---|---|---|---|
 | `name` / `description` | 有（`apps/web/src/features/workspace/project_detail_page.tsx:157-160`） | `projects` | 展示、列表排序 | 真实 |
-| `instructions`（项目指令） | 有（同 `:160`） | 落库 | 对话：拼进 system 并截断 1000 字符（`apps/api/src/chat/project_context.ts:34-42`），装配点 `apps/api/src/chat/chat.service.ts:1201`；定时任务：同语义独立实现（`apps/worker/src/scheduled_tasks_executor.ts:199-207`） | 真实 |
+| `instructions`（项目指令） | 有（同 `:160`） | 落库 | 对话：拼进 system 并截断 1000 字符（`apps/api/src/chat/project_context.ts:34-42`），装配点 `apps/api/src/chat/chat.service.ts:1253`；定时任务：同语义独立实现（`apps/worker/src/scheduled_tasks_executor.ts:199-207`） | 真实 |
 | `status = archived` | 有（归档） | 落库 | 归档后：关联定时任务置 `paused_by_project_archive`（`apps/api/src/scheduled/scheduled_service.ts:484` 与 worker 执行前拦截 `apps/worker/src/scheduled_tasks_executor.ts:559-562`）；详情页操作禁用（`apps/web/src/features/workspace/project_detail_page.tsx:74` 的 `archived` 派生与 `:176-181` 的禁用分支） | 真实 |
 | 项目记忆（增删） | 有 | `project_memories` | 每次对话与定时任务都注入，随机边界包裹（`apps/api/src/chat/project_context.ts:45-51`；`apps/worker/src/scheduled_tasks_executor.ts:563-573`） | 真实 |
 | 项目资料（`file_id`） | 有 | `project_files` | 上传时抽取正文（≤6000 字符，`apps/api/src/files/files_validation.ts:33`），对话注入摘要（`apps/api/src/chat/project_context.ts:53-67`） | 真实 |

@@ -29,7 +29,14 @@ interface ModelFormModalProps {
 
 type FieldErrors = Partial<
   Record<
-    'name' | 'model_key' | 'embedding_dim' | 'context_window' | 'max_output_tokens' | 'max_tokens',
+    | 'name'
+    | 'model_key'
+    | 'embedding_dim'
+    | 'context_window'
+    | 'max_output_tokens'
+    | 'max_tokens'
+    | 'max_batch_size'
+    | 'max_batch_tokens',
     string
   >
 >
@@ -75,6 +82,12 @@ export function ModelFormModal({
   const [maxTokens, setMaxTokens] = useState(
     typeof baseCaps.max_tokens === 'number' ? String(baseCaps.max_tokens) : '',
   )
+  const [maxBatchSize, setMaxBatchSize] = useState(
+    typeof baseCaps.max_batch_size === 'number' ? String(baseCaps.max_batch_size) : '',
+  )
+  const [maxBatchTokens, setMaxBatchTokens] = useState(
+    typeof baseCaps.max_batch_tokens === 'number' ? String(baseCaps.max_batch_tokens) : '',
+  )
   const [maxOutput, setMaxOutput] = useState(
     typeof baseCaps.max_output_tokens === 'number' ? String(baseCaps.max_output_tokens) : '',
   )
@@ -86,6 +99,9 @@ export function ModelFormModal({
   )
   const [supportsTemperature, setSupportsTemperature] = useState<TriState>(
     triFromValue(baseCaps.supports_temperature),
+  )
+  const [supportsStreaming, setSupportsStreaming] = useState<TriState>(
+    triFromValue(baseCaps.supports_streaming),
   )
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -130,8 +146,30 @@ export function ModelFormModal({
     const ctxParsed = parseOptionalPositiveInt(contextWindow)
     const maxOutParsed = parseOptionalPositiveInt(maxOutput)
     const maxTokensParsed = parseOptionalPositiveInt(maxTokens)
+    const maxBatchSizeParsed = parseOptionalPositiveInt(maxBatchSize)
+    const maxBatchTokensParsed = parseOptionalPositiveInt(maxBatchTokens)
     if (type === 'embedding' && maxTokensParsed === 'invalid') {
       errors.max_tokens = '单条最大 Tokens 需为大于 0 的整数'
+    }
+    if (type === 'embedding' && maxBatchSizeParsed === 'invalid') {
+      errors.max_batch_size = '单请求最多条数需为大于 0 的整数'
+    }
+    if (
+      type === 'embedding' &&
+      typeof maxBatchSizeParsed === 'number' &&
+      maxBatchSizeParsed > 2048
+    ) {
+      errors.max_batch_size = '单请求最多条数不能超过 2048'
+    }
+    if (type === 'embedding' && maxBatchTokensParsed === 'invalid') {
+      errors.max_batch_tokens = '单请求合计 Tokens 需为大于 0 的整数'
+    }
+    if (
+      type === 'embedding' &&
+      typeof maxBatchTokensParsed === 'number' &&
+      typeof maxBatchSizeParsed !== 'number'
+    ) {
+      errors.max_batch_tokens = '请先填写单请求最多条数'
     }
     if (ctxParsed === 'invalid') errors.context_window = '请输入大于 0 的整数'
     if (maxOutParsed === 'invalid') errors.max_output_tokens = '请输入大于 0 的整数'
@@ -167,6 +205,22 @@ export function ModelFormModal({
       delete caps.supports_temperature
     } else {
       caps.supports_temperature = supportsTemperature === 'true'
+    }
+    // 单请求批预算只对嵌入模型有意义：知识库按它切批。
+    if (type === 'embedding' && typeof maxBatchSizeParsed === 'number') {
+      caps.max_batch_size = maxBatchSizeParsed
+    } else {
+      delete caps.max_batch_size
+    }
+    if (type === 'embedding' && typeof maxBatchTokensParsed === 'number') {
+      caps.max_batch_tokens = maxBatchTokensParsed
+    } else {
+      delete caps.max_batch_tokens
+    }
+    if (supportsStreaming === 'unset' || type === 'embedding') {
+      delete caps.supports_streaming
+    } else {
+      caps.supports_streaming = supportsStreaming === 'true'
     }
     return { errors, caps }
   }
@@ -493,6 +547,73 @@ export function ModelFormModal({
             </div>
           )}
 
+          {type === 'embedding' && (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="model-max-batch-size">
+                单请求最多条数
+              </label>
+              <input
+                id="model-max-batch-size"
+                className={cn(ui.input, fieldErrors.max_batch_size && ui.inputError)}
+                type="number"
+                min={1}
+                max={2048}
+                step={1}
+                value={maxBatchSize}
+                disabled={busy}
+                aria-invalid={Boolean(fieldErrors.max_batch_size)}
+                aria-describedby={
+                  fieldErrors.max_batch_size
+                    ? 'model-max-batch-size-error'
+                    : 'model-max-batch-size-hint'
+                }
+                onChange={(event) => setMaxBatchSize(event.target.value)}
+              />
+              {fieldErrors.max_batch_size ? (
+                <span id="model-max-batch-size-error" className={ui.error} role="alert">
+                  {fieldErrors.max_batch_size}
+                </span>
+              ) : (
+                <span id="model-max-batch-size-hint" className={ui.hint}>
+                  供应商单请求允许的最大条数（1～2048）；知识库按它切批，留空回退 32
+                </span>
+              )}
+            </div>
+          )}
+
+          {type === 'embedding' && (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="model-max-batch-tokens">
+                单请求合计 Tokens
+              </label>
+              <input
+                id="model-max-batch-tokens"
+                className={cn(ui.input, fieldErrors.max_batch_tokens && ui.inputError)}
+                type="number"
+                min={1}
+                step={1}
+                value={maxBatchTokens}
+                disabled={busy}
+                aria-invalid={Boolean(fieldErrors.max_batch_tokens)}
+                aria-describedby={
+                  fieldErrors.max_batch_tokens
+                    ? 'model-max-batch-tokens-error'
+                    : 'model-max-batch-tokens-hint'
+                }
+                onChange={(event) => setMaxBatchTokens(event.target.value)}
+              />
+              {fieldErrors.max_batch_tokens ? (
+                <span id="model-max-batch-tokens-error" className={ui.error} role="alert">
+                  {fieldErrors.max_batch_tokens}
+                </span>
+              ) : (
+                <span id="model-max-batch-tokens-hint" className={ui.hint}>
+                  供应商单请求允许的合计 Tokens；需先填单请求最多条数，留空只按条数切批
+                </span>
+              )}
+            </div>
+          )}
+
           {mode === 'edit' && (
             <div className={ui.field}>
               <label className={ui.label} htmlFor="model-status">
@@ -562,6 +683,23 @@ export function ModelFormModal({
                   {fieldErrors.max_output_tokens}
                 </span>
               )}
+            </div>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="cap-streaming">
+                支持流式
+              </label>
+              <select
+                id="cap-streaming"
+                className={ui.select}
+                value={supportsStreaming}
+                disabled={busy || type === 'embedding'}
+                onChange={(event) => setSupportsStreaming(event.target.value as TriState)}
+              >
+                <option value="unset">未配置</option>
+                <option value="true">支持</option>
+                <option value="false">不支持</option>
+              </select>
+              <span className={ui.hint}>选「不支持」时对话改走一次性补全，回复整段返回</span>
             </div>
             <div className={ui.field}>
               <label className={ui.label} htmlFor="cap-vision">

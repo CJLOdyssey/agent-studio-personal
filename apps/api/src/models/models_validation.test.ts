@@ -81,6 +81,43 @@ describe('model service request validation', () => {
     ).toBe(true)
   })
 
+  it('validates embedding batch budget capabilities', () => {
+    const base = {
+      name: 'embed-batch',
+      provider_id: randomUUID(),
+      model_key: 'embed-batch',
+      type: 'embedding' as const,
+      embedding_dim: 1024,
+    }
+    expect(
+      modelCreateSchema.safeParse({
+        ...base,
+        capabilities: { max_batch_size: 100, max_batch_tokens: 300000 },
+      }).success,
+    ).toBe(true)
+    expect(
+      modelCreateSchema.safeParse({ ...base, capabilities: { max_batch_size: 10 } }).success,
+    ).toBe(true)
+    // 只设合计 token、条数越界、非整数一律拒
+    expect(capabilitiesSchema.safeParse({ max_batch_tokens: 1000 }).success).toBe(false)
+    expect(capabilitiesSchema.safeParse({ max_batch_size: 0 }).success).toBe(false)
+    expect(capabilitiesSchema.safeParse({ max_batch_size: 2049 }).success).toBe(false)
+    expect(capabilitiesSchema.safeParse({ max_batch_size: 1.5 }).success).toBe(false)
+    // 非嵌入模型不得声明批预算
+    const chatBase = {
+      name: 'chat-batch',
+      provider_id: randomUUID(),
+      model_key: 'chat-batch',
+      type: 'chat' as const,
+    }
+    expect(
+      modelCreateSchema.safeParse({ ...chatBase, capabilities: { max_batch_size: 10 } }).success,
+    ).toBe(false)
+    expect(
+      modelCreateSchema.safeParse({ ...chatBase, capabilities: { max_batch_tokens: 10 } }).success,
+    ).toBe(false)
+  })
+
   it('rejects immutable fields on model PATCH and empty updates', () => {
     expect(modelPatchSchema.safeParse({ name: '新名称' }).success).toBe(true)
     expect(modelPatchSchema.safeParse({}).success).toBe(false)

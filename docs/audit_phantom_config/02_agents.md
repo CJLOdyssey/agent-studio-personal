@@ -20,7 +20,7 @@ grep -rn "prompt_id" apps/web/src | grep -v api_types
 | 字段 | 界面位置 | ① 请求体 | ② schema / 落库 | ③ 业务读取点 | 判定 |
 |---|---|---|---|---|---|
 | `name` / `description` | 基础信息 | 有（`apps/web/src/features/agents/agents_utils.ts:263-264`） | `apps/api/src/agents/agents_validation.ts:114-119`（创建）/ `:126-131`（更新），落 `agents` | 列表/详情展示、重名约束 | 真实 |
-| `system_prompt`（≤8000） | 基础信息 | 有 | 落库（`apps/api/src/agents/agents_service.ts:422`） | 试运行装配拼 `[智能体角色与系统提示词]`（`apps/api/src/chat/chat.service.ts:1726`） | 真实 |
+| `system_prompt`（≤8000） | 基础信息 | 有 | 落库（`apps/api/src/agents/agents_service.ts:422`） | 试运行装配拼 `[智能体角色与系统提示词]`（`apps/api/src/chat/chat.service.ts:1765`） | 真实 |
 | `model_id` | 模型选择 | 有 | 落库，且须为本人可用对话模型 | `apps/api/src/chat/chat.service.ts:1688` → `resolveChatModel` | 真实 |
 | `model_params.temperature` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:238`） | 落 JSONB（`apps/api/src/agents/agents_service.ts:424`） | `apps/api/src/chat/chat.service.ts:1590-1596`（`supports_temperature` 为真才透传） | 真实 |
 | `model_params.max_tokens` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:242-244`） | 同上 | `apps/api/src/chat/chat.service.ts:1597-1607`，按 `max_output_tokens` 裁剪 | 真实 |
@@ -75,7 +75,7 @@ grep -rn "prompt_id" apps/web/src | grep -v api_types
 
 1. `resolveChatModel`：请求体 `model_id` 必须属于本人且启用的 chat 模型，否则回落默认模型并给出 `action.route` 可执行提示（`apps/api/src/models/provider_models.service.ts:533-575`）。
 2. 全局指令注入：截断 2000 字符作为首条 system（`apps/api/src/chat/chat.service.ts:863-865`）。
-3. 技能注入有预算：`SKILLS_CONTEXT_CHAR_LIMIT = 8000` 递减，超出标 `[技能内容已截断]`（`apps/api/src/chat/chat.service.ts:245/1705-1715`）。
+3. 技能注入有预算：`SKILLS_CONTEXT_CHAR_LIMIT = 8000` 递减，超出标 `[技能内容已截断]`（`apps/api/src/chat/chat.service.ts:248/1780-1790`）。
 4. 工具调用前校验模型能力：`apps/api/src/tools/tool_loop_runtime.ts:485` 与 `apps/api/src/agents/agents_service.ts:404` 双向拦截。
 5. 试运行不落对话/消息表，仅返回 trial_id，UI 明示记录只在当前标签页。
 

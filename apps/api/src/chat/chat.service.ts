@@ -31,6 +31,7 @@ import { enforceChatRateLimit } from './chat_rate_limit.js'
 import { resolveChatUsage } from './chat_usage.js'
 import { streamChatReplay, type PreparedReplay } from './chat_stream_replay.js'
 import { estimateTokens } from './token_estimate.js'
+import { chatContextBudgetFromCapabilities, trimHistoryForContext } from './context_budget.js'
 import {
   buildNoEvidenceInstruction,
   ensureNoEvidenceDisclosure,
@@ -172,6 +173,8 @@ export interface PreparedStream {
   model: ChatModelResolution
   agentId: string | null
   promptMessages: ChatMessage[]
+  /** 因 `context_window` 预算被裁剪的历史条数；0 表示未裁剪。 */
+  historyTrimmed: number
   toolCatalog: ToolCatalog
   startedAt: number
   idempotencyRedisKey: string
@@ -849,6 +852,10 @@ export class ChatService {
   // Chat / retry preparation
   // ---------------------------------------------------------------------------
 
+  /**
+   * 组装提示词。传入 `context` 时按模型 `context_window` 的 token 预算从最旧的历史开始裁剪，
+   * 并返回被裁条数；未声明窗口的模型保持原样（只受 `HISTORY_LIMIT` 约束）。
+   */
   private buildPromptMessages(
     globalInstructions: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }>,
@@ -858,29 +865,36 @@ export class ChatService {
       noEvidence: boolean
       projectContextBlock?: string | null
     },
-  ): ChatMessage[] {
-    const messages: ChatMessage[] = []
+    context?: { contextWindow: number | null; outputReserveTokens: number },
+  ): { messages: ChatMessage[]; historyTrimmed: number } {
+    const head: ChatMessage[] = []
     const instructions = globalInstructions.trim()
     if (instructions.length > 0) {
-      messages.push({ role: 'system', content: instructions.slice(0, 2000) })
+      head.push({ role: 'system', content: instructions.slice(0, 2000) })
     }
     if (knowledge?.projectContextBlock) {
-      messages.push({ role: 'system', content: knowledge.projectContextBlock })
+      head.push({ role: 'system', content: knowledge.projectContextBlock })
     }
     if (knowledge?.referencesBlock) {
-      messages.push({ role: 'system', content: knowledge.referencesBlock })
+      head.push({ role: 'system', content: knowledge.referencesBlock })
     } else if (knowledge?.noEvidence) {
-      messages.push({ role: 'system', content: buildNoEvidenceInstruction() })
+      head.push({ role: 'system', content: buildNoEvidenceInstruction() })
     }
-    for (const item of history) {
-      if (item.role !== 'user' && item.role !== 'assistant') continue
-      if (item.content.length === 0) continue
-      messages.push({ role: item.role, content: item.content })
+    const tail: ChatMessage[] =
+      newUserContent === undefined ? [] : [{ role: 'user', content: newUserContent }]
+    const trimmed = trimHistoryForContext(history, {
+      contextWindow: context?.contextWindow ?? null,
+      outputReserveTokens: context?.outputReserveTokens ?? 0,
+      usedTokens: this.promptTokenEstimate([...head, ...tail]),
+    })
+    return {
+      messages: [
+        ...head,
+        ...trimmed.kept.map((item) => ({ role: item.role, content: item.content }) as ChatMessage),
+        ...tail,
+      ],
+      historyTrimmed: trimmed.trimmed,
     }
-    if (newUserContent !== undefined) {
-      messages.push({ role: 'user', content: newUserContent })
-    }
-    return messages
   }
 
   private buildUserContentWithAttachments(
@@ -1240,6 +1254,7 @@ export class ChatService {
 
     const created = await this.withUserContext(userId, async (client) => {
       let conversation: ConversationRow
+      let historyTrimmed = 0
       let history: Array<{ role: 'user' | 'assistant'; content: string }>
       if (existing) {
         const locked = await client.query<ConversationRow>(
@@ -1257,7 +1272,7 @@ export class ChatService {
         history = []
       }
 
-      const promptMessages = this.buildPromptMessages(
+      const trimmedPrompt = this.buildPromptMessages(
         model.globalInstructions,
         history,
         this.buildUserContentWithAttachments(input.content, attachments),
@@ -1269,7 +1284,16 @@ export class ChatService {
             retrieval.citations.length === 0,
           projectContextBlock,
         },
+        chatContextBudgetFromCapabilities(model.modelCapabilities),
       )
+      const promptMessages = trimmedPrompt.messages
+      historyTrimmed = trimmedPrompt.historyTrimmed
+      if (historyTrimmed > 0) {
+        retrieval.runSteps.push({
+          step: 'context_trim',
+          label: `已裁剪 ${historyTrimmed} 条历史`,
+        })
+      }
       const budgetReservation = await reserveBudget(
         client,
         userId,
@@ -1372,6 +1396,7 @@ export class ChatService {
         userMessage,
         assistantMessage,
         promptMessages,
+        historyTrimmed,
         budgetReservation,
         toolCatalog,
       }
@@ -1386,6 +1411,7 @@ export class ChatService {
       model,
       agentId: created.conversation.agent_id,
       promptMessages: created.promptMessages,
+      historyTrimmed: created.historyTrimmed,
       toolCatalog: created.toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
@@ -1549,7 +1575,7 @@ export class ChatService {
           { field: 'message_id', reason: 'missing_user_message' },
         ])
       }
-      const promptMessages = this.buildPromptMessages(
+      const trimmedPrompt = this.buildPromptMessages(
         model.globalInstructions,
         history.slice(0, -1),
         this.buildStoredUserContentWithAttachments(lastHistory.content, lastHistory.attachments),
@@ -1559,7 +1585,16 @@ export class ChatService {
             kbIds.length > 0 && retrieval.failedKbCount === 0 && retrieval.citations.length === 0,
           projectContextBlock,
         },
+        chatContextBudgetFromCapabilities(model.modelCapabilities),
       )
+      const promptMessages = trimmedPrompt.messages
+      const historyTrimmed = trimmedPrompt.historyTrimmed
+      if (historyTrimmed > 0) {
+        retrieval.runSteps.push({
+          step: 'context_trim',
+          label: `已裁剪 ${historyTrimmed} 条历史`,
+        })
+      }
       const budgetReservation = await reserveBudget(
         client,
         userId,
@@ -1593,7 +1628,7 @@ export class ChatService {
          WHERE id = $3 AND user_id = $4`,
         [model.modelId, model.modelName, conversationId, userId],
       )
-      return { assistantMessage, promptMessages, budgetReservation }
+      return { assistantMessage, promptMessages, historyTrimmed, budgetReservation }
     })
 
     return {
@@ -1605,6 +1640,7 @@ export class ChatService {
       model,
       agentId: loaded.conversation.agent_id,
       promptMessages: updated.promptMessages,
+      historyTrimmed: updated.historyTrimmed,
       toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
@@ -1798,6 +1834,7 @@ export class ChatService {
       model,
       agentId: agent.id,
       promptMessages,
+      historyTrimmed: 0,
       toolCatalog,
       startedAt: requestedAt,
       idempotencyRedisKey: redisKey,
@@ -2195,6 +2232,7 @@ export class ChatService {
           message_id: prepared.assistantMessageId,
           model: prepared.model.modelName,
           agent_id: prepared.agentId,
+          history_trimmed: prepared.historyTrimmed,
         })
       }
       for (const step of prepared.retrieval.runSteps) {
@@ -2248,6 +2286,9 @@ export class ChatService {
           ...(resultBytes !== undefined ? { result_bytes: resultBytes } : {}),
         })
       }
+      const modelCaps = (prepared.model.modelCapabilities ?? {}) as Record<string, unknown>
+      // 仅显式 `supports_streaming=false` 才降级为一次性补全；未声明或 true 一律走流式。
+      const useStreaming = modelCaps.supports_streaming !== false
       let completed = false
       let toolRounds = 0
       while (toolRounds <= 8) {
@@ -2274,7 +2315,11 @@ export class ChatService {
                   ? { max_tokens: prepared.modelParams.max_tokens }
                   : {}),
               },
-              { signal: stream.abort.signal, timeouts: this.streamTimeouts },
+              {
+                signal: stream.abort.signal,
+                timeouts: this.streamTimeouts,
+                stream: useStreaming,
+              },
             )
             for await (const chunk of generator) {
               if (

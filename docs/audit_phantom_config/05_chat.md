@@ -22,8 +22,8 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 | `conversation_id` | 隐式 | 有 | 同上 `:13` | 存在则续写；加锁防并发（`status='replying'` → 409，`apps/api/src/chat/chat.service.ts:1148-1149`） | 真实 |
 | `model_id` | 输入区模型胶囊（per-request） | 有 | `apps/api/src/chat/chat_validation.ts:17` | `resolveChatModel` 严格校验归属与可用性，失败回落默认并带 `action.route`（`apps/api/src/models/provider_models.service.ts:533-575`） | 真实 |
 | `kb_ids`（≤10） | 输入区知识库选择 | 有 | `.max(10)`（`apps/api/src/chat/chat_validation.ts:16`） | 检索注入 + 引用面板；`mergeKbIds` 二次去重截断（`apps/api/src/chat/project_context.ts:10-22`） | 真实 |
-| `agent_id` | 试运行 / 会话绑定 | 有 | `apps/api/src/chat/chat_validation.ts:15` | 决定系统提示词、技能、工具、知识库装配（`apps/api/src/chat/chat.service.ts:1670-1760`） | 真实 |
-| `project_id` | 项目内对话 | 有 | 同上 `:14` | 项目块 = 指令（≤1000 字符）+ 记忆（随机边界包裹）+ 可读资料摘要（`apps/api/src/chat/project_context.ts:34-70`）；装配点 `apps/api/src/chat/chat.service.ts:1201/1484` | 真实 |
+| `agent_id` | 试运行 / 会话绑定 | 有 | `apps/api/src/chat/chat_validation.ts:15` | 决定系统提示词、技能、工具、知识库装配（`apps/api/src/chat/chat.service.ts:1670-1765`） | 真实 |
+| `project_id` | 项目内对话 | 有 | 同上 `:14` | 项目块 = 指令（≤1000 字符）+ 记忆（随机边界包裹）+ 可读资料摘要（`apps/api/src/chat/project_context.ts:34-70`）；装配点 `apps/api/src/chat/chat.service.ts:1253/1578` | 真实 |
 | `attachment_file_ids`（≤5） | 输入区附件 | 有 | `.max(5)`（`apps/api/src/chat/chat_validation.ts:23`） | 逐文件抽取正文（≤6000 字符，`apps/api/src/files/files_validation.ts:6/139`）拼进用户消息；类型/大小在上传阶段即拒（`apps/api/src/files/files_validation.ts:92-130`） | 真实 |
 | 停止生成 | 停止按钮 | `POST /conversations/:id/stop` + `message_id` | `stopConversationSchema`（`apps/api/src/chat/chat.controller.ts:235-246`） | 落库 `stopped` 并中断流 | 真实 |
 | 失败重试 | 助手消息失败态 | `POST /conversations/:id/messages/:message_id/retry` | 同路由（`apps/api/src/chat/chat.controller.ts:249-251`） | 仅允许失败消息重试，重建 prompt 与预算预留 | 真实 |
@@ -52,7 +52,7 @@ grep -n "write('done'" -A 12 apps/api/src/chat/chat.service.ts
 
 1. **幂等**：`idempotencyKey` + 请求体哈希（含 project/agent/model/attachments/kb），重放返回既有结果而不是二次扣费（`apps/api/src/chat/chat.service.ts:1088-1101`）。
 2. **预算预留**：出站前 `reserveBudget`，失败回滚；预算读取在 `apps/api/src/usage/budget.ts:103-112`（与嵌入/重排同源同一列，见 07）。
-3. **敏感词过滤**：输入侧先过滤（`apps/api/src/chat/chat.service.ts:663-669` 读设置），命中写审计但原文不入库。
+3. **敏感词过滤**：输入侧先过滤（`apps/api/src/chat/chat.service.ts:666-670` 读设置），命中写审计但原文不入库。
 4. **流式失败可恢复**：状态机 `pending→replying→complete/stopped/failed`，断连后消息保持可重试，不产生半截消息。
 5. **上下文装配顺序**：全局指令 → 智能体提示 → 技能块 → 项目块 → 检索块 → 历史 → 当前输入（`apps/api/src/chat/chat.service.ts:1722-1735`），超预算从最旧历史开始丢。
 6. **无"假完成"**：SSE `done` 事件携带 `outcome`（completed/failed/stopped，`apps/api/src/chat/chat.service.ts:2773-2786`），前端按事件判完成，不看 HTTP 200。

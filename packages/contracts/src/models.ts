@@ -128,6 +128,9 @@ export const CAPABILITY_KEYS = [
   'supports_vision',
   'supports_streaming',
   'supports_tools',
+  'max_tokens',
+  'max_batch_size',
+  'max_batch_tokens',
 ] as const
 
 export type ModelCapabilities = {
@@ -144,6 +147,9 @@ export type ModelCapabilities = {
   supports_vision?: boolean
   supports_streaming?: boolean
   supports_tools?: boolean
+  max_tokens?: number
+  max_batch_size?: number
+  max_batch_tokens?: number
 }
 
 export type SuggestedModelType = 'embedding' | 'rerank' | 'chat'

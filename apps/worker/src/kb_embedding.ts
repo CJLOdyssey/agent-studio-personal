@@ -51,6 +51,10 @@ export interface EmbeddingModelConnection {
   apiKey: string
   /** `capabilities.max_tokens`：单条输入的最大 token 数；未配置时为 null。 */
   maxTokens: number | null
+  /** `capabilities.max_batch_size`：单请求最多条数；未配置时为 null。 */
+  maxBatchSize: number | null
+  /** `capabilities.max_batch_tokens`：单请求合计 token 上限；未配置时为 null。 */
+  maxBatchTokens: number | null
 }
 
 export interface EmbedTextsCall {
@@ -205,14 +209,67 @@ export async function loadEmbeddingModelConnection(input: {
     baseUrl,
     apiKey,
     maxTokens: readMaxTokens(row.capabilities),
+    maxBatchSize: readPositiveIntCapability(
+      row.capabilities,
+      'max_batch_size',
+      EMBED_BATCH_HARD_MAX,
+    ),
+    maxBatchTokens: readPositiveIntCapability(row.capabilities, 'max_batch_tokens', 10_000_000),
   }
 }
 
 /** 读 `models.capabilities.max_tokens`；缺失或非法返回 null，调用方回落到分块默认值。 */
 export function readMaxTokens(capabilities: unknown): number | null {
+  return readPositiveIntCapability(capabilities, 'max_tokens', Number.MAX_SAFE_INTEGER)
+}
+
+/** 读嵌入能力里的正整数键；缺失、非法或超上限一律返回 null（调用方回落默认值）。 */
+export function readPositiveIntCapability(
+  capabilities: unknown,
+  key: string,
+  hardMax: number,
+): number | null {
   if (!capabilities || typeof capabilities !== 'object') return null
-  const value = (capabilities as Record<string, unknown>).max_tokens
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : null
+  const value = (capabilities as Record<string, unknown>)[key]
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
+  return Math.min(Math.floor(value), hardMax)
+}
+
+/** 单请求条数配置的硬上限（厂商侧最大值按 2048 收敛）。 */
+export const EMBED_BATCH_HARD_MAX = 2048
+
+/** 单请求条数：模型配置优先，其次调用方指定，最后默认 32；不超过硬上限。 */
+export function resolveEmbedBatchCount(maxBatchSize?: number | null, requested?: number): number {
+  const base = requested === undefined ? DEFAULT_EMBED_BATCH_SIZE : Math.floor(requested)
+  const cap =
+    typeof maxBatchSize === 'number' && maxBatchSize > 0
+      ? Math.min(Math.floor(maxBatchSize), EMBED_BATCH_HARD_MAX)
+      : EMBED_BATCH_HARD_MAX
+  return Math.max(1, Math.min(cap, base > 0 ? base : DEFAULT_EMBED_BATCH_SIZE))
+}
+
+/** 按条数与合计 token 双重预算切批；单条即超预算时独占一批，避免空批与死循环。 */
+export function planEmbedBatches(
+  texts: string[],
+  maxCount: number,
+  maxTokens: number | null,
+): string[][] {
+  const batches: string[][] = []
+  let current: string[] = []
+  let tokens = 0
+  for (const text of texts) {
+    const cost = estimateTokens(text)
+    const overTokens = maxTokens !== null && current.length > 0 && tokens + cost > maxTokens
+    if (overTokens || current.length >= maxCount) {
+      batches.push(current)
+      current = []
+      tokens = 0
+    }
+    current.push(text)
+    tokens += cost
+  }
+  if (current.length > 0) batches.push(current)
+  return batches
 }
 
 export function createEmbeddingClient(
@@ -383,6 +440,10 @@ export interface EmbedTextsWithUsageInput {
   source: KbEmbeddingUsageSource
   requestId: string
   batchSize?: number
+  /** 模型 `capabilities.max_batch_size`；优先于 batchSize 生效。 */
+  maxBatchSize?: number | null
+  /** 模型 `capabilities.max_batch_tokens`；单批累计 token 超过即提前拆批。 */
+  maxBatchTokens?: number | null
   timeoutMs?: number
   embedTexts?: EmbedTextsFn
   retryDelaysMs?: readonly number[]
@@ -395,7 +456,7 @@ export interface EmbedTextsWithUsageInput {
 
 export async function embedTextsWithUsage(input: EmbedTextsWithUsageInput): Promise<number[][]> {
   if (input.texts.length === 0) return []
-  const batchSize = Math.max(1, Math.min(64, input.batchSize ?? DEFAULT_EMBED_BATCH_SIZE))
+  const batchSize = resolveEmbedBatchCount(input.maxBatchSize, input.batchSize)
   const timeoutMs = input.timeoutMs ?? DEFAULT_EMBED_TIMEOUT_MS
   const embed =
     input.embedTexts ??
@@ -404,9 +465,11 @@ export async function embedTextsWithUsage(input: EmbedTextsWithUsageInput): Prom
     )
   const retryDelays = input.retryDelaysMs ?? BATCH_RETRY_DELAYS_MS
   const vectors: number[][] = []
-  const totalBatches = Math.ceil(input.texts.length / batchSize)
+  const batches = planEmbedBatches(input.texts, batchSize, input.maxBatchTokens ?? null)
+  const totalBatches = batches.length
+  let completed = 0
   for (let batchIndex = 0; batchIndex < totalBatches; batchIndex += 1) {
-    const batch = input.texts.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize)
+    const batch = batches[batchIndex] ?? []
     const estimatedTokens = batch.reduce((sum, text) => sum + estimateTokens(text), 0)
     await assertEmbeddingBudget(input.pool, input.userId, estimatedTokens)
     let result: EmbedTextsResult | null = null
@@ -463,10 +526,8 @@ export async function embedTextsWithUsage(input: EmbedTextsWithUsageInput): Prom
       usageEstimated,
     })
     vectors.push(...result.vectors)
-    await input.onBatchComplete?.(
-      Math.min(input.texts.length, (batchIndex + 1) * batchSize),
-      input.texts.length,
-    )
+    completed += batch.length
+    await input.onBatchComplete?.(completed, input.texts.length)
   }
   return vectors
 }
