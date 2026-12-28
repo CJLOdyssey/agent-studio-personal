@@ -8,6 +8,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
+// 被 .gitignore 覆盖的一次性目录不随仓库检出，登记它可以，但不能要求它存在。
+const NOT_SHIPPED = new Set(['tmp/'])
 const problems = []
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 
@@ -35,6 +37,7 @@ if (!layoutSection) {
     paths.add(value)
   }
   for (const path of paths) {
+    if (NOT_SHIPPED.has(path)) continue
     if (!existsSync(join(ROOT, path))) {
       problems.push(`README.md 目录结构登记了不存在的路径：${path}`)
     }
