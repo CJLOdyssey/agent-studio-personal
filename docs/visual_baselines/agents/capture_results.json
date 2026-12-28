@@ -12,16 +12,13 @@
     "production_agent_detail_1440_dark",
     "production_agent_detail_390_light",
     "production_agent_detail_390_dark",
-    "production_agent_detail_warning_1440_light",
-    "prototype_agents_list_1440_light",
-    "prototype_agents_list_1440_dark",
-    "prototype_agents_list_390_light",
-    "prototype_agent_create_modal_1440_light",
-    "prototype_agent_detail_1440_light",
-    "prototype_agent_detail_390_light"
+    "production_agent_detail_warning_1440_light"
   ],
   "checks": {
-    "initial_warnings": ["temperature_clamped", "max_tokens_clamped"],
+    "initial_warnings": [
+      "temperature_clamped",
+      "max_tokens_clamped"
+    ],
     "normalized_params": {
       "max_tokens": 4096,
       "temperature": 1.2,

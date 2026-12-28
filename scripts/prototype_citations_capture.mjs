@@ -23,7 +23,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PROTOTYPE =
   process.env.PROTOTYPE_PATH ??
   new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
-const OUT = join(REPO, 'docs/visual_baselines/m3_09')
+const OUT = process.env.PROTOTYPE_SCREENS_OUT ?? join(REPO, 'tmp/prototype_screens/m3_09')
 const CHROMIUM =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
 const STORE_KEY = 'agentstudio.personal.prototype.v1'

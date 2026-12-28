@@ -10,9 +10,7 @@
     "production_notifications_1440_light.png",
     "production_notifications_1440_dark.png",
     "production_notifications_390_light.png",
-    "production_notifications_390_dark.png",
-    "prototype_notifications_1440_light.png",
-    "prototype_notifications_1440_dark.png"
+    "production_notifications_390_dark.png"
   ],
   "checks": {
     "provider_created": {
@@ -160,28 +158,24 @@
     {
       "item": "V-TRL-01",
       "production": "production_trial_done_1440_light.png",
-      "prototype": "docs/visual_baselines/agents/prototype_agent_detail_1440_light.png",
       "status": "difference_logged",
       "detail": "生产为持久化右栏试运行面板（真实 SSE、引用、耗时、Token、sessionStorage 清空），原型为配置/能力/试运行三 Tab 本地模拟；生产改为右栏便于边配置边试运行，记录与审计口径按真实试运行约束落地。"
     },
     {
       "item": "V-TRL-02",
       "production": "production_trial_done_390_light.png",
-      "prototype": "docs/visual_baselines/agents/prototype_agent_detail_390_light.png",
       "status": "difference_logged",
       "detail": "移动端生产以底部抽屉 + FAB 展示试运行，保留输入、停止与清空；原型为 Tab 内联本地模拟。"
     },
     {
       "item": "V-NTF-01",
       "production": "production_notifications_1440_light.png",
-      "prototype": "prototype_notifications_1440_light.png",
       "status": "difference_logged",
       "detail": "生产消息中心按真实通知展示筛选、未读、类型标签与目标状态；目标已删除显示 chip 与点击 toast，不跳转。原型为演示通知列表且含「清理已读」「演示主线」按钮，生产仅保留有 API 契约的「全部标为已读」（清理已读无对应接口，不在本任务范围）。"
     },
     {
       "item": "V-NTF-02",
       "production": "production_notifications_390_dark.png",
-      "prototype": "prototype_notifications_1440_dark.png",
       "status": "difference_logged",
       "detail": "生产增加 390 移动端单列响应式与暗色令牌；原型暗色参考仅验证配色层级。"
     }

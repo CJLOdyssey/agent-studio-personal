@@ -29,6 +29,8 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
     if (process.env[match[1]] === undefined) process.env[match[1]] = value
   }
 }
+const PROTO_OUT = process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/artifacts`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const { createApp } = await import(pathToFileURL(ROOT + '/apps/api/dist/main.js').href)
@@ -749,18 +751,18 @@ async function main() {
       await proto.waitForTimeout(350)
       await proto.locator('[data-workspace-tab="artifacts"]').first().click()
       await proto.waitForTimeout(450)
-      await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_light.png` })
+      await proto.screenshot({ path: `${PROTO_OUT}/prototype_artifacts_list_1440_light.png` })
       results.screenshots.push('prototype_artifacts_list_1440_light.png')
       await proto.evaluate(() => document.body.classList.add('dark'))
       await proto.waitForTimeout(260)
-      await proto.screenshot({ path: `${OUT}/prototype_artifacts_list_1440_dark.png` })
+      await proto.screenshot({ path: `${PROTO_OUT}/prototype_artifacts_list_1440_dark.png` })
       results.screenshots.push('prototype_artifacts_list_1440_dark.png')
       await proto.evaluate(() => document.body.classList.remove('dark'))
       const firstArtifactOpen = proto.locator('[data-artifact-open]').first()
       if ((await firstArtifactOpen.count()) > 0) {
         await firstArtifactOpen.click()
         await proto.waitForTimeout(350)
-        await proto.screenshot({ path: `${OUT}/prototype_artifacts_preview_1440_light.png` })
+        await proto.screenshot({ path: `${PROTO_OUT}/prototype_artifacts_preview_1440_light.png` })
         results.screenshots.push('prototype_artifacts_preview_1440_light.png')
       }
       const protoMobile = await context.newPage()
@@ -772,7 +774,7 @@ async function main() {
         setTimeout(() => document.querySelector('[data-workspace-tab="artifacts"]')?.click(), 120)
       })
       await protoMobile.waitForTimeout(450)
-      await protoMobile.screenshot({ path: `${OUT}/prototype_artifacts_list_390_light.png` })
+      await protoMobile.screenshot({ path: `${PROTO_OUT}/prototype_artifacts_list_390_light.png` })
       results.screenshots.push('prototype_artifacts_list_390_light.png')
       await protoMobile.close()
       await proto.close()

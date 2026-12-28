@@ -8,6 +8,8 @@ const OUT = process.env.M304_VISUAL_OUT ?? '/tmp/agentstudio_visual/m304_prototy
 const PROTOTYPE =
   process.env.M304_PROTOTYPE ??
   new URL('../docs/prototype/prototype_baseline.html', import.meta.url).pathname
+const PROTO_OUT = process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/m3_04`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 const { chromium } = createRequire(ROOT + '/apps/web/package.json')('@playwright/test')
 
@@ -48,7 +50,7 @@ try {
   }
   const shot = async (name) => {
     await page.waitForTimeout(150)
-    await page.screenshot({ path: `${OUT}/${name}.png` })
+    await page.screenshot({ path: `${name.startsWith('prototype') ? PROTO_OUT : OUT}/${name}.png` })
     shots.push(name)
   }
   const matrix = async (base) => {

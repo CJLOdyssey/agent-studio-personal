@@ -13,11 +13,7 @@
     "production_scheduled_archive_paused_1440_light",
     "production_scheduled_list_390_light",
     "production_scheduled_create_custom_390_light",
-    "production_scheduled_list_390_dark",
-    "prototype_scheduled_list_1440_light",
-    "prototype_scheduled_create_1440_light",
-    "prototype_scheduled_history_1440_light",
-    "prototype_scheduled_list_390_light"
+    "production_scheduled_list_390_dark"
   ],
   "checks": {
     "empty_state_honest": {
@@ -190,7 +186,7 @@
     },
     "screenshots_captured": {
       "ok": true,
-      "evidence": "[\"production_scheduled_empty_1440_light\",\"production_scheduled_create_preset_1440_light\",\"production_scheduled_create_custom_1440_light\",\"production_scheduled_paused_1440_light\",\"production_scheduled_history_success_1440_light\",\"production_scheduled_history_failed_1440_light\",\"production_scheduled_list_1440_light\",\"production_scheduled_list_1440_dark\",\"production_scheduled_archive_paused_1440_light\",\"production_scheduled_list_390_light\",\"production_scheduled_create_custom_390_light\",\"production_scheduled_list_390_dark\",\"prototype_scheduled_list_1440_light\",\"prototype_scheduled_create_1440_light\",\"prototype_scheduled_history_1440_light\",\"prototype_scheduled_list_390_light\"]"
+      "evidence": "[\"production_scheduled_empty_1440_light\",\"production_scheduled_create_preset_1440_light\",\"production_scheduled_create_custom_1440_light\",\"production_scheduled_paused_1440_light\",\"production_scheduled_history_success_1440_light\",\"production_scheduled_history_failed_1440_light\",\"production_scheduled_list_1440_light\",\"production_scheduled_list_1440_dark\",\"production_scheduled_archive_paused_1440_light\",\"production_scheduled_list_390_light\",\"production_scheduled_create_custom_390_light\",\"production_scheduled_list_390_dark\"]"
     }
   },
   "worker_runs": [
@@ -244,43 +240,36 @@
   "visual_comparison": [
     {
       "item": "页签头部与说明",
-      "prototype": "说明文案“按执行计划自动生成成果，与手动待办不同；演示环境不会后台自动执行。”+ 新建入口",
       "production": "说明文案“按预设时间自动运行任务，查看下次运行时间与最近运行历史。”+ 右侧“新建定时任务”按钮",
       "verdict": "信息层级一致；生产移除演示环境提示，文案按真实后端能力改写"
     },
     {
       "item": "任务卡片信息架构",
-      "prototype": "单列卡片：状态点 + 名称 + 启用/暂停 pill + 指令摘要 + 项目/执行计划/下次运行元信息 + 运行历史/暂停/更多/立即运行",
       "production": "双列网格卡片：图标 + 名称 + 计划 + 状态 pill + 指令（最多 3 行）+ 下次/上次运行 + 项目/智能体 pill + 立即运行/暂停/运行历史/编辑/删除",
       "verdict": "已登记差异：生产按桌面双列、移动单列布局并展示智能体与上次运行；操作按钮平铺，不提供“更多”折叠菜单"
     },
     {
       "item": "自定义计划",
-      "prototype": "仅 5 个计划预设",
       "production": "5 个预设 + 自定义计划（每天/工作日/每周/每月 + 北京时间 + 周几/日期）",
       "verdict": "按任务条款新增，已登记为对原型的增强差异"
     },
     {
       "item": "新建/编辑弹窗",
-      "prototype": "名称、所属项目、使用的智能体、执行计划、执行指令；默认“每周一 09:00”",
       "production": "任务名称、运行时间（预设/自定义）、关联项目、关联智能体、任务提示词（0/1200 计数）；默认“每天 08:30”",
       "verdict": "字段等价；生产增加字符计数与自定义计划字段，默认预设不同已登记"
     },
     {
       "item": "运行历史弹窗",
-      "prototype": "标题 + 演示运行历史行 + 重试/查看成果按钮",
       "production": "标题“运行历史 · 名称”+ 最近 10 条说明 + 状态/触发/尝试/时间/耗时/错误 + 失败记录“手动重试”；不含假“查看成果”按钮",
       "verdict": "真实实现与原型演示态有结构差异，已登记；生产仅展示真实运行记录与可执行操作"
     },
     {
       "item": "空态/加载/错误态",
-      "prototype": "空态卡片 + 演示提示条",
       "production": "空态文案 + 新建按钮；加载/错误带重试按钮（错误态由集成/组件路径覆盖）",
       "verdict": "一致；生产不渲染演示提示条"
     },
     {
       "item": "响应式",
-      "prototype": "390 宽度单列卡片",
       "production": "390 宽度单列卡片，无横向溢出；1440 双列；暗色主题正常",
       "verdict": "一致；五视口/axe 全量验收由后续全量视觉验收覆盖"
     }

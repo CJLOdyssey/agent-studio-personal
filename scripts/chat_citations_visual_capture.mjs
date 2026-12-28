@@ -24,6 +24,9 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (m) env[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT =
+  process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/chat_citations`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const stamp = Date.now().toString(36)
@@ -532,7 +535,7 @@ async function main() {
     await proto.waitForTimeout(2400)
   }
   const protoShot = async (name) => {
-    await proto.screenshot({ path: `${OUT}/${name}.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${name}.png` })
     results.screenshots.push(name)
   }
   await proto.evaluate(() => {

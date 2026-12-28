@@ -1,5 +1,7 @@
 # 工作台核心 E2E 与原型回归预检报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 - 日期：2026-12-23
 - 范围：M4-06「工作台核心 E2E 与原型 9 条回归预检」
 - 验证方式：本地真实 PostgreSQL 19（pgvector 1.0）、Redis、MinIO、Vault dev、API 构建产物与 Web 生产预览，Playwright Chromium 真实浏览器；登录走真实邮箱验证码接口，业务数据走真实 `/v1` API，无 mock、无预置种子、无演示数据。

@@ -31,18 +31,7 @@
     "production_resources_mcp_390_light",
     "production_resources_mcp_390_dark",
     "production_resource_mcp_batch_1440_light",
-    "production_resource_mcp_oauth_create_1440_light",
-    "prototype_resources_skills_1440_light",
-    "prototype_resources_skills_1440_dark",
-    "prototype_resources_skills_390_light",
-    "prototype_resources_prompts_1440_light",
-    "prototype_resource_prompt_create_1440_light",
-    "prototype_resource_references_1440_light",
-    "prototype_resource_skill_edit_1440_light",
-    "prototype_resources_tools_1440_light",
-    "prototype_resource_tool_create_1440_light",
-    "prototype_resources_mcp_1440_light",
-    "prototype_resource_mcp_create_1440_light"
+    "production_resource_mcp_oauth_create_1440_light"
   ],
   "checks": {
     "seed_resources": {

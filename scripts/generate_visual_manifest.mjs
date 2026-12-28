@@ -229,54 +229,6 @@ const OBSOLETE = [
       '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
     marked_at: '2026-12-25',
   },
-  {
-    path: 'm3_09/prototype_citation_modal_1440_light.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_1440_dark.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_1440_light.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_390_dark.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_citations_390_light.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_no_evidence_1440_dark.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_no_evidence_1440_light.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
-  {
-    path: 'm3_09/prototype_no_evidence_390_light.png',
-    reason:
-      '采集脚本依赖真实后端（本机无 PostgreSQL/Redis）无法重采；颜色体系变更后的现行基线见 token_scale 与 external_standards 组',
-    marked_at: '2026-12-25',
-  },
 ]
 
 function sha256(file) {

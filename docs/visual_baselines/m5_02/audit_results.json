@@ -63,11 +63,7 @@
     "kb_create_modal_1440_light.png",
     "kb_create_modal_390_light.png",
     "tool_create_modal_1440_light.png",
-    "tool_create_modal_390_light.png",
-    "prototype_usage_1440_light.png",
-    "prototype_usage_1440_dark.png",
-    "prototype_usage_390_light.png",
-    "prototype_usage_390_dark.png"
+    "tool_create_modal_390_light.png"
   ],
   "scenarios": {
     "login": {

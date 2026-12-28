@@ -32,6 +32,9 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
     if (process.env[match[1]] === undefined) process.env[match[1]] = value
   }
 }
+const PROTO_OUT =
+  process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/agent_trial_notifications`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const { createApp } = await import(pathToFileURL(ROOT + '/apps/api/dist/main.js').href)
@@ -825,11 +828,11 @@ async function main() {
     await proto.waitForTimeout(500)
     await proto.locator('[data-nav="notifications"]').first().click()
     await proto.waitForTimeout(400)
-    await proto.screenshot({ path: `${OUT}/prototype_notifications_1440_light.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/prototype_notifications_1440_light.png` })
     results.screenshots.push('prototype_notifications_1440_light.png')
     await proto.evaluate(() => document.body.classList.add('dark'))
     await proto.waitForTimeout(250)
-    await proto.screenshot({ path: `${OUT}/prototype_notifications_1440_dark.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/prototype_notifications_1440_dark.png` })
     results.screenshots.push('prototype_notifications_1440_dark.png')
     await proto.close()
   } catch (error) {

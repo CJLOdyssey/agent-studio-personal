@@ -18,13 +18,7 @@
     "production_search_config_search_result_1440_light",
     "production_search_config_search_result_390_light",
     "production_document_disabled_1440_light",
-    "production_document_disabled_390_light",
-    "prototype_search_config_modal_mode_1440_light",
-    "prototype_search_config_modal_mode_1440_dark",
-    "prototype_search_config_modal_mode_390_light",
-    "prototype_search_config_modal_mode_390_dark",
-    "prototype_search_config_modal_limit_1440_light",
-    "prototype_search_config_modal_query_extension_1440_light"
+    "production_document_disabled_390_light"
   ],
   "checks": {
     "settings_summary": "搜索方式\n混合检索\n权重\n向量 0.50 / 全文 0.50\n结果重排\n已开启\n引用上限\n5,000 tokens\n最低相关度\n0.00\n问题优化\n未开启",
@@ -47,7 +41,6 @@
     "doc_disabled": true,
     "no_overflow_production_document_disabled_1440_light": true,
     "no_overflow_production_document_disabled_390_light": true,
-    "prototype_modal": true,
     "no_console_errors": true,
     "no_page_errors": true,
     "no_http_failures": true

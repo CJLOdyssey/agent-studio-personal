@@ -3,7 +3,7 @@
 - 生成时间：2026-12-22（Asia/Shanghai）
 - 对应任务：M2-08（E03）
 - 对照基线：`docs/prototype/prototype_baseline.html`
-- 证据目录：`docs/visual_baselines/m2_08/`（本文档、33 张 V-01/审计截图、`capture_results.json`、`e2e/` 13 张 E2E 截图与 `e2e_results.json`）
+- 证据目录：`docs/visual_baselines/m2_08/`（本文档、生产侧 V-01/审计截图与 `capture_results.json`、`e2e/` E2E 截图与 `e2e_results.json`；原型侧截图 2026-12-28 起不再入库，见第 2 节口径）
 
 ## 1. 环境与范围
 
@@ -15,7 +15,11 @@
 
 ## 2. 截图对照表
 
-| 视图 | 视口 | 主题 | 原型截图 | 生产截图 |
+> 口径（2026-12-28 起）：原型截图不再入库。原型是单文件 HTML，像素随每次设计改动即刻变化，
+> 入库只会沉积成陈旧证据。需要对照时运行对应采集脚本现场生成到 `tmp/prototype_screens/`，
+> 不入版本库；生产截图仍是入库基线，由 `visual-diff` 实时校验。
+
+| 视图 | 视口 | 主题 | 原型（现场生成，不入库） | 生产截图 |
 | --- | --- | --- | --- | --- |
 | 对话首页 | 1440×900 | 亮 | `prototype_chat_home_1440_light.png` | `production_chat_home_1440_light.png` |
 | 对话首页 | 1440×900 | 暗 | `prototype_chat_home_1440_dark.png` | `production_chat_home_1440_dark.png` |

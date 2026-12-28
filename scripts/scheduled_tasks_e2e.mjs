@@ -26,6 +26,9 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (match) env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT =
+  process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/scheduled_tasks`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const platform = await import(pathToFileURL(ROOT + '/packages/platform/dist/index.js').href)
@@ -998,11 +1001,11 @@ async function main() {
     renderWorkspace()
   })
   await proto.waitForTimeout(300)
-  await proto.screenshot({ path: `${OUT}/prototype_scheduled_list_1440_light.png` })
+  await proto.screenshot({ path: `${PROTO_OUT}/prototype_scheduled_list_1440_light.png` })
   results.screenshots.push('prototype_scheduled_list_1440_light')
   await proto.evaluate(() => openTaskModal())
   await proto.waitForTimeout(200)
-  await proto.screenshot({ path: `${OUT}/prototype_scheduled_create_1440_light.png` })
+  await proto.screenshot({ path: `${PROTO_OUT}/prototype_scheduled_create_1440_light.png` })
   results.screenshots.push('prototype_scheduled_create_1440_light')
   await proto.evaluate(() => closeModal())
   await proto.evaluate(() => {
@@ -1010,7 +1013,7 @@ async function main() {
     if (ws.tasks[0]) openTaskHistoryModal(ws.tasks[0].id)
   })
   await proto.waitForTimeout(200)
-  await proto.screenshot({ path: `${OUT}/prototype_scheduled_history_1440_light.png` })
+  await proto.screenshot({ path: `${PROTO_OUT}/prototype_scheduled_history_1440_light.png` })
   results.screenshots.push('prototype_scheduled_history_1440_light')
   await proto.evaluate(() => closeModal())
   await proto.setViewportSize({ width: 390, height: 844 })
@@ -1019,7 +1022,7 @@ async function main() {
     renderWorkspace()
   })
   await proto.waitForTimeout(300)
-  await proto.screenshot({ path: `${OUT}/prototype_scheduled_list_390_light.png` })
+  await proto.screenshot({ path: `${PROTO_OUT}/prototype_scheduled_list_390_light.png` })
   results.screenshots.push('prototype_scheduled_list_390_light')
   await protoContext.close()
 

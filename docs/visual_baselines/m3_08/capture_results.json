@@ -9,11 +9,7 @@
     "production_search_result_rerank_degraded_1440_light",
     "production_search_result_rerank_degraded_1440_dark",
     "production_search_result_rerank_degraded_390_light",
-    "production_search_result_rerank_degraded_390_dark",
-    "prototype_search_result_1440_light",
-    "prototype_search_result_1440_dark",
-    "prototype_search_result_390_light",
-    "prototype_search_result_390_dark"
+    "production_search_result_rerank_degraded_390_dark"
   ],
   "checks": {
     "rerank_done_status": "结果重排完成（搜索结果截图重排-mxyc98uc，候选 3 条，保留 3 条，耗时 11 ms）。",
@@ -32,7 +28,6 @@
     "no_overflow_production_search_result_rerank_degraded_1440_dark": true,
     "no_overflow_production_search_result_rerank_degraded_390_light": true,
     "no_overflow_production_search_result_rerank_degraded_390_dark": true,
-    "prototype_search_test_visible": 1,
     "no_console_errors": true,
     "no_page_errors": true,
     "no_http_failures": true

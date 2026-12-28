@@ -1,5 +1,7 @@
 # 智能体试运行、消息中心与对话清理 UI / V-01 验收报告（M4-08）
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 - 验收日期：2026-12-23
 - 范围：智能体详情试运行面板（真实 SSE、知识库引用、耗时用量、失败可见、仅清浏览器 `sessionStorage`）、消息中心通知跳转与目标已删除提示、90 天对话清理后的通知链接失效提示
 - 证据目录：`docs/visual_baselines/agent_trial_notifications/`（9 张生产截图 + 2 张原型消息中心截图 + `e2e_results.json`）

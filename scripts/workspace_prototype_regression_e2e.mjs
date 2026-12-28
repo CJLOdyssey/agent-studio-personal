@@ -21,6 +21,9 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (match) env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT =
+  process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/workspace_regression`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const stamp = Date.now().toString(36)
@@ -324,7 +327,7 @@ async function main() {
   const shot = async (name) => {
     await dismissToasts()
     await noOverflow(name)
-    await page.screenshot({ path: `${OUT}/${name}.png` })
+    await page.screenshot({ path: `${name.startsWith('prototype') ? PROTO_OUT : OUT}/${name}.png` })
     results.screenshots.push(name)
   }
 

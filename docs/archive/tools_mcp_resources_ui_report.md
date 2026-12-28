@@ -1,5 +1,7 @@
 # M4-13 工具/MCP 资源库 UI 与 V-01 视觉对照报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 - **日期**：2026-12-23
 - **任务**：M4-13 工具/MCP 资源模型、OpenAPI 导入与批量规则
 - **对应验收**：AC-42（技能/提示词/工具/MCP 四类资源管理）、AC-43（工具与 MCP 配置/凭据安全边界）

@@ -1,5 +1,7 @@
 # 工作台待办 UI 与真实链路验证报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 - 日期：2026-12-23
 - 范围：M4-04「待办、重复规则、看板/日历/列表与计数」前端工作台、真实 API/数据库集成与浏览器视觉对照（AC-23、AC-24、V-01）
 - 验证环境：本地真实 PostgreSQL 19（pgvector）、Redis、MinIO、Vault dev、API `apps/api/dist/main.js`（端口 18082）与 Web 生产构建 `vite preview`（端口 14173）；浏览器为 Playwright Chromium；账户经真实邮箱验证码流程注册登录，无 mock、无预置种子、无演示数据。

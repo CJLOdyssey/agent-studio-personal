@@ -1,5 +1,7 @@
 # M4-09 成果、版本、恢复与删除级联 · UI 与验收报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 - 执行日期：2026-12-23（Asia/Shanghai）
 - 任务：M4-09 成果、版本、恢复与删除级联（依赖 M4-07 done）
 - 覆盖验收：AC-29 成果版本、AC-30 成果删除

@@ -23,6 +23,9 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (m) env[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT =
+  process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/kb_search_config`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const stamp = Date.now().toString(36)
@@ -413,20 +416,20 @@ async function main() {
     await proto.setViewportSize({ width: 1440, height: 900 })
     await proto.evaluate(() => setTheme('light'))
     await proto.waitForTimeout(200)
-    await proto.screenshot({ path: `${OUT}/${base}_1440_light.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${base}_1440_light.png` })
     results.screenshots.push(`${base}_1440_light`)
     await proto.evaluate(() => setTheme('dark'))
     await proto.waitForTimeout(200)
-    await proto.screenshot({ path: `${OUT}/${base}_1440_dark.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${base}_1440_dark.png` })
     results.screenshots.push(`${base}_1440_dark`)
     await proto.setViewportSize({ width: 390, height: 844 })
     await proto.evaluate(() => setTheme('light'))
     await proto.waitForTimeout(200)
-    await proto.screenshot({ path: `${OUT}/${base}_390_light.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${base}_390_light.png` })
     results.screenshots.push(`${base}_390_light`)
     await proto.evaluate(() => setTheme('dark'))
     await proto.waitForTimeout(200)
-    await proto.screenshot({ path: `${OUT}/${base}_390_dark.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${base}_390_dark.png` })
     results.screenshots.push(`${base}_390_dark`)
   }
   await proto.evaluate(() => {
@@ -446,7 +449,9 @@ async function main() {
     await proto.setViewportSize({ width: 1440, height: 900 })
     await proto.evaluate(() => setTheme('light'))
     await proto.waitForTimeout(200)
-    await proto.screenshot({ path: `${OUT}/prototype_search_config_modal_limit_1440_light.png` })
+    await proto.screenshot({
+      path: `${PROTO_OUT}/prototype_search_config_modal_limit_1440_light.png`,
+    })
     results.screenshots.push('prototype_search_config_modal_limit_1440_light')
     await proto.evaluate(() => fgCfgSwitchTab('queryExtension'))
     await proto.waitForTimeout(200)

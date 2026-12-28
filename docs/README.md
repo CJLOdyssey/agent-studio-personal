@@ -14,6 +14,8 @@
 | 新增 / 删除 / 改名 `docs/` 根目录 Markdown | 第 2 节清单，以及开头引用块的根目录份数 |
 | 新增 / 删除 `docs/archive/` 文件 | 开头引用块的 archive 构成（Markdown / JSON / 截图与数据） |
 | 新增一级目录，或移动已有目录 | 根 `README.md` 的「目录结构」表 |
+| 改前端渲染（apps/web 样式/组件/布局/字体令牌） | 同批跑 `pnpm run visual:sync`（构建 → 全屏重采 → 差异摘要 → 登记），把 `docs/visual_baselines/pages` 更新到当前 HEAD；CI 的 `Verify golden matches current rendering` 校验 golden 必须等于 HEAD 渲染（0.5% 比例 / 24 容差吸收跨环境字形噪声），未同步即红 |
+| 需要原型对照截图 | 不入库：运行对应采集脚本写到 `tmp/prototype_screens/`（`PROTOTYPE_SCREENS_OUT` 可覆盖）；`docs/visual_baselines` 下出现 `prototype_*.png` 会被 `check:docs-layout` 判红 |
 | 原型改动并重新登记指纹 | 第 1 节与第 7.1 节的规模数字和 sha256 前缀，两处都要改 |
 | 测试文件需要 mock 已存在 mock 的模块 | 不得内联重复注册：替身统一放 `apps/web/src/test/endpoints_double.ts` 与 `auth_context_double.ts`（单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入，并在 `beforeEach` 调 `resetEndpointsMock()` / `resetAuthDouble()` 复位；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）零豁免，重复内联直接红 |
 

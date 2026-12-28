@@ -14,25 +14,29 @@
 
 ## 2. 截图对照索引
 
-所有截图位于本目录；下表为同业务状态原型/生产配对（生产设置页原型对照见第 3 节）。
+> 口径（2026-12-28 起）：原型截图不再入库。原型是单文件 HTML，像素随每次设计改动即刻变化，
+> 入库只会沉积成陈旧证据。需要对照时运行对应采集脚本现场生成到 `tmp/prototype_screens/`，
+> 不入版本库；生产截图仍是入库基线，由 `visual-diff` 实时校验。
 
-| 对照状态 | 原型截图 | 生产截图 |
+生产截图位于本目录；原型侧不再入库（见上方口径），下表为同业务状态原型/生产配对（生产设置页原型对照见第 3 节）。
+
+| 对照状态 | 原型（现场生成，不入库） | 生产截图 |
 |---|---|---|
-| 模型列表 · 1440×900 · 浅色 | [prototype_models_1440_light.png](./prototype_models_1440_light.png) | [production_models_1440_light.png](./production_models_1440_light.png) |
-| 模型列表 · 1440×900 · 深色 | [prototype_models_1440_dark.png](./prototype_models_1440_dark.png) | [production_models_1440_dark.png](./production_models_1440_dark.png) |
-| 模型列表 · 390×844 · 浅色 | [prototype_models_390_light.png](./prototype_models_390_light.png) | [production_models_390_light.png](./production_models_390_light.png) |
-| 模型列表 · 390×844 · 深色 | [prototype_models_390_dark.png](./prototype_models_390_dark.png) | [production_models_390_dark.png](./production_models_390_dark.png) |
-| 供应商页签 · 1440×900 · 浅色 | [prototype_providers_1440_light.png](./prototype_providers_1440_light.png) | [production_providers_1440_light.png](./production_providers_1440_light.png) |
-| 供应商页签 · 1440×900 · 深色 | [prototype_providers_1440_dark.png](./prototype_providers_1440_dark.png) | [production_providers_1440_dark.png](./production_providers_1440_dark.png) |
-| 供应商页签 · 390×844 · 浅色 | [prototype_providers_390_light.png](./prototype_providers_390_light.png) | [production_providers_390_light.png](./production_providers_390_light.png) |
-| 供应商页签 · 390×844 · 深色 | [prototype_providers_390_dark.png](./prototype_providers_390_dark.png) | [production_providers_390_dark.png](./production_providers_390_dark.png) |
-| 添加供应商弹窗 · 1440×900 · 浅色 | [prototype_add_provider_1440_light.png](./prototype_add_provider_1440_light.png) | [production_add_provider_1440_light.png](./production_add_provider_1440_light.png) |
-| 添加供应商弹窗 · 1440×900 · 深色 | [prototype_add_provider_1440_dark.png](./prototype_add_provider_1440_dark.png) | [production_add_provider_1440_dark.png](./production_add_provider_1440_dark.png) |
-| 添加供应商弹窗 · 390×844 · 浅色 | [prototype_add_provider_390_light.png](./prototype_add_provider_390_light.png) | [production_add_provider_390_light.png](./production_add_provider_390_light.png) |
-| 系统设置（外观）· 1440×900 · 浅色 | [prototype_settings_1440_light.png](./prototype_settings_1440_light.png) | [production_settings_1440_light.png](./production_settings_1440_light.png) |
-| 系统设置（外观）· 1440×900 · 深色 | [prototype_settings_1440_dark.png](./prototype_settings_1440_dark.png) | [production_settings_1440_dark.png](./production_settings_1440_dark.png) |
-| 系统设置（外观）· 390×844 · 浅色 | [prototype_settings_390_light.png](./prototype_settings_390_light.png) | [production_settings_390_light.png](./production_settings_390_light.png) |
-| 系统设置（外观）· 390×844 · 深色 | [prototype_settings_390_dark.png](./prototype_settings_390_dark.png) | [production_settings_390_dark.png](./production_settings_390_dark.png) |
+| 模型列表 · 1440×900 · 浅色 | prototype_models_1440_light.png | [production_models_1440_light.png](./production_models_1440_light.png) |
+| 模型列表 · 1440×900 · 深色 | prototype_models_1440_dark.png | [production_models_1440_dark.png](./production_models_1440_dark.png) |
+| 模型列表 · 390×844 · 浅色 | prototype_models_390_light.png | [production_models_390_light.png](./production_models_390_light.png) |
+| 模型列表 · 390×844 · 深色 | prototype_models_390_dark.png | [production_models_390_dark.png](./production_models_390_dark.png) |
+| 供应商页签 · 1440×900 · 浅色 | prototype_providers_1440_light.png | [production_providers_1440_light.png](./production_providers_1440_light.png) |
+| 供应商页签 · 1440×900 · 深色 | prototype_providers_1440_dark.png | [production_providers_1440_dark.png](./production_providers_1440_dark.png) |
+| 供应商页签 · 390×844 · 浅色 | prototype_providers_390_light.png | [production_providers_390_light.png](./production_providers_390_light.png) |
+| 供应商页签 · 390×844 · 深色 | prototype_providers_390_dark.png | [production_providers_390_dark.png](./production_providers_390_dark.png) |
+| 添加供应商弹窗 · 1440×900 · 浅色 | prototype_add_provider_1440_light.png | [production_add_provider_1440_light.png](./production_add_provider_1440_light.png) |
+| 添加供应商弹窗 · 1440×900 · 深色 | prototype_add_provider_1440_dark.png | [production_add_provider_1440_dark.png](./production_add_provider_1440_dark.png) |
+| 添加供应商弹窗 · 390×844 · 浅色 | prototype_add_provider_390_light.png | [production_add_provider_390_light.png](./production_add_provider_390_light.png) |
+| 系统设置（外观）· 1440×900 · 浅色 | prototype_settings_1440_light.png | [production_settings_1440_light.png](./production_settings_1440_light.png) |
+| 系统设置（外观）· 1440×900 · 深色 | prototype_settings_1440_dark.png | [production_settings_1440_dark.png](./production_settings_1440_dark.png) |
+| 系统设置（外观）· 390×844 · 浅色 | prototype_settings_390_light.png | [production_settings_390_light.png](./production_settings_390_light.png) |
+| 系统设置（外观）· 390×844 · 深色 | prototype_settings_390_dark.png | [production_settings_390_dark.png](./production_settings_390_dark.png) |
 
 ## 3. 差异清单（原因 / 影响页面 / 批准依据）
 

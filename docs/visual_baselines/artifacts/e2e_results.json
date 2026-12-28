@@ -14,11 +14,7 @@
     "production_artifacts_preview_390_dark.png",
     "production_artifacts_more_menu_390_light.png",
     "production_artifacts_editor_1440_light.png",
-    "production_artifacts_history_1440_light.png",
-    "prototype_artifacts_list_1440_light.png",
-    "prototype_artifacts_list_1440_dark.png",
-    "prototype_artifacts_preview_1440_light.png",
-    "prototype_artifacts_list_390_light.png"
+    "production_artifacts_history_1440_light.png"
   ],
   "checks": {
     "project_created": {
@@ -161,42 +157,36 @@
     {
       "item": "V-ART-01",
       "production": "production_artifacts_list_1440_light.png",
-      "prototype": "prototype_artifacts_list_1440_light.png",
       "status": "difference_logged",
       "detail": "生产成果列表使用真实 PostgreSQL 数据、服务端搜索/项目筛选、真实数量页签与服务端版本数；原型为本地演示种子数据。卡片结构、图标、项目/来源/更新时间、摘要与版本信息保持一致；原型历史版本数量口径为旧版本条数，生产按真实版本总数展示并附「当前版本」标识。"
     },
     {
       "item": "V-ART-02",
       "production": "production_artifacts_preview_1440_light.png",
-      "prototype": "prototype_artifacts_preview_1440_light.png",
       "status": "difference_logged",
       "detail": "生产预览保留原型大弹窗、元数据胶囊、Markdown 等宽预览与「删除 / 编辑 / 更多 / 下载 .md」底部操作顺序，移动端保持单行；「更多」菜单向上展开、右对齐且位于视口内，内含真实版本历史入口；另外增加 AI 生成内容隐式标识提示以对应下载文件元数据；来源对象可回跳真实对话/待办/定时任务。"
     },
     {
       "item": "V-ART-03",
       "production": "production_artifacts_history_1440_light.png",
-      "prototype": "prototype_artifacts_list_1440_light.png",
       "status": "difference_logged",
       "detail": "历史版本弹窗沿用原型列表卡、版本胶囊、时间与恢复操作；生产显示服务端 content_chars 与摘要，并标记当前版本不可恢复。原型展示旧版本数量，生产展示真实来源（创建/编辑/恢复）与当前版本状态；恢复语义由后端先补存当前内容再生成新 revision。"
     },
     {
       "item": "V-ART-04",
       "production": "production_artifacts_editor_1440_light.png",
-      "prototype": "prototype_artifacts_list_1440_light.png",
       "status": "difference_logged",
       "detail": "编辑器保留原型名称、项目与 Markdown 文本域，增加字符计数、服务端名称规范提示与 If-Match 版本冲突恢复入口（加载最新内容）。原型本地直接保存；生产显示真实乐观锁冲突提示并保留明确恢复路径。"
     },
     {
       "item": "V-ART-05",
       "production": "production_artifacts_list_390_light.png",
-      "prototype": "prototype_artifacts_list_390_light.png",
       "status": "difference_logged",
       "detail": "390 移动端生产列表单列卡片，弹窗转换为底部抽屉；暗色使用应用主题令牌。原型 390 参考用于核对卡片层叠与留白。"
     },
     {
       "item": "V-ART-06",
       "production": "production_artifacts_empty_1440_light.png",
-      "prototype": "prototype_artifacts_list_1440_light.png",
       "status": "difference_logged",
       "detail": "生产空态仅展示当前账号真实空数据与「新建成果」「去对话生成」入口，不预置演示成果；原型初始工作区含演示种子数据，因此不存在可对照的初始空态图。"
     }

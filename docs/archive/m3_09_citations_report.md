@@ -1,5 +1,7 @@
 # M3-09 引用溯源与上下文装配验收报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 > 执行日期：2026-12-22（Asia/Shanghai）
 > 任务：E03 M3-09 引用溯源与上下文装配（依赖 M3-07～M3-08）
 > 规范依据：D12、D13、D08；AC-37

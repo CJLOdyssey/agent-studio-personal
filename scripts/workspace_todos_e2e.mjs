@@ -23,6 +23,8 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (match) env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT = process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/workspace`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const stamp = Date.now().toString(36)
@@ -727,7 +729,7 @@ async function main() {
     if (mobile) await proto.setViewportSize({ width: 390, height: 844 })
     else await proto.setViewportSize({ width: 1440, height: 900 })
     await proto.waitForTimeout(220)
-    await proto.screenshot({ path: `${OUT}/${name}.png` })
+    await proto.screenshot({ path: `${PROTO_OUT}/${name}.png` })
     results.screenshots.push(name)
   }
   await proto.evaluate(() => {

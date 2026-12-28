@@ -1,5 +1,7 @@
 # M3-07 混合检索、RRF 与搜索配置验收报告
 
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+
 > 执行日期：2026-12-22（Asia/Shanghai）
 > 任务：E03 M3-07 混合检索、RRF 与搜索配置（依赖 M3-03）
 > 规范依据：D12、D07、V-01；AC-34、AC-35

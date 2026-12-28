@@ -15,13 +15,7 @@
     "production_workspace_board_390_light",
     "production_workspace_drawer_390_light",
     "production_workspace_calendar_390_light",
-    "production_workspace_list_after_390_light",
-    "prototype_workspace_list_1440_light",
-    "prototype_workspace_list_390_light",
-    "prototype_workspace_board_1440_light",
-    "prototype_workspace_calendar_1440_light",
-    "prototype_workspace_create_1440_light",
-    "prototype_workspace_drawer_1440_light"
+    "production_workspace_list_after_390_light"
   ],
   "checks": {
     "initial_open_summary": {

@@ -25,6 +25,8 @@ for (const line of readFileSync(ROOT + '/.env.test', 'utf8').split('\n')) {
   const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
   if (m) env[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '')
 }
+const PROTO_OUT = process.env.PROTOTYPE_SCREENS_OUT ?? `${ROOT}/tmp/prototype_screens/m5_02`
+mkdirSync(PROTO_OUT, { recursive: true })
 mkdirSync(OUT, { recursive: true })
 
 const stamp = Date.now().toString(36)
@@ -1059,7 +1061,7 @@ async function capturePrototypeUsage() {
     await page.evaluate((theme) => setTheme(theme), target.theme)
     await page.waitForTimeout(220)
     const name = `prototype_usage_${target.key}.png`
-    await page.screenshot({ path: `${OUT}/${name}`, fullPage: true, animations: 'disabled' })
+    await page.screenshot({ path: `${PROTO_OUT}/${name}`, fullPage: true, animations: 'disabled' })
     results.screenshots.push(name)
   }
   await context.close()

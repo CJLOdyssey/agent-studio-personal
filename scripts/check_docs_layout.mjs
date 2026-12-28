@@ -150,6 +150,21 @@ if (!latest) {
   }
 }
 
+// 7. 原型截图不得进入视觉基线库。
+//    口径：原型是单文件 HTML，像素随每次设计改动即刻变化，入库只会沉积成陈旧证据。
+//    采集脚本统一写到 tmp/prototype_screens/（不入版本库），见 docs/visual_baselines/m2_07 第 2 节。
+const baselineShots = readdirSync(join(ROOT, 'docs/visual_baselines'), {
+  recursive: true,
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isFile() && /^prototype_.*\.(png|jpe?g|webp)$/i.test(entry.name))
+  .map((entry) => entry.parentPath ?? entry.path)
+if (baselineShots.length > 0) {
+  problems.push(
+    `docs/visual_baselines 下出现 ${baselineShots.length} 张原型截图（原型截图不入基线库）：${baselineShots.slice(0, 3).join('、')}`,
+  )
+}
+
 if (problems.length > 0) {
   console.error(`docs 布局与索引校验失败（${problems.length} 项）：`)
   for (const problem of problems) console.error(`  - ${problem}`)
