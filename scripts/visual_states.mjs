@@ -23,7 +23,7 @@ import { BASE_URL, REGISTRY, preparePage } from './visual_screens.mjs'
 
 const STEP_TIMEOUT_MS = 5000
 export const ENTRY_KEYS = ['local_storage', 'fixture', 'stub', 'steps', 'ready']
-export const STEP_KEYS = ['click', 'wait_for', 'wait']
+export const STEP_KEYS = ['click', 'scroll_to', 'wait_for', 'wait']
 
 /**
  * 大体积数据夹具：放脚本里而不是 screens.json，避免注册表被样例数据淹没。
@@ -123,7 +123,119 @@ const RESOURCE_TOOL_DETAIL = {
   last_error_code: null,
 }
 
-export const STATE_FIXTURES = {
+const PROMPT_TEMPLATE_RESOURCE = {
+  id: 'r-prompt-1',
+  type: 'prompt',
+  name: '周报生成模板',
+  status: 'enabled',
+  description: '按主题与读者整理周报结构，先给结论再列进展与风险。',
+  content: '请围绕 {{topic}} 为 {{audience}} 输出一份结构清晰的周报。',
+  reference_count: 1,
+  version: 5,
+  created_at: '2026-12-01T08:00:00.000Z',
+  updated_at: '2026-12-05T08:00:00.000Z',
+}
+
+const PROMPT_VERSIONS = {
+  items: [
+    {
+      version: 5,
+      created_at: '2026-12-05T08:00:00.000Z',
+      is_current: true,
+      name: '周报生成模板',
+      preview:
+        '请围绕 {{topic}} 为 {{audience}} 输出一份结构清晰的周报，先给结论再列进展、风险与下周计划。',
+    },
+    {
+      version: 4,
+      created_at: '2026-12-04T08:00:00.000Z',
+      is_current: false,
+      name: '周报生成模板',
+      preview: '请围绕 {{topic}} 输出周报，按进展、风险、下周计划三部分组织内容。',
+    },
+    {
+      version: 3,
+      created_at: '2026-12-03T08:00:00.000Z',
+      is_current: false,
+      name: '周报生成模板',
+      preview: '请围绕 {{topic}} 输出周报，控制在三条要点以内。',
+    },
+  ],
+  next_cursor: null,
+}
+
+const PROMPT_VERSION_5 = {
+  version: 5,
+  created_at: '2026-12-05T08:00:00.000Z',
+  is_current: true,
+  name: '周报生成模板',
+  description: '按主题与读者整理周报结构，先给结论再列进展与风险。',
+  content:
+    '请围绕 {{topic}} 为 {{audience}} 输出一份结构清晰的周报，先给结论再列进展、风险与下周计划。',
+}
+
+const PROMPT_VERSION_3 = {
+  version: 3,
+  created_at: '2026-12-03T08:00:00.000Z',
+  is_current: false,
+  name: '周报生成模板',
+  description: '按主题与读者整理周报结构，先给结论再列进展与风险。',
+  content: '请围绕 {{topic}} 输出周报，控制在三条要点以内。',
+}
+
+const AGENT_PROMPT_BASE = {
+  id: 'a1',
+  name: '资料整理助手',
+  description: '整理会议纪要并生成待办',
+  status: 'active',
+  created_at: '2026-12-01T00:00:00.000Z',
+  updated_at: '2026-12-06T00:00:00.000Z',
+  system_prompt: '你是资料整理助手，负责把会议纪要整理成结构化待办，并标注负责人和截止时间。',
+  model_id: 'm1',
+  model_params: {
+    thinking_level: null,
+    temperature: 0.7,
+    max_tokens: 2048,
+    context_tier: null,
+  },
+  history_turns: 6,
+  kb_ids: ['kb1'],
+  skill_ids: [],
+  tool_ids: [],
+  mcp_ids: [],
+  version: 3,
+  warnings: [],
+}
+
+const PROMPT_BINDING_STUBS = {
+  '/v1/resources?type=prompt&status=enabled': {
+    items: [PROMPT_TEMPLATE_RESOURCE],
+    next_cursor: null,
+  },
+  '/v1/resources/r-prompt-1/versions': PROMPT_VERSIONS,
+  '/v1/resources/r-prompt-1/versions/5': PROMPT_VERSION_5,
+  '/v1/resources/r-prompt-1/versions/3': PROMPT_VERSION_3,
+}
+
+const STATE_FIXTURES = {
+  agent_prompt_bound: {
+    '/v1/agents/a1': {
+      ...AGENT_PROMPT_BASE,
+      prompt_id: 'r-prompt-1',
+      prompt_version: 5,
+      prompt_latest_version: 5,
+    },
+    ...PROMPT_BINDING_STUBS,
+  },
+  agent_prompt_upgrade: {
+    '/v1/agents/a1': {
+      ...AGENT_PROMPT_BASE,
+      prompt_id: 'r-prompt-1',
+      prompt_version: 3,
+      prompt_latest_version: 5,
+    },
+    ...PROMPT_BINDING_STUBS,
+  },
   notifications_populated: {
     '/v1/notifications': {
       items: [
@@ -586,6 +698,9 @@ export async function applyStateEntry(page, entry, errors) {
     try {
       if (step.click !== undefined) {
         await toLocator(page, step.click).click({ timeout: STEP_TIMEOUT_MS })
+      } else if (step.scroll_to !== undefined) {
+        await toLocator(page, step.scroll_to).scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT_MS })
+        await page.evaluate(() => window.scrollBy({ top: -12, left: 0 }))
       } else if (step.wait_for !== undefined) {
         await waitFor(page, step.wait_for)
       } else if (step.wait !== undefined) {

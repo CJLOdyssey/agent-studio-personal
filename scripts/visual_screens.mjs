@@ -299,6 +299,8 @@ const AGENT_DETAIL = {
   kb_ids: ['kb1'],
   skill_ids: [],
   prompt_id: null,
+  prompt_version: null,
+  prompt_latest_version: null,
   tool_ids: [],
   mcp_ids: [],
   version: 1,
@@ -470,8 +472,11 @@ export async function installStubs(page, overrides = {}, { anonymous = false } =
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/v1/**', async (route) => {
     const request = route.request()
-    const path = new URL(request.url()).pathname
-    // 关键态需要的特定应答优先于默认夹具：路径名精确命中，查询串不参与匹配。
+    const url = new URL(request.url())
+    const path = url.pathname
+    // 关键态需要的特定应答优先于默认夹具：先匹配带查询串的精确键，再退回纯路径匹配。
+    const pathWithQuery = `${path}${url.search}`
+    if (Object.hasOwn(overrides, pathWithQuery)) return json(route, overrides[pathWithQuery])
     if (Object.hasOwn(overrides, path)) return json(route, overrides[path])
     if (path === '/v1/auth/refresh') {
       if (anonymous) return json(route, { detail: 'unauthenticated' }, 401)
@@ -485,7 +490,15 @@ export async function installStubs(page, overrides = {}, { anonymous = false } =
     if (path === '/v1/agents') return json(route, list(AGENTS))
     if (path === '/v1/knowledge-bases') return json(route, list(KNOWLEDGE_BASES))
     if (path === '/v1/kb-folders') return json(route, list([]))
-    if (path === '/v1/resources') return json(route, list(RESOURCES))
+    if (path === '/v1/resources') {
+      const type = url.searchParams.get('type')
+      const status = url.searchParams.get('status')
+      const items = RESOURCES.filter(
+        (item) =>
+          (!type || item.type === type) && (!status || item.status === status),
+      )
+      return json(route, list(items))
+    }
     if (path === '/v1/projects') return json(route, list(PROJECTS))
     if (path === '/v1/conversations') return json(route, list(CONVERSATIONS))
     if (path === '/v1/todos') return json(route, list(TODOS))

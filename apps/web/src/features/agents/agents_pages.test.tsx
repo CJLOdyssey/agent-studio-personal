@@ -34,6 +34,9 @@ const removeAgent = vi.mocked(agentsApi.remove)
 const listKbs = vi.mocked(kbApi.list)
 const listModels = vi.mocked(modelsApi.listModels)
 const listResources = vi.mocked(resourcesApi.list)
+const listVersions = vi.mocked(resourcesApi.listVersions)
+const getVersion = vi.mocked(resourcesApi.getVersion)
+const upgradePrompt = vi.mocked(agentsApi.upgradePrompt)
 
 const richModel: Model = {
   id: 'model-rich',
@@ -99,6 +102,8 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     tool_ids: [],
     mcp_ids: [],
     prompt_id: null,
+    prompt_version: null,
+    prompt_latest_version: null,
     version: 2,
     created_at: '2026-12-20T08:00:00.000Z',
     updated_at: '2026-12-21T09:00:00.000Z',
@@ -217,6 +222,25 @@ beforeEach(() => {
               ],
               last_test_status: 'succeeded',
             },
+          },
+        ],
+        next_cursor: null,
+      } as never
+    }
+    if (query?.type === 'prompt') {
+      return {
+        items: [
+          {
+            id: 'prompt-1',
+            type: 'prompt',
+            name: '周报模板',
+            description: '按主题生成周报',
+            content: '请围绕 {{topic}} 输出周报。',
+            status: 'enabled',
+            reference_count: 1,
+            version: 5,
+            created_at: '2026-12-20T08:00:00.000Z',
+            updated_at: '2026-12-22T08:00:00.000Z',
           },
         ],
         next_cursor: null,
@@ -624,5 +648,139 @@ describe('AgentDetailPage', () => {
     expect(screen.getByLabelText('智能体说明')).toHaveValue('第二次修改')
     expect(updateAgent.mock.calls[1]![2]).toBe(3)
     await waitFor(() => expect(screen.getByRole('button', { name: '已保存' })).toBeInTheDocument())
+  })
+})
+
+describe('AgentDetailPage prompt template binding', () => {
+  const versionItems = [
+    {
+      version: 5,
+      created_at: '2026-12-22T08:00:00.000Z',
+      is_current: true,
+      name: '周报模板',
+      preview: '请围绕 {{topic}} 输出周报（v5）。',
+    },
+    {
+      version: 3,
+      created_at: '2026-12-21T08:00:00.000Z',
+      is_current: false,
+      name: '周报模板',
+      preview: '请围绕 {{topic}} 输出周报（v3）。',
+    },
+  ]
+
+  it('binds an enabled prompt template with its latest version and shows version history', async () => {
+    const user = userEvent.setup()
+    const bound = makeAgent({
+      prompt_id: 'prompt-1',
+      prompt_version: 5,
+      prompt_latest_version: 5,
+      version: 3,
+    })
+    listVersions.mockResolvedValue({ items: versionItems, next_cursor: null } as never)
+    getVersion.mockResolvedValue({
+      version: 5,
+      created_at: '2026-12-22T08:00:00.000Z',
+      is_current: true,
+      name: '周报模板',
+      description: '按主题生成周报',
+      content: '请围绕 {{topic}} 输出周报（v5 完整正文）。',
+    } as never)
+    updateAgent.mockResolvedValue(bound)
+    getAgent.mockResolvedValue(makeAgent())
+    renderAt('/agents/agent-1')
+    expect(await screen.findByRole('heading', { name: '需求分析助手' })).toBeInTheDocument()
+
+    const select = await screen.findByLabelText('提示词模板')
+    expect(select).toHaveValue('')
+    await user.selectOptions(select, 'prompt-1')
+
+    await waitFor(() =>
+      expect(updateAgent).toHaveBeenCalledWith(
+        'agent-1',
+        { prompt_id: 'prompt-1', prompt_version: 5 },
+        2,
+      ),
+    )
+    expect(await screen.findByText(/已绑定 v5 · 模板现有 v5/)).toBeInTheDocument()
+    expect(screen.getByText('已是最新版本')).toBeInTheDocument()
+    expect(listVersions).toHaveBeenCalledWith('prompt-1')
+    expect(getVersion).toHaveBeenCalledWith('prompt-1', 5)
+    expect(
+      within(await screen.findByLabelText('提示词模板版本列表')).getByText('当前版本'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText('请围绕 {{topic}} 输出周报（v5 完整正文）。'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the stale prompt version and upgrades explicitly after confirmation', async () => {
+    const user = userEvent.setup()
+    const stale = makeAgent({
+      prompt_id: 'prompt-1',
+      prompt_version: 3,
+      prompt_latest_version: 5,
+      version: 4,
+    })
+    const upgraded = makeAgent({
+      prompt_id: 'prompt-1',
+      prompt_version: 5,
+      prompt_latest_version: 5,
+      version: 5,
+    })
+    getAgent.mockResolvedValueOnce(stale).mockResolvedValue(upgraded)
+    listVersions.mockResolvedValue({ items: versionItems, next_cursor: null } as never)
+    getVersion.mockResolvedValue({
+      version: 3,
+      created_at: '2026-12-21T08:00:00.000Z',
+      is_current: false,
+      name: '周报模板',
+      description: '按主题生成周报',
+      content: '请围绕 {{topic}} 输出周报（v3）。',
+    } as never)
+    upgradePrompt.mockResolvedValue({ from: 3, to: 5 })
+
+    renderAt('/agents/agent-1')
+    expect(await screen.findByText(/已绑定 v3 · 模板现有 v5/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '升级到 v5' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/从 v3 升级到 v5/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '升级到 v5' }))
+
+    await waitFor(() => expect(upgradePrompt).toHaveBeenCalledWith('agent-1'))
+    expect(await screen.findByText('已升级到 v5')).toBeInTheDocument()
+    expect(await screen.findByText(/已绑定 v5 · 模板现有 v5/)).toBeInTheDocument()
+    expect(screen.getByText('已是最新版本')).toBeInTheDocument()
+  })
+
+  it('unbinds the prompt template and reports binding failures inline', async () => {
+    const user = userEvent.setup()
+    getAgent.mockResolvedValue(
+      makeAgent({
+        prompt_id: 'prompt-1',
+        prompt_version: 5,
+        prompt_latest_version: 5,
+      }),
+    )
+    listVersions.mockResolvedValue({ items: versionItems, next_cursor: null } as never)
+    getVersion.mockResolvedValue({
+      version: 5,
+      created_at: '2026-12-22T08:00:00.000Z',
+      is_current: true,
+      name: '周报模板',
+      description: '按主题生成周报',
+      content: '请围绕 {{topic}} 输出周报（v5）。',
+    } as never)
+    updateAgent.mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND', '提示词模板不存在或不可用'))
+    renderAt('/agents/agent-1')
+    expect(await screen.findByTestId('prompt-binding-status')).toHaveTextContent('已绑定 v5')
+    const select = await screen.findByLabelText('提示词模板')
+    await user.selectOptions(select, '')
+    expect(await screen.findByText('提示词模板不存在或不可用')).toBeInTheDocument()
+    expect(updateAgent).toHaveBeenCalledWith(
+      'agent-1',
+      { prompt_id: null, prompt_version: null },
+      2,
+    )
   })
 })

@@ -116,10 +116,12 @@ describe('visual pages registry', () => {
       expect(screenNames.has(state.name), `${state.name} 与屏重名`).toBe(false)
       seen.add(state.name)
       const base = screen?.route ?? ''
+      const concreteRoute = new RegExp(`^${base.replace(/:[^/]+/g, '[^/]+')}$`)
       const routeOk =
         state.route === base ||
         state.route.startsWith(`${base}/`) ||
-        state.route.startsWith(`${base}?`)
+        state.route.startsWith(`${base}?`) ||
+        concreteRoute.test(state.route)
       expect(routeOk, `${state.name} 的 ${state.route} 不在 ${state.screen} 路由下`).toBe(true)
       for (const width of stateWidths(state)) {
         expect(registry.widths.includes(width), `${state.name} 的档位 ${width} 未登记`).toBe(true)

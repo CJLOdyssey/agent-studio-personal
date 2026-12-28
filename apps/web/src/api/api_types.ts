@@ -191,6 +191,8 @@ export interface Agent {
   kb_ids?: Array<string>
   skill_ids?: Array<string>
   prompt_id?: string | null
+  prompt_version?: number | null
+  prompt_latest_version?: number | null
   version: number
   created_at?: string
   updated_at?: string
@@ -201,6 +203,28 @@ export interface Agent {
     code: string
     message: string
   }>
+}
+
+export interface ResourceVersionSummary {
+  version: number
+  created_at: string
+  is_current: boolean
+  name: string
+  preview: string
+}
+
+export interface ResourceVersionDetail {
+  version: number
+  created_at: string
+  is_current: boolean
+  name: string
+  description: string | null
+  content: string
+}
+
+export interface PromptUpgradeResult {
+  from: number | null
+  to: number
 }
 
 export interface Resource {
@@ -731,6 +755,9 @@ export interface components {
     Document: Document
     Chunk: Chunk
     Agent: Agent
+    ResourceVersionSummary: ResourceVersionSummary
+    ResourceVersionDetail: ResourceVersionDetail
+    PromptUpgradeResult: PromptUpgradeResult
     Resource: Resource
     AgentReference: AgentReference
     Project: Project
@@ -1732,6 +1759,7 @@ export interface operations {
   kb_ids?: Array<string>
   skill_ids?: Array<string>
   prompt_id?: string | null
+  prompt_version?: number | null
   tool_ids?: Array<string>
   mcp_ids?: Array<string>
 }
@@ -1745,6 +1773,14 @@ export interface operations {
     body: undefined
     response: void
     responses: { '204': void; default: Error }
+  }
+  'POST /agents/{id}/prompt-upgrade': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: PromptUpgradeResult
+    responses: { '200': PromptUpgradeResult; '404': Error; '409': Error; default: Error }
   }
   'POST /agents/{id}/trial': {
     path: { id: string }
@@ -1822,6 +1858,26 @@ export interface operations {
     body: undefined
     response: void
     responses: { '204': void; '404': Error; default: Error }
+  }
+  'GET /resources/{id}/versions': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: {
+  items: Array<ResourceVersionSummary>
+}
+    responses: { '200': {
+  items: Array<ResourceVersionSummary>
+}; '400': Error; '404': Error; default: Error }
+  }
+  'GET /resources/{id}/versions/{version}': {
+    path: { id: string; version: number }
+    query: {}
+    headers: {}
+    body: undefined
+    response: ResourceVersionDetail
+    responses: { '200': ResourceVersionDetail; '400': Error; '404': Error; default: Error }
   }
   'GET /resources/{id}/references': {
     path: { id: string }

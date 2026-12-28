@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 import ui from '../../components/ui/ui.module.css'
+import { AgentPromptTemplateSection } from './agent_prompt_template_section'
 import { AgentTrialPanel } from './agent_trial_panel'
 import styles from './agents.module.css'
 import {
@@ -744,6 +745,8 @@ export function AgentDetailPage() {
               </div>
             </div>
 
+            <AgentPromptTemplateSection agent={agent} />
+
             <div className={styles.section}>
               <div className={styles.sectionHead}>
                 <h2 className={styles.sectionTitle}>知识库绑定</h2>
@@ -1098,6 +1101,16 @@ export function AgentDetailPage() {
                     {draft.system_prompt.trim()
                       ? `${Array.from(draft.system_prompt).length} 字`
                       : '未填写'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>提示词模板</dt>
+                  <dd>
+                    {agent.prompt_id
+                      ? agent.prompt_version !== null && agent.prompt_version !== undefined
+                        ? `已绑定 v${agent.prompt_version}`
+                        : '已绑定'
+                      : '未绑定'}
                   </dd>
                 </div>
               </dl>

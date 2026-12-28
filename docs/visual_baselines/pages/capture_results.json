@@ -1191,6 +1191,78 @@
       "innerWidth": 390,
       "horizontal_overflow": false,
       "errors": []
+    },
+    {
+      "state": "agent_prompt_bound",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 1440,
+      "height": 900,
+      "file": "agent_prompt_bound_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agent_prompt_bound",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 1024,
+      "height": 768,
+      "file": "agent_prompt_bound_1024.png",
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agent_prompt_bound",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 390,
+      "height": 844,
+      "file": "agent_prompt_bound_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agent_prompt_upgrade",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 1440,
+      "height": 900,
+      "file": "agent_prompt_upgrade_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agent_prompt_upgrade",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 1024,
+      "height": 768,
+      "file": "agent_prompt_upgrade_1024.png",
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agent_prompt_upgrade",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "width": 390,
+      "height": 844,
+      "file": "agent_prompt_upgrade_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
     }
   ]
 }

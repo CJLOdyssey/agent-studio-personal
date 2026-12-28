@@ -2545,6 +2545,13 @@ paths:
                     - string
                     - 'null'
                   format: uuid
+                  description: 绑定的提示词模板资源 id；换模板未给 prompt_version 时取当时最新版本
+                prompt_version:
+                  type:
+                    - integer
+                    - 'null'
+                  minimum: 1
+                  description: 绑定的提示词模板版本；需先存在且属于当前用户，同时给 prompt_id 时校验版本存在
                 tool_ids:
                   type: array
                   maxItems: 20
@@ -2577,6 +2584,26 @@ paths:
       responses:
         '204':
           description: 已删除
+        default:
+          $ref: '#/components/responses/Error'
+  /agents/{id}/prompt-upgrade:
+    post:
+      tags:
+        - Agents
+      summary: 将提示词模板绑定升级到模板当前最新版本
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptUpgradeResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Error'
   /agents/{id}/trial:
@@ -2785,6 +2812,59 @@ paths:
       responses:
         '204':
           description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+  /resources/{id}/versions:
+    get:
+      tags:
+        - Resources
+      summary: 提示词模板版本摘要列表（最新版本 is_current=true）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ResourceVersionSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+  /resources/{id}/versions/{version}:
+    get:
+      tags:
+        - Resources
+      summary: 提示词模板单版正文（只读）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceVersionDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         default:
@@ -5565,6 +5645,18 @@ components:
             - string
             - 'null'
           format: uuid
+        prompt_version:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: 绑定时锁定的提示词模板版本
+        prompt_latest_version:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: 已绑定模板当前最新版本，用于判断是否可升级
         version:
           type: integer
         created_at:
@@ -5601,6 +5693,69 @@ components:
                 type: string
               message:
                 type: string
+    ResourceVersionSummary:
+      type: object
+      required:
+        - version
+        - created_at
+        - is_current
+        - name
+        - preview
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+        name:
+          type: string
+        preview:
+          type: string
+    ResourceVersionDetail:
+      type: object
+      required:
+        - version
+        - created_at
+        - is_current
+        - name
+        - description
+        - content
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        content:
+          type: string
+    PromptUpgradeResult:
+      type: object
+      required:
+        - from
+        - to
+      properties:
+        from:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: 升级前绑定的版本；未绑定版本时为 null
+        to:
+          type: integer
+          minimum: 1
+          description: 升级后的版本（模板当前最新版本）
     Resource:
       type: object
       required:

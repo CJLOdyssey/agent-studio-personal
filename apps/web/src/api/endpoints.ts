@@ -51,12 +51,15 @@ export type AgentList = operations['GET /agents']['response']
 export type AgentCreateBody = operations['POST /agents']['body']
 export type AgentUpdateBody = operations['PATCH /agents/{id}']['body']
 export type AgentWarning = NonNullable<Agent['warnings']>[number]
+export type PromptUpgradeResult = components['schemas']['PromptUpgradeResult']
 export type ResourceItem = components['schemas']['Resource']
 export type ResourceList = operations['GET /resources']['response']
 export type ResourceCreateBody = components['schemas']['ResourceCreate']
 export type ResourceUpdateBody = operations['PATCH /resources/{id}']['body']
 export type ResourceBulkBody = operations['POST /resources/bulk']['body']
 export type ResourceReference = components['schemas']['AgentReference']
+export type ResourceVersionSummary = components['schemas']['ResourceVersionSummary']
+export type ResourceVersionDetail = components['schemas']['ResourceVersionDetail']
 export type Project = components['schemas']['Project']
 export type ProjectList = operations['GET /projects']['response']
 export type ProjectFile = components['schemas']['ProjectFile']
@@ -440,6 +443,11 @@ export const agentsApi = {
       'POST /agents/{id}/trial/clear',
       `/v1/agents/${encodeURIComponent(id)}/trial/clear`,
     ),
+  upgradePrompt: (id: string) =>
+    call<'POST /agents/{id}/prompt-upgrade'>(
+      'POST /agents/{id}/prompt-upgrade',
+      `/v1/agents/${encodeURIComponent(id)}/prompt-upgrade`,
+    ),
 }
 
 export const resourcesApi = {
@@ -470,6 +478,16 @@ export const resourcesApi = {
     call<'GET /resources/{id}/references'>(
       'GET /resources/{id}/references',
       `/v1/resources/${encodeURIComponent(id)}/references`,
+    ),
+  listVersions: (id: string) =>
+    call<'GET /resources/{id}/versions'>(
+      'GET /resources/{id}/versions',
+      `/v1/resources/${encodeURIComponent(id)}/versions`,
+    ),
+  getVersion: (id: string, version: number) =>
+    call<'GET /resources/{id}/versions/{version}'>(
+      'GET /resources/{id}/versions/{version}',
+      `/v1/resources/${encodeURIComponent(id)}/versions/${version}`,
     ),
   bulk: (body: ResourceBulkBody) =>
     call<'POST /resources/bulk'>('POST /resources/bulk', '/v1/resources/bulk', { body }),

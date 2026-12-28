@@ -31,7 +31,7 @@ type TodosApiKeys = 'create' | 'get' | 'update' | 'remove' | 'complete' | 'reope
 
 interface EndpointsDouble {
   authApi: Record<AuthApiKeys, Mock>
-  agentsApi: Record<'list' | 'get' | 'create' | 'update' | 'remove', Mock>
+  agentsApi: Record<'list' | 'get' | 'create' | 'update' | 'remove' | 'upgradePrompt', Mock>
   artifactsApi: Record<'list', Mock>
   auditApi: Record<'list' | 'exportCsv', Mock>
   chatApi: Record<ChatApiKeys, Mock>
@@ -116,6 +116,8 @@ interface EndpointsDouble {
     | 'update'
     | 'remove'
     | 'references'
+    | 'listVersions'
+    | 'getVersion'
     | 'bulk'
     | 'test'
     | 'testTool'
@@ -169,7 +171,7 @@ export const endpointsMock: EndpointsDouble = {
     'requestAccountDeletion',
     'cancelAccountDeletion',
   ]),
-  agentsApi: group(['list', 'get', 'create', 'update', 'remove']),
+  agentsApi: group(['list', 'get', 'create', 'update', 'remove', 'upgradePrompt']),
   artifactsApi: group(['list']),
   auditApi: group(['list', 'exportCsv']),
   chatApi: {
@@ -254,6 +256,8 @@ export const endpointsMock: EndpointsDouble = {
     'update',
     'remove',
     'references',
+    'listVersions',
+    'getVersion',
     'bulk',
     'test',
     'testTool',

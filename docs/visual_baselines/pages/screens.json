@@ -142,7 +142,8 @@
         "features/agents/agent_trial_panel.module.css",
         "features/agents/use_agent_trial.ts",
         "features/agents/agents_utils.ts",
-        "features/agents/agents.module.css"
+        "features/agents/agents.module.css",
+        "features/agents/agent_prompt_template_section.tsx"
       ],
       "fixture": "agent_detail",
       "ready": "h1:has-text(\"资料整理助手\")"
@@ -582,6 +583,50 @@
       "entry": {
         "fixture": "audit_logs_populated",
         "ready": "table[aria-label=\"操作记录\"] tbody tr"
+      }
+    },
+    {
+      "name": "agent_prompt_bound",
+      "label": "智能体详情-模板已绑定态",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "agent_prompt_bound",
+        "steps": [
+          {
+            "scroll_to": "[data-testid=\"prompt-template-section\"]"
+          },
+          {
+            "wait_for": "[data-testid=\"prompt-binding-status\"]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent_prompt_upgrade",
+      "label": "智能体详情-模板可升级态",
+      "screen": "agent_detail",
+      "route": "/agents/a1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "agent_prompt_upgrade",
+        "steps": [
+          {
+            "scroll_to": "[data-testid=\"prompt-template-section\"]"
+          },
+          {
+            "wait_for": "[data-testid=\"prompt-binding-status\"]"
+          }
+        ]
       }
     }
   ]

@@ -408,7 +408,7 @@ jobs:
       - name: Browser E2E (real PostgreSQL/Redis/MinIO/Vault/API/Web)
         run: |
           set -euo pipefail
-          mkdir -p /tmp/e2e/workspace /tmp/e2e/workspace_regression /tmp/e2e/project_context /tmp/e2e/artifacts
+          mkdir -p /tmp/e2e/workspace /tmp/e2e/workspace_regression /tmp/e2e/project_context /tmp/e2e/artifacts /tmp/e2e/prompt_binding
           PORT=18082 node --env-file=.env.test apps/api/dist/main.js > /tmp/browser-api.log 2>&1 &
           API_PID=$!
           (cd apps/web && VITE_API_PROXY_TARGET=http://127.0.0.1:18082 ../../node_modules/.bin/vite preview --host 127.0.0.1 --port 14173 > /tmp/browser-web.log 2>&1) &
@@ -431,6 +431,7 @@ jobs:
           WORKSPACE_E2E_OUT=/tmp/e2e/workspace node scripts/workspace_todos_e2e.mjs
           WORKSPACE_REGRESSION_OUT=/tmp/e2e/workspace_regression node scripts/workspace_prototype_regression_e2e.mjs
           PROJECT_CONTEXT_E2E_OUT=/tmp/e2e/project_context node scripts/project_context_e2e.mjs
+          PROMPT_BINDING_E2E_OUT=/tmp/e2e/prompt_binding node scripts/prompt_binding_e2e.mjs
           kill $API_PID
           wait $API_PID 2>/dev/null || true
           ARTIFACTS_E2E_OUT=/tmp/e2e/artifacts node scripts/artifacts_e2e.mjs
