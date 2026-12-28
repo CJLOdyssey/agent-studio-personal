@@ -1,13 +1,20 @@
 {
   "$description": "像素基线覆盖的屏、关键态与「改动文件 → 受影响屏」映射源。CI 只对命中的屏（含其关键态）跑像素 diff，避免每次推送都把全站截一遍。新增页面必须在 screens 登记，新增关键态必须在 states 登记（entry 由 scripts/visual_states.mjs 解释），否则 visual_pages_guard 会红。",
   "version": 2,
-  "widths": [1440, 1024, 390],
+  "widths": [
+    1440,
+    1024,
+    390
+  ],
   "heights": {
     "1440": 900,
     "1024": 768,
     "390": 844
   },
-  "state_widths": [1440, 390],
+  "state_widths": [
+    1440,
+    390
+  ],
   "shared_sources": [
     "components/",
     "styles/",
@@ -24,61 +31,81 @@
       "name": "chat",
       "label": "对话",
       "route": "/chat",
-      "sources": ["features/chat/"]
+      "sources": [
+        "features/chat/"
+      ]
     },
     {
       "name": "workspace",
       "label": "工作台",
       "route": "/workspace",
-      "sources": ["features/workspace/"]
+      "sources": [
+        "features/workspace/"
+      ]
     },
     {
       "name": "agents",
       "label": "智能体",
       "route": "/agents",
-      "sources": ["features/agents/"]
+      "sources": [
+        "features/agents/"
+      ]
     },
     {
       "name": "knowledge",
       "label": "知识库",
       "route": "/knowledge",
-      "sources": ["features/knowledge/"]
+      "sources": [
+        "features/knowledge/"
+      ]
     },
     {
       "name": "resources",
       "label": "资源库",
       "route": "/resources",
-      "sources": ["features/resources/"]
+      "sources": [
+        "features/resources/"
+      ]
     },
     {
       "name": "models",
       "label": "模型服务",
       "route": "/models",
-      "sources": ["features/models/"]
+      "sources": [
+        "features/models/"
+      ]
     },
     {
       "name": "usage",
       "label": "用量统计",
       "route": "/usage",
-      "sources": ["features/usage/"]
+      "sources": [
+        "features/usage/"
+      ]
     },
     {
       "name": "notifications",
       "label": "消息中心",
       "route": "/notifications",
-      "sources": ["features/notifications/"]
+      "sources": [
+        "features/notifications/"
+      ]
     },
     {
       "name": "settings",
       "label": "设置",
       "route": "/settings",
-      "sources": ["pages/settings_page"]
+      "sources": [
+        "pages/settings_page"
+      ]
     },
     {
       "name": "audit",
       "label": "操作记录",
       "route": "/settings/audit",
-      "sources": ["pages/audit_page"]
+      "sources": [
+        "pages/audit_page"
+      ]
     }
   ],
   "states": [
@@ -87,7 +114,10 @@
       "label": "对话 · 侧栏折叠",
       "screen": "chat",
       "route": "/chat",
-      "widths": [1440, 1024],
+      "widths": [
+        1440,
+        1024
+      ],
       "entry": {
         "local_storage": {
           "agentstudio.sidebar_collapsed": "1"
@@ -163,6 +193,266 @@
             "wait_for": "[aria-label=\"待办任务看板\"]"
           }
         ]
+      }
+    },
+    {
+      "name": "chat_thread_populated",
+      "label": "对话 · 会话线程有消息",
+      "screen": "chat",
+      "route": "/chat/c1",
+      "entry": {
+        "fixture": "chat_thread_populated",
+        "ready": "[aria-label=\"对话消息\"]"
+      }
+    },
+    {
+      "name": "chat_model_picker",
+      "label": "对话 · 模型选择面板",
+      "screen": "chat",
+      "route": "/chat",
+      "entry": {
+        "fixture": "configured_models",
+        "steps": [
+          {
+            "click": {
+              "role": "combobox",
+              "name": "选择模型"
+            }
+          }
+        ],
+        "ready": "[role=\"listbox\"][aria-label=\"选择模型\"]"
+      }
+    },
+    {
+      "name": "chat_attach_menu",
+      "label": "对话 · 添加内容菜单",
+      "screen": "chat",
+      "route": "/chat",
+      "entry": {
+        "fixture": "configured_models",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "添加附件或知识库"
+            }
+          }
+        ],
+        "ready": "[role=\"dialog\"][aria-label=\"添加内容\"]"
+      }
+    },
+    {
+      "name": "workspace_todo_drawer",
+      "label": "工作台 · 待办详情抽屉",
+      "screen": "workspace",
+      "route": "/workspace?todo=t1",
+      "entry": {
+        "ready": "[aria-label=\"关闭待办任务详情\"]"
+      }
+    },
+    {
+      "name": "workspace_projects_tab",
+      "label": "工作台 · 项目视图",
+      "screen": "workspace",
+      "route": "/workspace?tab=projects",
+      "entry": {
+        "ready": "[role=\"tablist\"][aria-label=\"我的工作视图\"] [role=\"tab\"][aria-selected=\"true\"]:has-text(\"项目\")"
+      }
+    },
+    {
+      "name": "agents_delete_confirm",
+      "label": "智能体 · 删除确认弹窗",
+      "screen": "agents",
+      "route": "/agents",
+      "entry": {
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "删除"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "删除智能体"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "knowledge_create_dialog",
+      "label": "知识库 · 创建弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge?create=1",
+      "entry": {
+        "fixture": "configured_models",
+        "ready": {
+          "role": "dialog",
+          "name": "创建知识库"
+        }
+      }
+    },
+    {
+      "name": "knowledge_detail_search_tab",
+      "label": "知识库 · 详情搜索测试",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "ready": "#kb-panel-search"
+      }
+    },
+    {
+      "name": "knowledge_upload_dialog",
+      "label": "知识库 · 导入文件弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "导入文件"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "导入文件"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "resources_tools_tab",
+      "label": "资源库 · 工具页签",
+      "screen": "resources",
+      "route": "/resources?tab=tools",
+      "entry": {
+        "fixture": "resources_populated",
+        "ready": "[role=\"tab\"][aria-selected=\"true\"]:has-text(\"工具\")"
+      }
+    },
+    {
+      "name": "resources_create_tool_dialog",
+      "label": "资源库 · 新建工具弹窗",
+      "screen": "resources",
+      "route": "/resources?tab=tools",
+      "entry": {
+        "fixture": "resources_populated",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "新建工具"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "新建工具"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "models_providers_tab",
+      "label": "模型服务 · 供应商页签",
+      "screen": "models",
+      "route": "/models?tab=providers",
+      "entry": {
+        "fixture": "configured_models",
+        "ready": "#models-panel-providers"
+      }
+    },
+    {
+      "name": "models_budget_dialog",
+      "label": "模型服务 · 预算弹窗",
+      "screen": "models",
+      "route": "/models?budget=adjust",
+      "entry": {
+        "fixture": "configured_models",
+        "ready": {
+          "role": "dialog",
+          "name": "设置月度预算"
+        }
+      }
+    },
+    {
+      "name": "usage_budget_dialog",
+      "label": "用量统计 · 预算弹窗",
+      "screen": "usage",
+      "route": "/usage",
+      "entry": {
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "设置预算"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "设置月度预算"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "usage_export_succeeded",
+      "label": "用量统计 · 导出成功横幅",
+      "screen": "usage",
+      "route": "/usage",
+      "entry": {
+        "fixture": "usage_export_succeeded",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "导出 CSV"
+            }
+          }
+        ],
+        "ready": "a[download]"
+      }
+    },
+    {
+      "name": "settings_account_delete_dialog",
+      "label": "设置 · 注销账号弹窗",
+      "screen": "settings",
+      "route": "/settings",
+      "entry": {
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "注销账号…"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "注销账号"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "audit_logs_populated",
+      "label": "操作记录 · 有记录",
+      "screen": "audit",
+      "route": "/settings/audit",
+      "entry": {
+        "fixture": "audit_logs_populated",
+        "ready": "table[aria-label=\"操作记录\"] tbody tr"
       }
     }
   ]
