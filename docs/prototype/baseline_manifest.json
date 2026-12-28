@@ -357,6 +357,24 @@
           "prototype_baseline_guard"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "25aa0f125f2580d63ad676a4eca81984d3e7c80e3bd4dea1297248512fdaa243",
+      "bytes": 1487522,
+      "at": "2026-12-28",
+      "summary": "侧栏开关收敛为同一渲染函数：状态类唯一来源，两个入口共用 ICONS 图标与动态标题，抽屉打开切换关闭态图标",
+      "backflow": {
+        "pages": [
+          "全局壳"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "prototype_baseline_guard"
+        ]
+      }
     }
   ]
 }
