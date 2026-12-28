@@ -2,13 +2,13 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-29（历史组引用剥离与模板按版本解析同日落地：`8ef7d18` 摘掉历史截图组在守卫、测试与 12 份归档报告里的引用（`visual_baseline_guard.test.ts` 同步，物理图片留待体积批次），`4563e52` 修该守卫作废范围断言与严格索引类型不兼容的一行；`74c553b` 模板按绑定版本解析：新增 `chat/prompt_resolution.ts` 与 `infra/prompt_metrics.ts`，agents 服务与控制器补版本字段并新增 `GET /resources/:id/versions`（含单版详情）与 `POST /agents/:id/prompt-upgrade`，单测 109 行、集成 198/164/118 行新增，`74c553b` 的 quality-gate 红在单元与契约测试，`a2ee172` 只改模型能力消费者行号引用后全绿；同日较早：四批并行落地并收官：`a8bb4f3` 补齐页面锚层余下 17 个关键态基线（页面锚层 40→74 张，覆盖对话附件菜单 / 模型选择 / 线程有消息 / 知识库新建弹窗 / 智能体删除确认 / 操作记录有数据等，1440 与 390 两档）；`8cfbdc1` 补齐详情路由 4 条与认证 / 法务页 6 条基线（三档各一套，页面锚层 74→104 张、manifest 104 条），同步 `visual_pages_guard` 与 `ui_system_spec`；`eaa64d1` 落模板版本化首批：`0023_resource_versions.sql`、`resource_versions.ts` 写入收口、只写一处守卫与集成测试；`dd9b889` 长期记忆真注入与项目上下文 / 附件白名单归一（`long_term_memory.test.ts`、`project_context.test.ts`、`attachments.ts` 单一源），并同步 `prompt_agent_tool_spec.md` 与审计幻影配置；期间 `a8bb4f3` 的 quality-gate 红在模型能力消费者行号引用（由 `181ef1c` 收口）、`dd9b889` 的 browser-e2e 红在 `initial_today_focus` 日期边界（同日复跑澄清），收官提交 `8cfbdc1` 四个 job 全 success）
+- 最近更新时间：2026-12-29（B18 契约补漏登记：`docs/openapi.yaml` 尚未收录 B18 已落地的三条版本接口，新增 `#131d` 并入 B19，`#131c` 由 blocked 改 pending 并标注前置；体积卡点删掉过期张数说明）
 - 前次更新：2026-12-28（组件层 L1 Showcase 落地：Vitest 浏览器模式 + `toMatchScreenshot`（端口 5298，与页面采集共用 headless shell、DPR 2，阈值 threshold 0.1 / 允许差异像素 0），`apps/web/src/showcase/` 10 个测试覆盖按钮 / 图标按钮 / 输入框（单行与多行、选择、表单级错误）/ 列表项 / 知识库卡片 / 弹窗外壳 / 知识库文件行 / 暗色主题，每张 ≥9 组合态且 hover / focus-visible / active / disabled / 选中 / 长内容均有断言；10 张 2880×1800 基线写入 `docs/visual_baselines/components/` 并登记 manifest（`components` 进 scope，总 105 条）与确认清单，机检 105/105，用户看过改前/改后截图拍板后 10 条以 human 签署；`apps/web/src/lib` 守卫与单测 437 例、`check:visual-baselines`、确认清单 `--check`、`check:docs-layout`、apps/web tsc / oxlint / vite build、Prettier 格式检查全绿；同日较早：页面锚层关键态采集机制与代表态落地：`screens.json` 新增 `states` 与 `entry`（`state_widths` 1440/390，单态可声明自身档位），新增 `scripts/visual_states.mjs` 负责 local_storage / fixture / stub / steps / ready 触发并把失败记入 `errors`，提供 `--validate` 供守卫复用；采集、指纹清单、同步与差异脚本统一走 `captureTargets`/`targetsForScreens`，工具或注册表改动按全屏（含归属关键态）复验，采集阶段 `errors` 非空直接判红；首批入册 5 个代表态（对话侧栏折叠、设置深色主题、智能体新建弹窗、消息中心有消息、工作台看板视图）共 10 张，页面锚层 30→40 张，用户看过截图拍板后 10 条以 human 接受；默认 30 张重采逐像素一致、原字节与既有 human 元数据未动；守卫 14 例、`check:visual-pages`、`check:process-references`、`check:docs-layout`、改动文件 prettier/oxlint 通过；剩余 17 态归 B02，详情路由与认证/法务页未入屏注册表的缺口登记 VQ-06 排入 B17；同日早些时候：全局壳折叠入口双向化与视觉测试策略落地：`a2e049d` 实现侧栏开关按状态镜像并常驻导轨（桌面 panel-left/panel-right 镜像、窄屏两处实例、导轨内居中且不放品牌），采集判据重写后 nav_toggle 13/13、state_expression 9/9，pages 390 档 10 张重采并登记理由、1440/1024 两档字节未变；`6e5e685` 新增 V01 `visual_testing_strategy.md`（五层防线、张数预算、2026 选型依据、三批落地与四个量化指标），并在测试分层、产物留档、U-16、执行提示词、索引维护规则各补一处指向；清理三个采集脚本的死常量与死导入；本地 tsc/oxlint 0 警告/定向单测 21 例/`check:conventions` 全绿；远程 CI run `52303623275` 含 visual-diff 在内全 job success；工作区干净）
 - 再前次更新：2026-12-24（M5-04 检查点：新增 `Dockerfile`/`.dockerignore` 多阶段 Alpine 镜像定义；4 个候选镜像 api/worker/tool-runner/web 经 Buildah+chroot 等价构建并导出 OCI，Trivy 0.77.0 扫描 Critical/High/Medium/Low/Unknown 均 0、secrets 0（首轮 bookworm+自带 npm/nginx 1.30.6 的 1C/34H、5C/34H 已消除）；OSV 依赖 561 包 0 漏洞、secret 287 文件 0 命中、生产构建 249 文件 0 禁止词/0 敏感日志；`pnpm run scan:release` 自动化门禁通过、blockers=[]；本地 PITR+对象恢复演练 RTO 1.294s/RPO 0.096s 通过但 staging_evidence=false；本机 cgroup 只读，`docker buildx build` 未执行；提交 `a7f9918`/`dd33990` 已推送 `develop`，远程 CI run `51467036579`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51467036579）quality-gate + integration-tests + browser-e2e 三 job success；M5 2/16、总任务 61/75、AC 56/58 不变；可领取任务 0）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**1 个**（B19 模板绑定与升级交互，前端）；其余 B05 等体积方案，B10 起等人类动作或连带阻塞。`M5-04` 最小人类动作：① 提供预发 PostgreSQL 19 WAL/PITR 与对象存储版本化备份/恢复环境执行 AC-52 演练并记录真实 RTO/RPO；② 镜像扫描已在本机完成（4 镜像 0 Critical/High、0 secret），无需再提供扫描器；需在具备可写 cgroup 的 Docker/CI 环境执行 Dockerfile 原生 `docker buildx build` 并推送 Registry 供 M5-07/M5-11 同 digest 部署验证；③ `M5-03` 需 D14 全量人工标注+双人复核黄金集（3 类 KB、40–60 篇、300–500 分段、≥80 题、7 类分布）与每轮 20% 人工盲评样本。既有外部阻塞不变（测试域名/HTTPS、生产 KMS/托管对象存储、法务/备案/隐私协议/数据出境/供应商合同/渗透测试/go-no-go、真实 Tavily 公网 Key、真实第三方 OAuth 如需）；ECS 需人类轮换聊天中暴露的 root 密码、禁用密码登录并收紧 SSH/安全组（上线前改同地域私网直连）
+- 下一可领取任务：**1 个批次**（B19：#131d 契约三条补录 → #131c 前端绑定与升级交互）；其余 B05 等体积方案，B10 起等人类动作或连带阻塞。
 
 ## 待执行队列（未完成项与批次）
 
@@ -20,7 +20,8 @@
 | ----------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | 09 视觉基线 > 历史组 > 退场与体积收敛     | VQ-05b   | queued  | 体积方案三选一未定（Git LFS / 按批次打包 / 只留页面锚层与组件层基准）；现口径：基线库 72M，其中 `pages` 104 张 7.9M（20 屏 × 3 档 = 60、22 关键态 × 2 档 = 44）、历史组约 64M | VQ-05a 已完成 |
 | 09 视觉基线 > 可选 > AI triage 与区域契约 | VQ-04    | queued  | 不改判定，只提 triage 效率                                                                                                                                                    | VQ-02b        |
-| 04 资源库 > 前端 > 绑定与升级交互         | #131c    | blocked | 等契约与接口就绪                                                                                                                                                              | #131b         |
+| 04 资源库 > 前端 > 绑定与升级交互         | #131c    | pending | 后端接口已由 B18 落地；前置 #131d 补 openapi 三条路径后才能生成类型                                                                                                           | #131d         |
+| 04 资源库 > 契约 > 版本接口三条补录       | #131d    | pending | openapi.yaml 缺 /resources/{id}/versions、/resources/{id}/versions/{version}、/agents/{id}/prompt-upgrade；生成类型同步缺失                                                   | 无            |
 | 10 发布 > 评测 > D14 黄金集与双人复核     | M5-03    | blocked | 人工标注 40–60 篇、≥80 题 + 每轮 20% 盲评                                                                                                                                     | 人类动作      |
 | 10 发布 > 灾备 > 预发 PITR 与镜像构建推送 | M5-04    | blocked | 需可写 cgroup 环境与预发库                                                                                                                                                    | 人类环境      |
 | 10 发布 > 验收补充 > M5-05～M5-06 共 2 项 | M5-05~06 | blocked | 连带依赖灾备演练                                                                                                                                                              | M5-04         |
@@ -33,18 +34,18 @@
 
 > 一个批次 = 一个对话窗口的执行单元；同一批次内验证方式一致，一个 ID 只属一个批次。批次按依赖链排序，`状态` 说明它现在能不能开。逻辑序按批次登记先后编号，执行先后以状态列的依赖为准。
 
-| 批次 | ID       | 逻辑序 | 验证方式               | 状态             |
-| ---- | -------- | ------ | ---------------------- | ---------------- |
-| B05  | VQ-05b   | L5     | 守卫 + 体积核测        | 等体积方案       |
-| B09  | VQ-04    | L9     | 人工 triage 时长对比   | 可选，需要时开   |
-| B10  | M5-03    | L10    | 人工标注 + 双人复核    | 等人类动作       |
-| B11  | M5-04    | L11    | 预发演练与镜像扫描     | 等人类环境       |
-| B12  | M5-05~06 | L12    | 各自 AC 验收           | 等 B11           |
-| B13  | M5-07~12 | L13    | 发布准备门禁           | 等 B12           |
-| B14  | M5-13~16 | L14    | 发布演练与上线批准     | 等 B13、人类批准 |
-| B15  | OQ-01    | L15    | 真实发信冒烟           | 等人类凭据       |
-| B16  | #120     | L16    | 取色证据落盘           | 条件触发         |
-| B19  | #131c    | L19    | build + 截图拍板 + e2e | 待开工           |
+| 批次 | ID           | 逻辑序 | 验证方式               | 状态             |
+| ---- | ------------ | ------ | ---------------------- | ---------------- |
+| B05  | VQ-05b       | L5     | 守卫 + 体积核测        | 等体积方案       |
+| B09  | VQ-04        | L9     | 人工 triage 时长对比   | 可选，需要时开   |
+| B10  | M5-03        | L10    | 人工标注 + 双人复核    | 等人类动作       |
+| B11  | M5-04        | L11    | 预发演练与镜像扫描     | 等人类环境       |
+| B12  | M5-05~06     | L12    | 各自 AC 验收           | 等 B11           |
+| B13  | M5-07~12     | L13    | 发布准备门禁           | 等 B12           |
+| B14  | M5-13~16     | L14    | 发布演练与上线批准     | 等 B13、人类批准 |
+| B15  | OQ-01        | L15    | 真实发信冒烟           | 等人类凭据       |
+| B16  | #120         | L16    | 取色证据落盘           | 条件触发         |
+| B19  | #131c、#131d | L19    | build + 截图拍板 + e2e | 待开工           |
 
 ### 卡点归并
 
