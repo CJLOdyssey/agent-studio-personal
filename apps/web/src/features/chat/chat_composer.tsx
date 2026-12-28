@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { CHAT_ATTACHMENT_ACCEPT } from '@agentstudio/contracts'
 import type { ApiError } from '../../auth_store'
 import type { Agent, Model } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
@@ -10,9 +11,6 @@ import { AgentPicker, AttachMenu, ModelPicker, type KnowledgePickerData } from '
 import styles from './chat_page.module.css'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { DisabledReason } from '../../components/ui/disabled_reason'
-
-const ACCEPT =
-  '.txt,.md,.markdown,.json,.csv,.tsv,.log,.js,.jsx,.ts,.tsx,.py,.java,.go,.html,.htm,.css,.xml,.yaml,.yml,text/*'
 
 interface ChatComposerProps {
   variant: 'home' | 'thread'
@@ -217,7 +215,7 @@ export function ChatComposer({
               ref={fileInputRef}
               type="file"
               className={styles.srOnly}
-              accept={ACCEPT}
+              accept={CHAT_ATTACHMENT_ACCEPT}
               multiple
               tabIndex={-1}
               aria-label="添加文本或代码附件"

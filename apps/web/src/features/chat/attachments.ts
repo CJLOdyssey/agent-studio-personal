@@ -1,32 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
+import { isChatAttachmentNameAllowed } from '@agentstudio/contracts'
 import { chatApi } from '../../api/endpoints'
 import { errorMessage } from '../../lib/errors'
 
 export const CHAT_ATTACHMENT_LIMIT = 5
 export const CHAT_ATTACHMENT_MAX_BYTES = 512 * 1024
-
-const ALLOWED_EXTENSIONS = new Set([
-  'txt',
-  'md',
-  'markdown',
-  'json',
-  'csv',
-  'tsv',
-  'log',
-  'js',
-  'jsx',
-  'ts',
-  'tsx',
-  'py',
-  'java',
-  'go',
-  'html',
-  'htm',
-  'css',
-  'xml',
-  'yaml',
-  'yml',
-])
 
 export interface AttachmentItem {
   localId: string
@@ -39,14 +17,13 @@ export interface AttachmentItem {
 }
 
 export function validateAttachmentFile(
-  file: Pick<File, 'name' | 'size'>,
+  file: Pick<File, 'name' | 'size'> & { type?: string },
   currentCount: number,
 ): string | null {
   if (currentCount >= CHAT_ATTACHMENT_LIMIT) {
     return `每条消息最多添加 ${CHAT_ATTACHMENT_LIMIT} 个附件`
   }
-  const ext = file.name.includes('.') ? (file.name.split('.').pop()?.toLowerCase() ?? '') : ''
-  if (!ALLOWED_EXTENSIONS.has(ext)) {
+  if (!isChatAttachmentNameAllowed(file.name, file.type)) {
     return `不支持的文件类型：${file.name}。仅支持文本/代码附件（txt、md、json、ts 等），不支持 PDF/Office。`
   }
   if (file.size > CHAT_ATTACHMENT_MAX_BYTES) {

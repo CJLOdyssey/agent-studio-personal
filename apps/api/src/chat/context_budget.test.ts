@@ -120,3 +120,40 @@ describe('trimHistoryForContext', () => {
     expect(loose.kept[0]?.role).toBe('user')
   })
 })
+
+describe('context_tier 收紧上下文窗口', () => {
+  const capabilities = {
+    context_window: 128000,
+    max_output_tokens: 4096,
+    context_tiers: [
+      { value: '32k', label: '32K', tokens: 32000 },
+      { value: '128k', label: '128K', tokens: 128000 },
+      { value: 'bad', label: '非法', tokens: 0 },
+    ],
+  }
+
+  it('选中档位的 tokens 与 context_window 取较小值', () => {
+    expect(chatContextBudgetFromCapabilities(capabilities, '32k').contextWindow).toBe(32000)
+    expect(chatContextBudgetFromCapabilities(capabilities, '128k').contextWindow).toBe(128000)
+    expect(
+      chatContextBudgetFromCapabilities(
+        { context_window: 16000, context_tiers: capabilities.context_tiers },
+        '32k',
+      ).contextWindow,
+    ).toBe(16000)
+  })
+
+  it('模型未声明 context_window 时以选中档位作为窗口', () => {
+    expect(
+      chatContextBudgetFromCapabilities({ context_tiers: capabilities.context_tiers }, '32k')
+        .contextWindow,
+    ).toBe(32000)
+  })
+
+  it('档位缺失、非法或未传时回落模型自身窗口', () => {
+    expect(chatContextBudgetFromCapabilities(capabilities).contextWindow).toBe(128000)
+    expect(chatContextBudgetFromCapabilities(capabilities, '').contextWindow).toBe(128000)
+    expect(chatContextBudgetFromCapabilities(capabilities, 'unknown').contextWindow).toBe(128000)
+    expect(chatContextBudgetFromCapabilities(capabilities, 'bad').contextWindow).toBe(128000)
+  })
+})

@@ -93,6 +93,43 @@ describe('chat attachment validation', () => {
     expect(Array.from(decoded.excerpt)).toHaveLength(CHAT_ATTACHMENT_EXCERPT_CHARS)
     expect(decoded.excerpt).not.toContain('\uFFFD')
   })
+
+  it('accepts plain-text scripts and configs beyond the fixed twenty suffixes', () => {
+    const cases = [
+      { name: 'deploy.sh', mime: 'text/x-shellscript' },
+      { name: 'init.sql', mime: 'application/sql' },
+      { name: 'pyproject.toml', mime: 'application/toml' },
+      { name: 'service.ini', mime: 'text/plain' },
+      { name: 'nginx.conf', mime: 'application/octet-stream' },
+      { name: 'run.bat', mime: 'text/plain' },
+      { name: 'run.BAT', mime: 'application/octet-stream' },
+      { name: 'custom.rules', mime: 'text/x-custom; charset=utf-8' },
+    ]
+    for (const item of cases) {
+      expect(validateChatAttachment({ ...item, bytes: bytes('echo ok') })).toBeNull()
+    }
+  })
+
+  it('still rejects binary-disguised files and oversize text attachments', () => {
+    expect(
+      validateChatAttachment({ name: 'manual.pdf', mime: 'text/plain', bytes: bytes('%PDF-1.7') })
+        ?.code,
+    ).toBe('UNSUPPORTED_FILE_TYPE')
+    expect(
+      validateChatAttachment({
+        name: 'fake.sh',
+        mime: 'text/x-shellscript',
+        bytes: new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01]),
+      })?.code,
+    ).toBe('UNSUPPORTED_FILE_TYPE')
+    expect(
+      validateChatAttachment({
+        name: 'big.sql',
+        mime: 'application/sql',
+        bytes: new Uint8Array(CHAT_ATTACHMENT_MAX_BYTES + 1).fill(0x61),
+      })?.code,
+    ).toBe('FILE_TOO_LARGE')
+  })
 })
 
 describe('project file validation and extraction', () => {
@@ -100,6 +137,14 @@ describe('project file validation and extraction', () => {
     expect(
       validateProjectFileUpload({ name: 'brief.ts', mime: 'text/typescript', bytes: bytes('x') }),
     ).toBeNull()
+    // 项目资料不随对话附件吃下 text/*：固定 20 项之外的后缀仍拒绝。
+    expect(
+      validateProjectFileUpload({
+        name: 'deploy.sh',
+        mime: 'text/x-shellscript',
+        bytes: bytes('x'),
+      })?.code,
+    ).toBe('UNSUPPORTED_FILE_TYPE')
     expect(
       validateProjectFileUpload({ name: 'brief.pdf', mime: 'application/pdf', bytes: bytes('x') })
         ?.code,

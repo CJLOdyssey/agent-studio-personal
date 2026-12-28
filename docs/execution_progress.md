@@ -23,9 +23,6 @@
 | 09 视觉基线 > 历史组 > 退场与体积收敛                 | VQ-05b   | queued  | 体积方案三选一未定（Git LFS / 按批次打包 / 只留 pages 30 张） | VQ-05a        |
 | 09 视觉基线 > 可选 > AI triage 与区域契约             | VQ-04    | queued  | 不改判定，只提 triage 效率                                    | VQ-02b、VQ-03 |
 | 09 视觉基线 > 页面锚层 > 屏幕覆盖 > 详情路由与认证页入册 | VQ-06 | queued  | 详情路由 4 条与认证/法务页 6 条未入屏注册表，缺默认态基线     | 无            |
-| 02 智能体 > 后端 > prompt_id 同源与两处配置生效       | #129     | pending | 纯后端接线，前端不动                                          | 无            |
-| 05 对话 > 后端 > 附件白名单吃下 `text/*`              | #132     | pending | 白名单与契约需同步                                            | 无            |
-| 08 通知/用量/操作记录 > 测试 > 基线固化与来源枚举差集 | #135     | pending | 数据已真实，差基线固化                                        | 无            |
 | 06 工作台 > 后端 > 上传白名单与项目块双实现收敛       | #133     | pending | 两处实现需归一                                                | 无            |
 | 07 设置 > 后端 > 长期记忆真注入与 untrusted 边界      | #134     | pending | 注入链路与边界用例                                            | 无            |
 | 04 资源库 > 后端 > 提示词模板真消费                   | #131     | pending | 实现路线 ①/② 未定                                             | 用户选路线    |
@@ -47,7 +44,6 @@
 | B03  | VQ-03            | L3     | build + 截图拍板     | 待开工                 |
 | B04  | VQ-05a           | L4     | 守卫全绿             | 等 B02、B03            |
 | B05  | VQ-05b           | L5     | 守卫 + 体积核测      | 等 B04，且体积方案定稿 |
-| B06  | #129、#132、#135 | L6     | 定向集成测试         | 待开工                 |
 | B07  | #133、#134       | L7     | 定向测试 + 前端截图  | 待开工                 |
 | B08  | #131             | L8     | 定向测试 + 契约同步  | 等实现路线 ①/②         |
 | B09  | VQ-04            | L9     | 人工 triage 时长对比 | 可选，需要时开         |
@@ -64,7 +60,7 @@
 
 | 卡点       | 数量 | 涉及批次           | 出路                                       |
 | ---------- | ---- | ------------------ | ------------------------------------------ |
-| 等一句开工 | 5    | B02、B03、B06、B07、B17 | 圈定批次即开工                             |
+| 等一句开工 | 4    | B02、B03、B07、B17 | 圈定批次即开工                             |
 | 等前置     | 2    | B04、B05           | 按 B02 → B04 → B05 推进                    |
 | 等方案选择 | 1    | B08                | 用户选实现路线 ①/②；B05 另需体积方案三选一 |
 | 等人类动作 | 3    | B10、B11、B15      | 黄金集标注、预发环境、邮件凭据             |
@@ -856,3 +852,10 @@
 
 - 视觉改动待用户拍板（改前/改后图已出：桌面折叠态、窄屏关闭态、窄屏打开态三组），拍板后才提交推送。
 - 窄屏抽屉头由「品牌图形标居中」变为「完整字标 + 关闭开关」，属随 `BrandMark` 不再按折叠态切图形的连带变化，已在拍板图里体现。
+
+## B06 后端三处缺口修复（2026-12-28）
+
+- **范围**：#129（02 智能体 `prompt_id` 同源与 `thinking_level`/`context_tier`/`history_turns` 生效）、#132（05 对话附件白名单接受 `text/*`，白名单与契约同源，工作台项目资料白名单保持固定 20 项）、#135（08 通知/用量/操作记录基线固化与来源枚举差集守卫）。
+- **实现**：`packages/contracts/src/attachments.ts` 成为前端 `accept`、前端校验、后端校验唯一来源（固定 20 项文本/代码后缀 + 常见纯文本脚本后缀 + `text/*`，二进制后缀黑名单兜底），`docs/file_and_kb_spec.md`、`docs/api_contract.md`、`docs/openapi.yaml` 已同步；`apps/api/src/chat/agent_model_params.ts` 统一模型参数映射（`thinking_level` 按供应商白名单映射上游 `reasoning_effort`、`temperature`、`max_tokens`），`context_tier` 接入上下文预算，`history_turns` 决定历史装载条数（上限 50 轮），`prompt_id` 模板渲染 `{{description}}` 后覆盖 system 提示词，对话 / 重试 / 试运行均生效。
+- **测试**：新增 `agent_model_params.test.ts`、`attachment_accept_single_source.test.ts`、`usage_source_writers.test.ts`、`usage_audit_notifications_baseline.integration.test.ts`，扩展 `m2_08_attachments`、`m4_08_agent_trial_notifications_cleanup`、`files_validation`、`context_budget`、`resources` 测试。
+- **已登记差集**：`usage_events` 来源枚举中 `model_test` 全仓无写入点，差集守卫固定为 `['model_test']`，不属本批修复范围，待另批决定补写入或移除枚举。

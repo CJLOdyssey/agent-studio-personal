@@ -997,7 +997,7 @@ paths:
       tags:
         - Files
       summary: 上传文件（multipart/form-data，支持 kb_document/project_file/chat_attachment/backup）
-      description: purpose=backup 仅接受合法 ZIP、流式上限 200 MB，写入 files 并设置 24 小时过期，供 POST /imports 使用；不占用知识库/项目/附件上传配额。
+      description: purpose=backup 仅接受合法 ZIP、流式上限 200 MB，写入 files 并设置 24 小时过期，供 POST /imports 使用；不占用知识库/项目/附件上传配额。purpose=chat_attachment 接受固定文本/代码后缀、常见纯文本脚本后缀与 text/*（已知二进制后缀黑名单兜底），白名单与前端 accept 共用 contracts 单一来源；purpose=project_file 仍只认固定 20 项文本/代码后缀。
       requestBody:
         required: true
         content:

@@ -30,6 +30,7 @@ export const apiErrorSchema = z.object({
 })
 export type ApiError = z.infer<typeof apiErrorSchema>
 
+export * from './attachments.js'
 export * from './data_rights.js'
 export * from './models.js'
 export * from './kb.js'

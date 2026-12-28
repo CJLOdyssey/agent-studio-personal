@@ -186,6 +186,7 @@ export interface ChatStreamRequest {
   messages: ChatMessage[]
   max_tokens?: number
   temperature?: number
+  reasoning_effort?: string
   tools?: ChatToolDefinition[]
   tool_choice?: 'auto'
 }
@@ -212,6 +213,27 @@ export interface ChatStreamCallOptions {
    * 适配器改发一次性补全并按等价 chunks（文本/工具调用/用量/结束原因）产出。
    */
   stream?: boolean
+}
+
+/** 组装 OpenAI 兼容 `/chat/completions` 请求体（流式与非流式共用）。 */
+export function buildChatCompletionRequestBody(
+  request: ChatStreamRequest,
+  stream: boolean,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: request.model_key,
+    messages: request.messages,
+    stream,
+  }
+  if (stream) body.stream_options = { include_usage: true }
+  if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
+  if (request.temperature !== undefined) body.temperature = request.temperature
+  if (request.reasoning_effort !== undefined) body.reasoning_effort = request.reasoning_effort
+  if (request.tools && request.tools.length > 0) {
+    body.tools = request.tools
+    body.tool_choice = request.tool_choice ?? 'auto'
+  }
+  return body
 }
 
 export type ChatFinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other'
@@ -523,17 +545,7 @@ export class OpenAICompatibleAdapter {
     request: ChatStreamRequest,
     timeoutMs: number,
   ): AsyncGenerator<ChatStreamChunk> {
-    const body: Record<string, unknown> = {
-      model: request.model_key,
-      messages: request.messages,
-      stream: false,
-    }
-    if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
-    if (request.temperature !== undefined) body.temperature = request.temperature
-    if (request.tools && request.tools.length > 0) {
-      body.tools = request.tools
-      body.tool_choice = request.tool_choice ?? 'auto'
-    }
+    const body = buildChatCompletionRequestBody(request, false)
     const { json } = await requestJson(
       this.transport,
       connection,
@@ -730,18 +742,7 @@ export class OpenAICompatibleAdapter {
         throw new ProviderAdapterError('PROVIDER_UNAVAILABLE', 'provider stream aborted')
       }
       const url = `${connection.baseUrl.replace(/\/+$/, '')}/chat/completions`
-      const body: Record<string, unknown> = {
-        model: request.model_key,
-        messages: request.messages,
-        stream: true,
-        stream_options: { include_usage: true },
-      }
-      if (request.max_tokens !== undefined) body.max_tokens = request.max_tokens
-      if (request.temperature !== undefined) body.temperature = request.temperature
-      if (request.tools && request.tools.length > 0) {
-        body.tools = request.tools
-        body.tool_choice = request.tool_choice ?? 'auto'
-      }
+      const body = buildChatCompletionRequestBody(request, true)
 
       try {
         response = await awaitWithAbort(

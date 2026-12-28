@@ -149,6 +149,7 @@ export interface ChatModelResolution {
   modelCapabilities: ModelCapabilities
   providerId: string
   providerName: string
+  providerVendor: VendorOption
   providerKeyStatus: ProviderKeyStatus
   globalInstructions: string
 }
@@ -599,6 +600,7 @@ export class ProviderModelsService {
         modelCapabilities: model.capabilities ?? {},
         providerId: provider.id,
         providerName: provider.name,
+        providerVendor: provider.vendor_option,
         providerKeyStatus: provider.key_status,
         globalInstructions,
       }

@@ -228,6 +228,14 @@ function normalizeTemperature(
   return next
 }
 
+/** `agents.model_params` 允许保存的键；新增键时须同步请求体/预算映射与测试断言。 */
+export const AGENT_MODEL_PARAM_KEYS = [
+  'thinking_level',
+  'temperature',
+  'max_tokens',
+  'context_tier',
+] as const
+
 export function sanitizeModelParams(
   input: Record<string, unknown>,
   capabilities: ModelCapabilities | null,
@@ -235,7 +243,7 @@ export function sanitizeModelParams(
   const warnings: AgentWarning[] = []
   const issues: AgentValidationIssue[] = []
   const params: AgentModelParams = {}
-  const knownKeys = new Set(['thinking_level', 'temperature', 'max_tokens', 'context_tier'])
+  const knownKeys = new Set<string>(AGENT_MODEL_PARAM_KEYS)
 
   for (const key of Object.keys(input)) {
     if (!knownKeys.has(key)) {

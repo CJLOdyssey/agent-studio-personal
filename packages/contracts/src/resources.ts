@@ -130,3 +130,20 @@ export function analyzePromptTemplate(content: string): PromptTemplateAnalysis {
     variables: order.map((name) => ({ name, count: counts.get(name) ?? 0 })),
   }
 }
+
+/**
+ * Renders `{{ name }}` placeholders using the same placeholder rules as
+ * {@link analyzePromptTemplate}. Placeholders without a provided value (or with an
+ * unsupported name shape) stay literal so an unfilled template never loses text.
+ */
+export function renderPromptTemplate(
+  content: string,
+  values: Record<string, string | undefined>,
+): string {
+  return content.replace(/\{\{([^{}]*)\}\}/g, (match, inner: string) => {
+    const name = inner.trim()
+    if (!PROMPT_VARIABLE_NAME_RE.test(name)) return match
+    const value = values[name]
+    return value === undefined ? match : value
+  })
+}

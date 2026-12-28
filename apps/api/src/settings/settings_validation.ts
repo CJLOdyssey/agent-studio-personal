@@ -23,7 +23,7 @@ export const settingsPatchSchema = z
 
 export type SettingsPatchInput = z.infer<typeof settingsPatchSchema>
 
-const usageSources = [
+export const USAGE_SOURCES = [
   'chat',
   'agent_trial',
   'scheduled_task',
@@ -34,6 +34,10 @@ const usageSources = [
   'kb_rerank',
   'kb_query_optimize',
 ] as const
+
+export type UsageSource = (typeof USAGE_SOURCES)[number]
+
+const usageSources = USAGE_SOURCES
 
 export const usageSummaryQuerySchema = z
   .object({

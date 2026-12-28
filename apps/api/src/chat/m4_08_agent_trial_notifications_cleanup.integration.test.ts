@@ -1126,5 +1126,118 @@ describe.skipIf(!enabled)(
       expectStatus(again, 200)
       expect(again.json()).toMatchObject({ deleted_count: 0 })
     })
+
+    it('applies agent thinking level, context tier, history turns and bound prompt template', async () => {
+      const reasoningModel = await createProviderAndModel('M4-08 推理模型', 'trial-reasoning', {
+        supports_streaming: true,
+        context_window: 8192,
+        max_output_tokens: 256,
+        supports_temperature: false,
+        supports_reasoning: true,
+        reasoning_levels: [
+          { value: 'high', label: '高' },
+          { value: 'low', label: '低' },
+        ],
+        context_tiers: [
+          { value: '8k', label: '8K', tokens: 8192 },
+          { value: 'tiny', label: '极小', tokens: 1 },
+        ],
+      })
+
+      const prompt = await inject('POST', '/v1/resources', {
+        payload: {
+          type: 'prompt',
+          name: `向导模板 ${stamp}`,
+          content: '你是{{description}}专属向导，先给结论。',
+        },
+        headers: { authorization: `Bearer ${tokenA}` },
+      })
+      expectStatus(prompt, 201)
+      const promptId = (prompt.json() as { id: string }).id
+
+      const trialAgentId = await createAgent(`模板试运行 ${stamp}`, {
+        model_id: reasoningModel.id,
+        description: '验收',
+        system_prompt: '旧系统提示词不应出现',
+        prompt_id: promptId,
+        model_params: { thinking_level: 'high', context_tier: '8k' },
+      })
+
+      const trialResponse = await sseFetch(`/v1/agents/${trialAgentId}/trial`, tokenA, {
+        payload: { message: '模板试运行' },
+        idempotencyKey: `agent-wiring-trial-${stamp}`,
+      })
+      expect(trialResponse.status).toBe(200)
+      await readSse(trialResponse)
+      const trialUpstream = upstreamRequests.at(-1)!
+      expect(trialUpstream.modelKey).toBe('trial-reasoning')
+      expect(trialUpstream.body.reasoning_effort).toBe('high')
+      const trialSystem = trialUpstream.messages
+        .filter((message) => message.role === 'system')
+        .map((message) => message.content)
+        .join('\n\n')
+      expect(trialSystem).toContain('你是验收专属向导，先给结论。')
+      expect(trialSystem).not.toContain('旧系统提示词不应出现')
+
+      const chatAgentId = await createAgent(`记忆智能体 ${stamp}`, {
+        model_id: reasoningModel.id,
+        history_turns: 2,
+        model_params: { thinking_level: 'low', context_tier: '8k' },
+      })
+      let conversationId = ''
+      for (let turn = 1; turn <= 4; turn += 1) {
+        const response = await sseFetch('/v1/chat/stream', tokenA, {
+          payload: {
+            agent_id: chatAgentId,
+            ...(conversationId ? { conversation_id: conversationId } : {}),
+            content: `第${turn}轮问题`,
+          },
+          idempotencyKey: `agent-wiring-chat-${turn}-${stamp}`,
+        })
+        expect(response.status).toBe(200)
+        const events = await readSse(response)
+        conversationId = String(events[0]!.data.conversation_id)
+        const upstream = upstreamRequests.at(-1)!
+        expect(upstream.body.reasoning_effort).toBe('low')
+        if (turn === 4) {
+          const userContents = upstream.messages
+            .filter((message) => message.role === 'user')
+            .map((message) => message.content)
+          expect(userContents).toEqual(['第2轮问题', '第3轮问题', '第4轮问题'])
+          expect(userContents.join('\n')).not.toContain('第1轮问题')
+        }
+      }
+      expect(conversationId).toBeTruthy()
+
+      const tinyAgentId = await createAgent(`窄窗智能体 ${stamp}`, {
+        model_id: reasoningModel.id,
+        history_turns: 5,
+        model_params: { context_tier: 'tiny' },
+      })
+      const firstTurn = await sseFetch('/v1/chat/stream', tokenA, {
+        payload: { agent_id: tinyAgentId, content: '窄窗前一句' },
+        idempotencyKey: `agent-wiring-tiny-1-${stamp}`,
+      })
+      expect(firstTurn.status).toBe(200)
+      const firstEvents = await readSse(firstTurn)
+      const tinyConversationId = String(firstEvents[0]!.data.conversation_id)
+      const secondTurn = await sseFetch('/v1/chat/stream', tokenA, {
+        payload: { conversation_id: tinyConversationId, content: '窄窗后一句' },
+        idempotencyKey: `agent-wiring-tiny-2-${stamp}`,
+      })
+      expect(secondTurn.status).toBe(200)
+      const secondEvents = await readSse(secondTurn)
+      const secondUpstream = upstreamRequests.at(-1)!
+      const secondUserContents = secondUpstream.messages
+        .filter((message) => message.role === 'user')
+        .map((message) => message.content)
+      expect(secondUserContents).toEqual(['窄窗后一句'])
+      expect(
+        secondEvents.some(
+          (event) =>
+            event.event === 'run_step' && JSON.stringify(event.data).includes('context_trim'),
+        ),
+      ).toBe(true)
+    })
   },
 )

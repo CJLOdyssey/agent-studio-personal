@@ -1,11 +1,12 @@
 # 02 · 智能体模块配置真实性核验
 
-**结论**：本模块登记 2 处配置不成立（02-1 推理强度/上下文档位 P1、02-2 历史轮数 P1），另 1 处与 04 同源（`prompt_id`，编号归 04-1，本文只列本模块侧的改动点）；9 个字段行已确认真实。这个模块是"校验越严格越像真的"的典型：档位与轮数都过了逐档白名单，装配请求时一个都没带上。
+**结论**：本模块登记 2 处配置不成立（02-1 推理强度/上下文档位 P1、02-2 历史轮数 P1），另 1 处与 04 同源（`prompt_id`，编号归 04-1，本文只列本模块侧的改动点）；9 个字段行已确认真实。这个模块是"校验越严格越像真的"的典型：档位与轮数都过了逐档白名单，装配请求时一个都没带上。**2026-12-28 处置**：02-1、02-2 与 04-1 已修复——`thinking_level` 按供应商白名单映射为上游 `reasoning_effort`，`context_tier` 参与上下文预算裁剪，`history_turns` 决定历史装载条数（上限 50 轮），`prompt_id` 模板正文渲染后覆盖智能体 system 提示词（`{{description}}` 取智能体描述）；对话与重试、试运行均生效，此前「不成立」的逐条证据仅作当时快照保留。
 
 **入口**：`/agents` → `/agents/:id`（基础信息 / 模型参数 / 知识库 / 技能 / 工具 / MCP / 试运行面板）
 **代码**：`apps/web/src/features/agents/*`、`apps/api/src/agents/*`、`apps/api/src/chat/chat.service.ts`、`apps/api/src/tools/tool_loop_runtime.ts`
 
 **复现命令**：
+
 ```bash
 grep -n "extractAgentModelParams" -A 26 apps/api/src/chat/chat.service.ts
 grep -n "HISTORY_LIMIT" apps/api/src/chat/chat.service.ts
@@ -17,21 +18,21 @@ grep -rn "prompt_id" apps/web/src | grep -v api_types
 
 ## 一、逐字段核验
 
-| 字段 | 界面位置 | ① 请求体 | ② schema / 落库 | ③ 业务读取点 | 判定 |
-|---|---|---|---|---|---|
-| `name` / `description` | 基础信息 | 有（`apps/web/src/features/agents/agents_utils.ts:263-264`） | `apps/api/src/agents/agents_validation.ts:114-119`（创建）/ `:126-131`（更新），落 `agents` | 列表/详情展示、重名约束 | 真实 |
-| `system_prompt`（≤8000） | 基础信息 | 有 | 落库（`apps/api/src/agents/agents_service.ts:422`） | 试运行装配拼 `[智能体角色与系统提示词]`（`apps/api/src/chat/chat.service.ts:1765`） | 真实 |
-| `model_id` | 模型选择 | 有 | 落库，且须为本人可用对话模型 | `apps/api/src/chat/chat.service.ts:1688` → `resolveChatModel` | 真实 |
-| `model_params.temperature` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:238`） | 落 JSONB（`apps/api/src/agents/agents_service.ts:424`） | `apps/api/src/chat/chat.service.ts:1590-1596`（`supports_temperature` 为真才透传） | 真实 |
-| `model_params.max_tokens` | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:242-244`） | 同上 | `apps/api/src/chat/chat.service.ts:1597-1607`，按 `max_output_tokens` 裁剪 | 真实 |
-| `model_params.thinking_level`（推理强度） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:234`） | `apps/api/src/agents/agents_validation.ts:238-273` 逐档校验后落库 | **不读**：`extractAgentModelParams` 返回类型只有 temperature/max_tokens（`apps/api/src/chat/chat.service.ts:1584-1609`） | **不成立 02-1** |
-| `model_params.context_tier`（上下文档位） | 模型参数下拉 | 有（`apps/web/src/features/agents/agents_utils.ts:246`） | `apps/api/src/agents/agents_validation.ts:337-360` 按模型 `context_tiers` 校验后落库 | **不读**：同上；`context_tiers` 只出现在选项来源与校验里 | **不成立 02-1** |
-| `history_turns`（0–50） | 模型参数 | 有（`apps/web/src/features/agents/agents_utils.ts:268`） | `apps/api/src/agents/agents_service.ts:425` 落库 | **不读**：历史装载写死 `HISTORY_LIMIT = 20`（`apps/api/src/chat/chat.service.ts:233/1064`），字段仅被 select（`:1670`） | **不成立 02-2** |
-| `kb_ids` | 知识库绑定 | 有 | 落库 | 试运行检索（`apps/api/src/chat/chat.service.ts:1690-1691`）；定时任务与项目库合并（`apps/worker/src/scheduled_tasks_executor.ts:597`） | 真实 |
-| `skill_ids` | 技能绑定 | 有 | 落库 | 拼 `[已绑定技能]` 块并做 8000 字符预算截断（`apps/api/src/chat/chat.service.ts:1693-1719`，常量 `:245`） | 真实 |
-| `tool_ids` / `mcp_ids` | 工具 / MCP 绑定 | 有 | 落库 | `loadToolCatalogForAgent`（`apps/api/src/chat/chat.service.ts:962`）→ `toolLoop.loadCatalog`；模型不支持工具则显式报错（`apps/api/src/tools/tool_loop_runtime.ts:485`） | 真实 |
-| `prompt_id`（提示词模板） | **无界面入口** | 仅 API 可写 | `apps/api/src/agents/agents_validation.ts:120` 收、`apps/api/src/agents/agents_service.ts:368-373` 校验归属、`:430` 落库 | **零消费**：装配处无渲染（`apps/api/src/chat/chat.service.ts:1670-1671` 只 select） | **不成立 04-1（详见 04）** |
-| 试运行面板（整块能力） | `/agents/:id` | `POST /v1/agents/:id/trial` | — | 真实模型调用 + KB + 技能 + 工具；记录仅存当前浏览器标签页（面板明示 `apps/web/src/features/agents/agent_trial_panel.tsx:226`） | 真实（整块能力，按 1 行计） |
+| 字段                                      | 界面位置        | ① 请求体                                                     | ② schema / 落库                                                                                                          | ③ 业务读取点                                                                                                                                                            | 判定                        |
+| ----------------------------------------- | --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `name` / `description`                    | 基础信息        | 有（`apps/web/src/features/agents/agents_utils.ts:263-264`） | `apps/api/src/agents/agents_validation.ts:114-119`（创建）/ `:126-131`（更新），落 `agents`                              | 列表/详情展示、重名约束                                                                                                                                                 | 真实                        |
+| `system_prompt`（≤8000）                  | 基础信息        | 有                                                           | 落库（`apps/api/src/agents/agents_service.ts:422`）                                                                      | 试运行装配拼 `[智能体角色与系统提示词]`（`apps/api/src/chat/chat.service.ts:1765`）                                                                                     | 真实                        |
+| `model_id`                                | 模型选择        | 有                                                           | 落库，且须为本人可用对话模型                                                                                             | `apps/api/src/chat/chat.service.ts:1688` → `resolveChatModel`                                                                                                           | 真实                        |
+| `model_params.temperature`                | 模型参数        | 有（`apps/web/src/features/agents/agents_utils.ts:238`）     | 落 JSONB（`apps/api/src/agents/agents_service.ts:424`）                                                                  | `apps/api/src/chat/chat.service.ts:1590-1596`（`supports_temperature` 为真才透传）                                                                                      | 真实                        |
+| `model_params.max_tokens`                 | 模型参数        | 有（`apps/web/src/features/agents/agents_utils.ts:242-244`） | 同上                                                                                                                     | `apps/api/src/chat/chat.service.ts:1597-1607`，按 `max_output_tokens` 裁剪                                                                                              | 真实                        |
+| `model_params.thinking_level`（推理强度） | 模型参数下拉    | 有（`apps/web/src/features/agents/agents_utils.ts:234`）     | `apps/api/src/agents/agents_validation.ts:238-273` 逐档校验后落库                                                        | **不读**：`extractAgentModelParams` 返回类型只有 temperature/max_tokens（`apps/api/src/chat/chat.service.ts:1584-1609`）                                                | **不成立 02-1**             |
+| `model_params.context_tier`（上下文档位） | 模型参数下拉    | 有（`apps/web/src/features/agents/agents_utils.ts:246`）     | `apps/api/src/agents/agents_validation.ts:337-360` 按模型 `context_tiers` 校验后落库                                     | **不读**：同上；`context_tiers` 只出现在选项来源与校验里                                                                                                                | **不成立 02-1**             |
+| `history_turns`（0–50）                   | 模型参数        | 有（`apps/web/src/features/agents/agents_utils.ts:268`）     | `apps/api/src/agents/agents_service.ts:425` 落库                                                                         | **不读**：历史装载写死 `HISTORY_LIMIT = 20`（`apps/api/src/chat/chat.service.ts:233/1064`），字段仅被 select（`:1670`）                                                 | **不成立 02-2**             |
+| `kb_ids`                                  | 知识库绑定      | 有                                                           | 落库                                                                                                                     | 试运行检索（`apps/api/src/chat/chat.service.ts:1690-1691`）；定时任务与项目库合并（`apps/worker/src/scheduled_tasks_executor.ts:597`）                                  | 真实                        |
+| `skill_ids`                               | 技能绑定        | 有                                                           | 落库                                                                                                                     | 拼 `[已绑定技能]` 块并做 8000 字符预算截断（`apps/api/src/chat/chat.service.ts:1693-1719`，常量 `:245`）                                                                | 真实                        |
+| `tool_ids` / `mcp_ids`                    | 工具 / MCP 绑定 | 有                                                           | 落库                                                                                                                     | `loadToolCatalogForAgent`（`apps/api/src/chat/chat.service.ts:962`）→ `toolLoop.loadCatalog`；模型不支持工具则显式报错（`apps/api/src/tools/tool_loop_runtime.ts:485`） | 真实                        |
+| `prompt_id`（提示词模板）                 | **无界面入口**  | 仅 API 可写                                                  | `apps/api/src/agents/agents_validation.ts:120` 收、`apps/api/src/agents/agents_service.ts:368-373` 校验归属、`:430` 落库 | **零消费**：装配处无渲染（`apps/api/src/chat/chat.service.ts:1670-1671` 只 select）                                                                                     | **不成立 04-1（详见 04）**  |
+| 试运行面板（整块能力）                    | `/agents/:id`   | `POST /v1/agents/:id/trial`                                  | —                                                                                                                        | 真实模型调用 + KB + 技能 + 工具；记录仅存当前浏览器标签页（面板明示 `apps/web/src/features/agents/agent_trial_panel.tsx:226`）                                          | 真实（整块能力，按 1 行计） |
 
 ---
 

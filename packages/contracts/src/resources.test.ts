@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzePromptTemplate } from './resources.js'
+import { analyzePromptTemplate, renderPromptTemplate } from './resources.js'
 
 describe('analyzePromptTemplate', () => {
   it('extracts flat variables with surrounding whitespace and counts occurrences', () => {
@@ -47,5 +47,19 @@ describe('analyzePromptTemplate', () => {
         position: 201,
       })
     }
+  })
+})
+
+describe('renderPromptTemplate', () => {
+  it('replaces provided variables and keeps unfilled placeholders literal', () => {
+    expect(renderPromptTemplate('你是{{ role }}，面向 {{audience}}。', { role: '代码助手' })).toBe(
+      '你是代码助手，面向 {{audience}}。',
+    )
+  })
+
+  it('keeps malformed placeholders untouched', () => {
+    expect(renderPromptTemplate('保留 {{bad-name}} 与 {{}} 原样', { 'bad-name': 'x' })).toBe(
+      '保留 {{bad-name}} 与 {{}} 原样',
+    )
   })
 })

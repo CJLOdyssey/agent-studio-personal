@@ -1,11 +1,12 @@
 # 04 · 资源库模块配置真实性核验
 
-**结论**：1 处不成立（04-1 提示词类型无消费方 P2，与 02 文档同源；本项为归属编号，02 文档不再另编号），13 个字段行已确认真实。工具与 MCP 两条重链路（凭据注入、SSRF、OAuth PKCE）都有真实读取点，是本项目最"实"的模块之一。
+**结论**：1 处不成立（04-1 提示词类型无消费方 P2，与 02 文档同源；本项为归属编号，02 文档不再另编号），13 个字段行已确认真实；**2026-12-28 处置**：04-1 已按 API 侧渲染方案修复——智能体试运行装配时读取 `agents.prompt_id` 指向的启用提示词，用 `renderPromptTemplate` 填充 `{{description}}` 后覆盖 `system_prompt`（停用/删除自动回退），存量「不成立」证据仅作当时快照保留。工具与 MCP 两条重链路（凭据注入、SSRF、OAuth PKCE）都有真实读取点，是本项目最"实"的模块之一。
 
 **入口**：`/resources`（四页签：技能 / 提示词 / 工具 / MCP）→ 对应编辑弹窗 + 工具调试面板
 **代码**：`apps/web/src/features/resources/*`、`apps/api/src/resources/*`、`apps/api/src/mcp/*`、`apps/api/src/tools/*`
 
 **复现命令**：
+
 ```bash
 grep -rn "prompt_id" apps packages --include=*.ts --include=*.tsx | grep -v '\.test\.'
 grep -rn "analyzePromptTemplate" apps --include=*.ts | grep -v '\.test\.'
@@ -18,40 +19,40 @@ grep -n "BLOCKED_AUTH_HEADERS" -A 6 apps/api/src/tools/tool_executor.ts
 
 ### A. 技能（2 项真实）
 
-| 字段 | 请求体 | 落库 | 读取点 | 判定 |
-|---|---|---|---|---|
-| `name` / `description` / `status` | 有 | `resources` | 列表展示；绑定只允许 `enabled`（智能体侧下拉过滤） | 真实 |
-| `content` | 有 | 同上 | 试运行/对话注入 `[已绑定技能]` 块并做 8000 字符预算截断（`apps/api/src/chat/chat.service.ts:1693-1719`） | 真实 |
+| 字段                              | 请求体 | 落库        | 读取点                                                                                                   | 判定 |
+| --------------------------------- | ------ | ----------- | -------------------------------------------------------------------------------------------------------- | ---- |
+| `name` / `description` / `status` | 有     | `resources` | 列表展示；绑定只允许 `enabled`（智能体侧下拉过滤）                                                       | 真实 |
+| `content`                         | 有     | 同上        | 试运行/对话注入 `[已绑定技能]` 块并做 8000 字符预算截断（`apps/api/src/chat/chat.service.ts:1693-1719`） | 真实 |
 
 ### B. 提示词（1 处不成立）
 
-| 字段 | 请求体 | 落库 | 读取点 | 判定 |
-|---|---|---|---|---|
-| `content` 含 `{{变量}}` | 有 | `resources`（同一张表，`type='prompt'`） | **无运行时消费**：`analyzePromptTemplate` 只在创建/更新时做语法校验（`apps/api/src/resources/resources_validation.ts:114` 分支）；`agents.prompt_id` 不被装配读取；智能体页无绑定入口 | **不成立 04-1** |
-| 变量数量/出现次数上限 | 有 | 校验用 | 同上，无运行时消费 | 不成立（同 04-1，归并处理） |
+| 字段                    | 请求体 | 落库                                     | 读取点                                                                                                                                                                                | 判定                        |
+| ----------------------- | ------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `content` 含 `{{变量}}` | 有     | `resources`（同一张表，`type='prompt'`） | **无运行时消费**：`analyzePromptTemplate` 只在创建/更新时做语法校验（`apps/api/src/resources/resources_validation.ts:114` 分支）；`agents.prompt_id` 不被装配读取；智能体页无绑定入口 | **不成立 04-1**             |
+| 变量数量/出现次数上限   | 有     | 校验用                                   | 同上，无运行时消费                                                                                                                                                                    | 不成立（同 04-1，归并处理） |
 
 补充事实（防误读）：提示词的**引用计数是真的**——`apps/api/src/resources/resources_service.ts:237-241` 用 `agents.prompt_id` 统计"被 N 个智能体引用"，删除时也会把 `prompt_id` 置空并升版本（`:2756-2763`）。所以界面会显示"N 个引用"，但 0 行为效果，这比显示 0 引用更容易让人相信它生效。
 
 ### C. 工具（6 项真实）
 
-| 子类型 / 字段 | 请求体 | 落库 | 读取点 | 判定 |
-|---|---|---|---|---|
-| `tool_kind=builtin` + `builtin_adapter=web_search` | 有 | `resource_tools` | `apps/api/src/tools/tool_executor.ts:250-251` 只接受 `web_search`，走平台搜索 | 真实 |
-| `tool_kind=sandbox` + `code_runner` | 有 | 同上 | `apps/api/src/tools/tool_executor.ts:361-438` 走 `sandboxRunner`，请求体按 `sandboxRunRequestSchema` 校验 | 真实 |
-| `tool_kind=http_api`：`schema_text` / `source_url` / `base_url` | 有 | 同上 | `apps/api/src/resources/resources_service.ts:647-663` 真拉 OpenAPI（超时/SSRF 校验，失败 `openapi_fetch_failed`），合并进工具定义 | 真实 |
-| `tool_kind=custom`：`tools[]`（path/method/参数 schema） | 有 | 同上 | `apps/api/src/tools/tool_executor.ts:175-220` 组装请求；占位符只作用于 path/query/body | 真实 |
-| 鉴权 `auth.type/location/key_name/{bearer 凭据}` | 有 | 凭据单独加密存储 | `apps/api/src/tools/tool_executor.ts:144-169` 注入，且 `:165-167` 拒绝覆盖系统头（黑名单 `:90-100`） | 真实 |
-| 工具调试面板 | `POST /v1/tools/:id/debug` | — | 真实调用（含沙箱与内置分支：`apps/api/src/tools/tool_debug_service.ts:285-300`） | 真实 |
+| 子类型 / 字段                                                   | 请求体                     | 落库             | 读取点                                                                                                                            | 判定 |
+| --------------------------------------------------------------- | -------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `tool_kind=builtin` + `builtin_adapter=web_search`              | 有                         | `resource_tools` | `apps/api/src/tools/tool_executor.ts:250-251` 只接受 `web_search`，走平台搜索                                                     | 真实 |
+| `tool_kind=sandbox` + `code_runner`                             | 有                         | 同上             | `apps/api/src/tools/tool_executor.ts:361-438` 走 `sandboxRunner`，请求体按 `sandboxRunRequestSchema` 校验                         | 真实 |
+| `tool_kind=http_api`：`schema_text` / `source_url` / `base_url` | 有                         | 同上             | `apps/api/src/resources/resources_service.ts:647-663` 真拉 OpenAPI（超时/SSRF 校验，失败 `openapi_fetch_failed`），合并进工具定义 | 真实 |
+| `tool_kind=custom`：`tools[]`（path/method/参数 schema）        | 有                         | 同上             | `apps/api/src/tools/tool_executor.ts:175-220` 组装请求；占位符只作用于 path/query/body                                            | 真实 |
+| 鉴权 `auth.type/location/key_name/{bearer 凭据}`                | 有                         | 凭据单独加密存储 | `apps/api/src/tools/tool_executor.ts:144-169` 注入，且 `:165-167` 拒绝覆盖系统头（黑名单 `:90-100`）                              | 真实 |
+| 工具调试面板                                                    | `POST /v1/tools/:id/debug` | —                | 真实调用（含沙箱与内置分支：`apps/api/src/tools/tool_debug_service.ts:285-300`）                                                  | 真实 |
 
 ### D. MCP（5 项真实）
 
-| 字段 | 请求体 | 落库 | 读取点 | 判定 |
-|---|---|---|---|---|
-| `transport`（streamable_http / sse） | 有 | `resource_mcp` | 按 transport 选协议（`apps/api/src/resources/resources_service.ts:452/517` 取值 → `mcp_client` 分流） | 真实 |
-| `endpoint_url` | 有 | 同上 | 连接与工具发现（`apps/api/src/resources/resources_service.ts:452/517`） | 真实 |
-| `auth_type` / `auth_location` / `auth_key_name` | 有 | 同上 | 连接时注入凭据（`apps/api/src/resources/resources_service.ts:1630-1646`） | 真实 |
-| OAuth：`oauth_authorize_url` / `token_url` / `client_id` / `scopes` | 有 | 同上 | `apps/api/src/mcp/mcp_oauth.ts:310-346` 授权码 + PKCE(S256) 流程，scope 进授权请求 | 真实 |
-| `connection_status` | 只读 | 连接测试写入 | 智能体绑定要求 `connected` 且至少 1 个启用工具（`apps/web/src/features/agents/agent_detail_page.tsx:1006-1010`） | 真实 |
+| 字段                                                                | 请求体 | 落库           | 读取点                                                                                                           | 判定 |
+| ------------------------------------------------------------------- | ------ | -------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
+| `transport`（streamable_http / sse）                                | 有     | `resource_mcp` | 按 transport 选协议（`apps/api/src/resources/resources_service.ts:452/517` 取值 → `mcp_client` 分流）            | 真实 |
+| `endpoint_url`                                                      | 有     | 同上           | 连接与工具发现（`apps/api/src/resources/resources_service.ts:452/517`）                                          | 真实 |
+| `auth_type` / `auth_location` / `auth_key_name`                     | 有     | 同上           | 连接时注入凭据（`apps/api/src/resources/resources_service.ts:1630-1646`）                                        | 真实 |
+| OAuth：`oauth_authorize_url` / `token_url` / `client_id` / `scopes` | 有     | 同上           | `apps/api/src/mcp/mcp_oauth.ts:310-346` 授权码 + PKCE(S256) 流程，scope 进授权请求                               | 真实 |
+| `connection_status`                                                 | 只读   | 连接测试写入   | 智能体绑定要求 `connected` 且至少 1 个启用工具（`apps/web/src/features/agents/agent_detail_page.tsx:1006-1010`） | 真实 |
 
 ---
 

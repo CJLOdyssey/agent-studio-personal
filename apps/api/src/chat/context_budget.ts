@@ -17,19 +17,53 @@ export const CONTEXT_SAFETY_TOKENS = 256
 /** 模型未声明 `max_output_tokens` 时的输出预留。 */
 export const DEFAULT_OUTPUT_RESERVE = 1024
 
-/** 从模型能力读取上下文预算；窗口缺失或非法返回 null，由调用方跳过裁剪。 */
-export function chatContextBudgetFromCapabilities(capabilities: unknown): ChatContextBudget {
+/**
+ * 解析模型 `capabilities.context_tiers` 里选中档位对应的 token 上限；
+ * 档位不存在或数值非法时返回 null（不额外收紧窗口）。
+ */
+export function contextTierTokens(capabilities: unknown, contextTier: unknown): number | null {
+  if (typeof contextTier !== 'string' || contextTier.length === 0) return null
+  const caps =
+    typeof capabilities === 'object' && capabilities !== null
+      ? (capabilities as Record<string, unknown>)
+      : {}
+  const tiers = Array.isArray(caps.context_tiers) ? caps.context_tiers : []
+  const matched = tiers.find(
+    (tier): tier is { value?: unknown; tokens?: unknown } =>
+      typeof tier === 'object' &&
+      tier !== null &&
+      (tier as { value?: unknown }).value === contextTier,
+  )
+  const tokens = matched?.tokens
+  return typeof tokens === 'number' && Number.isFinite(tokens) && tokens > 0
+    ? Math.floor(tokens)
+    : null
+}
+
+/**
+ * 从模型能力读取上下文预算；窗口缺失或非法返回 null，由调用方跳过裁剪。
+ * 传入智能体的 `context_tier` 时，以其档位 tokens 收紧窗口（与 `context_window` 取较小值）。
+ */
+export function chatContextBudgetFromCapabilities(
+  capabilities: unknown,
+  contextTier?: unknown,
+): ChatContextBudget {
   const caps =
     typeof capabilities === 'object' && capabilities !== null
       ? (capabilities as Record<string, unknown>)
       : {}
   const window = caps.context_window
   const reserve = caps.max_output_tokens
+  const declaredWindow =
+    typeof window === 'number' && Number.isFinite(window) && window > 0 ? Math.floor(window) : null
+  const tierWindow = contextTierTokens(capabilities, contextTier)
   return {
     contextWindow:
-      typeof window === 'number' && Number.isFinite(window) && window > 0
-        ? Math.floor(window)
-        : null,
+      tierWindow === null
+        ? declaredWindow
+        : declaredWindow === null
+          ? tierWindow
+          : Math.min(declaredWindow, tierWindow),
     outputReserveTokens:
       typeof reserve === 'number' && Number.isFinite(reserve) && reserve > 0
         ? Math.floor(reserve)

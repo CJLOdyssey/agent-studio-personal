@@ -33,6 +33,12 @@ import { streamChatReplay, type PreparedReplay } from './chat_stream_replay.js'
 import { estimateTokens } from './token_estimate.js'
 import { chatContextBudgetFromCapabilities, trimHistoryForContext } from './context_budget.js'
 import {
+  extractAgentModelParams,
+  historyMessageLimitForTurns,
+  type AgentModelParams,
+} from './agent_model_params.js'
+import { renderPromptTemplate } from '@agentstudio/contracts'
+import {
   buildNoEvidenceInstruction,
   ensureNoEvidenceDisclosure,
   selectCitedCitations,
@@ -184,7 +190,7 @@ export interface PreparedStream {
   kbIds: string[]
   retrieval: KnowledgeRetrievalResult
   trialId?: string
-  modelParams?: { temperature?: number; max_tokens?: number }
+  modelParams?: AgentModelParams
 }
 
 export type PreparedChatResult =
@@ -201,6 +207,7 @@ export type PreparedTrialResult =
 export interface TrialAgentRow {
   id: string
   name: string
+  description: string | null
   system_prompt: string
   model_id: string | null
   model_params: Record<string, unknown>
@@ -210,6 +217,14 @@ export interface TrialAgentRow {
   tool_ids: string[]
   mcp_ids: string[]
   prompt_id: string | null
+}
+
+interface OwnedAgentRow {
+  id: string
+  name: string
+  model_id: string | null
+  model_params: Record<string, unknown> | null
+  history_turns: number | null
 }
 
 interface IdemRecord {
@@ -233,7 +248,6 @@ interface IdemRecord {
 }
 
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
-const HISTORY_LIMIT = 20
 const MAX_MESSAGE_CHARS = 200_000
 const CONVERSATION_COLUMNS = `c.id, c.user_id, c.project_id, c.agent_id, c.model_id, c.kb_ids,
   c.agent_name_snapshot, c.model_name_snapshot, c.task_id, c.source_todo_id, c.title,
@@ -854,7 +868,7 @@ export class ChatService {
 
   /**
    * 组装提示词。传入 `context` 时按模型 `context_window` 的 token 预算从最旧的历史开始裁剪，
-   * 并返回被裁条数；未声明窗口的模型保持原样（只受 `HISTORY_LIMIT` 约束）。
+   * 并返回被裁条数；未声明窗口的模型保持原样（仍受历史条数上限约束）。
    */
   private buildPromptMessages(
     globalInstructions: string,
@@ -998,19 +1012,46 @@ export class ChatService {
     return catalog
   }
 
-  private async loadOwnedAgent(
-    userId: string,
-    agentId: string,
-  ): Promise<{ id: string; name: string; model_id: string | null }> {
+  private async loadOwnedAgent(userId: string, agentId: string): Promise<OwnedAgentRow> {
     const row = await this.withUserContext(userId, async (client) => {
-      const res = await client.query<{ id: string; name: string; model_id: string | null }>(
-        `SELECT id, name, model_id FROM agents WHERE id = $1 AND user_id = $2`,
+      const res = await client.query<OwnedAgentRow>(
+        `SELECT id, name, model_id, model_params, history_turns
+           FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
       )
       return res.rows[0] ?? null
     })
     if (!row) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
     return row
+  }
+
+  private async loadAgentForConversation(
+    userId: string,
+    agentId: string | null,
+  ): Promise<OwnedAgentRow | null> {
+    if (!agentId) return null
+    try {
+      return await this.loadOwnedAgent(userId, agentId)
+    } catch (err) {
+      if (err instanceof AppError && err.status === 404) return null
+      throw err
+    }
+  }
+
+  /** 读取已绑定提示词模板的正文；模板停用/删除或类型不符时返回 null，由调用方回退系统提示词。 */
+  private async loadAgentPromptTemplate(
+    userId: string,
+    promptId: string | null,
+  ): Promise<string | null> {
+    if (!promptId) return null
+    return this.withUserContext(userId, async (client) => {
+      const res = await client.query<{ content: string }>(
+        `SELECT content FROM resources
+          WHERE id = $1 AND user_id = $2 AND type = 'prompt' AND status = 'enabled'`,
+        [promptId, userId],
+      )
+      return res.rows[0]?.content ?? null
+    })
   }
 
   private async retrieveKnowledge(
@@ -1095,6 +1136,7 @@ export class ChatService {
     client: PoolClient,
     userId: string,
     conversationId: string,
+    limit: number,
     beforeMessageId?: string,
   ): Promise<Array<{ role: 'user' | 'assistant'; content: string; attachments?: unknown }>> {
     const values: unknown[] = [conversationId, userId]
@@ -1107,7 +1149,7 @@ export class ChatService {
         WHERE a.id = $${values.length} AND a.conversation_id = $1 AND a.user_id = $2
       )`
     }
-    values.push(HISTORY_LIMIT)
+    values.push(Math.max(0, Math.floor(limit)))
     const res = await client.query<{
       role: 'user' | 'assistant'
       content: string
@@ -1212,13 +1254,14 @@ export class ChatService {
 
     let inputAgentSnapshot: string | null = null
     let inputAgentModelId: string | null = null
+    let inputAgent: OwnedAgentRow | null = null
     if (input.agent_id) {
-      const agent = await this.loadOwnedAgent(userId, input.agent_id)
-      inputAgentModelId = agent.model_id
+      inputAgent = await this.loadOwnedAgent(userId, input.agent_id)
+      inputAgentModelId = inputAgent.model_id
       inputAgentSnapshot =
         existing?.agent_id === input.agent_id && existing.agent_name_snapshot
           ? existing.agent_name_snapshot
-          : agent.name
+          : inputAgent.name
     }
 
     const attachments = await this.loadChatAttachments(userId, input.attachment_file_ids)
@@ -1238,6 +1281,14 @@ export class ChatService {
       userId,
       input.model_id ?? inputAgentModelId ?? existing?.model_id ?? undefined,
     )
+    const runtimeAgent =
+      inputAgent ?? (await this.loadAgentForConversation(userId, existing?.agent_id ?? null))
+    const agentModelParamsRaw =
+      runtimeAgent?.model_params && typeof runtimeAgent.model_params === 'object'
+        ? runtimeAgent.model_params
+        : {}
+    const agentModelParams = runtimeAgent ? extractAgentModelParams(model, agentModelParamsRaw) : {}
+    const historyMessageLimit = historyMessageLimitForTurns(runtimeAgent?.history_turns)
     const toolCatalog = await this.loadToolCatalogForAgent(
       userId,
       input.agent_id ?? existing?.agent_id ?? null,
@@ -1267,7 +1318,7 @@ export class ChatService {
         if (lockedConv.status === 'replying') {
           throw new AppError(409, 'REQUEST_IN_PROGRESS', '该对话正在生成回复，请稍候')
         }
-        history = await this.loadHistoryBefore(client, userId, lockedConv.id)
+        history = await this.loadHistoryBefore(client, userId, lockedConv.id, historyMessageLimit)
       } else {
         history = []
       }
@@ -1284,7 +1335,10 @@ export class ChatService {
             retrieval.citations.length === 0,
           projectContextBlock,
         },
-        chatContextBudgetFromCapabilities(model.modelCapabilities),
+        chatContextBudgetFromCapabilities(
+          model.modelCapabilities,
+          agentModelParamsRaw.context_tier,
+        ),
       )
       const promptMessages = trimmedPrompt.messages
       historyTrimmed = trimmedPrompt.historyTrimmed
@@ -1420,6 +1474,7 @@ export class ChatService {
       sensitiveFilterEnabled,
       kbIds: effectiveKbIds,
       retrieval,
+      ...(Object.keys(agentModelParams).length > 0 ? { modelParams: agentModelParams } : {}),
     }
   }
 
@@ -1494,14 +1549,31 @@ export class ChatService {
           { field: 'message_id', reason: 'not_retryable' },
         ])
       }
-      const history = await this.loadHistoryBefore(client, userId, conversationId, message.id)
+      let agentRow: OwnedAgentRow | null = null
+      if (conversation.agent_id) {
+        const agentRes = await client.query<OwnedAgentRow>(
+          `SELECT id, name, model_id, model_params, history_turns
+             FROM agents WHERE id = $1 AND user_id = $2`,
+          [conversation.agent_id, userId],
+        )
+        agentRow = agentRes.rows[0] ?? null
+      }
+      // 重试需要取回待重试那条用户消息本身（它不属于历史轮次），再多取一条。
+      const retryHistoryLimit = historyMessageLimitForTurns(agentRow?.history_turns) + 1
+      const history = await this.loadHistoryBefore(
+        client,
+        userId,
+        conversationId,
+        retryHistoryLimit,
+        message.id,
+      )
       const lastHistory = history[history.length - 1]
       if (!lastHistory || lastHistory.role !== 'user') {
         throw new AppError(409, 'CONFLICT', '未找到可重试的用户消息', [
           { field: 'message_id', reason: 'missing_user_message' },
         ])
       }
-      return { conversation, message, history, lastHistory }
+      return { conversation, message, history, lastHistory, agentRow }
     })
 
     let projectContext: ProjectChatContext | null = null
@@ -1533,6 +1605,15 @@ export class ChatService {
       userId,
       loaded.conversation.model_id ?? undefined,
     )
+    const retryAgentRow = loaded.agentRow
+    const retryModelParamsRaw =
+      retryAgentRow?.model_params && typeof retryAgentRow.model_params === 'object'
+        ? retryAgentRow.model_params
+        : {}
+    const retryModelParams = retryAgentRow
+      ? extractAgentModelParams(model, retryModelParamsRaw)
+      : {}
+    const retryHistoryLimit = historyMessageLimitForTurns(retryAgentRow?.history_turns) + 1
     const toolCatalog = await this.loadToolCatalogForAgent(
       userId,
       loaded.conversation.agent_id,
@@ -1568,7 +1649,13 @@ export class ChatService {
           { field: 'message_id', reason: 'not_retryable' },
         ])
       }
-      const history = await this.loadHistoryBefore(client, userId, conversationId, message.id)
+      const history = await this.loadHistoryBefore(
+        client,
+        userId,
+        conversationId,
+        retryHistoryLimit,
+        message.id,
+      )
       const lastHistory = history[history.length - 1]
       if (!lastHistory || lastHistory.role !== 'user') {
         throw new AppError(409, 'CONFLICT', '未找到可重试的用户消息', [
@@ -1585,7 +1672,10 @@ export class ChatService {
             kbIds.length > 0 && retrieval.failedKbCount === 0 && retrieval.citations.length === 0,
           projectContextBlock,
         },
-        chatContextBudgetFromCapabilities(model.modelCapabilities),
+        chatContextBudgetFromCapabilities(
+          model.modelCapabilities,
+          retryModelParamsRaw.context_tier,
+        ),
       )
       const promptMessages = trimmedPrompt.messages
       const historyTrimmed = trimmedPrompt.historyTrimmed
@@ -1649,39 +1739,13 @@ export class ChatService {
       sensitiveFilterEnabled,
       kbIds,
       retrieval,
+      ...(Object.keys(retryModelParams).length > 0 ? { modelParams: retryModelParams } : {}),
     }
   }
 
   // ---------------------------------------------------------------------------
   // Agent trial: real model + KB + skills, no conversation/message persistence
   // ---------------------------------------------------------------------------
-
-  private extractAgentModelParams(
-    model: ChatModelResolution,
-    raw: Record<string, unknown>,
-  ): { temperature?: number; max_tokens?: number } {
-    const caps = (model.modelCapabilities ?? {}) as Record<string, unknown>
-    const result: { temperature?: number; max_tokens?: number } = {}
-    if (
-      typeof raw.temperature === 'number' &&
-      Number.isFinite(raw.temperature) &&
-      caps.supports_temperature === true
-    ) {
-      result.temperature = raw.temperature
-    }
-    if (
-      typeof raw.max_tokens === 'number' &&
-      Number.isInteger(raw.max_tokens) &&
-      raw.max_tokens > 0
-    ) {
-      const maxOutput =
-        typeof caps.max_output_tokens === 'number' && caps.max_output_tokens > 0
-          ? Math.floor(caps.max_output_tokens)
-          : null
-      result.max_tokens = maxOutput ? Math.min(raw.max_tokens, maxOutput) : raw.max_tokens
-    }
-    return result
-  }
 
   async prepareTrialStream(
     userId: string,
@@ -1742,7 +1806,7 @@ export class ChatService {
     const trialId = randomUUID()
     const agent = await this.withUserContext(userId, async (client) => {
       const res = await client.query<TrialAgentRow>(
-        `SELECT id, name, system_prompt, model_id, model_params, history_turns,
+        `SELECT id, name, description, system_prompt, model_id, model_params, history_turns,
                 kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id
            FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
@@ -1796,7 +1860,13 @@ export class ChatService {
 
     const promptParts: string[] = []
     const globalInstructions = model.globalInstructions.trim()
-    const agentPrompt = agent.system_prompt.trim()
+    // 绑定了提示词模板时，以模板正文作为智能体系统提示词；模板停用/删除则回退 system_prompt。
+    const promptTemplate = await this.loadAgentPromptTemplate(userId, agent.prompt_id)
+    const description = agent.description?.trim() ?? ''
+    const renderedTemplate = promptTemplate
+      ? renderPromptTemplate(promptTemplate, { description: description || undefined }).trim()
+      : ''
+    const agentPrompt = renderedTemplate || agent.system_prompt.trim()
     if (globalInstructions) promptParts.push(globalInstructions)
     if (agentPrompt) promptParts.push(`[智能体角色与系统提示词]\n${agentPrompt}`)
     if (!globalInstructions && !agentPrompt) promptParts.push(DEFAULT_ASSISTANT_PROMPT)
@@ -1821,7 +1891,7 @@ export class ChatService {
       reserveBudget(client, userId, this.promptTokenEstimate(promptMessages)),
     )
 
-    const modelParams = this.extractAgentModelParams(
+    const modelParams = extractAgentModelParams(
       model,
       agent.model_params && typeof agent.model_params === 'object' ? agent.model_params : {},
     )
@@ -2313,6 +2383,9 @@ export class ChatService {
                   : {}),
                 ...(prepared.modelParams?.max_tokens !== undefined
                   ? { max_tokens: prepared.modelParams.max_tokens }
+                  : {}),
+                ...(prepared.modelParams?.reasoning_effort !== undefined
+                  ? { reasoning_effort: prepared.modelParams.reasoning_effort }
                   : {}),
               },
               {

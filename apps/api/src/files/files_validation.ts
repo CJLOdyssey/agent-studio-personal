@@ -1,37 +1,22 @@
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import {
+  CHAT_ATTACHMENT_EXTENSIONS as CHAT_ATTACHMENT_EXTENSION_LIST,
+  isChatAttachmentNameAllowed,
+  isTextLikeMime,
+} from '@agentstudio/contracts'
 
 export const CHAT_ATTACHMENT_MAX_BYTES = 512 * 1024
 export const CHAT_ATTACHMENT_MAX_COUNT = 5
 export const CHAT_ATTACHMENT_EXCERPT_CHARS = 6000
 
-export const CHAT_ATTACHMENT_EXTENSIONS = new Set([
-  'txt',
-  'md',
-  'markdown',
-  'json',
-  'csv',
-  'tsv',
-  'log',
-  'js',
-  'jsx',
-  'ts',
-  'tsx',
-  'py',
-  'java',
-  'go',
-  'html',
-  'htm',
-  'css',
-  'xml',
-  'yaml',
-  'yml',
-])
+export const CHAT_ATTACHMENT_EXTENSIONS = new Set<string>(CHAT_ATTACHMENT_EXTENSION_LIST)
 
 export const PROJECT_FILE_MAX_BYTES = 512 * 1024
 export const PROJECT_FILE_MAX_COUNT = 10
 export const PROJECT_FILE_EXCERPT_CHARS = 6000
-export const PROJECT_FILE_EXTENSIONS = CHAT_ATTACHMENT_EXTENSIONS
+/** 项目资料仍只认固定 20 项后缀，不随对话附件的 `text/*` 放宽。 */
+export const PROJECT_FILE_EXTENSIONS = new Set<string>(CHAT_ATTACHMENT_EXTENSION_LIST)
 
 const CODE_MIME_TYPES = new Set([
   'application/json',
@@ -86,7 +71,7 @@ export function fileExtension(name: string): string {
 
 export function isAllowedAttachmentMime(mime: string): boolean {
   const lowered = mime.split(';')[0]?.trim().toLowerCase() ?? ''
-  return lowered.startsWith('text/') || CODE_MIME_TYPES.has(lowered)
+  return isTextLikeMime(lowered) || CODE_MIME_TYPES.has(lowered)
 }
 
 export function validateChatAttachment(input: {
@@ -95,8 +80,7 @@ export function validateChatAttachment(input: {
   bytes: Uint8Array
 }): AttachmentValidationError | null {
   const name = sanitizeFileName(input.name)
-  const ext = fileExtension(name)
-  if (!CHAT_ATTACHMENT_EXTENSIONS.has(ext)) {
+  if (!isChatAttachmentNameAllowed(name, input.mime)) {
     return {
       code: 'UNSUPPORTED_FILE_TYPE',
       message:

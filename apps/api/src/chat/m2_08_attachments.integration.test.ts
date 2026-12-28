@@ -429,6 +429,61 @@ describe.skipIf(!enabled)('M2-08 chat attachments: upload, context, security and
     expect((wrongPurposeRes.json() as ErrorBody).error.code).toBe('VALIDATION_ERROR')
   })
 
+  it('accepts shell, sql and config text attachments and injects their excerpts', async () => {
+    const samples = [
+      { name: 'deploy.sh', mime: 'text/x-shellscript', content: '#!/bin/sh\necho DEPLOY_MARKER' },
+      { name: 'schema.sql', mime: 'application/sql', content: 'SELECT SQL_MARKER;' },
+      { name: 'pyproject.toml', mime: 'application/toml', content: 'name = "TOML_MARKER"' },
+      { name: 'service.ini', mime: 'text/plain', content: 'style=INI_MARKER' },
+      { name: 'nginx.conf', mime: 'application/octet-stream', content: 'conf CONF_MARKER' },
+    ]
+    const ids: string[] = []
+    for (const sample of samples) {
+      const res = await upload(tokenA, sample.name, sample.mime, sample.content)
+      expectStatus(res, 201)
+      ids.push((res.json() as { id: string }).id)
+    }
+    const bat = await upload(tokenA, 'run.bat', 'text/plain', 'echo BAT_MARKER')
+    expectStatus(bat, 201)
+
+    // 二进制伪装与 PDF 仍被拒绝，即使 MIME 被伪造成 text/*。
+    const disguised = await upload(
+      tokenA,
+      'fake.sh',
+      'text/x-shellscript',
+      Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01]),
+    )
+    expectStatus(disguised, 400)
+    expect((disguised.json() as ErrorBody).error.code).toBe('UNSUPPORTED_FILE_TYPE')
+    const pdfWithTextMime = await upload(tokenA, 'manual.pdf', 'text/plain', '%PDF-1.7 fake')
+    expectStatus(pdfWithTextMime, 400)
+    expect((pdfWithTextMime.json() as ErrorBody).error.code).toBe('UNSUPPORTED_FILE_TYPE')
+
+    const before = upstreamRequests.length
+    const response = await sendChat(
+      tokenA,
+      { model_id: modelId, content: '读这些脚本与配置', attachment_file_ids: ids },
+      `m208-text-${stamp}`,
+    )
+    expectStatus(response, 200)
+    expect(upstreamRequests.length).toBe(before + 1)
+    const lastUser = [...upstreamRequests.at(-1)!.messages]
+      .reverse()
+      .find((message) => message.role === 'user')
+    expect(lastUser).toBeTruthy()
+    for (const marker of [
+      'DEPLOY_MARKER',
+      'SQL_MARKER',
+      'TOML_MARKER',
+      'INI_MARKER',
+      'CONF_MARKER',
+    ]) {
+      expect(lastUser!.content).toContain(marker)
+    }
+    expect(lastUser!.content).toContain('[附件 1：deploy.sh')
+    expect(lastUser!.content).toContain('[附件 2：schema.sql')
+  })
+
   it('enforces ownership and the five-attachment per-message limit without calling upstream', async () => {
     const owned = await upload(tokenA, 'private.txt', 'text/plain', 'only owner')
     expectStatus(owned, 201)
