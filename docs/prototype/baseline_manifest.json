@@ -321,6 +321,24 @@
           "apps/web/src/lib/prototype_baseline_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "c974d3dac17f69a654eec4e62aa4ed8f24a0c698571605146fa8783489231216",
+      "bytes": 1486399,
+      "at": "2026-12-28",
+      "summary": "模型服务页删除详情头已验证/未验证徽标，清除只写不读的 verified 状态与无主 warn 样式",
+      "backflow": {
+        "pages": [
+          "模型服务"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "prototype_baseline_guard"
+        ]
+      }
     }
   ]
 }

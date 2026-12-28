@@ -5456,7 +5456,6 @@
 .psai-dhead h2{ margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text-primary); }
 .psai-sub{ font-size: 12px; color: var(--color-text-muted); }
 .psai-badge{ display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; line-height: 1; border: 1px solid var(--color-border); color: var(--color-text-muted); background: var(--color-surface-raised); }
-.psai-badge.warn{ border-color: var(--color-warning-border); color: var(--color-warning-text); background: var(--color-warning-soft); }
 .psai-badge.blue{ border-color: var(--color-accent-border); color: var(--color-tone-blue-text); background: var(--color-tone-blue-soft); }
 .psai-badge.amber{ border-color: var(--color-warning-border); color: var(--color-warning-text); background: var(--color-warning-soft); }
 .psai-badge.purple{ border-color: var(--color-tone-purple-soft); color: var(--color-tone-purple-text); background: var(--color-tone-purple-soft); }
@@ -5639,7 +5638,7 @@
 /* 1) 收缩安全：不再出现标题换行、徽标竖排、开关被裁 */
 .psai-dhead{ min-width: 0; flex-wrap: nowrap; }
 .psai-dhead h2{ min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.psai-dhead > .psai-badge, .psai-dhead > .psai-sub{ flex: 0 0 auto; white-space: nowrap; }
+.psai-dhead > .psai-sub{ flex: 0 0 auto; white-space: nowrap; }
 .psai-dhead > .psai-sub{ max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
 .psai-dactions{ flex: 0 0 auto; flex-wrap: nowrap; }
 .psai-mname{ min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -20178,7 +20177,7 @@ function psAiFromLegacy() {
     });
     services.push({
       id: sid, provider_key: psAiPresetKey(p.name), provider_name: p.name, display_name: p.name,
-      verified: enabled, enabled: enabled,
+      enabled: enabled,
       key_mask: 'sk-••••••••', base_url: p.baseUrl || psAiBaseOf(p.name) || PS_PRESET_BASE[psAiPresetKey(p.name)] || '',
       models: models
     });
@@ -20349,7 +20348,6 @@ state.psAi = state.psAi || psAiFromLegacy();
   window.psAiCheckKey = function (id) {
     var svc = (state.psAi.services || []).filter(function (s) { return s.id === id; })[0];
     if (!svc) return;
-    svc.verified = true;
     render();
     toast('连接检查通过：密钥有效');
   };
@@ -20491,12 +20489,11 @@ state.psAi = state.psAi || psAiFromLegacy();
         svc.display_name = display || svc.display_name;
         svc.base_url = base.trim();
         if (key.trim()) svc.key_mask = 'sk-••••••••••••' + key.trim().slice(-4);
-        svc.verified = false;
       }
       toast('已保存服务商配置');
     } else {
       var id = 'svc_' + Date.now();
-      state.psAi.services.push({ id: id, provider_key: psProviderKey(prov), provider_name: prov, display_name: display, verified: false, enabled: true, key_mask: 'sk-••••••••••••' + key.trim().slice(-4), base_url: base.trim(), models: [] });
+      state.psAi.services.push({ id: id, provider_key: psProviderKey(prov), provider_name: prov, display_name: display, enabled: true, key_mask: 'sk-••••••••••••' + key.trim().slice(-4), base_url: base.trim(), models: [] });
       ui.psAiSelected = id;
       toast('已添加服务商');
     }
@@ -20773,7 +20770,6 @@ state.psAi = state.psAi || psAiFromLegacy();
       added.push(item.name);
     });
     if (!keepOpen) { ui.psAiModal = null; ui.psAiPick = null; }
-    svc.verified = false;
     render();
     if (added.length) toast(added.length === 1 ? '已添加模型「' + added[0] + '」' : '已添加 ' + added.length + ' 个模型');
     else toast('没有新增模型', 'error');
@@ -20789,7 +20785,6 @@ state.psAi = state.psAi || psAiFromLegacy();
     svc.models = svc.models || [];
     svc.models.push({ id: 'm_' + Date.now(), name: item.name, type: type, desc: type === 'chat' ? '对话与问答' : type === 'embedding' ? '语义检索与召回' : type === 'rerank' ? '检索结果重排' : '图片理解与 OCR' });
     if (!state.psAi.bindings[type]) state.psAi.bindings[type] = svc.models[svc.models.length - 1].id;
-    svc.verified = false;
     render();
     toast('已添加模型「' + name + '」');
   };
@@ -20951,7 +20946,6 @@ state.psAi = state.psAi || psAiFromLegacy();
       '<div class="psai-dhead">' +
       '<span class="psai-picon has-brand" style="width:28px;height:28px;flex:0 0 28px">' + psProviderMark(svc.provider_key, 22) + '</span>' +
       '<h2>' + esc(svc.display_name) + '</h2>' +
-      '<span class="psai-badge ' + (svc.verified ? '' : 'warn') + '">' + (svc.verified ? '已验证' : '未验证') + '</span>' +
       '<span class="psai-sub">' + (svc.provider_name && svc.provider_name !== svc.display_name ? esc(svc.provider_name) : (svc.models || []).length + ' 个模型') + '</span>' +
       '<div class="psai-dactions">' +
       '<button type="button" class="psai-btn" onclick="psAiOpenSvcModal(\'' + svc.id + '\')">' + icon('pencil', 13) + '<span>编辑</span></button>' +
