@@ -81,8 +81,11 @@ const isWorkerTs = (f) => /^apps\/worker\/src\/.*\.ts$/.test(f)
 const isScript = (f) => /^scripts\/.*\.mjs$/.test(f)
 
 const lintable = files.filter((f) => /\.(ts|tsx|mjs)$/.test(f))
-// 与仓库 format:check 口径一致：docs 下的 Markdown 不参与 prettier 校验。
-const prettierable = files.filter((f) => /\.(ts|tsx|mjs|json|css|html|yaml|yml)$/.test(f))
+// 与仓库 format:check 口径一致：docs 下的 Markdown 不参与 prettier 校验；docs 下的原型 HTML 与
+// 基线清单本就是非 prettier 原始格式（format:check 也不包含 docs/**），纳入会让任何原型改动必红。
+const prettierable = files.filter(
+  (f) => !f.startsWith('docs/') && /\.(ts|tsx|mjs|json|css|html|yaml|yml)$/.test(f),
+)
 const webTs = files.filter(isWebTs)
 const webCss = files.filter(isWebCss)
 const apiTs = files.filter(isApiTs)

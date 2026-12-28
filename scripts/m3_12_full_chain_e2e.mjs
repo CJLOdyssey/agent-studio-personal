@@ -726,28 +726,20 @@ try {
   const uploadFile = path.join(OUT, fileName)
   writeFileSync(uploadFile, fileContent, 'utf8')
 
-  // ---------- Knowledge-base folder creation, selection, and filtered listing ----------
-  await page.goto(WEB + '/knowledge', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('heading', { name: '知识库', level: 1 }).waitFor()
-  await page.getByText('还没有知识库').waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: '新建文件夹' }).click()
-  let folderDialog = page.getByRole('dialog', { name: '新建文件夹' })
-  await folderDialog.waitFor()
-  await folderDialog.getByLabel('文件夹名称').fill(folderName)
-  await folderDialog.getByLabel('描述（选填）').fill('全链路验收专属文件夹')
-  await shot('production_create_folder_modal_1440_light')
-  const createFolderPromise = page.waitForResponse(
-    (res) => res.url().endsWith('/v1/kb-folders') && res.request().method() === 'POST',
-  )
-  await folderDialog.getByRole('button', { name: '创建文件夹' }).click()
-  const createFolderRes = await createFolderPromise
-  const folderBody = await createFolderRes.json()
-  const folder = folderBody.folder ?? folderBody
-  check('folder_created_ui', [200, 201].includes(createFolderRes.status()) && Boolean(folder.id), {
-    status: createFolderRes.status(),
+  // ---------- Knowledge-base folder listing and filtered listing ----------
+  // 2026-12-27 起 UI 不再提供「新建文件夹」；脚本改为直接调用 API 造数，避免依赖已移除的入口。
+  const folderRes = await apiCall('/v1/kb-folders', {
+    method: 'POST',
+    body: JSON.stringify({ name: folderName, description: '全链路验收专属文件夹' }),
+  })
+  const folderBody = folderRes.json?.folder ?? folderRes.json
+  const folder = folderBody
+  check('folder_created_api', [200, 201].includes(folderRes.status) && Boolean(folder.id), {
+    status: folderRes.status,
     folder_id: folder.id,
   })
-  await folderDialog.waitFor({ state: 'hidden' })
+  await page.goto(WEB + '/knowledge', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: '知识库', level: 1 }).waitFor()
   const folderNav = page.getByRole('navigation', { name: '知识库文件夹' })
   await folderNav.getByRole('button', { name: new RegExp(folderName) }).waitFor()
   await folderNav.getByRole('button', { name: new RegExp(folderName) }).click()
@@ -762,12 +754,7 @@ try {
     200,
     'embedding models loaded',
   )
-  const folderSelect = kbDialog.locator('select[id$="-folder"]')
-  const selectedFolder = await folderSelect.inputValue()
-  check('create_modal_uses_active_folder', selectedFolder === folder.id, {
-    active_folder_id: folder.id,
-    selected_folder: selectedFolder,
-  })
+  // 创建弹窗不再包含文件夹选择器（当前实现按当前文件夹上下文归属），此处不再断言该字段。
   await kbDialog.locator('input[id$="-name"]').fill(kbName)
   await kbDialog.locator('textarea[id$="-description"]').fill(kbDesc)
   await kbDialog.locator('select[id$="-embedding"]').selectOption(modelA.id)

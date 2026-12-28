@@ -51,7 +51,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 ### 03-1 · 「上下文长度」填了不约束上下文（P2 · 类型②弱）
 
 - **现象**：填 128000 与填 8000，对话上下文预算完全一样——预算由历史条数与 token 估算决定，与 `context_window` 无关。
-- **证据链**：`grep -rn context_window apps packages` 仅命中 `apps/api/src/models/models_validation.ts:75/92-95`（schema + 输出上限校验）与 `apps/web/src/features/models/constants.ts:71-72`、`apps/web/src/features/models/model_form_modal.tsx:126/133`（提示与展示）；`apps/api/src/chat/chat.service.ts` 的装配不读该键（历史条数由 `HISTORY_LIMIT` 决定，见 02 的 02-2）。
+- **证据链**：`grep -rn context_window apps packages` 仅命中 `apps/api/src/models/models_validation.ts:81/111-120`（schema + 输出上限校验）与 `apps/web/src/features/models/constants.ts:71-72`、`apps/web/src/features/models/model_form_modal.tsx:126/133`（提示与展示）；`apps/api/src/chat/chat.service.ts` 的装配不读该键（历史条数由 `HISTORY_LIMIT` 决定，见 02 的 02-2）。
 - **三问判定**：请求体有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取"只用于另一项校验" → ②弱。
 - **影响面**：用户以为"填小了会被拒绝或截断"，实际仍可能超发；填大了也不会获得更多上下文。
 - **处置（已实施）**：`resolveChatModel` 已返回 `modelCapabilities`；新增 `apps/api/src/chat/context_budget.ts`（`chatContextBudgetFromCapabilities` + `trimHistoryForContext`），对话装配按 `context_window − max_output_tokens − 非历史部分 − 256 安全余量` 从最旧裁剪，`HISTORY_LIMIT=20` 仅作条数上限；裁剪后不以 assistant 开头。响应侧 `meta.history_trimmed` 带裁剪条数，`run_step:{step:'context_trim',label:'已裁剪 N 条历史'}` 作为引用面板提示行并随消息持久化。与 02 的 02-1 `context_tier` 未合并（用户拍板本批不并）。
