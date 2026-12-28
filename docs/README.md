@@ -2,81 +2,82 @@
 
 > 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
-> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（45 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（62 份 Markdown + 9 份 JSON + 8 份截图与数据），见第 7 节
+> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（46 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（62 份 Markdown + 9 份 JSON + 8 份截图与数据），见第 7 节
 > 事实来源：`docs/prototype/prototype_baseline.html`（21,152 行 / 1,487,513 字节，单文件 HTML/CSS/JS，sha256 前缀 `d47a278b4a3cc036`，已发布 release `7721546572681464762`）
 
 ## 0. 维护规则（长期维护入口）
 
 本索引与根 `README.md` 的「目录结构」表是仓库目录的**唯一登记处**，由 `scripts/check_docs_layout.mjs`（`pnpm run check:docs-layout`，已并入 CI 的 `check:conventions`）双向校验：登记了不存在的路径、漏登记的文档、份数与原型事实漂移，任一情况都会让 CI 变红。
 
-| 变更 | 必须同步 |
-| --- | --- |
-| 新增 / 删除 / 改名 `docs/` 根目录 Markdown | 第 2 节清单，以及开头引用块的根目录份数 |
-| 新增 / 删除 `docs/archive/` 文件 | 开头引用块的 archive 构成（Markdown / JSON / 截图与数据） |
-| 新增一级目录，或移动已有目录 | 根 `README.md` 的「目录结构」表 |
-| 改前端渲染（apps/web 样式/组件/布局/字体令牌） | 同批跑 `pnpm run visual:sync`（云主机构建 → 全屏重采 → 差异摘要 → 登记），把 `docs/visual_baselines/pages` 更新到当前 HEAD 并一起提交。golden 只与云主机同源：CI runner 不装 CJK 字体，同一页文字区域逐像素差 1.4%–6.1%，直比 golden 会假红（实测 30 张里 27 张），因此 CI 用同机 base-vs-head 差分判断「前端变了却没同步」 |
-| 需要原型对照截图 | 不入库：运行对应采集脚本写到 `tmp/prototype_screens/`（`PROTOTYPE_SCREENS_OUT` 可覆盖）；`docs/visual_baselines` 下出现 `prototype_*.png` 会被 `check:docs-layout` 判红 |
-| 原型改动并重新登记指纹 | 第 1 节与第 7.1 节的规模数字和 sha256 前缀，两处都要改 |
-| 测试文件需要 mock 已存在 mock 的模块 | 不得内联重复注册：替身统一放 `apps/web/src/test/endpoints_double.ts` 与 `auth_context_double.ts`（单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入，并在 `beforeEach` 调 `resetEndpointsMock()` / `resetAuthDouble()` 复位；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）零豁免，重复内联直接红 |
+| 变更                                           | 必须同步                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 新增 / 删除 / 改名 `docs/` 根目录 Markdown     | 第 2 节清单，以及开头引用块的根目录份数                                                                                                                                                                                                                                                                                                                                                   |
+| 新增 / 删除 `docs/archive/` 文件               | 开头引用块的 archive 构成（Markdown / JSON / 截图与数据）                                                                                                                                                                                                                                                                                                                                 |
+| 新增一级目录，或移动已有目录                   | 根 `README.md` 的「目录结构」表                                                                                                                                                                                                                                                                                                                                                           |
+| 改前端渲染（apps/web 样式/组件/布局/字体令牌） | 同批跑 `pnpm run visual:sync`（云主机构建 → 全屏重采 → 差异摘要 → 登记），把 `docs/visual_baselines/pages` 更新到当前 HEAD 并一起提交。golden 只与云主机同源：CI runner 不装 CJK 字体，同一页文字区域逐像素差 1.4%–6.1%，直比 golden 会假红（实测 30 张里 27 张），因此 CI 用同机 base-vs-head 差分判断「前端变了却没同步」；分层与选型见 V01 `visual_testing_strategy.md`                |
+| 需要原型对照截图                               | 不入库：运行对应采集脚本写到 `tmp/prototype_screens/`（`PROTOTYPE_SCREENS_OUT` 可覆盖）；`docs/visual_baselines` 下出现 `prototype_*.png` 会被 `check:docs-layout` 判红                                                                                                                                                                                                                   |
+| 原型改动并重新登记指纹                         | 第 1 节与第 7.1 节的规模数字和 sha256 前缀，两处都要改                                                                                                                                                                                                                                                                                                                                    |
+| 测试文件需要 mock 已存在 mock 的模块           | 不得内联重复注册：替身统一放 `apps/web/src/test/endpoints_double.ts` 与 `auth_context_double.ts`（单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入，并在 `beforeEach` 调 `resetEndpointsMock()` / `resetAuthDouble()` 复位；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）零豁免，重复内联直接红 |
 
 过程材料（一次性复查、批次报告、用例集）一律进 `docs/archive/`，不进根目录；根目录只放仍在生效的规范与活台账（本期需长期维护的是本索引、`page_inventory.md`、`execution_progress.md`、`traceability_matrix.md`、`test_case_catalog.md`、`release_external_blockers_register.md`）。提交前局部自查可先跑 `pnpm run check:docs-layout`。
 
 ## 1. 先看结论
 
-1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **6 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`、T06 `ui_system_spec.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）、**1 份改动验证分级**（L04 `change_verification_playbook.md`）、**1 份对比度双轨报告**（`contrast_report.md`，生成物）+ 配套登记表 `contrast_registered_exceptions.json`。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `design_tokens_table.md`（令牌可读表）+ `ui_system_spec.md` 三个文件组成；根目录共 45 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
+1. 共 **24 份开发文档**（D01–D24）、**3 份非开发上线材料**（N01–N03）、**3 份治理文件**（本索引、原型基线、追踪矩阵）、**2 份工程规范**（`git_conventions.md`、`code_comment_conventions.md`）、**3 份 AI 执行辅助文件**（E01 `ai_execution_prompt.md`、E02 `execution_progress.md`、E03 `task_breakdown.md`），以及实现期补充的 **6 份体系规范**（T01 `color_system_spec.md`、T02 `layout_scale_spec.md`、T03 `long_list_spec.md`、T04 `i18n_spec.md`、T05 `performance_budget.md`、T06 `ui_system_spec.md`）、**2 份现行台账**（`test_case_catalog.md` 用例目录、`release_external_blockers_register.md` 发布阻塞登记）、**1 份发布人工清单**（`human_action_checklist.html`）、**1 份改动验证分级**（L04 `change_verification_playbook.md`）、**1 份视觉测试策略**（V01 `visual_testing_strategy.md`）、**1 份对比度双轨报告**（`contrast_report.md`，生成物）+ 配套登记表 `contrast_registered_exceptions.json`。D08 由 `api_contract.md` + `openapi.yaml` 两个文件组成，D15 由 `design_tokens.json` + `design_tokens_table.md`（令牌可读表）+ `ui_system_spec.md` 三个文件组成；根目录共 46 份 Markdown 与上述非 Markdown 资产，历史过程证据全部在 `docs/archive/`。
 2. 高保真 HTML 是**交互与视觉基线，不是生产事实基线**。原型中模型回复、知识库检索/分段、定时任务、工具调用、登录、部分导入导出、用量价格均为本地演示或硬编码；生产必须按本包替换，禁止带演示逻辑上线。
 3. 相比原型，上线前必须补齐的关键缺口是：真实账号与会话、服务端持久化、密钥托管与加密、模型 API 适配与流式输出、真实解析/嵌入/混合检索/引用、后台调度与重试、真实用量账本、结构化审计、文件对象存储、限流与成本硬上限、法务与备案材料；以及**真实 HTTP/OpenAPI 工具、MCP（Streamable HTTP/SSE）、代码沙箱（gVisor）、副作用人工确认、SSRF 出站校验、凭据加密与配额审计**。
 4. 若只能先做最小单一纵向切片：**邮箱登录 → 配置供应商与模型 → 创建知识库并上传解析 → 创建智能体并绑定知识库 → 对话流式问答与引用 → 保存成果 → 用量与审计 → 隐私与账号注销**。注意：这是开发顺序上的最小切片，不改变 P0 范围；**工具/MCP/代码沙箱首发完整真实开放**（用户决定 A，见 D01 P-04、D13 v1.4），不得以“首发关闭/隐藏”方式实现；不支持持久化 VM/桌面环境与 stdio MCP。
 
 ## 2. 文档清单与阅读顺序
 
-| 编号 | 文件 | 解决什么问题 | 主要读者 |
-|---|---|---|---|
-| G00 | `README.md` | 索引、优先级、通用约定 | 全员 |
-| G01 | `prototype_baseline.md` | 原型有什么、哪些是演示、生产差异 | 产品/研发/测试 |
-| D01 | `prd.md` | 上线范围、用户价值、取舍、非目标 | 全员 |
-| D02 | `page_inventory.md` | 页面/视图/弹窗/入口清单 | 产品/设计/前端/测试 |
-| D03 | `business_rules.md` | 对象状态、业务规则、边界与恢复 | 产品/前后端/测试 |
-| D04 | `acceptance_criteria.md` | 核心场景成功/失败验收 | 产品/测试 |
-| D05 | `content_and_terminology.md` | 文案、术语、空态/错误态口径 | 产品/设计/前端 |
-| D06 | `account_and_permissions.md` | 登录、会话、资源归属、注销 | 前后端/安全 |
-| D07 | `data_dictionary.md` | 实体、字段、类型、长度、唯一性 | 后端/前端/测试 |
-| D08 | `api_contract.md` + `openapi.yaml` | 接口、错误码、SSE 事件契约 | 前后端/测试 |
-| D09 | `file_and_kb_spec.md` | 上传、解析、分块、文件状态 | 后端/算法/测试 |
-| D10 | `architecture_and_deployment.md` | 组件拓扑、部署、环境 | 架构/运维/后端 |
-| D11 | `ai_integration_spec.md` | 真实模型 API、密钥、适配器、超时重试 | 后端/AI/安全 |
-| D12 | `knowledge_base_rag_spec.md` | 混合检索、RRF、重排、引用、评测 | 算法/后端/产品 |
-| D13 | `prompt_agent_tool_spec.md` | 提示词装配、智能体、技能、**工具/MCP 完整执行与确认、沙箱、SSRF、配额** | 后端/AI/产品 |
-| D14 | `model_evaluation_spec.md` | 模型与 RAG 效果验收评测集 | 算法/测试/产品 |
-| D15 | `design_tokens.json` + `design_tokens_table.md` + `ui_system_spec.md` | 颜色/字体/间距/圆角/明暗主题与 UI 体系分层 | 设计/前端 |
-| D16 | `component_spec.md` | 组件清单、状态、交互与可访问性 | 设计/前端/测试 |
-| D17 | `layout_accessibility_spec.md` | 断点、响应式、键盘与读屏 | 设计/前端/测试 |
-| D18 | `frontend_engineering_spec.md` | 前端结构、状态、渲染安全、性能 | 前端 |
-| D19 | `backend_engineering_spec.md` | 服务分层、事务、幂等、数据访问 | 后端 |
-| D20 | `scheduled_jobs_async_spec.md` | 调度、队列、重试、并发、运行历史 | 后端/运维 |
-| D21 | `security_compliance_spec.md` | 密钥、SSRF、XSS、隐私、合规控制 | 全员/安全 |
-| D22 | `nonfunctional_observability_spec.md` | SLO、容量、日志、指标、告警 | 运维/后端 |
-| D23 | `test_quality_spec.md` | 测试分层、环境、CI 门禁 | 测试/研发 |
-| D24 | `release_rollback_runbook.md` | 上线检查、灰度、回滚、故障处置 | 运维/研发/产品 |
-| N01 | `project_plan.md` | 里程碑、AI 进度驱动执行机制（方案 A，每 2 小时心跳）、角色、准入准出 | 项目负责人 |
-| N02 | `legal_compliance_pack.md` | 隐私政策/用户协议/AI 说明/提交清单 | 法务/产品 |
-| N03 | `vendor_and_cost_register.md` | 供应商、价格、成本估算与预算控制 | 运营/财务/后端 |
-| G02 | `traceability_matrix.md` | 原型→生产→文档→验收追踪与复查记录 | 全员 |
-| S01 | `git_conventions.md` | Git 分支、提交与 PR 规范；禁止非必要引入开发过程外部描述/编号 | 全员 |
-| S02 | `code_comment_conventions.md` | 代码注释、命名与全项目过程引用红线；治理文档必要例外 | 全员/研发/测试 |
-| E01 | `ai_execution_prompt.md` | AI 自主执行提示词（进度拉动/定时心跳版，含前后端开发与单元测试 Skill 按需启用） | 执行 AI/项目负责人 |
-| E02 | `execution_progress.md` | AI 执行进度账本（任务、证据、阻塞与下一步） | 执行 AI/项目负责人 |
-| E03 | `task_breakdown.md` | M0–M5 里程碑任务拆分（75 项）、依赖、AC 映射与逐任务验收标准 | 执行 AI/项目负责人/测试 |
-| T01 | `color_system_spec.md` | 颜色体系：调色板色阶、语义层、文字层级与表面对应关系 | 设计/前端/测试 |
-| T02 | `layout_scale_spec.md` | 布局刻度体系：断点、图标、间距、圆角档位与定位值约束 | 设计/前端/测试 |
-| T03 | `long_list_spec.md` | 长列表渲染策略（CSS 级虚拟化）与阈值 | 前端/测试 |
-| T04 | `i18n_spec.md` | 国际化基础层与边界（文案键、日期与数字格式化） | 前端/测试 |
-| T05 | `performance_budget.md` | 前端体积预算与超限处置 | 前端/测试/运维 |
-| T06 | `ui_system_spec.md` | UI 体系六层结构、技术选型、硬约束与分期验收 | 设计/前端/测试 |
-| L01 | `test_case_catalog.md` | 全项目测试用例目录与覆盖矩阵（现行台账） | 测试/研发 |
-| L02 | `release_external_blockers_register.md` | 发布外部阻塞项登记（现行台账） | 项目负责人/运维 |
-| L03 | `human_action_checklist.html` | 上线人工动作清单（控制台/域名/凭据等不可自动化步骤） | 项目负责人/运维 |
-| L04 | `change_verification_playbook.md` | 改动验证分级与快速路径：按改动范围跑最小检查，全量留给 CI | 全员/研发/测试 |
+| 编号 | 文件                                                                  | 解决什么问题                                                                     | 主要读者                |
+| ---- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------- |
+| G00  | `README.md`                                                           | 索引、优先级、通用约定                                                           | 全员                    |
+| G01  | `prototype_baseline.md`                                               | 原型有什么、哪些是演示、生产差异                                                 | 产品/研发/测试          |
+| D01  | `prd.md`                                                              | 上线范围、用户价值、取舍、非目标                                                 | 全员                    |
+| D02  | `page_inventory.md`                                                   | 页面/视图/弹窗/入口清单                                                          | 产品/设计/前端/测试     |
+| D03  | `business_rules.md`                                                   | 对象状态、业务规则、边界与恢复                                                   | 产品/前后端/测试        |
+| D04  | `acceptance_criteria.md`                                              | 核心场景成功/失败验收                                                            | 产品/测试               |
+| D05  | `content_and_terminology.md`                                          | 文案、术语、空态/错误态口径                                                      | 产品/设计/前端          |
+| D06  | `account_and_permissions.md`                                          | 登录、会话、资源归属、注销                                                       | 前后端/安全             |
+| D07  | `data_dictionary.md`                                                  | 实体、字段、类型、长度、唯一性                                                   | 后端/前端/测试          |
+| D08  | `api_contract.md` + `openapi.yaml`                                    | 接口、错误码、SSE 事件契约                                                       | 前后端/测试             |
+| D09  | `file_and_kb_spec.md`                                                 | 上传、解析、分块、文件状态                                                       | 后端/算法/测试          |
+| D10  | `architecture_and_deployment.md`                                      | 组件拓扑、部署、环境                                                             | 架构/运维/后端          |
+| D11  | `ai_integration_spec.md`                                              | 真实模型 API、密钥、适配器、超时重试                                             | 后端/AI/安全            |
+| D12  | `knowledge_base_rag_spec.md`                                          | 混合检索、RRF、重排、引用、评测                                                  | 算法/后端/产品          |
+| D13  | `prompt_agent_tool_spec.md`                                           | 提示词装配、智能体、技能、**工具/MCP 完整执行与确认、沙箱、SSRF、配额**          | 后端/AI/产品            |
+| D14  | `model_evaluation_spec.md`                                            | 模型与 RAG 效果验收评测集                                                        | 算法/测试/产品          |
+| D15  | `design_tokens.json` + `design_tokens_table.md` + `ui_system_spec.md` | 颜色/字体/间距/圆角/明暗主题与 UI 体系分层                                       | 设计/前端               |
+| D16  | `component_spec.md`                                                   | 组件清单、状态、交互与可访问性                                                   | 设计/前端/测试          |
+| D17  | `layout_accessibility_spec.md`                                        | 断点、响应式、键盘与读屏                                                         | 设计/前端/测试          |
+| D18  | `frontend_engineering_spec.md`                                        | 前端结构、状态、渲染安全、性能                                                   | 前端                    |
+| D19  | `backend_engineering_spec.md`                                         | 服务分层、事务、幂等、数据访问                                                   | 后端                    |
+| D20  | `scheduled_jobs_async_spec.md`                                        | 调度、队列、重试、并发、运行历史                                                 | 后端/运维               |
+| D21  | `security_compliance_spec.md`                                         | 密钥、SSRF、XSS、隐私、合规控制                                                  | 全员/安全               |
+| D22  | `nonfunctional_observability_spec.md`                                 | SLO、容量、日志、指标、告警                                                      | 运维/后端               |
+| D23  | `test_quality_spec.md`                                                | 测试分层、环境、CI 门禁                                                          | 测试/研发               |
+| D24  | `release_rollback_runbook.md`                                         | 上线检查、灰度、回滚、故障处置                                                   | 运维/研发/产品          |
+| N01  | `project_plan.md`                                                     | 里程碑、AI 进度驱动执行机制（方案 A，每 2 小时心跳）、角色、准入准出             | 项目负责人              |
+| N02  | `legal_compliance_pack.md`                                            | 隐私政策/用户协议/AI 说明/提交清单                                               | 法务/产品               |
+| N03  | `vendor_and_cost_register.md`                                         | 供应商、价格、成本估算与预算控制                                                 | 运营/财务/后端          |
+| G02  | `traceability_matrix.md`                                              | 原型→生产→文档→验收追踪与复查记录                                                | 全员                    |
+| S01  | `git_conventions.md`                                                  | Git 分支、提交与 PR 规范；禁止非必要引入开发过程外部描述/编号                    | 全员                    |
+| S02  | `code_comment_conventions.md`                                         | 代码注释、命名与全项目过程引用红线；治理文档必要例外                             | 全员/研发/测试          |
+| E01  | `ai_execution_prompt.md`                                              | AI 自主执行提示词（进度拉动/定时心跳版，含前后端开发与单元测试 Skill 按需启用）  | 执行 AI/项目负责人      |
+| E02  | `execution_progress.md`                                               | AI 执行进度账本（任务、证据、阻塞与下一步）                                      | 执行 AI/项目负责人      |
+| E03  | `task_breakdown.md`                                                   | M0–M5 里程碑任务拆分（75 项）、依赖、AC 映射与逐任务验收标准                     | 执行 AI/项目负责人/测试 |
+| T01  | `color_system_spec.md`                                                | 颜色体系：调色板色阶、语义层、文字层级与表面对应关系                             | 设计/前端/测试          |
+| T02  | `layout_scale_spec.md`                                                | 布局刻度体系：断点、图标、间距、圆角档位与定位值约束                             | 设计/前端/测试          |
+| T03  | `long_list_spec.md`                                                   | 长列表渲染策略（CSS 级虚拟化）与阈值                                             | 前端/测试               |
+| T04  | `i18n_spec.md`                                                        | 国际化基础层与边界（文案键、日期与数字格式化）                                   | 前端/测试               |
+| T05  | `performance_budget.md`                                               | 前端体积预算与超限处置                                                           | 前端/测试/运维          |
+| T06  | `ui_system_spec.md`                                                   | UI 体系六层结构、技术选型、硬约束与分期验收                                      | 设计/前端/测试          |
+| L01  | `test_case_catalog.md`                                                | 全项目测试用例目录与覆盖矩阵（现行台账）                                         | 测试/研发               |
+| L02  | `release_external_blockers_register.md`                               | 发布外部阻塞项登记（现行台账）                                                   | 项目负责人/运维         |
+| L03  | `human_action_checklist.html`                                         | 上线人工动作清单（控制台/域名/凭据等不可自动化步骤）                             | 项目负责人/运维         |
+| L04  | `change_verification_playbook.md`                                     | 改动验证分级与快速路径：按改动范围跑最小检查，全量留给 CI                        | 全员/研发/测试          |
+| V01  | `visual_testing_strategy.md`                                          | 视觉测试五层防线、张数预算、选型与会话口径（组件层 / 页面锚层 / AI triage 边界） | 前端/测试/项目负责人    |
 
 **推荐阅读顺序**：G00 → S01/S02（工程规范）→ G01 → D01 → D02/D03 → D07/D08 → D09–D14 → D15–D20 → D21–D24。
 
@@ -108,14 +109,14 @@
 
 以下事项不阻断开发启动，但阻断上线；默认值已在对应文档写明。OQ-03 已由用户决定 A 关闭：
 
-| 编号 | 待确认事项 | 未确认时默认方案 | 责任角色 | 详见 |
-|---|---|---|---|---|
-| OQ-01 | 首发邮件发送服务（发信域名/发信地址） | 已确认使用阿里云邮件推送 DirectMail（华东1 杭州）：发信域名 `mail.odopen.top` 验证通过，发信地址 `noreply@mail.odopen.top` 状态正常，SMTP `smtpdm.aliyun.com:465`；待 SMTP 密码（或 RAM AccessKey）与测试收件邮箱后完成真实发信联调 | 项目负责人/运营 | D06/N03 |
-| OQ-02 | 首发可用模型供应商清单与地区 | 仅启用完成合规评估的供应商；境外供应商默认关闭，需单独告知与同意 | 法务/产品 | D11/D21/N02 |
-| OQ-03 | 是否在首发开放工具执行、第三方 MCP、代码沙箱 | **已关闭：首发完整真实开放（A 方案）**；`TOOL_EXECUTION_ENABLED=true` 默认开启，仅保留运维故障断路器；支持 HTTP/OpenAPI/自定义工具、MCP Streamable HTTP/SSE、gVisor 代码沙箱；不做持久化 VM、stdio MCP、后台预授权副作用工具 | 产品/技术 | D01/D13 |
-| OQ-04 | 生成式 AI 服务备案/算法备案适用性 | 由法务在上线前完成评估并取得所需材料 | 法务 | N02 |
-| OQ-05 | 平台是否收费 | 不收费；个人版为 BYOK，用户自付模型供应商费用 | 产品/财务 | N03 |
-| OQ-06 | 知识库单文件上限是否保持 500 MB | 服务端硬限制保持 500 MB，部署配置可调低；界面同步展示当前生效值 | 产品/后端 | D09 |
+| 编号  | 待确认事项                                   | 未确认时默认方案                                                                                                                                                                                                                    | 责任角色        | 详见        |
+| ----- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------- |
+| OQ-01 | 首发邮件发送服务（发信域名/发信地址）        | 已确认使用阿里云邮件推送 DirectMail（华东1 杭州）：发信域名 `mail.odopen.top` 验证通过，发信地址 `noreply@mail.odopen.top` 状态正常，SMTP `smtpdm.aliyun.com:465`；待 SMTP 密码（或 RAM AccessKey）与测试收件邮箱后完成真实发信联调 | 项目负责人/运营 | D06/N03     |
+| OQ-02 | 首发可用模型供应商清单与地区                 | 仅启用完成合规评估的供应商；境外供应商默认关闭，需单独告知与同意                                                                                                                                                                    | 法务/产品       | D11/D21/N02 |
+| OQ-03 | 是否在首发开放工具执行、第三方 MCP、代码沙箱 | **已关闭：首发完整真实开放（A 方案）**；`TOOL_EXECUTION_ENABLED=true` 默认开启，仅保留运维故障断路器；支持 HTTP/OpenAPI/自定义工具、MCP Streamable HTTP/SSE、gVisor 代码沙箱；不做持久化 VM、stdio MCP、后台预授权副作用工具        | 产品/技术       | D01/D13     |
+| OQ-04 | 生成式 AI 服务备案/算法备案适用性            | 由法务在上线前完成评估并取得所需材料                                                                                                                                                                                                | 法务            | N02         |
+| OQ-05 | 平台是否收费                                 | 不收费；个人版为 BYOK，用户自付模型供应商费用                                                                                                                                                                                       | 产品/财务       | N03         |
+| OQ-06 | 知识库单文件上限是否保持 500 MB              | 服务端硬限制保持 500 MB，部署配置可调低；界面同步展示当前生效值                                                                                                                                                                     | 产品/后端       | D09         |
 
 ## 6. 复查状态
 
@@ -167,22 +168,22 @@
 
 ### 7.1 基线资产 `prototype/prototype_baseline.html`
 
-| 项 | 值 |
-|---|---|
-| 文件 | `docs/prototype/prototype_baseline.html` |
-| 规模 | 21,152 行 / 1,487,513 字节，单文件 HTML + CSS + JS，无外部依赖 |
-| 完整性 | sha256 前缀 `d47a278b4a3cc036`；换版本须同时更新本行与 G01 |
-| 用途 | G01 与 D02 的原型事实来源；截图对比采集脚本默认读取此路径，可用对应环境变量覆盖 |
+| 项           | 值                                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| 文件         | `docs/prototype/prototype_baseline.html`                                                                              |
+| 规模         | 21,152 行 / 1,487,513 字节，单文件 HTML + CSS + JS，无外部依赖                                                        |
+| 完整性       | sha256 前缀 `d47a278b4a3cc036`；换版本须同时更新本行与 G01                                                            |
+| 用途         | G01 与 D02 的原型事实来源；截图对比采集脚本默认读取此路径，可用对应环境变量覆盖                                       |
 | 与生产的边界 | 原型里的模型回复、检索、定时任务、工具调用、登录与部分导入导出为演示或硬编码，生产按 D01–D24 替换，禁止带演示逻辑上线 |
 
 ### 7.2 过程证据归档 `archive/`
 
-| 归档类别 | 内容 | 数量 |
-|---|---|---|
-| 里程碑验收与实施报告 | `m2_*_report`、`m3_*_report`、`m4_*_report`、`m5_*_report`、`agents_ui_report`、`artifacts_ui_report`、`resources_ui_report`、`workspace_*_report`、`scheduled_tasks_ui_report`、`settings_audit_ui_report`、`tools_mcp_resources_ui_report`、`agent_trial_notifications_ui_report`、`tool_runner_sandbox_report`、`core_modules_test_report`、`full_test_execution_report`、`feedback_system_alignment_report`、`eval_report_2026_12_22`、`release_go_no_go_report`、`release_handoff_2026_12_25` | 46 |
-| 一次性体系复查 | `systemic_defect_review_2026_12_25`、`external_standards_review_2026_12_25`、`color_system_review_round2_2026_12_25`、`layout_scale_review_2026_12_26` | 4 |
-| 一次性用例集 | `test_cases_color_system_2026_12_25`、`test_cases_color_surfaces_2026_12_26`、`test_cases_external_standards_2026_12_25`、`test_cases_feedback_ui_2026_12_25`、`test_cases_floating_overlay_2026_12_26`、`test_cases_layout_scale_2026_12_26`、`test_cases_positioning_2026_12_26`、`test_cases_state_expression_2026_12_26`、`test_cases_typography_2026_12_25`、`test_quality_retrospective` | 10 |
-| 一次性评测与门禁数据 | `m3_11_golden_sample_{raw,gate_raw,rescore}.json`、`m5_03_{golden_dataset_readiness,performance_baseline}.json`、`m5_04_{image_scan,release_gate_scan,restore_drill_local}.json` | 8 |
+| 归档类别             | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 数量 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 里程碑验收与实施报告 | `m2_*_report`、`m3_*_report`、`m4_*_report`、`m5_*_report`、`agents_ui_report`、`artifacts_ui_report`、`resources_ui_report`、`workspace_*_report`、`scheduled_tasks_ui_report`、`settings_audit_ui_report`、`tools_mcp_resources_ui_report`、`agent_trial_notifications_ui_report`、`tool_runner_sandbox_report`、`core_modules_test_report`、`full_test_execution_report`、`feedback_system_alignment_report`、`eval_report_2026_12_22`、`release_go_no_go_report`、`release_handoff_2026_12_25` | 46   |
+| 一次性体系复查       | `systemic_defect_review_2026_12_25`、`external_standards_review_2026_12_25`、`color_system_review_round2_2026_12_25`、`layout_scale_review_2026_12_26`                                                                                                                                                                                                                                                                                                                                             | 4    |
+| 一次性用例集         | `test_cases_color_system_2026_12_25`、`test_cases_color_surfaces_2026_12_26`、`test_cases_external_standards_2026_12_25`、`test_cases_feedback_ui_2026_12_25`、`test_cases_floating_overlay_2026_12_26`、`test_cases_layout_scale_2026_12_26`、`test_cases_positioning_2026_12_26`、`test_cases_state_expression_2026_12_26`、`test_cases_typography_2026_12_25`、`test_quality_retrospective`                                                                                                     | 10   |
+| 一次性评测与门禁数据 | `m3_11_golden_sample_{raw,gate_raw,rescore}.json`、`m5_03_{golden_dataset_readiness,performance_baseline}.json`、`m5_04_{image_scan,release_gate_scan,restore_drill_local}.json`                                                                                                                                                                                                                                                                                                                   | 8    |
 
 归档使用规则：
 

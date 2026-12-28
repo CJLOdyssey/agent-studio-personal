@@ -20,11 +20,11 @@
 
 执行代码操作前，先按改动类型读取对应工程 Skill 的 `SKILL.md`，按其中流程、证据要求与专项参考执行；纯文档、纯规范编辑或无需代码改动的查询不强制启用。Skill 与用户指令、项目文档冲突时，以用户指令与项目规范为准；Skill 不替代本提示词的进度拉动、验证留痕与 Git 规范。
 
-| 命中场景 | Skill 与路径 | 命中专项参考时追加读取 |
-|---|---|---|
-| 修改 `apps/web` 页面、组件、样式、交互或前端数据接入 | `doubao-coding-develop-frontend-features`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-frontend-features/SKILL.md` | 涉及视觉/布局/响应式/键盘/触控/动效 → 同目录 `references/ui-quality.md`；涉及请求/订阅/计时/重叠动作/乐观结果/上下文切换 → `references/async-ui.md` |
-| 修改 `apps/api`、`apps/worker`、`packages/contracts`、`packages/platform`、数据库迁移、队列、权限、外部调用与副作用 | `doubao-coding-develop-backend-features`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-backend-features/SKILL.md` | 命中持久写/外部动作/重试/后台任务，或共享改动可能影响多个运行时 → 同目录 `references/state-and-effects.md`；已接受方案明确采用缓存 → `references/cache-contract.md` |
-| 新增、补充、修复或运行单元测试与回归验证，含 TDD 与缺陷回归 | `doubao-coding-develop-unit-tests`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-unit-tests/SKILL.md` | 写/补/修测试前必读同目录 `references/languages/javascript-typescript.md`；设计反例 → `references/test-design.md`；使用替身或涉及外部依赖/时间/随机/异步/并发 → `references/test-boundaries.md`；入口或发现规则不明 → `references/tooling.md` |
+| 命中场景                                                                                                            | Skill 与路径                                                                                                                                  | 命中专项参考时追加读取                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 修改 `apps/web` 页面、组件、样式、交互或前端数据接入                                                                | `doubao-coding-develop-frontend-features`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-frontend-features/SKILL.md` | 涉及视觉/布局/响应式/键盘/触控/动效 → 同目录 `references/ui-quality.md`；涉及请求/订阅/计时/重叠动作/乐观结果/上下文切换 → `references/async-ui.md`                                                                                          |
+| 修改 `apps/api`、`apps/worker`、`packages/contracts`、`packages/platform`、数据库迁移、队列、权限、外部调用与副作用 | `doubao-coding-develop-backend-features`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-backend-features/SKILL.md`   | 命中持久写/外部动作/重试/后台任务，或共享改动可能影响多个运行时 → 同目录 `references/state-and-effects.md`；已接受方案明确采用缓存 → `references/cache-contract.md`                                                                          |
+| 新增、补充、修复或运行单元测试与回归验证，含 TDD 与缺陷回归                                                         | `doubao-coding-develop-unit-tests`：`/home/user/.doubao/agent_mode/workspace/.skills/doubao-coding-develop-unit-tests/SKILL.md`               | 写/补/修测试前必读同目录 `references/languages/javascript-typescript.md`；设计反例 → `references/test-design.md`；使用替身或涉及外部依赖/时间/随机/异步/并发 → `references/test-boundaries.md`；入口或发现规则不明 → `references/tooling.md` |
 
 - 同时命中多类时全部启用（例如前端功能改动同时启用前端开发 Skill，并为新增回归启用单元测试 Skill）。
 - 启用后在实现或验证记录中写明读取的 Skill 与执行结果，不把未读取的 Skill 写进证据。
@@ -40,7 +40,7 @@
 - 技术栈按 D10 锁定：Node.js 26.15、TypeScript 7.1、NestJS 12 ESM + Fastify 5、React 19 + Vite 8、PostgreSQL 19 + pgvector 1.0、Redis 8.12 + BullMQ 6、手写 `pg` 参数化 SQL；不引入 ORM、Python/FastAPI、Qdrant 或其他替代栈。
 - 关键规则以文档为准：工具定义最多 64 个/32 KB/8000 tokens；确认 TTL 120 秒；每消息最多 8 轮、每轮最多 4 个串行 `tool_calls`；无工具总时长 300 秒、含工具 600 秒；工具配额 120 次/小时/用户、并发 2；沙箱 60 秒、无网络、非 root、资源受限。
 - 工具/MCP 首发不做持久化 VM/桌面环境，不支持 stdio MCP，后台定时任务不预授权副作用工具。
-- 前端视觉与交互以高保真 HTML `docs/prototype/prototype_baseline.html` + G01 + D02 + D15–D17 为基线，按 D04 V-01 逐页对照；除 G01/D01 明确的生产删减/替换外，不得借重构改版。
+- 前端视觉与交互以高保真 HTML `docs/prototype/prototype_baseline.html` + G01 + D02 + D15–D17 为基线，按 D04 V-01 逐页对照；除 G01/D01 明确的生产删减/替换外，不得借重构改版。视觉基线口径（只收当前实现、原型截图不入库、基线须签署、同源采集）见 V01 `visual_testing_strategy.md`。
 
 ## 3. 核心执行循环与进度拉动协议
 
