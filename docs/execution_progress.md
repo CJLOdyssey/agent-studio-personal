@@ -59,7 +59,7 @@
 
 | 卡点       | 数量 | 涉及批次           | 出路                           |
 | ---------- | ---- | ------------------ | ------------------------------ |
-| 等一句开工 | 4    | B02、B07、B08、B17 | 圈定批次即开工                 |
+| 等一句开工 | 3    | B02、B08、B17      | 圈定批次即开工                 |
 | 等前置     | 3    | B04、B18、B19      | B02 → B04；B08 → B18 → B19     |
 | 等方案选择 | 1    | B05                | 体积方案三选一；另等 B04       |
 | 等人类动作 | 3    | B10、B11、B15      | 黄金集标注、预发环境、邮件凭据 |
@@ -858,3 +858,9 @@
 - **实现**：`packages/contracts/src/attachments.ts` 成为前端 `accept`、前端校验、后端校验唯一来源（固定 20 项文本/代码后缀 + 常见纯文本脚本后缀 + `text/*`，二进制后缀黑名单兜底），`docs/file_and_kb_spec.md`、`docs/api_contract.md`、`docs/openapi.yaml` 已同步；`apps/api/src/chat/agent_model_params.ts` 统一模型参数映射（`thinking_level` 按供应商白名单映射上游 `reasoning_effort`、`temperature`、`max_tokens`），`context_tier` 接入上下文预算，`history_turns` 决定历史装载条数（上限 50 轮），`prompt_id` 模板渲染 `{{description}}` 后覆盖 system 提示词，对话 / 重试 / 试运行均生效。
 - **测试**：新增 `agent_model_params.test.ts`、`attachment_accept_single_source.test.ts`、`usage_source_writers.test.ts`、`usage_audit_notifications_baseline.integration.test.ts`，扩展 `m2_08_attachments`、`m4_08_agent_trial_notifications_cleanup`、`files_validation`、`context_budget`、`resources` 测试。
 - **差集处置**：`model_test` 经核查全仓无写入点；按用户决定已从应用层枚举移除（API 校验、Worker 导出筛选、前端选项、OpenAPI、数据字典与审计结论同步），差集守卫已知集合清空，8 个来源均有真实写入点；数据库 `usage_source` 类型保留历史值以兼容既有用量记录。
+
+## B07 后端双实现收敛与长期记忆注入（2026-12-28）
+
+- **范围**：#133（06 工作台项目资料上传白名单与项目块双实现收敛）、#134（07 设置长期记忆真注入与 untrusted 边界）。
+- **实现**：`packages/contracts/src/attachments.ts` 保持白名单唯一定义处，新增 `isProjectFileExtensionAllowed` 供项目资料上传与项目服务复用，`files_validation.ts` / `projects_service.ts` 不再维护本地扩展名集合；新增 `packages/contracts/src/prompt_context.ts`，把 `buildProjectContextBlock` 与 `escapeUntrustedBoundary` 收敛为唯一实现，API `project_context.ts` 重导出、Worker `scheduled_tasks_executor.ts` 直接调用，删除 Worker 本地副本；新增 `buildLongTermMemoryBlock`，对话与重试装配在 `memory_enabled` 开启时查询最近 20 条 `assistant_memories`，以独立 `### 长期记忆` system 段 + 每请求随机 `untrusted_<nonce>` 边界注入（正文 1000 字符预算，关闭开关不读取，与项目块分段且 nonce 不复用），同步更新 `06_workspace.md`、`07_settings_and_data.md` 与 `prompt_agent_tool_spec.md`。
+- **测试**：`long_term_memory.test.ts`（开关关闭不查询、最近 20 条倒序查询、独立 system 段顺序）、`project_context.test.ts`（长期记忆空集/边界转义/独立 nonce/20 条与 1000 字截断、项目块单源守卫）、`attachment_accept_single_source.test.ts`（项目资料白名单归一到契约包）、`files_validation.test.ts` 定向全绿；`contracts`/`api`/`worker` typecheck 通过。本批未改动前端界面，无需前端截图。

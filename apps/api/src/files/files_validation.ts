@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import {
-  CHAT_ATTACHMENT_EXTENSIONS as CHAT_ATTACHMENT_EXTENSION_LIST,
   isChatAttachmentNameAllowed,
+  isProjectFileExtensionAllowed,
   isTextLikeMime,
 } from '@agentstudio/contracts'
 
@@ -10,13 +10,9 @@ export const CHAT_ATTACHMENT_MAX_BYTES = 512 * 1024
 export const CHAT_ATTACHMENT_MAX_COUNT = 5
 export const CHAT_ATTACHMENT_EXCERPT_CHARS = 6000
 
-export const CHAT_ATTACHMENT_EXTENSIONS = new Set<string>(CHAT_ATTACHMENT_EXTENSION_LIST)
-
 export const PROJECT_FILE_MAX_BYTES = 512 * 1024
 export const PROJECT_FILE_MAX_COUNT = 10
 export const PROJECT_FILE_EXCERPT_CHARS = 6000
-/** 项目资料仍只认固定 20 项后缀，不随对话附件的 `text/*` 放宽。 */
-export const PROJECT_FILE_EXTENSIONS = new Set<string>(CHAT_ATTACHMENT_EXTENSION_LIST)
 
 const CODE_MIME_TYPES = new Set([
   'application/json',
@@ -130,7 +126,7 @@ export function validateProjectFileUpload(input: {
 }): AttachmentValidationError | null {
   const name = sanitizeFileName(input.name)
   const ext = fileExtension(name)
-  if (!PROJECT_FILE_EXTENSIONS.has(ext)) {
+  if (!isProjectFileExtensionAllowed(ext)) {
     return {
       code: 'UNSUPPORTED_FILE_TYPE',
       message: '项目资料仅支持文本/代码后缀（txt、md、json、csv、ts、tsx、py 等）。',

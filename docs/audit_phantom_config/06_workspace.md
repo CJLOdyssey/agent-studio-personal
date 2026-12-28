@@ -1,6 +1,6 @@
 # 06 · 工作台模块配置真实性核验（项目 / 待办 / 成果 / 定时任务）
 
-**结论**：0 处配置不成立；1 处白名单缺口（06-W2，P2，项目资料上传未声明可接受类型）；21 个字段行已确认真实。这一块几乎所有字段都进了 prompt 装配或调度执行，属于"看起来花哨但底下真跑"的类型。
+**结论**：0 处配置不成立；1 处白名单缺口（06-W2，P2，项目资料上传未声明可接受类型）；21 个字段行已确认真实。这一块几乎所有字段都进了 prompt 装配或调度执行，属于"看起来花哨但底下真跑"的类型。**2026-12-28 处置**：项目资料上传白名单已归一到 `packages/contracts/src/attachments.ts`（固定 20 项基线与 `isProjectFileExtensionAllowed`，`files_validation.ts` 与 `projects_service.ts` 不再各自维护常量）；项目上下文块已收敛到 `packages/contracts/src/prompt_context.ts` 的 `buildProjectContextBlock`/`escapeUntrustedBoundary`，API 对话与 Worker 定时任务共用同一实现，守卫见 `apps/api/src/files/attachment_accept_single_source.test.ts`、`apps/api/src/chat/project_context.test.ts`。06-W2 的前端 `accept` 缺口不在本批范围，仍按原记录保留。
 
 **入口**：`/`（工作台：今日/看板/日历）、`/projects/:id`（项目详情：资料/记忆/知识库/对话/成果/定时）、`/todos`、`/artifacts`、`/scheduled`
 **代码**：`apps/web/src/features/workspace/*`、`apps/api/src/{projects,todos,artifacts,scheduled}/*`、`apps/api/src/chat/project_context.ts`、`apps/worker/src/scheduled_tasks_executor.ts`
@@ -76,7 +76,7 @@ grep -n "function buildProjectBlock" -A 30 apps/worker/src/scheduled_tasks_execu
 5. 项目上下文对"无资料/无记忆"零注入，不会塞空块（`apps/api/src/chat/project_context.ts:34-38` 无内容即返回 null；worker 侧同构实现在 `apps/worker/src/scheduled_tasks_executor.ts:228-229`）。
 6. 成果有版本表，编辑产生 `revision`，可回溯。
 
-**一处需登记的结构风险（不算假配置，但影响一致性）**：项目块有两份实现——`apps/api/src/chat/project_context.ts:34-70`（对话用）与 `apps/worker/src/scheduled_tasks_executor.ts:199-229`（定时用）。当前语义一致（指令截断 1000、随机边界、转义闭合标签），但靠人工同步；任一侧改动都会造成"对话里生效、定时里不生效"的偏差。处置：批次 C 把 `buildProjectBlock` 收敛到 `packages/contracts` 或共享 util，两处改为调用同一函数，并加一条 golden 断言两份输出结构相同。
+**一处需登记的结构风险（不算假配置，但影响一致性）**：项目块有两份实现——`apps/api/src/chat/project_context.ts:34-70`（对话用）与 `apps/worker/src/scheduled_tasks_executor.ts:199-229`（定时用）。当前语义一致（指令截断 1000、随机边界、转义闭合标签），但靠人工同步；任一侧改动都会造成"对话里生效、定时里不生效"的偏差。处置：批次 C 把 `buildProjectBlock` 收敛到 `packages/contracts` 或共享 util，两处改为调用同一函数，并加一条 golden 断言两份输出结构相同。**2026-12-28 已收敛**：两份实现移至 `packages/contracts/src/prompt_context.ts`，API 侧 `project_context.ts` 改为重导出，Worker 直接 import，守卫断言两处均无本地重复定义。
 
 ## 六、守卫建议
 

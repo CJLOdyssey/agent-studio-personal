@@ -96,6 +96,7 @@ const BINARY_ATTACHMENT_EXTENSIONS = new Set<string>([
   'psd',
 ])
 
+const BASE_ATTACHMENT_EXTENSION_SET = new Set<string>(CHAT_ATTACHMENT_EXTENSIONS)
 const ATTACHMENT_EXTENSION_SET = new Set<string>([
   ...CHAT_ATTACHMENT_EXTENSIONS,
   ...CHAT_ATTACHMENT_TEXT_EXTENSIONS,
@@ -119,6 +120,14 @@ export function chatAttachmentExtensionOf(name: string): string {
 /** 对话附件是否按后缀放行：固定文本/代码后缀 ∪ 常见纯文本后缀。 */
 export function isChatAttachmentExtensionAllowed(extension: string): boolean {
   return ATTACHMENT_EXTENSION_SET.has(extension.toLowerCase())
+}
+
+/**
+ * 项目资料（工作台）后缀判定：沿用同一份固定基线，不随对话附件的 `text/*` 放宽。
+ * 白名单只在 `attachments.ts` 维护一份，后端各上传入口与前端共用这里的判定。
+ */
+export function isProjectFileExtensionAllowed(extension: string): boolean {
+  return BASE_ATTACHMENT_EXTENSION_SET.has(extension.toLowerCase())
 }
 
 /**

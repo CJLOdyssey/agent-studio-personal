@@ -1,6 +1,6 @@
 # 07 · 设置与数据权利模块配置真实性核验
 
-**结论**：1 处不成立（07-1 P0，「长期记忆」开关 + 记忆条目全程不被读取），13 个字段行已确认真实。除记忆外，这个页面的每个开关都能在某个后端查询或 worker 任务里找到读取点。
+**结论**：1 处不成立（07-1 P0，「长期记忆」开关 + 记忆条目全程不被读取），13 个字段行已确认真实。除记忆外，这个页面的每个开关都能在某个后端查询或 worker 任务里找到读取点。**2026-12-28 处置**：07-1 已修复——对话与重试装配在 `memory_enabled` 开启时读取最近 20 条 `assistant_memories` 组成独立的 `### 长期记忆` system 段，使用每请求随机 `untrusted_<nonce>` 边界并转义伪造闭合标签，与项目块分段且 nonce 不复用，正文预算 1000 字符；关闭开关时不读取记忆。守卫见 `apps/api/src/chat/long_term_memory.test.ts`、`apps/api/src/chat/project_context.test.ts`；此前「不成立」的逐条证据仅作当时快照保留。
 
 **入口**：`/settings`（外观与偏好 / 助手与记忆 / 隐私与数据 / 导出导入与清理 / 账号与帮助）、`/settings/audit`、`/settings/pending-deletion`
 **代码**：`apps/web/src/pages/settings_page.tsx`、`apps/api/src/{settings,memories,data_rights,audit,usage}/*`、`apps/worker/src/{conversation_cleanup,data_archive_ops,data_jobs,account_deletion}.ts`

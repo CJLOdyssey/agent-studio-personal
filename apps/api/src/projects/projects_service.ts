@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
+import { isProjectFileExtensionAllowed } from '@agentstudio/contracts'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
 import { nextRunForTaskFields } from '../scheduled/scheduled_validation.js'
@@ -7,7 +8,6 @@ import type { ObjectStorage } from '../infra/object-storage.js'
 import {
   extractProjectFileText,
   fileExtension,
-  PROJECT_FILE_EXTENSIONS,
   sanitizeFileName,
 } from '../files/files_validation.js'
 import {
@@ -805,14 +805,14 @@ export class ProjectsService {
         throw validationError('name', 'custom', '项目资料名称不能包含控制字符')
       }
       const sanitized = sanitizeFileName(trimmed)
-      if (!PROJECT_FILE_EXTENSIONS.has(fileExtension(sanitized))) {
+      if (!isProjectFileExtensionAllowed(fileExtension(sanitized))) {
         throw validationError('name', 'invalid_extension', '项目资料名称后缀不在允许列表内')
       }
       overrideName = sanitized
     }
     const effectiveName = overrideName ?? sanitizeFileName(fileRow.original_name)
     const effectiveExt = fileExtension(effectiveName)
-    if (!PROJECT_FILE_EXTENSIONS.has(effectiveExt)) {
+    if (!isProjectFileExtensionAllowed(effectiveExt)) {
       throw validationError('file_id', 'invalid_extension', '项目资料后缀不在允许列表内')
     }
 

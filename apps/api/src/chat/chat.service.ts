@@ -37,7 +37,12 @@ import {
   historyMessageLimitForTurns,
   type AgentModelParams,
 } from './agent_model_params.js'
-import { renderPromptTemplate } from '@agentstudio/contracts'
+import {
+  LONG_TERM_MEMORY_MAX_ITEMS,
+  buildLongTermMemoryBlock,
+  renderPromptTemplate,
+} from '@agentstudio/contracts'
+import { DEFAULT_MEMORY_ENABLED } from '../settings/settings_defaults.js'
 import {
   buildNoEvidenceInstruction,
   ensureNoEvidenceDisclosure,
@@ -685,6 +690,29 @@ export class ChatService {
     })
   }
 
+  /**
+   * Loads the user's recent long-term memories only when `memory_enabled` is on.
+   * The resulting block uses its own untrusted boundary, separate from the project block.
+   */
+  private async loadLongTermMemoryBlock(userId: string): Promise<string | null> {
+    return this.withUserContext(userId, async (client) => {
+      const settingsRes = await client.query<{ memory_enabled: boolean }>(
+        'SELECT memory_enabled FROM user_settings WHERE user_id = $1',
+        [userId],
+      )
+      const enabled = settingsRes.rows[0]?.memory_enabled ?? DEFAULT_MEMORY_ENABLED
+      if (!enabled) return null
+      const memoriesRes = await client.query<{ content: string }>(
+        `SELECT content FROM assistant_memories
+         WHERE user_id = $1
+         ORDER BY created_at DESC, id DESC
+         LIMIT $2`,
+        [userId, LONG_TERM_MEMORY_MAX_ITEMS],
+      )
+      return buildLongTermMemoryBlock(memoriesRes.rows.map((row) => row.content))
+    })
+  }
+
   private async logSensitiveAudit(
     userId: string,
     detection: SensitiveDetection,
@@ -878,6 +906,7 @@ export class ChatService {
       referencesBlock: string | null
       noEvidence: boolean
       projectContextBlock?: string | null
+      longTermMemoryBlock?: string | null
     },
     context?: { contextWindow: number | null; outputReserveTokens: number },
   ): { messages: ChatMessage[]; historyTrimmed: number } {
@@ -885,6 +914,9 @@ export class ChatService {
     const instructions = globalInstructions.trim()
     if (instructions.length > 0) {
       head.push({ role: 'system', content: instructions.slice(0, 2000) })
+    }
+    if (knowledge?.longTermMemoryBlock) {
+      head.push({ role: 'system', content: knowledge.longTermMemoryBlock })
     }
     if (knowledge?.projectContextBlock) {
       head.push({ role: 'system', content: knowledge.projectContextBlock })
@@ -1276,6 +1308,7 @@ export class ChatService {
         throw this.sensitiveBlockedError(detection)
       }
     }
+    const longTermMemoryBlock = await this.loadLongTermMemoryBlock(userId)
 
     const model = await this.providerModels.resolveChatModel(
       userId,
@@ -1334,6 +1367,7 @@ export class ChatService {
             retrieval.failedKbCount === 0 &&
             retrieval.citations.length === 0,
           projectContextBlock,
+          longTermMemoryBlock,
         },
         chatContextBudgetFromCapabilities(
           model.modelCapabilities,
@@ -1600,6 +1634,7 @@ export class ChatService {
         throw this.sensitiveBlockedError(detection)
       }
     }
+    const longTermMemoryBlock = await this.loadLongTermMemoryBlock(userId)
 
     const model = await this.providerModels.resolveChatModel(
       userId,
@@ -1671,6 +1706,7 @@ export class ChatService {
           noEvidence:
             kbIds.length > 0 && retrieval.failedKbCount === 0 && retrieval.citations.length === 0,
           projectContextBlock,
+          longTermMemoryBlock,
         },
         chatContextBudgetFromCapabilities(
           model.modelCapabilities,
