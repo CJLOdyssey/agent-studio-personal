@@ -37,11 +37,7 @@ import {
   historyMessageLimitForTurns,
   type AgentModelParams,
 } from './agent_model_params.js'
-import {
-  LONG_TERM_MEMORY_MAX_ITEMS,
-  buildLongTermMemoryBlock,
-  renderPromptTemplate,
-} from '@agentstudio/contracts'
+import { LONG_TERM_MEMORY_MAX_ITEMS, buildLongTermMemoryBlock } from '@agentstudio/contracts'
 import { DEFAULT_MEMORY_ENABLED } from '../settings/settings_defaults.js'
 import {
   buildNoEvidenceInstruction,
@@ -70,6 +66,12 @@ import {
   type ToolCallSummary,
   type ToolCatalog,
 } from '../tools/tool_loop_runtime.js'
+import { incrementPromptMetric } from '../infra/prompt_metrics.js'
+import {
+  resolveAgentPromptText,
+  type PromptTemplateResource,
+  type ResolvedAgentPrompt,
+} from './prompt_resolution.js'
 
 export interface RequestContext {
   requestId: string
@@ -222,14 +224,19 @@ export interface TrialAgentRow {
   tool_ids: string[]
   mcp_ids: string[]
   prompt_id: string | null
+  prompt_version: number | null
 }
 
 interface OwnedAgentRow {
   id: string
   name: string
+  description: string | null
+  system_prompt: string
   model_id: string | null
   model_params: Record<string, unknown> | null
   history_turns: number | null
+  prompt_id: string | null
+  prompt_version: number | null
 }
 
 interface IdemRecord {
@@ -262,8 +269,6 @@ const MESSAGE_COLUMNS = `id, user_id, conversation_id, role, content, status, fi
   model_name_snapshot, agent_name_snapshot, attachments, citations, run_steps, tool_calls,
   input_tokens, output_tokens, usage_estimated, attempt, created_at, updated_at`
 
-const DEFAULT_ASSISTANT_PROMPT =
-  '你是一名专业、可靠的 AI 助手。请使用清晰、准确的中文回答用户问题；不确定时请明确说明。'
 const SKILLS_CONTEXT_CHAR_LIMIT = 8000
 
 interface TrialSkillRow {
@@ -909,11 +914,16 @@ export class ChatService {
       longTermMemoryBlock?: string | null
     },
     context?: { contextWindow: number | null; outputReserveTokens: number },
+    agentPrompt?: string,
   ): { messages: ChatMessage[]; historyTrimmed: number } {
     const head: ChatMessage[] = []
     const instructions = globalInstructions.trim()
     if (instructions.length > 0) {
       head.push({ role: 'system', content: instructions.slice(0, 2000) })
+    }
+    const rolePrompt = agentPrompt?.trim()
+    if (rolePrompt) {
+      head.push({ role: 'system', content: `[智能体角色与系统提示词]\n${rolePrompt}` })
     }
     if (knowledge?.longTermMemoryBlock) {
       head.push({ role: 'system', content: knowledge.longTermMemoryBlock })
@@ -1047,7 +1057,8 @@ export class ChatService {
   private async loadOwnedAgent(userId: string, agentId: string): Promise<OwnedAgentRow> {
     const row = await this.withUserContext(userId, async (client) => {
       const res = await client.query<OwnedAgentRow>(
-        `SELECT id, name, model_id, model_params, history_turns
+        `SELECT id, name, description, system_prompt, model_id, model_params, history_turns,
+                prompt_id, prompt_version
            FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
       )
@@ -1070,20 +1081,69 @@ export class ChatService {
     }
   }
 
-  /** 读取已绑定提示词模板的正文；模板停用/删除或类型不符时返回 null，由调用方回退系统提示词。 */
+  /**
+   * 读取智能体绑定的提示词模板及其指定版本正文。主表缺失、停用或版本缺失时由解析函数按序回退。
+   */
   private async loadAgentPromptTemplate(
     userId: string,
     promptId: string | null,
-  ): Promise<string | null> {
-    if (!promptId) return null
+    promptVersion: number | null,
+  ): Promise<{ resource: PromptTemplateResource | null; versionContent: string | null }> {
+    if (!promptId) return { resource: null, versionContent: null }
     return this.withUserContext(userId, async (client) => {
-      const res = await client.query<{ content: string }>(
-        `SELECT content FROM resources
-          WHERE id = $1 AND user_id = $2 AND type = 'prompt' AND status = 'enabled'`,
+      const res = await client.query<{ status: string; content: string }>(
+        `SELECT status::text AS status, content FROM resources
+          WHERE id = $1 AND user_id = $2 AND type = 'prompt'`,
         [promptId, userId],
       )
-      return res.rows[0]?.content ?? null
+      const row = res.rows[0]
+      if (!row) return { resource: null, versionContent: null }
+      const resource: PromptTemplateResource = {
+        status: row.status === 'enabled' ? 'enabled' : 'disabled',
+        content: row.content,
+      }
+      if (resource.status !== 'enabled' || promptVersion === null) {
+        return { resource, versionContent: null }
+      }
+      const versionRes = await client.query<{ content: string }>(
+        `SELECT content FROM resource_versions
+          WHERE resource_id = $1 AND user_id = $2 AND version = $3`,
+        [promptId, userId, promptVersion],
+      )
+      return { resource, versionContent: versionRes.rows[0]?.content ?? null }
     })
+  }
+
+  private async resolveAgentPrompt(
+    userId: string,
+    agent: {
+      description: string | null
+      system_prompt: string
+      prompt_id: string | null
+      prompt_version: number | null
+    },
+  ): Promise<ResolvedAgentPrompt> {
+    const lookup = await this.loadAgentPromptTemplate(userId, agent.prompt_id, agent.prompt_version)
+    const resolved = resolveAgentPromptText({
+      promptId: agent.prompt_id,
+      promptVersion: agent.prompt_version,
+      resource: lookup.resource,
+      versionContent: lookup.versionContent,
+      description: agent.description,
+      systemPrompt: agent.system_prompt,
+    })
+    if (resolved.versionMissing) {
+      incrementPromptMetric('prompt_version_missing_total')
+      this.logger.warn(
+        {
+          metric: 'prompt_version_missing_total',
+          prompt_id: agent.prompt_id,
+          prompt_version: agent.prompt_version,
+        },
+        'prompt_version_missing_total',
+      )
+    }
+    return resolved
   }
 
   private async retrieveKnowledge(
@@ -1335,6 +1395,9 @@ export class ChatService {
       existing ? await this.loadRecentHistory(userId, existing.id) : [],
     )
     const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
+    const agentPrompt = runtimeAgent
+      ? (await this.resolveAgentPrompt(userId, runtimeAgent)).text
+      : ''
 
     const created = await this.withUserContext(userId, async (client) => {
       let conversation: ConversationRow
@@ -1373,6 +1436,7 @@ export class ChatService {
           model.modelCapabilities,
           agentModelParamsRaw.context_tier,
         ),
+        agentPrompt,
       )
       const promptMessages = trimmedPrompt.messages
       historyTrimmed = trimmedPrompt.historyTrimmed
@@ -1586,7 +1650,8 @@ export class ChatService {
       let agentRow: OwnedAgentRow | null = null
       if (conversation.agent_id) {
         const agentRes = await client.query<OwnedAgentRow>(
-          `SELECT id, name, model_id, model_params, history_turns
+          `SELECT id, name, description, system_prompt, model_id, model_params, history_turns,
+                  prompt_id, prompt_version
              FROM agents WHERE id = $1 AND user_id = $2`,
           [conversation.agent_id, userId],
         )
@@ -1663,6 +1728,9 @@ export class ChatService {
       await this.loadRecentHistory(userId, conversationId),
     )
     const projectContextBlock = projectContext ? buildProjectContextBlock(projectContext) : null
+    const retryAgentPrompt = retryAgentRow
+      ? (await this.resolveAgentPrompt(userId, retryAgentRow)).text
+      : ''
 
     const updated = await this.withUserContext(userId, async (client) => {
       const convLock = await client.query<ConversationRow>(
@@ -1712,6 +1780,7 @@ export class ChatService {
           model.modelCapabilities,
           retryModelParamsRaw.context_tier,
         ),
+        retryAgentPrompt,
       )
       const promptMessages = trimmedPrompt.messages
       const historyTrimmed = trimmedPrompt.historyTrimmed
@@ -1843,7 +1912,7 @@ export class ChatService {
     const agent = await this.withUserContext(userId, async (client) => {
       const res = await client.query<TrialAgentRow>(
         `SELECT id, name, description, system_prompt, model_id, model_params, history_turns,
-                kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id
+                kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id, prompt_version
            FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
       )
@@ -1896,16 +1965,9 @@ export class ChatService {
 
     const promptParts: string[] = []
     const globalInstructions = model.globalInstructions.trim()
-    // 绑定了提示词模板时，以模板正文作为智能体系统提示词；模板停用/删除则回退 system_prompt。
-    const promptTemplate = await this.loadAgentPromptTemplate(userId, agent.prompt_id)
-    const description = agent.description?.trim() ?? ''
-    const renderedTemplate = promptTemplate
-      ? renderPromptTemplate(promptTemplate, { description: description || undefined }).trim()
-      : ''
-    const agentPrompt = renderedTemplate || agent.system_prompt.trim()
+    const agentPrompt = (await this.resolveAgentPrompt(userId, agent)).text
     if (globalInstructions) promptParts.push(globalInstructions)
     if (agentPrompt) promptParts.push(`[智能体角色与系统提示词]\n${agentPrompt}`)
-    if (!globalInstructions && !agentPrompt) promptParts.push(DEFAULT_ASSISTANT_PROMPT)
     if (skillsBlock) promptParts.push(skillsBlock)
 
     const promptMessages: ChatMessage[] = []

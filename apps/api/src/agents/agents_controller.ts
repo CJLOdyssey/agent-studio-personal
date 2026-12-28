@@ -69,6 +69,13 @@ export class AgentsController {
     )
   }
 
+  @Post('agents/:id/prompt-upgrade')
+  @HttpCode(200)
+  async upgradePrompt(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.agents.upgradePrompt(userId, id, requestContext(req))
+  }
+
   @Delete('agents/:id')
   @HttpCode(204)
   async deleteAgent(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {

@@ -55,6 +55,8 @@ interface AgentView {
   tool_ids: string[]
   mcp_ids: string[]
   prompt_id: string | null
+  prompt_version: number | null
+  prompt_latest_version: number | null
   version: number
   warnings?: Array<{ field: string; code: string; message: string }>
 }
@@ -1040,6 +1042,202 @@ describe.skipIf(!enabled)(
         items: [{ id: unbindAgent1.id, name: `解绑助手一-${stamp}` }],
       })
       expect(logLines.some((line) => line.includes('unhandled request error'))).toBe(false)
+    })
+
+    it('binds prompt versions, rejects invalid or foreign versions and upgrades explicitly', async () => {
+      const suffix = randomUUID().slice(0, 8)
+      const createPrompt = async (name: string, content: string) => {
+        const res = await api('POST', '/v1/resources', tokenA, {
+          type: 'prompt',
+          name,
+          content,
+        })
+        expectStatus(res, 201)
+        return res.json() as { id: string; version: number }
+      }
+      const updatePrompt = async (id: string, content: string, expectedVersion: number) => {
+        const res = await api('PATCH', `/v1/resources/${id}`, tokenA, {
+          content,
+          expected_version: expectedVersion,
+        })
+        expectStatus(res, 200)
+        return res.json() as { id: string; version: number }
+      }
+
+      const prompt = await createPrompt(`绑定模板-${suffix}`, '版本一 {{description}}')
+      expectStatus(
+        await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+          content: '版本二 {{description}}',
+          expected_version: 1,
+        }),
+        200,
+      )
+      const otherPrompt = await createPrompt(`切换模板-${suffix}`, '切换一 {{description}}')
+      await updatePrompt(otherPrompt.id, '切换二 {{description}}', 1)
+      await updatePrompt(otherPrompt.id, '切换三 {{description}}', 2)
+
+      const agent = await createAgent(tokenA, { name: `版本助手-${suffix}` })
+      expect(agent).toMatchObject({
+        prompt_id: null,
+        prompt_version: null,
+        prompt_latest_version: null,
+      })
+
+      const bound = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+      })
+      expectStatus(bound, 200)
+      expect(bound.json()).toMatchObject({
+        prompt_id: prompt.id,
+        prompt_version: 2,
+        prompt_latest_version: 2,
+        version: 2,
+      })
+
+      await updatePrompt(prompt.id, '版本三 {{description}}', 2)
+      const staleView = (await api('GET', `/v1/agents/${agent.id}`, tokenA)).json() as AgentView
+      expect(staleView).toMatchObject({
+        prompt_id: prompt.id,
+        prompt_version: 2,
+        prompt_latest_version: 3,
+      })
+      const listed = (await api('GET', '/v1/agents', tokenA)).json() as { items: AgentView[] }
+      expect(listed.items.find((item) => item.id === agent.id)).toMatchObject({
+        prompt_version: 2,
+        prompt_latest_version: 3,
+      })
+
+      const sameTemplate = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+      })
+      expectStatus(sameTemplate, 200)
+      expect(sameTemplate.json()).toMatchObject({ prompt_version: 2, prompt_latest_version: 3 })
+
+      const pinnedOld = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+        prompt_version: 1,
+      })
+      expectStatus(pinnedOld, 200)
+      expect(pinnedOld.json()).toMatchObject({ prompt_version: 1, prompt_latest_version: 3 })
+
+      const versionOnly = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_version: 3,
+      })
+      expectStatus(versionOnly, 200)
+      expect(versionOnly.json()).toMatchObject({ prompt_version: 3, prompt_latest_version: 3 })
+
+      const invalidVersion = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+        prompt_version: 99,
+      })
+      expectStatus(invalidVersion, 422)
+      expect(errorBody(invalidVersion)).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: [
+          expect.objectContaining({ field: 'prompt_version', reason: 'invalid_prompt_version' }),
+        ],
+      })
+      const zeroVersion = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+        prompt_version: 0,
+      })
+      expectStatus(zeroVersion, 400)
+
+      const agentB = await createAgent(tokenB, { name: `越权版本助手-${suffix}` })
+      const foreignVersion = await api('PATCH', `/v1/agents/${agentB.id}`, tokenB, {
+        prompt_id: prompt.id,
+        prompt_version: 1,
+      })
+      expectStatus(foreignVersion, 422)
+      const foreignPromptOnly = await api('PATCH', `/v1/agents/${agentB.id}`, tokenB, {
+        prompt_id: prompt.id,
+      })
+      expectStatus(foreignPromptOnly, 400)
+
+      const switched = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: otherPrompt.id,
+      })
+      expectStatus(switched, 200)
+      expect(switched.json()).toMatchObject({
+        prompt_id: otherPrompt.id,
+        prompt_version: 3,
+        prompt_latest_version: 3,
+      })
+
+      const cleared = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: null,
+        prompt_version: 1,
+      })
+      expectStatus(cleared, 200)
+      expect(cleared.json()).toMatchObject({
+        prompt_id: null,
+        prompt_version: null,
+        prompt_latest_version: null,
+      })
+
+      const rebind = await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+        prompt_id: prompt.id,
+        prompt_version: 1,
+      })
+      expectStatus(rebind, 200)
+      const beforeUpgrade = rebind.json() as AgentView
+      const upgrade = await api('POST', `/v1/agents/${agent.id}/prompt-upgrade`, tokenA)
+      expectStatus(upgrade, 200)
+      expect(upgrade.json()).toEqual({ from: 1, to: 3 })
+      const afterUpgrade = (await api('GET', `/v1/agents/${agent.id}`, tokenA)).json() as AgentView
+      expect(afterUpgrade).toMatchObject({
+        prompt_id: prompt.id,
+        prompt_version: 3,
+        prompt_latest_version: 3,
+        version: beforeUpgrade.version + 1,
+      })
+      const upgradeAudits = await adminPool.query<{ metadata: Record<string, unknown> }>(
+        `SELECT metadata FROM audit_logs
+         WHERE user_id = $1 AND category = '智能体' AND action = 'agent.prompt_upgrade'
+           AND metadata->>'agent_id' = $2
+         ORDER BY ts DESC, id DESC`,
+        [userAId, agent.id],
+      )
+      expect(upgradeAudits.rows[0]?.metadata).toMatchObject({
+        agent_id: agent.id,
+        prompt_id: prompt.id,
+        from: 1,
+        to: 3,
+      })
+
+      const noopUpgrade = await api('POST', `/v1/agents/${agent.id}/prompt-upgrade`, tokenA)
+      expectStatus(noopUpgrade, 200)
+      expect(noopUpgrade.json()).toEqual({ from: 3, to: 3 })
+      const afterNoop = (await api('GET', `/v1/agents/${agent.id}`, tokenA)).json() as AgentView
+      expect(afterNoop.version).toBe(afterUpgrade.version)
+
+      const unboundAgent = await createAgent(tokenA, { name: `未绑定助手-${suffix}` })
+      const unboundUpgrade = await api(
+        'POST',
+        `/v1/agents/${unboundAgent.id}/prompt-upgrade`,
+        tokenA,
+      )
+      expectStatus(unboundUpgrade, 409)
+      expect(errorBody(unboundUpgrade)).toMatchObject({
+        code: 'CONFLICT',
+        details: [expect.objectContaining({ field: 'prompt_id', reason: 'not_bound' })],
+      })
+
+      const tempPrompt = await createPrompt(`删除模板-${suffix}`, '删除测试')
+      expectStatus(
+        await api('PATCH', `/v1/agents/${agent.id}`, tokenA, {
+          prompt_id: tempPrompt.id,
+          prompt_version: 1,
+        }),
+        200,
+      )
+      expectStatus(await api('DELETE', `/v1/resources/${tempPrompt.id}`, tokenA), 204)
+      const afterDelete = (await api('GET', `/v1/agents/${agent.id}`, tokenA)).json() as AgentView
+      expect(afterDelete).toMatchObject({
+        prompt_id: null,
+        prompt_version: null,
+        prompt_latest_version: null,
+      })
     })
   },
 )

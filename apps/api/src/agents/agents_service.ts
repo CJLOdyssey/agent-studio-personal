@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg'
 import type { AuditService } from '../audit/audit.service.js'
 import { AppError } from '../errors.js'
+import { incrementPromptMetric } from '../infra/prompt_metrics.js'
 import {
   AGENT_DEFAULT_HISTORY_TURNS,
   AGENT_KB_MAX,
@@ -43,6 +44,8 @@ export interface AgentView {
   tool_ids: string[]
   mcp_ids: string[]
   prompt_id: string | null
+  prompt_version: number | null
+  prompt_latest_version: number | null
   version: number
   created_at: string
   updated_at: string
@@ -66,6 +69,8 @@ interface AgentRow {
   tool_ids: string[]
   mcp_ids: string[]
   prompt_id: string | null
+  prompt_version: number | null
+  prompt_latest_version?: number | null
   version: number
   created_at: Date | string
   updated_at: Date | string
@@ -80,7 +85,13 @@ interface ModelRow {
 }
 
 const AGENT_COLUMNS = `id, name, description, icon, system_prompt, model_id, model_params,
-  history_turns, kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id, version, created_at, updated_at`
+  history_turns, kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id, prompt_version, version,
+  created_at, updated_at`
+
+const AGENT_SELECT_COLUMNS = `${AGENT_COLUMNS},
+  (SELECT r.version FROM resources r
+    WHERE r.id = agents.prompt_id AND r.user_id = agents.user_id AND r.type = 'prompt')
+    AS prompt_latest_version`
 
 function iso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
@@ -109,6 +120,8 @@ function mapAgent(row: AgentRow): AgentView {
     tool_ids: row.tool_ids ?? [],
     mcp_ids: row.mcp_ids ?? [],
     prompt_id: row.prompt_id,
+    prompt_version: row.prompt_version ?? null,
+    prompt_latest_version: row.prompt_latest_version ?? null,
     version: row.version,
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
@@ -147,7 +160,7 @@ export class AgentsService {
   async listAgents(userId: string): Promise<{ items: AgentView[] }> {
     const rows = await this.withUserContext(userId, async (client) => {
       const res = await client.query<AgentRow>(
-        `SELECT ${AGENT_COLUMNS}
+        `SELECT ${AGENT_SELECT_COLUMNS}
          FROM agents
          WHERE user_id = $1
          ORDER BY updated_at DESC, id DESC`,
@@ -162,12 +175,20 @@ export class AgentsService {
     if (!isUuid(agentId)) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
     const row = await this.withUserContext(userId, async (client) => {
       const res = await client.query<AgentRow>(
-        `SELECT ${AGENT_COLUMNS} FROM agents WHERE id = $1 AND user_id = $2`,
+        `SELECT ${AGENT_SELECT_COLUMNS} FROM agents WHERE id = $1 AND user_id = $2`,
         [agentId, userId],
       )
       return res.rows[0] ?? null
     })
     if (!row) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
+    const latestVersion = row.prompt_latest_version ?? null
+    if (
+      row.prompt_id !== null &&
+      latestVersion !== null &&
+      latestVersion > (row.prompt_version ?? 0)
+    ) {
+      incrementPromptMetric('prompt_binding_stale_total')
+    }
     return mapAgent(row)
   }
 
@@ -184,18 +205,19 @@ export class AgentsService {
     const description = descriptionResult.value
     const promptId = parsed.data.prompt_id ?? null
 
-    let row: AgentRow
+    let created: { row: AgentRow; promptLatestVersion: number | null }
     try {
-      row = await this.withUserContext(userId, async (client) => {
+      created = await this.withUserContext(userId, async (client) => {
+        let promptLatestVersion: number | null = null
         if (promptId !== null) {
-          await this.validatePrompt(client, userId, promptId)
+          promptLatestVersion = (await this.validatePrompt(client, userId, promptId)).version
         }
         const inserted = await client.query<AgentRow>(
           `INSERT INTO agents
              (user_id, name, description, icon, system_prompt, model_params, history_turns,
-              kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id)
+              kb_ids, skill_ids, tool_ids, mcp_ids, prompt_id, prompt_version)
            VALUES ($1, $2, $3, $4, '', '{}'::jsonb, $5, '{}'::uuid[], '{}'::uuid[], '{}'::uuid[],
-                   '{}'::uuid[], $6)
+                   '{}'::uuid[], $6, $7)
            RETURNING ${AGENT_COLUMNS}`,
           [
             userId,
@@ -204,15 +226,16 @@ export class AgentsService {
             Array.from(name)[0] ?? null,
             AGENT_DEFAULT_HISTORY_TURNS,
             promptId,
+            promptLatestVersion,
           ],
         )
-        return inserted.rows[0]!
+        return { row: inserted.rows[0]!, promptLatestVersion }
       })
     } catch (err) {
       if (isUniqueViolation(err)) throw duplicateNameError()
       throw err
     }
-    const agent = mapAgent(row)
+    const agent = mapAgent({ ...created.row, prompt_latest_version: created.promptLatestVersion })
     await this.audit.log({
       userId,
       category: '智能体',
@@ -366,11 +389,46 @@ export class AgentsService {
       }
 
       let nextPromptId = current.prompt_id
+      let nextPromptVersion = current.prompt_version
       if (input.prompt_id !== undefined) {
-        if (input.prompt_id !== null) {
+        if (input.prompt_id === null) {
+          nextPromptId = null
+          nextPromptVersion = null
+        } else if (input.prompt_version !== undefined && input.prompt_version !== null) {
+          await this.validatePromptVersionPair(
+            client,
+            userId,
+            input.prompt_id,
+            input.prompt_version,
+          )
           await this.validatePrompt(client, userId, input.prompt_id)
+          nextPromptId = input.prompt_id
+          nextPromptVersion = input.prompt_version
+        } else if (input.prompt_id !== current.prompt_id) {
+          const prompt = await this.validatePrompt(client, userId, input.prompt_id)
+          nextPromptId = input.prompt_id
+          nextPromptVersion = prompt.version
+        } else {
+          const prompt = await this.validatePrompt(client, userId, input.prompt_id)
+          nextPromptId = input.prompt_id
+          nextPromptVersion = current.prompt_version ?? prompt.version
         }
-        nextPromptId = input.prompt_id
+      } else if (input.prompt_version !== undefined) {
+        if (input.prompt_version === null) {
+          nextPromptVersion = null
+        } else if (current.prompt_id === null) {
+          throw new AppError(422, 'VALIDATION_ERROR', '提示词模板版本不存在或无权访问', [
+            { field: 'prompt_version', reason: 'invalid_prompt_version' },
+          ])
+        } else {
+          await this.validatePromptVersionPair(
+            client,
+            userId,
+            current.prompt_id,
+            input.prompt_version,
+          )
+          nextPromptVersion = input.prompt_version
+        }
       }
 
       let nextToolIds = current.tool_ids ?? []
@@ -428,6 +486,9 @@ export class AgentsService {
       if (input.tool_ids !== undefined) add('tool_ids', nextToolIds, '::uuid[]')
       if (input.mcp_ids !== undefined) add('mcp_ids', nextMcpIds, '::uuid[]')
       if (input.prompt_id !== undefined) add('prompt_id', nextPromptId)
+      if (input.prompt_id !== undefined || input.prompt_version !== undefined) {
+        add('prompt_version', nextPromptVersion)
+      }
 
       values.push(agentId, userId)
       const idPlaceholder = `$${values.length - 1}`
@@ -439,8 +500,10 @@ export class AgentsService {
          RETURNING ${AGENT_COLUMNS}`,
         values,
       )
+      const promptLatestVersion = await this.fetchPromptLatestVersion(client, userId, nextPromptId)
       return {
         row: updated.rows[0]!,
+        promptLatestVersion,
         warnings: sanitized.warnings,
         changedFields,
       }
@@ -449,7 +512,10 @@ export class AgentsService {
       throw err
     })
 
-    const agent = mapAgent(result.row)
+    const agent = mapAgent({
+      ...result.row,
+      prompt_latest_version: result.promptLatestVersion,
+    })
     await this.audit.log({
       userId,
       category: '智能体',
@@ -466,6 +532,75 @@ export class AgentsService {
       },
     })
     return { ...agent, warnings: result.warnings }
+  }
+
+  async upgradePrompt(
+    userId: string,
+    agentId: string,
+    context: RequestContext,
+  ): Promise<{ from: number | null; to: number }> {
+    if (!isUuid(agentId)) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
+    const result = await this.withUserContext(userId, async (client) => {
+      const currentRes = await client.query<{
+        id: string
+        name: string
+        prompt_id: string | null
+        prompt_version: number | null
+      }>(
+        `SELECT id, name, prompt_id, prompt_version
+         FROM agents
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [agentId, userId],
+      )
+      const current = currentRes.rows[0]
+      if (!current) throw new AppError(404, 'NOT_FOUND', '智能体不存在或无权访问')
+      if (current.prompt_id === null) {
+        throw new AppError(409, 'CONFLICT', '智能体未绑定提示词模板', [
+          { field: 'prompt_id', reason: 'not_bound' },
+        ])
+      }
+      const promptRes = await client.query<{ version: number; status: string }>(
+        `SELECT version, status::text AS status FROM resources
+         WHERE id = $1 AND user_id = $2 AND type = 'prompt'`,
+        [current.prompt_id, userId],
+      )
+      const prompt = promptRes.rows[0]
+      if (!prompt || prompt.status !== 'enabled') {
+        throw new AppError(409, 'CONFLICT', '提示词模板已停用或删除', [
+          { field: 'prompt_id', reason: 'invalid_prompt' },
+        ])
+      }
+      const from = current.prompt_version
+      const to = prompt.version
+      if (from !== to) {
+        await client.query(
+          `UPDATE agents
+           SET prompt_version = $1, version = version + 1, updated_at = now()
+           WHERE id = $2 AND user_id = $3`,
+          [to, agentId, userId],
+        )
+      }
+      return { name: current.name, promptId: current.prompt_id, from, to, changed: from !== to }
+    })
+    if (result.changed) incrementPromptMetric('prompt_upgrade_total')
+    await this.audit.log({
+      userId,
+      category: '智能体',
+      action: 'agent.prompt_upgrade',
+      result: 'success',
+      requestId: context.requestId,
+      target: result.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        agent_id: agentId,
+        prompt_id: result.promptId,
+        from: result.from,
+        to: result.to,
+      },
+    })
+    return { from: result.from, to: result.to }
   }
 
   async deleteAgent(userId: string, agentId: string, context: RequestContext): Promise<void> {
@@ -497,15 +632,49 @@ export class AgentsService {
     client: PoolClient,
     userId: string,
     promptId: string,
-  ): Promise<void> {
-    const found = await client.query<{ id: string }>(
-      `SELECT id FROM resources
+  ): Promise<{ version: number }> {
+    const found = await client.query<{ version: number }>(
+      `SELECT version FROM resources
        WHERE id = $1 AND user_id = $2 AND type = 'prompt' AND status = 'enabled'`,
       [promptId, userId],
     )
-    if (found.rows.length === 0) {
+    const row = found.rows[0]
+    if (!row) {
       throw validationError('prompt_id', 'invalid_prompt', '所选提示词模板不存在或不可用')
     }
+    return { version: row.version }
+  }
+
+  private async validatePromptVersionPair(
+    client: PoolClient,
+    userId: string,
+    promptId: string,
+    promptVersion: number,
+  ): Promise<void> {
+    const found = await client.query<{ version: number }>(
+      `SELECT version FROM resource_versions
+       WHERE resource_id = $1 AND user_id = $2 AND version = $3`,
+      [promptId, userId, promptVersion],
+    )
+    if (found.rows.length === 0) {
+      throw new AppError(422, 'VALIDATION_ERROR', '提示词模板版本不存在或无权访问', [
+        { field: 'prompt_version', reason: 'invalid_prompt_version' },
+      ])
+    }
+  }
+
+  private async fetchPromptLatestVersion(
+    client: PoolClient,
+    userId: string,
+    promptId: string | null,
+  ): Promise<number | null> {
+    if (promptId === null) return null
+    const res = await client.query<{ version: number }>(
+      `SELECT version FROM resources
+       WHERE id = $1 AND user_id = $2 AND type = 'prompt'`,
+      [promptId, userId],
+    )
+    return res.rows[0]?.version ?? null
   }
 
   private async validateResources(

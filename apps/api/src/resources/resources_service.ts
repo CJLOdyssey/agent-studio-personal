@@ -116,6 +116,23 @@ export interface AgentReferenceView {
   icon: string | null
 }
 
+export interface ResourceVersionSummaryView {
+  version: number
+  created_at: string
+  is_current: boolean
+  name: string
+  preview: string
+}
+
+export interface ResourceVersionDetailView {
+  version: number
+  name: string
+  description: string | null
+  content: string
+  created_at: string
+  is_current: boolean
+}
+
 interface BaseResourceRow {
   id: string
   type: SupportedResourceType
@@ -269,6 +286,14 @@ function isUniqueViolation(err: unknown): boolean {
 
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&')
+}
+
+const RESOURCE_VERSION_PREVIEW_CHARS = 120
+
+function versionPreview(content: string): string {
+  const chars = Array.from(content)
+  if (chars.length <= RESOURCE_VERSION_PREVIEW_CHARS) return content
+  return `${chars.slice(0, RESOURCE_VERSION_PREVIEW_CHARS).join('')}…`
 }
 
 function notFoundError(): AppError {
@@ -1944,6 +1969,93 @@ export class ResourcesService {
     )
   }
 
+  async listResourceVersions(
+    userId: string,
+    resourceId: string,
+  ): Promise<{ items: ResourceVersionSummaryView[] }> {
+    if (!isUuid(resourceId)) throw notFoundError()
+    return this.withUserContext(userId, async (client) => {
+      const current = await this.loadPromptResourceForVersions(client, userId, resourceId)
+      const rows = await client.query<{
+        version: number
+        name: string
+        content: string
+        created_at: Date | string
+      }>(
+        `SELECT version, name, content, created_at
+         FROM resource_versions
+         WHERE resource_id = $1 AND user_id = $2
+         ORDER BY version DESC`,
+        [resourceId, userId],
+      )
+      return {
+        items: rows.rows.map((row) => ({
+          version: row.version,
+          created_at: iso(row.created_at),
+          is_current: row.version === current.version,
+          name: row.name,
+          preview: versionPreview(row.content),
+        })),
+      }
+    })
+  }
+
+  async getResourceVersion(
+    userId: string,
+    resourceId: string,
+    rawVersion: string,
+  ): Promise<ResourceVersionDetailView> {
+    if (!isUuid(resourceId)) throw notFoundError()
+    const version = /^\d+$/.test(rawVersion) ? Number(rawVersion) : 0
+    if (!Number.isInteger(version) || version < 1) {
+      throw new AppError(404, 'NOT_FOUND', '版本不存在或无权访问')
+    }
+    return this.withUserContext(userId, async (client) => {
+      const current = await this.loadPromptResourceForVersions(client, userId, resourceId)
+      const res = await client.query<{
+        version: number
+        name: string
+        description: string | null
+        content: string
+        created_at: Date | string
+      }>(
+        `SELECT version, name, description, content, created_at
+         FROM resource_versions
+         WHERE resource_id = $1 AND user_id = $2 AND version = $3`,
+        [resourceId, userId, version],
+      )
+      const row = res.rows[0]
+      if (!row) throw new AppError(404, 'NOT_FOUND', '版本不存在或无权访问')
+      return {
+        version: row.version,
+        name: row.name,
+        description: row.description,
+        content: row.content,
+        created_at: iso(row.created_at),
+        is_current: row.version === current.version,
+      }
+    })
+  }
+
+  private async loadPromptResourceForVersions(
+    client: PoolClient,
+    userId: string,
+    resourceId: string,
+  ): Promise<{ id: string; version: number }> {
+    const res = await client.query<{ id: string; type: string; version: number }>(
+      `SELECT id, type::text AS type, version
+       FROM resources
+       WHERE id = $1 AND user_id = $2`,
+      [resourceId, userId],
+    )
+    const row = res.rows[0]
+    if (!row) throw notFoundError()
+    if (row.type !== 'prompt') {
+      throw validationError('type', 'unsupported_type', '仅提示词模板支持版本历史')
+    }
+    return row
+  }
+
   private async createContentResource(
     userId: string,
     rawBody: unknown,
@@ -2817,7 +2929,8 @@ export class ResourcesService {
         )
         if (refs.rows.length > 0) {
           await client.query(
-            `UPDATE agents SET prompt_id = NULL, version = version + 1, updated_at = now()
+            `UPDATE agents
+             SET prompt_id = NULL, prompt_version = NULL, version = version + 1, updated_at = now()
              WHERE user_id = $1 AND prompt_id = $2`,
             [userId, resourceId],
           )
@@ -2989,10 +3102,11 @@ export class ResourcesService {
           id: string
           skill_ids: string[]
           prompt_id: string | null
+          prompt_version: number | null
           tool_ids: string[]
           mcp_ids: string[]
         }>(
-          `SELECT id, skill_ids, prompt_id, tool_ids, mcp_ids
+          `SELECT id, skill_ids, prompt_id, prompt_version, tool_ids, mcp_ids
            FROM agents
            WHERE user_id = $1
              AND (
@@ -3013,6 +3127,7 @@ export class ResourcesService {
           const nextSkills = currentSkills.filter((id) => !skillSet.has(id))
           const nextPromptId =
             agent.prompt_id !== null && promptSet.has(agent.prompt_id) ? null : agent.prompt_id
+          const nextPromptVersion = nextPromptId === null ? null : (agent.prompt_version ?? null)
           const currentTools = agent.tool_ids ?? []
           const nextTools = currentTools.filter((id) => !toolSet.has(id))
           const currentMcps = agent.mcp_ids ?? []
@@ -3020,16 +3135,17 @@ export class ResourcesService {
           if (
             nextSkills.length !== currentSkills.length ||
             nextPromptId !== agent.prompt_id ||
+            nextPromptVersion !== (agent.prompt_version ?? null) ||
             nextTools.length !== currentTools.length ||
             nextMcps.length !== currentMcps.length
           ) {
             await client.query(
               `UPDATE agents
-               SET skill_ids = $1::uuid[], prompt_id = $2,
+               SET skill_ids = $1::uuid[], prompt_id = $2, prompt_version = $5,
                    tool_ids = $3::uuid[], mcp_ids = $4::uuid[],
                    version = version + 1, updated_at = now()
-               WHERE id = $5 AND user_id = $6`,
-              [nextSkills, nextPromptId, nextTools, nextMcps, agent.id, userId],
+               WHERE id = $6 AND user_id = $7`,
+              [nextSkills, nextPromptId, nextTools, nextMcps, nextPromptVersion, agent.id, userId],
             )
             unbound += 1
           }

@@ -76,6 +76,22 @@ export class ResourcesController {
     return this.resources.getResource(userId, id)
   }
 
+  @Get('resources/:id/versions')
+  async listResourceVersions(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.listResourceVersions(userId, id)
+  }
+
+  @Get('resources/:id/versions/:version')
+  async getResourceVersion(
+    @Param('id') id: string,
+    @Param('version') version: string,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.resources.getResourceVersion(userId, id, version)
+  }
+
   @Patch('resources/:id')
   async updateResource(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

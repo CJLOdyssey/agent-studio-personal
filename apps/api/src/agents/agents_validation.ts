@@ -147,6 +147,7 @@ export const agentUpdateSchema = z
       .max(AGENT_MCP_MAX * 4)
       .optional(),
     prompt_id: z.string().uuid().nullable().optional(),
+    prompt_version: z.number().int().min(1).nullable().optional(),
     version: z.number().int().min(1).optional(),
   })
   .strict()

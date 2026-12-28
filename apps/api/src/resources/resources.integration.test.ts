@@ -57,6 +57,7 @@ interface AgentView {
   name: string
   version: number
   prompt_id: string | null
+  prompt_version: number | null
   skill_ids: string[]
 }
 
@@ -707,7 +708,12 @@ describe.skipIf(!enabled)(
       expectStatus(deleteRes, 200)
       expect(deleteRes.json()).toEqual({ affected: 3 })
       const agentAfter = (await api('GET', `/v1/agents/${agentOne.id}`, tokenA)).json() as AgentView
-      expect(agentAfter).toMatchObject({ version: 3, skill_ids: [], prompt_id: null })
+      expect(agentAfter).toMatchObject({
+        version: 3,
+        skill_ids: [],
+        prompt_id: null,
+        prompt_version: null,
+      })
       for (const id of [skillOne.id, skillTwo.id, promptOne.id]) {
         expectStatus(await api('GET', `/v1/resources/${id}`, tokenA), 404)
       }
@@ -907,6 +913,116 @@ describe.skipIf(!enabled)(
         [skill.id],
       )
       expect(skillHistory.rows[0]?.total).toBe('0')
+    })
+
+    it('lists prompt versions, returns read-only details and hides them from other users', async () => {
+      const suffix = randomUUID().slice(0, 8)
+      const prompt = await createResource(tokenA, {
+        type: 'prompt',
+        name: `版本接口-${suffix}`,
+        description: '第一版说明',
+        content: '第一版 {{topic}}',
+      })
+      expectStatus(
+        await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+          name: `版本接口改名-${suffix}`,
+          description: '第二版说明',
+          content: '第二版 {{topic}}',
+          expected_version: 1,
+        }),
+        200,
+      )
+      expectStatus(
+        await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+          content: '第三版 {{topic}}',
+          expected_version: 2,
+        }),
+        200,
+      )
+
+      const listRes = await api('GET', `/v1/resources/${prompt.id}/versions`, tokenA)
+      expectStatus(listRes, 200)
+      const listBody = listRes.json() as {
+        items: Array<{
+          version: number
+          created_at: string
+          is_current: boolean
+          name: string
+          preview: string
+        }>
+      }
+      expect(listBody.items.map((item) => item.version)).toEqual([3, 2, 1])
+      expect(listBody.items).toEqual([
+        {
+          version: 3,
+          created_at: expect.any(String),
+          is_current: true,
+          name: `版本接口改名-${suffix}`,
+          preview: '第三版 {{topic}}',
+        },
+        {
+          version: 2,
+          created_at: expect.any(String),
+          is_current: false,
+          name: `版本接口改名-${suffix}`,
+          preview: '第二版 {{topic}}',
+        },
+        {
+          version: 1,
+          created_at: expect.any(String),
+          is_current: false,
+          name: `版本接口-${suffix}`,
+          preview: '第一版 {{topic}}',
+        },
+      ])
+
+      const detailRes = await api('GET', `/v1/resources/${prompt.id}/versions/1`, tokenA)
+      expectStatus(detailRes, 200)
+      expect(detailRes.json()).toMatchObject({
+        version: 1,
+        name: `版本接口-${suffix}`,
+        description: '第一版说明',
+        content: '第一版 {{topic}}',
+        is_current: false,
+        created_at: expect.any(String),
+      })
+      const currentDetail = await api('GET', `/v1/resources/${prompt.id}/versions/3`, tokenA)
+      expectStatus(currentDetail, 200)
+      expect(currentDetail.json()).toMatchObject({
+        version: 3,
+        name: `版本接口改名-${suffix}`,
+        description: '第二版说明',
+        content: '第三版 {{topic}}',
+        is_current: true,
+      })
+
+      expectStatus(await api('GET', `/v1/resources/${prompt.id}/versions/99`, tokenA), 404)
+      expectStatus(await api('GET', `/v1/resources/${prompt.id}/versions/abc`, tokenA), 404)
+      expectStatus(await api('GET', `/v1/resources/${prompt.id}/versions`, tokenB), 404)
+      expectStatus(await api('GET', `/v1/resources/${prompt.id}/versions/1`, tokenB), 404)
+
+      const longContent = `${'长'.repeat(130)}`
+      const longPrompt = await createResource(tokenA, {
+        type: 'prompt',
+        name: `长预览-${suffix}`,
+        content: longContent,
+      })
+      const longList = await api('GET', `/v1/resources/${longPrompt.id}/versions`, tokenA)
+      expectStatus(longList, 200)
+      const longItem = (longList.json() as { items: Array<{ preview: string }> }).items[0]!
+      expect(Array.from(longItem.preview)).toHaveLength(121)
+      expect(longItem.preview.endsWith('…')).toBe(true)
+
+      const skill = await createResource(tokenA, {
+        type: 'skill',
+        name: `技能无版本-${suffix}`,
+        content: '技能正文',
+      })
+      const skillVersions = await api('GET', `/v1/resources/${skill.id}/versions`, tokenA)
+      expectStatus(skillVersions, 400)
+      expect(errorBody(skillVersions).details).toEqual([
+        expect.objectContaining({ field: 'type', reason: 'unsupported_type' }),
+      ])
     })
 
     it('isolates prompt version history by owner through row level security', async () => {

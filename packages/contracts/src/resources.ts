@@ -147,3 +147,18 @@ export function renderPromptTemplate(
     return value === undefined ? match : value
   })
 }
+
+/** Agent binding to a specific immutable prompt template version. */
+export interface PromptVersionRef {
+  prompt_id: string
+  prompt_version: number
+}
+
+/** Lightweight entry for a prompt template version list. */
+export interface ResourceVersionSummary {
+  version: number
+  created_at: string
+  is_current: boolean
+  name: string
+  preview: string
+}

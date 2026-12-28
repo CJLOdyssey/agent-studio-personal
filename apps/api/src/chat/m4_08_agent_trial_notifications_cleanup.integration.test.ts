@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import pg from 'pg'
 import { Redis } from 'ioredis'
 import { createApp, type ApiRuntime } from '../main.js'
+import { getPromptMetric } from '../infra/prompt_metrics.js'
 import { hashEmail } from '../auth/email.js'
 import { CaptureMailProvider } from '../auth/mail-provider.js'
 import { OpenAICompatibleAdapter } from '../models/provider_adapter.js'
@@ -1238,6 +1239,169 @@ describe.skipIf(!enabled)(
             event.event === 'run_step' && JSON.stringify(event.data).includes('context_trim'),
         ),
       ).toBe(true)
+    })
+
+    it('resolves bound prompt versions across trial, chat and retry, then falls back on disable or delete', async () => {
+      const systemText = (messages: Array<{ role: string; content: string }>): string =>
+        messages
+          .filter((message) => message.role === 'system')
+          .map((message) => message.content)
+          .join('\n\n')
+      const authHeaders = { authorization: `Bearer ${tokenA}` }
+      const prompt = await inject('POST', '/v1/resources', {
+        payload: {
+          type: 'prompt',
+          name: `版本解析模板 ${stamp}`,
+          content: '版本一 {{description}}',
+        },
+        headers: authHeaders,
+      })
+      expectStatus(prompt, 201)
+      const promptId = (prompt.json() as { id: string }).id
+      expectStatus(
+        await inject('PATCH', `/v1/resources/${promptId}`, {
+          payload: { content: '版本二 {{description}}', expected_version: 1 },
+          headers: authHeaders,
+        }),
+        200,
+      )
+      const agentId = await createAgent(`版本解析助手 ${stamp}`, {
+        model_id: okModelId,
+        description: '验收版本',
+        system_prompt: '回退系统提示词',
+        prompt_id: promptId,
+      })
+
+      const trialOne = await sseFetch(`/v1/agents/${agentId}/trial`, tokenA, {
+        payload: { message: '试运行版本检查' },
+        idempotencyKey: `prompt-version-trial-1-${stamp}`,
+      })
+      expect(trialOne.status).toBe(200)
+      await readSse(trialOne)
+      const trialOneSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(trialOneSystem).toContain('版本二 验收版本')
+      expect(trialOneSystem).not.toContain('版本一')
+      expect(trialOneSystem).not.toContain('回退系统提示词')
+
+      expectStatus(
+        await inject('PATCH', `/v1/resources/${promptId}`, {
+          payload: { content: '版本三 {{description}}', expected_version: 2 },
+          headers: authHeaders,
+        }),
+        200,
+      )
+
+      const chat = await sseFetch('/v1/chat/stream', tokenA, {
+        payload: { agent_id: agentId, content: '对话版本检查' },
+        idempotencyKey: `prompt-version-chat-${stamp}`,
+      })
+      expect(chat.status).toBe(200)
+      const chatEvents = await readSse(chat)
+      const conversationId = String(chatEvents[0]!.data.conversation_id)
+      const chatSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(chatSystem).toContain('版本二 验收版本')
+      expect(chatSystem).not.toContain('版本三')
+
+      const msgRes = await adminPool.query<{ id: string }>(
+        `SELECT id FROM messages
+         WHERE conversation_id = $1 AND user_id = $2 AND role = 'assistant'
+         ORDER BY created_at DESC LIMIT 1`,
+        [conversationId, userAId],
+      )
+      const assistantMessageId = msgRes.rows[0]!.id
+      await adminPool.query(
+        `UPDATE messages SET status = 'failed', content = '', finish_reason = NULL WHERE id = $1`,
+        [assistantMessageId],
+      )
+      const retry = await sseFetch(
+        `/v1/conversations/${conversationId}/messages/${assistantMessageId}/retry`,
+        tokenA,
+        { idempotencyKey: `prompt-version-retry-${stamp}` },
+      )
+      expect(retry.status).toBe(200)
+      await readSse(retry)
+      const retrySystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(retrySystem).toContain('版本二 验收版本')
+      expect(retrySystem).not.toContain('版本三')
+
+      const upgrade = await inject('POST', `/v1/agents/${agentId}/prompt-upgrade`, {
+        headers: authHeaders,
+      })
+      expectStatus(upgrade, 200)
+      expect(upgrade.json()).toEqual({ from: 2, to: 3 })
+      const trialTwo = await sseFetch(`/v1/agents/${agentId}/trial`, tokenA, {
+        payload: { message: '升级后版本检查' },
+        idempotencyKey: `prompt-version-trial-2-${stamp}`,
+      })
+      expect(trialTwo.status).toBe(200)
+      await readSse(trialTwo)
+      const trialTwoSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(trialTwoSystem).toContain('版本三 验收版本')
+      expect(trialTwoSystem).not.toContain('版本二')
+
+      expectStatus(
+        await inject('PATCH', `/v1/resources/${promptId}`, {
+          payload: { status: 'disabled', expected_version: 3 },
+          headers: authHeaders,
+        }),
+        200,
+      )
+      const trialDisabled = await sseFetch(`/v1/agents/${agentId}/trial`, tokenA, {
+        payload: { message: '停用回退检查' },
+        idempotencyKey: `prompt-version-trial-disabled-${stamp}`,
+      })
+      expect(trialDisabled.status).toBe(200)
+      await readSse(trialDisabled)
+      const disabledSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(disabledSystem).toContain('回退系统提示词')
+      expect(disabledSystem).not.toContain('版本三')
+
+      expectStatus(
+        await inject('PATCH', `/v1/resources/${promptId}`, {
+          payload: { status: 'enabled', expected_version: 3 },
+          headers: authHeaders,
+        }),
+        200,
+      )
+      expectStatus(
+        await inject('DELETE', `/v1/resources/${promptId}`, { headers: authHeaders }),
+        204,
+      )
+      const trialDeleted = await sseFetch(`/v1/agents/${agentId}/trial`, tokenA, {
+        payload: { message: '删除回退检查' },
+        idempotencyKey: `prompt-version-trial-deleted-${stamp}`,
+      })
+      expect(trialDeleted.status).toBe(200)
+      await readSse(trialDeleted)
+      const deletedSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(deletedSystem).toContain('回退系统提示词')
+      const agentAfterDelete = (
+        await inject('GET', `/v1/agents/${agentId}`, { headers: authHeaders })
+      ).json() as { prompt_id: string | null; prompt_version: number | null }
+      expect(agentAfterDelete).toMatchObject({ prompt_id: null, prompt_version: null })
+
+      const legacyPrompt = await adminPool.query<{ id: string }>(
+        `INSERT INTO resources (user_id, type, name, content)
+         VALUES ($1, 'prompt', $2, '缺失历史版本 {{description}}') RETURNING id`,
+        [userAId, `缺失历史版本 ${stamp}`],
+      )
+      const legacyAgentId = await createAgent(`缺失版本助手 ${stamp}`, {
+        model_id: okModelId,
+        description: '验收',
+        system_prompt: '回退系统提示词',
+        prompt_id: legacyPrompt.rows[0]!.id,
+      })
+      const beforeMissing = getPromptMetric('prompt_version_missing_total')
+      const trialMissing = await sseFetch(`/v1/agents/${legacyAgentId}/trial`, tokenA, {
+        payload: { message: '缺失历史检查' },
+        idempotencyKey: `prompt-version-trial-missing-${stamp}`,
+      })
+      expect(trialMissing.status).toBe(200)
+      await readSse(trialMissing)
+      const missingSystem = systemText(upstreamRequests.at(-1)!.messages)
+      expect(missingSystem).toContain('缺失历史版本 验收')
+      expect(missingSystem).not.toContain('回退系统提示词')
+      expect(getPromptMetric('prompt_version_missing_total')).toBe(beforeMissing + 1)
     })
   },
 )

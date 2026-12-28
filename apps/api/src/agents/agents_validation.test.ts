@@ -74,6 +74,23 @@ describe('agent request schemas', () => {
     expect(agentUpdateSchema.safeParse({ name: '新名称', version: 2 }).success).toBe(true)
     expect(agentUpdateSchema.safeParse({ unknown_field: true }).success).toBe(false)
   })
+
+  it('requires prompt_version to be a positive integer when present', () => {
+    expect(
+      agentUpdateSchema.safeParse({
+        prompt_id: '00000000-0000-4000-8000-000000000001',
+        prompt_version: 1,
+      }).success,
+    ).toBe(true)
+    expect(agentUpdateSchema.safeParse({ prompt_version: null }).success).toBe(true)
+    for (const value of [0, -1, 1.5, '2']) {
+      const parsed = agentUpdateSchema.safeParse({ prompt_version: value })
+      expect(parsed.success).toBe(false)
+      if (!parsed.success) {
+        expect(parsed.error.issues[0]?.path).toEqual(['prompt_version'])
+      }
+    }
+  })
 })
 
 describe('model parameter sanitization', () => {
