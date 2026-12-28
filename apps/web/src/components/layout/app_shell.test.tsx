@@ -203,7 +203,6 @@ describe('AppShell', () => {
     vi.unstubAllGlobals()
   })
 
-
   it('opens the user menu and logs out back to the login route', async () => {
     const user = userEvent.setup()
     renderShell()
