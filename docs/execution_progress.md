@@ -2,7 +2,8 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-24（M5-04 检查点：新增 `Dockerfile`/`.dockerignore` 多阶段 Alpine 镜像定义；4 个候选镜像 api/worker/tool-runner/web 经 Buildah+chroot 等价构建并导出 OCI，Trivy 0.77.0 扫描 Critical/High/Medium/Low/Unknown 均 0、secrets 0（首轮 bookworm+自带 npm/nginx 1.30.6 的 1C/34H、5C/34H 已消除）；OSV 依赖 561 包 0 漏洞、secret 287 文件 0 命中、生产构建 249 文件 0 禁止词/0 敏感日志；`pnpm run scan:release` 自动化门禁通过、blockers=[]；本地 PITR+对象恢复演练 RTO 1.294s/RPO 0.096s 通过但 staging_evidence=false；本机 cgroup 只读，`docker buildx build` 未执行；提交 `a7f9918`/`dd33990` 已推送 `develop`，远程 CI run `51467036579`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51467036579）quality-gate + integration-tests + browser-e2e 三 job success；M5 2/16、总任务 61/75、AC 56/58 不变；可领取任务 0）
+- 最近更新时间：2026-12-28（全局壳折叠入口双向化与视觉测试策略落地：`a2e049d` 实现侧栏开关按状态镜像并常驻导轨（桌面 panel-left/panel-right 镜像、窄屏两处实例、导轨内居中且不放品牌），采集判据重写后 nav_toggle 13/13、state_expression 9/9，pages 390 档 10 张重采并登记理由、1440/1024 两档字节未变；`6e5e685` 新增 V01 `visual_testing_strategy.md`（五层防线、张数预算、2026 选型依据、三批落地与四个量化指标），并在测试分层、产物留档、U-16、执行提示词、索引维护规则各补一处指向；清理三个采集脚本的死常量与死导入；本地 tsc/oxlint 0 警告/定向单测 21 例/`check:conventions` 全绿；远程 CI run `52303623275` 含 visual-diff 在内全 job success；工作区干净）
+- 前次更新：2026-12-24（M5-04 检查点：新增 `Dockerfile`/`.dockerignore` 多阶段 Alpine 镜像定义；4 个候选镜像 api/worker/tool-runner/web 经 Buildah+chroot 等价构建并导出 OCI，Trivy 0.77.0 扫描 Critical/High/Medium/Low/Unknown 均 0、secrets 0（首轮 bookworm+自带 npm/nginx 1.30.6 的 1C/34H、5C/34H 已消除）；OSV 依赖 561 包 0 漏洞、secret 287 文件 0 命中、生产构建 249 文件 0 禁止词/0 敏感日志；`pnpm run scan:release` 自动化门禁通过、blockers=[]；本地 PITR+对象恢复演练 RTO 1.294s/RPO 0.096s 通过但 staging_evidence=false；本机 cgroup 只读，`docker buildx build` 未执行；提交 `a7f9918`/`dd33990` 已推送 `develop`，远程 CI run `51467036579`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51467036579）quality-gate + integration-tests + browser-e2e 三 job success；M5 2/16、总任务 61/75、AC 56/58 不变；可领取任务 0）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
@@ -12,20 +13,19 @@
 
 > 来源与口径：`docs/visual_testing_strategy.md`（V01）。2026-12-28 用户指示「不开工，写入顶部任务队列」，本节只登记排队与真实卡点，不占用里程碑任务编号；每条开工前须单独拍板。`done` 项不进本表。
 
-| 路径                                       | ID    | 状态   | 真实卡点                                                                                                                       | 依赖                                            |
-| ------------------------------------------ | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| 视觉基线 > 全局壳 > 上一批三处视觉变化拍板 | VQ-01 | 待拍板 | 导轨去品牌 / 窄屏关态图标改 `panel-right` / 抽屉头由图形标改完整字标；30+ 文件未提交，等用户比对三张改前改后图后决定提交或回退 | 用户拍板；拍板通过才可 `visual:sync` 签署并提交 |
-| 视觉基线 > 页面锚层 > 22 态一态一屏        | VQ-02 | queued | 未开工（用户指示不开工）；开工前须先核查 367 张历史图的引用方（守卫、测试、报告），否则删库即大面积红                          | 用户拍板开工；V01 §7 批次 A                     |
-| 视觉基线 > 组件层 > 10 张 Showcase         | VQ-03 | queued | 待 VQ-02；需先定组件清单与 Vitest 浏览器模式 `toMatchScreenshot` 接入方式                                                      | VQ-02                                           |
-| 视觉基线 > AI triage > 差异描述与区域契约  | VQ-04 | queued | 待 VQ-02/VQ-03；需评估本地 LLM 可用性与截图外传边界                                                                            | VQ-02、VQ-03                                    |
-| 视觉基线 > 库体积 > 64M 收敛到 ≤20M        | VQ-05 | queued | 方案未定：Git LFS vs 按批次打包 vs 只留 pages 30 张                                                                            | 用户拍板                                        |
+| 路径                                      | ID    | 状态   | 真实卡点                                                                                              | 依赖                        |
+| ----------------------------------------- | ----- | ------ | ----------------------------------------------------------------------------------------------------- | --------------------------- |
+| 视觉基线 > 页面锚层 > 22 态一态一屏       | VQ-02 | queued | 未开工（用户指示不开工）；开工前须先核查 367 张历史图的引用方（守卫、测试、报告），否则删库即大面积红 | 用户拍板开工；V01 §7 批次 A |
+| 视觉基线 > 组件层 > 10 张 Showcase        | VQ-03 | queued | 待 VQ-02；需先定组件清单与 Vitest 浏览器模式 `toMatchScreenshot` 接入方式                             | VQ-02                       |
+| 视觉基线 > AI triage > 差异描述与区域契约 | VQ-04 | queued | 待 VQ-02/VQ-03；需评估本地 LLM 可用性与截图外传边界                                                   | VQ-02、VQ-03                |
+| 视觉基线 > 库体积 > 64M 收敛到 ≤20M       | VQ-05 | queued | 方案未定：Git LFS vs 按批次打包 vs 只留 pages 30 张                                                   | 用户拍板                    |
 
 卡点归并：
 
-| 卡点             | 数量 | 涉及项       | 出路                                          |
-| ---------------- | ---- | ------------ | --------------------------------------------- |
-| 等用户拍板       | 2    | VQ-01、VQ-05 | 看改前改后对照图后给结论；体积方案给三选一    |
-| 等前置（不自造） | 3    | VQ-02～VQ-04 | 按 VQ-02 → VQ-03 → VQ-04 顺序，逐条拍板后开工 |
+| 卡点             | 数量 | 涉及项       | 出路                                                      |
+| ---------------- | ---- | ------------ | --------------------------------------------------------- |
+| 等用户拍板       | 1    | VQ-05        | 库体积方案三选一：Git LFS / 按批次打包 / 只留 pages 30 张 |
+| 等前置（不自造） | 3    | VQ-02～VQ-04 | 按 VQ-02 → VQ-03 → VQ-04 顺序，逐条拍板后开工             |
 
 ## 里程碑看板
 
