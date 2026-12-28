@@ -9,6 +9,299 @@
       "bytes": 1355566,
       "at": "2026-12-27",
       "summary": "锚点：M5 设计与知识库对齐均以这一版原型为判据，此前无指纹记录，就地补锚点"
+    },
+    {
+      "kind": "change",
+      "sha256": "2a0d0a7bb145712d4e3e264d6a0675b960ac09c6c2382077493aedd592513802",
+      "bytes": 1350710,
+      "at": "2026-12-27",
+      "summary": "知识库列表移除分裂新建下拉与新建文件夹入口、创建弹窗移除角色映射说明行",
+      "backflow": {
+        "pages": [
+          "知识库/知识库列表",
+          "知识库/创建知识库弹窗"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "apps/web/src/features/knowledge/knowledge_pages.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "43c4cea3f932fc03b6e90df9a266fc0721baef0e4c2ba8b358a91f5526c338d1",
+      "bytes": 1351218,
+      "at": "2026-12-27",
+      "summary": "创建知识库弹窗三个模型选择器：未选时收起态不显示文案（仅文字透明保留箭头），空值文案改为请选择嵌入模型/不设置，暂无模型提示只在下拉内可见且选择器仍可展开",
+      "backflow": {
+        "pages": [
+          "知识库/创建知识库弹窗"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "apps/web/src/features/knowledge/knowledge_pages.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "a58cb083125b32178a7886ca5290c86275a13b9105ec567a65bbe037bd1758f4",
+      "bytes": 1343131,
+      "at": "2026-12-27",
+      "summary": "原型跟上实现：创建弹窗索引模型不再预选默认（三个选择器默认全空）；删除无入口的模板/备份导入演示代码与未用旧选择器函数 kbModelSelectOptions；详情信息面板索引空选项文案统一「请选择嵌入模型」；生产详情卡图片理解模型下拉只列支持图片理解的可用对话模型并与原型同文案「暂无支持图片理解的模型」",
+      "backflow": {
+        "pages": [
+          "知识库/创建知识库弹窗",
+          "知识库/知识库列表",
+          "知识库/知识库详情"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "apps/web/src/features/knowledge/knowledge_pages.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "1440f2139033a4931710d2432073c792a15406810501d273eb7a5b1d37168d46",
+      "bytes": 1343605,
+      "at": "2026-12-27",
+      "summary": "原型对齐生产：侧栏图标形状(资源库/模型服务/铃铛/更多)、全量图标线宽 1.8、颜色令牌改为生产 tokens.css 值（主色 #2156d0、侧栏白、灰阶与描边同生产）",
+      "backflow": {
+        "pages": [
+          "全局/设计令牌",
+          "全局/图标",
+          "知识库/知识库列表",
+          "知识库/创建知识库弹窗",
+          "知识库/知识库详情"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "58e54e3349acfe1fb4f373872977f8dbb45f6dd7966dcd8ce1011cdb2fad958b",
+      "bytes": 1343595,
+      "at": "2026-12-27",
+      "summary": "原型第二轮颜色对齐：全文 hex 穷举扫描并把 43 种 384 处非生产色板色值映射到生产 tokens 值（文字/边框/表面/蓝/红/绿/rgba 蓝），主色与弹窗按钮实测为 #2156d0",
+      "backflow": {
+        "pages": [
+          "全局/设计令牌",
+          "知识库/知识库列表",
+          "知识库/创建知识库弹窗",
+          "知识库/知识库详情"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "71e6a9645d0c2e4bffb4e0aaf30799ef037431120a6e01f09aaff2a4f68b5174",
+      "bytes": 1342762,
+      "at": "2026-12-27",
+      "summary": "原型全站对齐第三轮：全模块 31 处 SVG 图标改为生产 Icon 路径（settings/info/alert/edit/logout/key/paperclip/send/spark/check/folder/models），再映射 135 处状态与点缀色到生产色板，修正暗色 muted 与 fg-primary-soft 变量",
+      "backflow": {
+        "pages": [
+          "全局/设计令牌",
+          "全局/图标",
+          "全站/11个视图"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "2d8ace2eb7b525b4c16778e00e48918be7b5eb2c8fc8d0a7088c9c256e90330c",
+      "bytes": 1342459,
+      "at": "2026-12-27",
+      "summary": "原型对齐生产第四轮：同义图标路径写法统一（arrow-left/trash/file/x/list/plus/edit，30/37 个生产图标已覆盖，112/181 个 SVG 一致），残余 14 种色值全部归入生产色板，hex 色板外清零",
+      "backflow": {
+        "pages": [
+          "全局/设计令牌",
+          "全局/图标",
+          "全站/11个视图"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "b632b18de320bf8c11bc76cd4915a55fec45303989982bf4df5d3b7d53925a7c",
+      "bytes": 1342315,
+      "at": "2026-12-27",
+      "summary": "原型对齐生产第五轮：search/spark 等剩余同义变体统一（112→116 处一致），其余为生产 Icon 组件无对应的原型独有图标（未改动）",
+      "backflow": {
+        "pages": [
+          "全局/图标",
+          "全站/11个视图"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "cb4c75a6896ec23b4b0fe5f1d9e10498a26eeabcfae4e482b42f9fe245e2ed0d",
+      "bytes": 1383589,
+      "at": "2026-12-27",
+      "summary": "原型按生产实现逐项对齐：壳层字体/顶栏/版心、侧栏底部（消息中心+掩码邮箱用户区）、知识库列表与卡片、模型服务页（预算卡/默认模型卡/列表卡工具栏与表格）、系统设置页（导航卡+五段设置）、资源库页（页头搜索/页签顺序与计数/元信息行）、我的智能体页（工具栏搜索与计数）",
+      "backflow": {
+        "pages": [
+          "知识库 / 模型服务 / 系统设置 / 资源库 / 我的智能体"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/icon_size_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "46e33356d719041144ad268eec535b956d527b3c05ecaafbff95005ea45a8d19",
+      "bytes": 1396202,
+      "at": "2026-12-27",
+      "summary": "原型对齐生产：对话首页（对话空态）品牌图形标 72/40、静态问候 28/35、白底描边输入卡与 textarea 12/16/8、工具条 ＋ 32 圆钮贴左 / 模型 12px 透明 / 发送 36 描边与 14/600 激活态；侧栏导航间距 2px、会话搜索 239×34 与图标位、扁平会话列表（图标+标题+时间·N 条消息、⋯ 菜单含置顶/重命名/删除）",
+      "backflow": {
+        "pages": [
+          "对话/首页（对话空态）",
+          "侧栏/最近对话区"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "3177f0864e0a957df1594143ffd3af71e98fa94d368351869dec60acb7dfdef5",
+      "bytes": 1438233,
+      "at": "2026-12-27",
+      "summary": "我的工作/操作记录/消息中心/我的智能体/知识库详情按生产逐项对齐，修复对话页吞并智能体视图造成的结构错位",
+      "backflow": {
+        "pages": [
+          "workspace/我的工作",
+          "settings/audit",
+          "notifications/消息中心",
+          "agents/我的智能体",
+          "knowledge/详情",
+          "knowledge/列表"
+        ],
+        "docs": [
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "59f62bb47398a95063eac2a391f87a711f52fc9326f83f9687c8babdead2229a",
+      "bytes": 1436920,
+      "at": "2026-12-28",
+      "summary": "模型弹窗：拉取区收敛为单一「从供应商选择」选择器并移到模型类型同排；删除常驻 hint 与区块标题；最大输出标注含思考 Token",
+      "backflow": {
+        "pages": [
+          "模型服务/添加模型弹窗"
+        ],
+        "docs": [
+          "docs/model_form_recency_check.md"
+        ],
+        "guards": [
+          "apps/web/src/features/models/models_dialogs.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "af9a72cbc869c27e9a02e24d55274d1593c3f74dae6f2d1726d9a06edbe2dcac",
+      "bytes": 1437264,
+      "at": "2026-12-28",
+      "summary": "模型弹窗补 Model Key 字段（英文占位），名称行与类型行各两列，选择器候选回填名称与 Model Key",
+      "backflow": {
+        "pages": [
+          "模型服务/添加模型弹窗"
+        ],
+        "docs": [
+          "docs/model_form_recency_check.md"
+        ],
+        "guards": [
+          "apps/web/src/features/models/models_dialogs.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "3aaa7103e7def731c64ca222611c1f3472f3792a1eee71b2857f66ff89052abe",
+      "bytes": 1437267,
+      "at": "2026-12-28",
+      "summary": "模型弹窗补「模型标识」输入框（纯中文标签，不加英文括注），首行两列：模型名称 / 模型标识",
+      "backflow": {
+        "pages": [
+          "模型服务/添加模型弹窗"
+        ],
+        "docs": [
+          "docs/model_form_recency_check.md"
+        ],
+        "guards": [
+          "apps/web/src/features/models/models_dialogs.test.tsx"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "4a5a9c1378ea1cf4dc23482f599ac8c0dba0cac1a5834327fdc940332f6f6181",
+      "bytes": 1484062,
+      "at": "2026-12-28",
+      "summary": "模型服务页整体替换为上传版实现（服务商 / 默认模型 / 用量统计三页签），删除旧 ms-* 渲染、抽屉与表单，保留跨模块入口适配壳",
+      "backflow": {
+        "pages": [
+          "模型服务/服务商",
+          "模型服务/默认模型",
+          "模型服务/用量统计"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts"
+        ]
+      }
     }
   ]
 }
