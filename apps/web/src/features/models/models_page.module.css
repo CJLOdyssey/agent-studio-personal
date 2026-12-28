@@ -1173,87 +1173,15 @@
     font-weight: var(--as-font-weight-medium);
   }
 
-  .remotePanel {
-    padding: var(--as-space-12);
-    border: 1px solid var(--as-color-border-subtle);
-    border-radius: var(--as-radius-lg);
-    background: var(--as-color-surface-raised);
-  }
-
-  .remoteHead {
+  .remoteInline {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: var(--as-space-8);
   }
 
-  .remoteHead h3 {
-    margin: 0;
-    color: var(--as-color-text-primary);
-    font-size: var(--as-font-size-sm);
-    font-weight: var(--as-font-weight-semibold);
-  }
-
-  .remoteHead p {
-    margin: var(--as-space-2) 0 0;
-    color: var(--as-color-text-muted);
-    font-size: var(--as-font-size-sm);
-    line-height: var(--as-line-height-snug);
-  }
-
-  .remoteState {
-    display: flex;
-    align-items: center;
-    gap: var(--as-space-6);
-    margin: var(--as-space-8) 0 0;
-    color: var(--as-color-text-muted);
-    font-size: var(--as-font-size-sm);
-  }
-
-  .remotePanel .inlineNotice {
-    margin-top: var(--as-space-8);
-  }
-
-  .remoteList {
-    max-height: 220px;
-    margin: var(--as-space-8) 0 0;
-    padding: 0;
-    overflow-y: auto;
-    border-top: 1px solid var(--as-color-border-subtle);
-    list-style: none;
-  }
-
-  .remoteItem {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--as-space-8);
-    padding: var(--as-space-8) 0;
-    border-bottom: 1px solid var(--as-color-border-subtle);
-  }
-
-  .remoteItem:last-child {
-    border-bottom: 0;
-  }
-
-  .remoteInfo {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--as-space-4) var(--as-space-8);
+  .remoteInline > select {
+    flex: 1;
     min-width: 0;
-  }
-
-  .remoteInfo strong {
-    color: var(--as-color-text-primary);
-    font-size: var(--as-font-size-sm);
-    font-weight: var(--as-font-weight-medium);
-  }
-
-  .remoteKey {
-    color: var(--as-color-text-muted);
-    font-size: var(--as-font-size-sm);
-    overflow-wrap: anywhere;
   }
 
   .capDetails {
@@ -1267,13 +1195,6 @@
     font-size: var(--as-font-size-sm);
     font-weight: var(--as-font-weight-medium);
     cursor: pointer;
-  }
-
-  .capHint {
-    margin: var(--as-space-6) 0 var(--as-space-8);
-    color: var(--as-color-text-muted);
-    font-size: var(--as-font-size-sm);
-    line-height: var(--as-line-height-normal);
   }
 
   .pickerList {
@@ -1529,15 +1450,6 @@
 
     .modalActions .btn {
       min-height: 44px;
-    }
-
-    .remoteHead {
-      flex-direction: column;
-    }
-
-    .remoteItem {
-      align-items: flex-start;
-      flex-direction: column;
     }
 
     .pickerItem {

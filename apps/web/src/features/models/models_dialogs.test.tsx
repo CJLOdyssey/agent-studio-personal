@@ -123,7 +123,7 @@ describe('ProviderWizard', () => {
     )
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(screen.getByRole('button', { name: '添加供应商' }))
 
     const dialog = await screen.findByRole('dialog', { name: '添加供应商' })
@@ -200,7 +200,7 @@ describe('ProviderWizard', () => {
     })
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(screen.getByRole('button', { name: '添加供应商' }))
     const dialog = await screen.findByRole('dialog', { name: '添加供应商' })
 
@@ -247,7 +247,7 @@ describe('ProviderKeyModal', () => {
     )
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(screen.getByRole('tab', { name: /供应商/ }))
     const activeCard = (await screen.findByRole('heading', { name: 'DeepSeek', level: 3 })).closest(
       'article',
@@ -307,7 +307,7 @@ describe('ProviderKeyModal', () => {
     })
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(screen.getByRole('tab', { name: /供应商/ }))
     const disabledCard = (
       await screen.findByRole('heading', { name: '智谱 AI', level: 3 })
@@ -334,8 +334,8 @@ describe('ModelFormModal and deletes', () => {
       .mockResolvedValueOnce({
         items: [
           {
-            model_key: 'deepseek-chat',
-            display_name: 'DeepSeek Chat',
+            model_key: 'deepseek-flash',
+            display_name: 'DeepSeek Flash',
             suggested_type: 'chat',
             embedding_dim: null,
           },
@@ -365,22 +365,22 @@ describe('ModelFormModal and deletes', () => {
     )
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(screen.getByRole('button', { name: '添加模型' }))
 
     const picker = await screen.findByRole('dialog', { name: '选择供应商' })
     await user.click(within(picker).getByRole('button', { name: /DeepSeek/ }))
 
     const dialog = await screen.findByRole('dialog', { name: '添加模型 · DeepSeek' })
-    await user.click(within(dialog).getByRole('button', { name: '获取可用模型' }))
-    expect(
-      await within(dialog).findByText(/获取模型列表失败：供应商服务暂不可用/),
-    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '获取' }))
+    expect(await within(dialog).findByText(/获取失败：供应商服务暂不可用/)).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: '重试' }))
-    expect(await within(dialog).findByText('bge-m3')).toBeInTheDocument()
-    const embeddingItem = within(dialog).getByText('bge-m3').closest('li')!
-    await user.click(within(embeddingItem).getByRole('button', { name: '填入表单' }))
+    const remoteSelect = within(dialog).getByLabelText('从供应商选择')
+    await waitFor(() => expect(remoteSelect).toBeEnabled())
+    await user.selectOptions(remoteSelect, 'bge-m3')
+    expect(within(dialog).queryByRole('button', { name: '填入表单' })).toBeNull()
+    expect(within(dialog).queryAllByLabelText('从供应商选择')).toHaveLength(1)
 
     expect(within(dialog).getByLabelText(/模型名称/)).toHaveValue('BGE M3')
     expect(within(dialog).getByLabelText(/模型标识/)).toHaveValue('bge-m3')
@@ -417,8 +417,8 @@ describe('ModelFormModal and deletes', () => {
       .mockResolvedValueOnce(undefined)
 
     renderModels()
-    await screen.findByText('DeepSeek Chat')
-    const row = screen.getByText('DeepSeek Chat').closest('tr')!
+    await screen.findByText('DeepSeek Flash')
+    const row = screen.getByText('DeepSeek Flash').closest('tr')!
     await user.click(within(row).getByRole('button', { name: '删除' }))
 
     const dialog = await screen.findByRole('dialog', { name: '删除模型' })
@@ -428,7 +428,93 @@ describe('ModelFormModal and deletes', () => {
 
     await user.click(within(dialog).getByRole('button', { name: '删除模型' }))
     await waitFor(() => expect(deleteModel).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText('已删除模型「DeepSeek Chat」')).toBeInTheDocument()
+    expect(await screen.findByText('已删除模型「DeepSeek Flash」')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: '删除模型' })).not.toBeInTheDocument()
+  })
+
+  it('reports a duplicate name under the field only, without repeating it at dialog level', async () => {
+    const user = userEvent.setup()
+    createModel.mockRejectedValueOnce(
+      new ApiError(409, 'CONFLICT', '模型名称已存在', undefined, [
+        { field: 'model.name', reason: 'duplicate' },
+      ]),
+    )
+
+    renderModels()
+    await screen.findByText('DeepSeek Flash')
+    await user.click(screen.getByRole('button', { name: '添加模型' }))
+    const picker = await screen.findByRole('dialog', { name: '选择供应商' })
+    await user.click(within(picker).getByRole('button', { name: /DeepSeek/ }))
+
+    const dialog = await screen.findByRole('dialog', { name: '添加模型 · DeepSeek' })
+    await user.type(within(dialog).getByLabelText(/模型名称/), 'DeepSeek Flash')
+    await user.type(within(dialog).getByLabelText(/模型标识/), 'deepseek-flash')
+    await user.click(within(dialog).getByRole('button', { name: '添加模型' }))
+
+    expect(await within(dialog).findByText('名称已存在，请更换后重试')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/模型名称/)).toHaveAttribute('aria-invalid', 'true')
+    expect(dialog.querySelector('[aria-live="assertive"]')).toBeNull()
+  })
+
+  it('reports a server block without field target once at dialog level only', async () => {
+    const user = userEvent.setup()
+    vi.mocked(modelsApi.updateModel).mockRejectedValueOnce(
+      new ApiError(409, 'LAST_CHAT_MODEL_REQUIRED', '至少保留一个可用对话模型'),
+    )
+
+    renderModels()
+    const row = (await screen.findByText('DeepSeek Flash')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: '编辑' }))
+    const dialog = await screen.findByRole('dialog', { name: /编辑模型/ })
+    await user.click(within(dialog).getByRole('button', { name: /保存/ }))
+
+    const alert = await within(dialog).findByText('至少保留一个可用对话模型')
+    expect(alert).toBeInTheDocument()
+    expect(dialog.querySelector('span[id$="-error"]')).toBeNull()
+  })
+
+  it('disables the batch token budget until a batch size is entered', async () => {
+    const user = userEvent.setup()
+
+    renderModels()
+    await screen.findByText('DeepSeek Flash')
+    await user.click(screen.getByRole('button', { name: '添加模型' }))
+    const picker = await screen.findByRole('dialog', { name: '选择供应商' })
+    await user.click(within(picker).getByRole('button', { name: /DeepSeek/ }))
+
+    const dialog = await screen.findByRole('dialog', { name: '添加模型 · DeepSeek' })
+    await user.selectOptions(within(dialog).getByLabelText('模型类型'), 'embedding')
+
+    const batchTokens = within(dialog).getByLabelText(/单请求合计 Tokens/)
+    expect(batchTokens).toBeDisabled()
+    expect(batchTokens).toHaveAttribute('placeholder', '先填条数')
+
+    await user.type(within(dialog).getByLabelText(/单请求最多条数/), '64')
+    expect(batchTokens).toBeEnabled()
+  })
+
+  it('keeps the model form free of inline standing hints', async () => {
+    const user = userEvent.setup()
+
+    renderModels()
+    await screen.findByText('DeepSeek Flash')
+    await user.click(screen.getByRole('button', { name: '添加模型' }))
+    const picker = await screen.findByRole('dialog', { name: '选择供应商' })
+    await user.click(within(picker).getByRole('button', { name: /DeepSeek/ }))
+
+    const dialog = await screen.findByRole('dialog', { name: '添加模型 · DeepSeek' })
+    await user.click(within(dialog).getByText('模型能力（可选）'))
+
+    for (const stale of [
+      '同一用户下唯一',
+      '与供应商模型标识一致',
+      '留空即未配置',
+      '留空按',
+      '仅填入表单，不写库',
+      '不支持时一次性返回',
+    ]) {
+      expect(within(dialog).queryByText(stale)).toBeNull()
+    }
+    expect(dialog.querySelectorAll('span[class*="hint"]').length).toBe(0)
   })
 })

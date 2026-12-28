@@ -130,7 +130,7 @@ describe('ModelsPage loading and error states', () => {
       resolveModels({ items: [chatModel] })
     })
 
-    expect(await screen.findByText('DeepSeek Chat')).toBeInTheDocument()
+    expect(await screen.findByText('DeepSeek Flash')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '添加供应商' })).toBeEnabled()
   })
 
@@ -148,7 +148,7 @@ describe('ModelsPage loading and error states', () => {
 
     await user.click(screen.getByRole('button', { name: '重新加载' }))
 
-    expect(await screen.findByText('DeepSeek Chat')).toBeInTheDocument()
+    expect(await screen.findByText('DeepSeek Flash')).toBeInTheDocument()
     expect(screen.queryByText('模型服务加载失败')).not.toBeInTheDocument()
     expect(listProviders).toHaveBeenCalledTimes(2)
   })
@@ -219,29 +219,29 @@ describe('ModelsPage empty states and navigation', () => {
 
     renderModels()
 
-    expect(await screen.findByText('DeepSeek Chat')).toBeInTheDocument()
+    expect(await screen.findByText('DeepSeek Flash')).toBeInTheDocument()
     expect(screen.getByText('Embedding 3')).toBeInTheDocument()
     expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
     expect(screen.getByRole('combobox', { name: '默认对话模型' })).toHaveValue(
-      'model-deepseek-chat',
+      'model-deepseek-flash',
     )
 
     const embeddingRow = screen.getByText('Embedding 3').closest('tr')!
     expect(within(embeddingRow).getByText('已停用')).toBeInTheDocument()
     expect(within(embeddingRow).getByRole('button', { name: '测试' })).toBeDisabled()
-    const chatRow = screen.getByText('DeepSeek Chat').closest('tr')!
+    const chatRow = screen.getByText('DeepSeek Flash').closest('tr')!
     expect(within(chatRow).getByText(/上下文 128K/)).toBeInTheDocument()
     expect(within(chatRow).getByText(/支持图片理解/)).toBeInTheDocument()
     expect(within(chatRow).getByRole('button', { name: '测试' })).toBeEnabled()
 
     await user.selectOptions(screen.getByLabelText('按模型类型筛选'), 'embedding')
     expect(screen.getByText('Embedding 3')).toBeInTheDocument()
-    expect(screen.queryByText('DeepSeek Chat')).not.toBeInTheDocument()
+    expect(screen.queryByText('DeepSeek Flash')).not.toBeInTheDocument()
 
     await user.type(screen.getByLabelText('搜索模型或供应商'), 'no-such-model')
     expect(await screen.findByText('未找到匹配项')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '清除筛选' }))
-    expect(await screen.findByText('DeepSeek Chat')).toBeInTheDocument()
+    expect(await screen.findByText('DeepSeek Flash')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /供应商/ }))
     expect(await screen.findByText('sk-****abcd')).toBeInTheDocument()
@@ -277,7 +277,7 @@ describe('ModelsPage empty states and navigation', () => {
     const select = (await screen.findByRole('combobox', {
       name: '默认对话模型',
     })) as HTMLSelectElement
-    expect(select).toHaveValue('model-deepseek-chat')
+    expect(select).toHaveValue('model-deepseek-flash')
     const option = within(select).getByRole('option', { name: /Qwen Max/ }) as HTMLOptionElement
     await user.selectOptions(select, option.value)
 
@@ -323,7 +323,7 @@ describe('ModelsPage budget states', () => {
       version: 5,
     })
     renderModels()
-    await screen.findByText('DeepSeek Chat')
+    await screen.findByText('DeepSeek Flash')
     await user.click(await screen.findByRole('button', { name: '调整预算' }))
     const dialog = await screen.findByRole('dialog', { name: '设置月度预算' })
     const hardLimit = within(dialog).getByRole('checkbox', { name: /启用硬限制/ })

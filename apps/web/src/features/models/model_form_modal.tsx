@@ -15,7 +15,7 @@ import { newIdempotencyKey } from '../../lib/idempotency'
 import { cn } from '../../lib/cn'
 import ui from '../../components/ui/ui.module.css'
 import styles from './models_page.module.css'
-import { MODEL_TYPE_LABELS, providerDisplayName, typeBadgeTone } from './constants'
+import { MODEL_TYPE_LABELS, providerDisplayName } from './constants'
 import { ICON_SIZE } from '../../lib/icon_size'
 
 interface ModelFormModalProps {
@@ -134,8 +134,8 @@ export function ModelFormModal({
     const trimmedKey = modelKey.trim()
     if (!trimmedName) errors.name = '请填写模型名称'
     else if (trimmedName.length > 100) errors.name = '模型名称不能超过 100 个字符'
-    if (!trimmedKey) errors.model_key = '请填写模型标识（Model Key）'
-    else if (trimmedKey.length > 128) errors.model_key = 'Model Key 不能超过 128 个字符'
+    if (!trimmedKey) errors.model_key = '请填写模型标识'
+    else if (trimmedKey.length > 128) errors.model_key = '模型标识不能超过 128 个字符'
     if (type === 'embedding' && mode === 'create') {
       const dim = Number(embeddingDim)
       if (!embeddingDim.trim() || !Number.isInteger(dim) || dim < 1 || dim > 16384) {
@@ -268,7 +268,7 @@ export function ModelFormModal({
       const issues = fieldIssues(err)
       const next: FieldErrors = {}
       for (const issue of issues) {
-        if (issue.field === 'name') next.name = issue.message
+        if (issue.field === 'name' || issue.field === 'model.name') next.name = issue.message
         else if (issue.field === 'model_key' || issue.field === 'model.model_key') {
           next.model_key = issue.message
         } else if (issue.field === 'embedding_dim') next.embedding_dim = issue.message
@@ -277,10 +277,15 @@ export function ModelFormModal({
           next.max_output_tokens = issue.message
         } else if (issue.field === 'capabilities.max_tokens') {
           next.max_tokens = issue.message
+        } else if (issue.field === 'capabilities.max_batch_size') {
+          next.max_batch_size = issue.message
+        } else if (issue.field === 'capabilities.max_batch_tokens') {
+          next.max_batch_tokens = issue.message
         }
       }
       setFieldErrors(next)
-      setGeneralError(errorMessage(err))
+      // 同一原因只说一次：能定位到字段就只在字段下显示，弹窗级只承接无法定位的阻断（如“至少保留一个可用对话模型”）。
+      setGeneralError(Object.keys(next).length > 0 ? null : errorMessage(err))
     },
   })
 
@@ -304,156 +309,56 @@ export function ModelFormModal({
       open
       onClose={onClose}
       title={title}
-      description={
-        mode === 'create'
-          ? '模型归属当前供应商并自动继承其连接方式；可从供应商拉取真实可用模型，也可手动填写'
-          : '可修改显示名称、模型标识、能力与启用状态；模型类型与所属供应商创建后不可更改'
-      }
+      description={mode === 'create' ? '继承供应商连接，可拉取或手填' : '类型与供应商不可改'}
       size="lg"
       busy={busy}
     >
       <form className={styles.modalForm} onSubmit={onSubmit} noValidate>
-        {mode === 'create' && (
-          <section className={styles.remotePanel} aria-labelledby="remote-models-title">
-            <div className={styles.remoteHead}>
-              <div>
-                <h3 id="remote-models-title">从供应商获取可用模型</h3>
-                <p>实时调用供应商接口；仅展示返回的模型标识与建议类型，不会自动写入数据库</p>
-              </div>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
-                onClick={() => {
-                  setRemoteItems(null)
-                  remoteMutation.mutate()
-                }}
-                disabled={busy || remoteMutation.isPending}
-              >
-                {remoteMutation.isPending ? (
-                  <>
-                    <span className={ui.spinner} aria-hidden="true" /> 获取中…
-                  </>
-                ) : remoteItems ? (
-                  '重新获取'
-                ) : (
-                  '获取可用模型'
-                )}
-              </button>
-            </div>
-
-            {remoteMutation.isPending && (
-              <div className={styles.remoteState} role="status">
-                <span className={ui.spinner} aria-hidden="true" /> 正在从供应商获取模型列表…
-              </div>
-            )}
-            {remoteMutation.isError && !remoteMutation.isPending && (
-              <div className={cn(styles.inlineNotice, styles.inlineNoticeWarn)} role="alert">
-                <Icon name="alert" size={ICON_SIZE.md} />
-                <span>获取模型列表失败：{errorMessage(remoteMutation.error)}</span>
-                <button
-                  type="button"
-                  className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
-                  onClick={() => remoteMutation.mutate()}
-                  disabled={busy}
-                >
-                  重试
-                </button>
-              </div>
-            )}
-            {remoteItems && remoteItems.length === 0 && (
-              <p className={styles.remoteState}>
-                供应商未返回可用模型，请手动填写模型信息或检查供应商账户权限。
-              </p>
-            )}
-            {remoteItems && remoteItems.length > 0 && (
-              <ul className={styles.remoteList}>
-                {remoteItems.map((item) => (
-                  <li key={item.model_key} className={styles.remoteItem}>
-                    <div className={styles.remoteInfo}>
-                      <strong>{item.display_name || item.model_key}</strong>
-                      <span className={cn(ui.mono, styles.remoteKey)}>{item.model_key}</span>
-                      <span
-                        className={cn(
-                          styles.statusBadge,
-                          typeBadgeTone(item.suggested_type) === 'accent'
-                            ? styles.badgeAccent
-                            : typeBadgeTone(item.suggested_type) === 'amber'
-                              ? styles.badgeWarn
-                              : styles.badgeGray,
-                        )}
-                      >
-                        {MODEL_TYPE_LABELS[item.suggested_type]}
-                        {item.suggested_type === 'embedding' && item.embedding_dim
-                          ? ` · ${item.embedding_dim} 维`
-                          : ''}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
-                      onClick={() => applyRemoteItem(item)}
-                      disabled={busy}
-                    >
-                      {selectedRemoteKey === item.model_key ? '已填入' : '填入表单'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-
         <div className={styles.formGrid}>
           <div className={ui.field}>
             <label className={ui.label} htmlFor="model-name">
-              模型名称 <span className={ui.required}>*</span>
+              模型名称 <span className={ui.required}>必填</span>
             </label>
             <input
               id="model-name"
               className={cn(ui.input, fieldErrors.name && ui.inputError)}
               value={name}
               maxLength={100}
-              placeholder="例如：DeepSeek Chat"
+              placeholder="例如：DeepSeek Flash"
+              aria-required
               aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={fieldErrors.name ? 'model-name-error' : 'model-name-hint'}
+              aria-describedby={fieldErrors.name ? 'model-name-error' : undefined}
               disabled={busy}
               onChange={(event) => setName(event.target.value)}
               data-autofocus
             />
-            {fieldErrors.name ? (
+            {fieldErrors.name && (
               <span id="model-name-error" className={ui.error} role="alert">
                 {fieldErrors.name}
-              </span>
-            ) : (
-              <span id="model-name-hint" className={ui.hint}>
-                应用内显示名称，在同一用户下唯一
               </span>
             )}
           </div>
 
           <div className={ui.field}>
             <label className={ui.label} htmlFor="model-key">
-              模型标识（Model Key） <span className={ui.required}>*</span>
+              模型标识 <span className={ui.required}>必填</span>
             </label>
             <input
               id="model-key"
               className={cn(ui.input, ui.mono, fieldErrors.model_key && ui.inputError)}
               value={modelKey}
               maxLength={128}
-              placeholder="例如：deepseek-chat"
+              placeholder="例如：deepseek-flash"
               spellCheck={false}
+              aria-required
               aria-invalid={Boolean(fieldErrors.model_key)}
-              aria-describedby={fieldErrors.model_key ? 'model-key-error' : 'model-key-hint'}
+              aria-describedby={fieldErrors.model_key ? 'model-key-error' : undefined}
               disabled={busy}
               onChange={(event) => setModelKey(event.target.value)}
             />
-            {fieldErrors.model_key ? (
+            {fieldErrors.model_key && (
               <span id="model-key-error" className={ui.error} role="alert">
                 {fieldErrors.model_key}
-              </span>
-            ) : (
-              <span id="model-key-hint" className={ui.hint}>
-                请求供应商时使用的真实模型标识，需与供应商一致
               </span>
             )}
           </div>
@@ -477,17 +382,76 @@ export function ModelFormModal({
                 ),
               )}
             </select>
-            <span className={ui.hint}>
-              {mode === 'edit'
-                ? '模型类型创建后不可修改'
-                : '图片理解属于对话模型的能力，不是独立模型类型'}
-            </span>
           </div>
+
+          {mode === 'create' && (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="model-remote">
+                从供应商选择
+              </label>
+              <div className={styles.remoteInline}>
+                <select
+                  id="model-remote"
+                  className={ui.select}
+                  value={selectedRemoteKey ?? ''}
+                  disabled={busy || remoteMutation.isPending || !remoteItems?.length}
+                  onChange={(event) => {
+                    const picked = remoteItems?.find(
+                      (item) => item.model_key === event.target.value,
+                    )
+                    if (picked) applyRemoteItem(picked)
+                  }}
+                >
+                  <option value="">
+                    {remoteItems
+                      ? remoteItems.length
+                        ? '请选择模型'
+                        : '未返回模型，手动填写'
+                      : '手动填写'}
+                  </option>
+                  {remoteItems?.map((item) => (
+                    <option key={item.model_key} value={item.model_key}>
+                      {item.model_key} · {MODEL_TYPE_LABELS[item.suggested_type]}
+                      {item.suggested_type === 'embedding' && item.embedding_dim
+                        ? ` · ${item.embedding_dim} 维`
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={cn(ui.btn, ui.btnSm, ui.btnOutline)}
+                  onClick={() => {
+                    setRemoteItems(null)
+                    setSelectedRemoteKey(null)
+                    remoteMutation.mutate()
+                  }}
+                  disabled={busy || remoteMutation.isPending}
+                >
+                  {remoteMutation.isPending ? '获取中…' : remoteItems ? '重新获取' : '获取'}
+                </button>
+              </div>
+              {remoteMutation.isError && !remoteMutation.isPending && (
+                <div className={cn(styles.inlineNotice, styles.inlineNoticeWarn)} role="alert">
+                  <Icon name="alert" size={ICON_SIZE.md} />
+                  <span>获取失败：{errorMessage(remoteMutation.error)}</span>
+                  <button
+                    type="button"
+                    className={cn(ui.btn, ui.btnSm, ui.btnGhost)}
+                    onClick={() => remoteMutation.mutate()}
+                    disabled={busy}
+                  >
+                    重试
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {type === 'embedding' && (
             <div className={ui.field}>
               <label className={ui.label} htmlFor="model-dim">
-                向量维度{mode === 'create' && <span className={ui.required}> *</span>}
+                向量维度{mode === 'create' && <span className={ui.required}> 必填</span>}
               </label>
               <input
                 id="model-dim"
@@ -497,20 +461,16 @@ export function ModelFormModal({
                 max={16384}
                 step={1}
                 value={embeddingDim}
+                placeholder="1–16384"
+                aria-required
                 disabled={busy || mode === 'edit'}
                 aria-invalid={Boolean(fieldErrors.embedding_dim)}
-                aria-describedby={fieldErrors.embedding_dim ? 'model-dim-error' : 'model-dim-hint'}
+                aria-describedby={fieldErrors.embedding_dim ? 'model-dim-error' : undefined}
                 onChange={(event) => setEmbeddingDim(event.target.value)}
               />
-              {fieldErrors.embedding_dim ? (
+              {fieldErrors.embedding_dim && (
                 <span id="model-dim-error" className={ui.error} role="alert">
                   {fieldErrors.embedding_dim}
-                </span>
-              ) : (
-                <span id="model-dim-hint" className={ui.hint}>
-                  {mode === 'edit'
-                    ? '向量维度创建后不可修改；如实际维度变化请新建模型'
-                    : '需与模型真实输出维度一致（1～16384）'}
                 </span>
               )}
             </div>
@@ -528,20 +488,15 @@ export function ModelFormModal({
                 min={1}
                 step={1}
                 value={maxTokens}
+                placeholder="留空用默认"
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.max_tokens)}
-                aria-describedby={
-                  fieldErrors.max_tokens ? 'model-max-tokens-error' : 'model-max-tokens-hint'
-                }
+                aria-describedby={fieldErrors.max_tokens ? 'model-max-tokens-error' : undefined}
                 onChange={(event) => setMaxTokens(event.target.value)}
               />
-              {fieldErrors.max_tokens ? (
+              {fieldErrors.max_tokens && (
                 <span id="model-max-tokens-error" className={ui.error} role="alert">
                   {fieldErrors.max_tokens}
-                </span>
-              ) : (
-                <span id="model-max-tokens-hint" className={ui.hint}>
-                  嵌入模型单条输入上限；知识库按它限定问答对索引尺寸，留空则用默认值
                 </span>
               )}
             </div>
@@ -560,22 +515,17 @@ export function ModelFormModal({
                 max={2048}
                 step={1}
                 value={maxBatchSize}
+                placeholder="1–2048，留空按 10"
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.max_batch_size)}
                 aria-describedby={
-                  fieldErrors.max_batch_size
-                    ? 'model-max-batch-size-error'
-                    : 'model-max-batch-size-hint'
+                  fieldErrors.max_batch_size ? 'model-max-batch-size-error' : undefined
                 }
                 onChange={(event) => setMaxBatchSize(event.target.value)}
               />
-              {fieldErrors.max_batch_size ? (
+              {fieldErrors.max_batch_size && (
                 <span id="model-max-batch-size-error" className={ui.error} role="alert">
                   {fieldErrors.max_batch_size}
-                </span>
-              ) : (
-                <span id="model-max-batch-size-hint" className={ui.hint}>
-                  供应商单请求允许的最大条数（1～2048）；知识库按它切批，留空回退 32
                 </span>
               )}
             </div>
@@ -593,22 +543,17 @@ export function ModelFormModal({
                 min={1}
                 step={1}
                 value={maxBatchTokens}
-                disabled={busy}
+                placeholder="先填条数"
+                disabled={busy || !maxBatchSize.trim()}
                 aria-invalid={Boolean(fieldErrors.max_batch_tokens)}
                 aria-describedby={
-                  fieldErrors.max_batch_tokens
-                    ? 'model-max-batch-tokens-error'
-                    : 'model-max-batch-tokens-hint'
+                  fieldErrors.max_batch_tokens ? 'model-max-batch-tokens-error' : undefined
                 }
                 onChange={(event) => setMaxBatchTokens(event.target.value)}
               />
-              {fieldErrors.max_batch_tokens ? (
+              {fieldErrors.max_batch_tokens && (
                 <span id="model-max-batch-tokens-error" className={ui.error} role="alert">
                   {fieldErrors.max_batch_tokens}
-                </span>
-              ) : (
-                <span id="model-max-batch-tokens-hint" className={ui.hint}>
-                  供应商单请求允许的合计 Tokens；需先填单请求最多条数，留空只按条数切批
                 </span>
               )}
             </div>
@@ -629,18 +574,12 @@ export function ModelFormModal({
                 <option value="enabled">已启用</option>
                 <option value="disabled">已停用</option>
               </select>
-              <span className={ui.hint}>
-                停用后不可被对话或知识库选用；停用最后一个可用对话模型会被后端拒绝
-              </span>
             </div>
           )}
         </div>
 
         <details className={styles.capDetails}>
           <summary>模型能力（可选）</summary>
-          <p className={styles.capHint}>
-            留空表示未配置；图片理解是对话模型的能力开关，启用后可在对话中作为图片理解模型选用。
-          </p>
           <div className={styles.formGrid}>
             <div className={ui.field}>
               <label className={ui.label} htmlFor="cap-context">
@@ -665,7 +604,7 @@ export function ModelFormModal({
             </div>
             <div className={ui.field}>
               <label className={ui.label} htmlFor="cap-max-output">
-                最大输出（Token）
+                最大输出（含思考 Token）
               </label>
               <input
                 id="cap-max-output"
@@ -699,7 +638,6 @@ export function ModelFormModal({
                 <option value="true">支持</option>
                 <option value="false">不支持</option>
               </select>
-              <span className={ui.hint}>选「不支持」时对话改走一次性补全，回复整段返回</span>
             </div>
             <div className={ui.field}>
               <label className={ui.label} htmlFor="cap-vision">

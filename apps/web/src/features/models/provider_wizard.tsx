@@ -99,8 +99,8 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
     if (hasAnyModelField) {
       if (!modelName.trim()) errors.model_name = '请填写模型名称'
       else if (modelName.trim().length > 100) errors.model_name = '模型名称不能超过 100 个字符'
-      if (!modelKey.trim()) errors.model_key = '请填写模型标识（Model Key）'
-      else if (modelKey.trim().length > 128) errors.model_key = 'Model Key 不能超过 128 个字符'
+      if (!modelKey.trim()) errors.model_key = '请填写模型标识'
+      else if (modelKey.trim().length > 128) errors.model_key = '模型标识不能超过 128 个字符'
       if (modelType === 'embedding') {
         const dim = Number(embeddingDim)
         if (!embeddingDim.trim() || !Number.isInteger(dim) || dim < 1 || dim > 16384) {
@@ -461,7 +461,7 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
                   id="wizard-model-name"
                   className={cn(ui.input, fieldErrors.model_name && ui.inputError)}
                   value={modelName}
-                  placeholder="例如：DeepSeek Chat"
+                  placeholder="例如：DeepSeek Flash"
                   aria-invalid={Boolean(fieldErrors.model_name)}
                   aria-describedby={fieldErrors.model_name ? 'wizard-model-name-error' : undefined}
                   disabled={pending}
@@ -475,13 +475,13 @@ export function ProviderWizard({ providers, onClose, onCreated }: ProviderWizard
               </div>
               <div className={ui.field}>
                 <label className={ui.label} htmlFor="wizard-model-key">
-                  模型标识（Model Key）
+                  模型标识
                 </label>
                 <input
                   id="wizard-model-key"
                   className={cn(ui.input, ui.mono, fieldErrors.model_key && ui.inputError)}
                   value={modelKey}
-                  placeholder="例如：deepseek-chat"
+                  placeholder="例如：deepseek-flash"
                   spellCheck={false}
                   aria-invalid={Boolean(fieldErrors.model_key)}
                   aria-describedby={fieldErrors.model_key ? 'wizard-model-key-error' : undefined}
