@@ -564,7 +564,9 @@ jobs:
           # 采集脚手架必须用当前版本：上面这行会把 scripts/ 一并拨回基线，而基线段要用的是
           # 「当前提交的采集脚本 + 基线提交的页面代码」。少了这句，--screens 会被老脚本忽略，
           # 工作区干净 → 反推 0 屏 → 一张不采（run 52095170776 就是这样）。
-          git checkout HEAD -- scripts .github
+          # 注册表同理：两端采集范围必须一致，基线提交里没有关键态登记时也要按当前注册表采，
+          # 否则基线少采关键态、比对端按缺图 exit 3（run 52321096692）。
+          git checkout HEAD -- scripts .github docs/visual_baselines/pages/screens.json
           git clean -fd -- apps/web/src packages
           pnpm --filter @agentstudio/contracts --filter @agentstudio/platform run build
           pnpm --filter @agentstudio/web run build

@@ -251,6 +251,10 @@ describe('visual pages registry', () => {
     expect(workflow, '缺图要单独失败').toMatch(/-eq 3/)
     // 负向探针：基线段先把工作区拨回基线，`git checkout $base -- .` 会把 scripts/ 也拨回去，
     // 于是基线段跑的是老采集脚本（不认识 --screens），又退化成「反推 0 屏、一张不采」。脚手架必须拨回当前版本。
+    // 注册表同理：基线提交若还没有关键态登记，不拨回当前注册表就会少采关键态，比对端缺图 exit 3。
     expect(workflow, '基线段要恢复当前脚本').toMatch(/git checkout HEAD -- scripts/)
+    expect(workflow, '基线段要恢复当前注册表').toMatch(
+      /git checkout HEAD -- scripts \.github docs\/visual_baselines\/pages\/screens\.json/,
+    )
   })
 })
