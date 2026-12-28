@@ -339,6 +339,24 @@
           "prototype_baseline_guard"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "215392b02d025918984b3cc41374fb32ea4447f20848120658a124a3e5c8018c",
+      "bytes": 1486433,
+      "at": "2026-12-28",
+      "summary": "主列 header 移动端导航按钮图标由三横线改为与侧栏折叠按钮镜像的面板图标（方框+右分隔线）",
+      "backflow": {
+        "pages": [
+          "全局壳"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "prototype_baseline_guard"
+        ]
+      }
     }
   ]
 }
