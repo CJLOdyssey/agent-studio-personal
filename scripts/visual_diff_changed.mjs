@@ -211,6 +211,10 @@ const actualDir = flat ? outDir : join(outDir, 'actual')
 const diffDir = join(outDir, 'diff')
 mkdirSync(actualDir, { recursive: true })
 
+// --actual <dir>：不采集，直接拿一份已有截图（CI 上一段采好的 head）与 golden 比对。
+// 用途：校验 golden 是否与 HEAD 渲染同步，而不重复采一遍。
+const actualOverride = readFlag('--actual', '')
+
 const { BASE_URL, browserStamp, captureScreen, launchOptions, loadPlaywright } =
   await import('./visual_screens.mjs')
 const chromium = loadPlaywright()
@@ -223,6 +227,7 @@ const current = browserStamp(launch)
 // 版本一致由构造保证，不需要也不应该再拿清单里的戳去卡。
 if (
   !flat &&
+  !actualOverride &&
   recorded &&
   (recorded.version !== current.version || recorded.channel !== current.channel)
 ) {
@@ -232,15 +237,24 @@ if (
   )
   process.exit(2)
 }
-const browser = await chromium.launch(launch)
+const browser = actualOverride ? null : await chromium.launch(launch)
 const results = []
 try {
   for (const name of affected.screens) {
     const screen = registry.screens.find((item) => item.name === name)
     for (const width of registry.widths) {
       const height = registry.heights[String(width)] ?? 900
-      const file = join(actualDir, `${name}_${width}.png`)
-      const { layout, errors } = await captureScreen(browser, screen, width, height, file)
+      const file = actualOverride
+        ? join(actualOverride, `${name}_${width}.png`)
+        : join(actualDir, `${name}_${width}.png`)
+      if (actualOverride && !existsSync(file)) {
+        results.push({ screen: name, width, actual: file, status: 'missing-actual', ratio: null })
+        console.log(`  ${`${name}_${width}`.padEnd(20)} 缺已有截图 ${file}，按失败处理`)
+        continue
+      }
+      const { layout, errors } = actualOverride
+        ? { layout: { scrollWidth: 0, innerWidth: 0 }, errors: [] }
+        : await captureScreen(browser, screen, width, height, file)
       if (captureOnly) {
         const overflow = layout.scrollWidth > layout.innerWidth + 1
         results.push({ screen: name, width, actual: file, horizontal_overflow: overflow, errors })
@@ -291,7 +305,7 @@ try {
     }
   }
 } finally {
-  await browser.close()
+  if (browser) await browser.close()
 }
 
 if (captureOnly) {
@@ -305,7 +319,11 @@ if (captureOnly) {
 
 const baseUrl = BASE_URL()
 const failed = results.filter(
-  (item) => item.status === 'changed' || item.status === 'missing-golden' || item.errors.length,
+  (item) =>
+    item.status === 'changed' ||
+    item.status === 'missing-golden' ||
+    item.status === 'missing-actual' ||
+    item.errors.length,
 )
 const report = {
   generated_at: new Date().toISOString(),
