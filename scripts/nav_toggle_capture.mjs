@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/nav_toggle')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/nav_toggle'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

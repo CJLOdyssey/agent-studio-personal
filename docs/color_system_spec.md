@@ -79,6 +79,6 @@ apps/web/src/styles/tokens.css     ← 生成物，禁止手改
 |---|---|---|
 | 色阶与语义层 | 单测断言（12 档、单调、无字面、同构、四态齐全、无私有调色板） | `apps/web/src/lib/palette_scale_guard.test.ts` |
 | 文字对比 | 按令牌解析并合成半透明底后算比值 | `apps/web/src/lib/token_contrast_guard.test.ts`、`contrast_guard.test.ts` |
-| 真实渲染 | 构建产物截图 + 页内 `getComputedStyle` 实测比值 | `scripts/token_scale_capture.mjs` → `docs/visual_baselines/token_scale/` |
+| 真实渲染 | 构建产物截图 + 页内 `getComputedStyle` 实测比值 | `scripts/token_scale_capture.mjs` → `/tmp/agentstudio_visual/token_scale/`（历史基线见 `docs/visual_baselines/archive/token_scale.tar.zst`） |
 
 对比度必须在**渲染后**测量：令牌值、半透明叠加、祖先背景三者只有渲染后才成立，从样式表原始 RGB 推算会得到偏乐观的数。

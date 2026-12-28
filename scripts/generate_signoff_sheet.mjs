@@ -19,19 +19,8 @@ const MANIFEST = join(BASE, 'manifest.json')
 const SHEET = join(BASE, 'signoff_sheet.md')
 const CHECK = process.argv.includes('--check')
 
-/** 每组的覆盖范围（人工撰写的判据说明，不由数据推导） */
+/** 每组的覆盖范围（人工撰写的判据说明，不由数据推导；历史批次与横切组已归档，不再进签署清单） */
 const SCOPE_NOTE = {
-  feedback_ui: '错误 / 成功 / 加载 / 空态的反馈形态',
-  typography: '字号标尺与文字层级在各页面的实际呈现',
-  external_standards: '按外部体系判据对齐后的表单、表格、对话框形态',
-  composer_attachments: '输入区附件回显、模型与知识库选择的浮层几何',
-  state_expression: '禁用原因、骨架、空态与品牌位的状态表达',
-  token_scale: '色阶、文字色与状态色在真实页面上的对比度',
-  layout_breakpoints: '五档断点下的栅格与溢出',
-  floating_overlay: '浮层翻转、贴合与滚动容器内的定位',
-  icon_states: '图标静 / 悬停 / 按下三态与配对色',
-  copy_noise: '常驻说明文案清理后的页面留白',
-  nav_toggle: '侧栏折叠入口与抽屉的桌面 / 窄屏形态',
   components:
     '组件层 Showcase：按钮 / 图标按钮 / 输入框 / 列表项 / 卡片 / 弹窗外壳 / 表格行的组合态与暗色',
 }

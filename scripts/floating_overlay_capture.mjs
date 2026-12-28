@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/floating_overlay')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/floating_overlay'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

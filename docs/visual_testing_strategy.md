@@ -98,4 +98,4 @@
 
 1. L1 组件层是否引入 Playwright 组件测试（等 1.63 生态稳定后再评，届时对标 §2 第 4 行）。
 2. 高动态页（对话流、用量图表）是否改用"区域契约"而非全页断言。
-3. 体积压缩方案已定：**按批次打包**（2026-12-29 拍板）。除 pages 与 components 两处在用基准外的历史批次目录，按产出批次打成 docs/visual_baselines/archive/<batch>.tar.zst，每包附 index.json 记录批次、屏或态清单与 sha256；日常工作树只保留在用基准，像素 diff、注册表守卫与签名清单均不扫归档；追溯时解包到 tmp/ 比对，不回写基线路径。Git LFS 不采用：个人版无大仓协作与配额需求，引入 LFS 只增加远端依赖。
+3. 体积压缩已按**按批次打包**落地（2026-12-29 拍板，B05 执行）：除 `pages`（104 张）与 `components`（10 张）两处在用基准外的 36 个历史批次目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`，每包内附 `index.json` 记录批次、屏或态清单与 sha256；工作树只保留在用基准与归档包，文件数 654→155、体积 73.15MB→66.24MB（归档包 55.83MB，历史文件压缩前 62.51MB，压缩比 89.3%）；像素 diff、注册表守卫与签名清单均不扫归档，`visual_baseline_guard` 断言顶层只允许 `archive`/`components`/`pages` 且清单 scope 只含 `components`；追溯时解包到 `tmp/` 比对，不回写基线路径。Git LFS 不采用：个人版无大仓协作与配额需求，引入 LFS 只增加远端依赖。

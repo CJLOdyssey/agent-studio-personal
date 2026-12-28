@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync, writeFileSync as writeFile } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/composer_attachments')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/composer_attachments'
 const FIXTURE_DIR = join(REPO, 'tmp/composer_fixtures')
 mkdirSync(OUT, { recursive: true })
 mkdirSync(FIXTURE_DIR, { recursive: true })

@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path'
 import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/token_scale')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/token_scale'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

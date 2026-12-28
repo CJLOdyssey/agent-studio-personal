@@ -2,13 +2,13 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-29（体积方案拍板「按批次打包」，V01 §8.3 写回口径，B05 转待开工；B18 契约补漏登记 #131d 并入 B19）
+- 最近更新时间：2026-12-29（B05 历史组按批次打包归档完成：除 pages 104 张 7.9M 与 components 10 张 2.4M 外的 36 个历史目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（每包内附 `index.json`：批次、屏/态清单、sha256），工作树文件数 654→155、体积 73.15MB→66.24MB（归档 55.83MB，历史文件压缩比 89.3%）；manifest 收窄到 components 10 条、机检与确认清单重生成、`visual_baseline_guard` 补顶层防回潮断言并把认证页断言改认页面锚层清单；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual`；口径写回 V01 §8.3）
 - 前次更新：2026-12-28（组件层 L1 Showcase 落地：Vitest 浏览器模式 + `toMatchScreenshot`（端口 5298，与页面采集共用 headless shell、DPR 2，阈值 threshold 0.1 / 允许差异像素 0），`apps/web/src/showcase/` 10 个测试覆盖按钮 / 图标按钮 / 输入框（单行与多行、选择、表单级错误）/ 列表项 / 知识库卡片 / 弹窗外壳 / 知识库文件行 / 暗色主题，每张 ≥9 组合态且 hover / focus-visible / active / disabled / 选中 / 长内容均有断言；10 张 2880×1800 基线写入 `docs/visual_baselines/components/` 并登记 manifest（`components` 进 scope，总 105 条）与确认清单，机检 105/105，用户看过改前/改后截图拍板后 10 条以 human 签署；`apps/web/src/lib` 守卫与单测 437 例、`check:visual-baselines`、确认清单 `--check`、`check:docs-layout`、apps/web tsc / oxlint / vite build、Prettier 格式检查全绿；同日较早：页面锚层关键态采集机制与代表态落地：`screens.json` 新增 `states` 与 `entry`（`state_widths` 1440/390，单态可声明自身档位），新增 `scripts/visual_states.mjs` 负责 local_storage / fixture / stub / steps / ready 触发并把失败记入 `errors`，提供 `--validate` 供守卫复用；采集、指纹清单、同步与差异脚本统一走 `captureTargets`/`targetsForScreens`，工具或注册表改动按全屏（含归属关键态）复验，采集阶段 `errors` 非空直接判红；首批入册 5 个代表态（对话侧栏折叠、设置深色主题、智能体新建弹窗、消息中心有消息、工作台看板视图）共 10 张，页面锚层 30→40 张，用户看过截图拍板后 10 条以 human 接受；默认 30 张重采逐像素一致、原字节与既有 human 元数据未动；守卫 14 例、`check:visual-pages`、`check:process-references`、`check:docs-layout`、改动文件 prettier/oxlint 通过；剩余 17 态归 B02，详情路由与认证/法务页未入屏注册表的缺口登记 VQ-06 排入 B17；同日早些时候：全局壳折叠入口双向化与视觉测试策略落地：`a2e049d` 实现侧栏开关按状态镜像并常驻导轨（桌面 panel-left/panel-right 镜像、窄屏两处实例、导轨内居中且不放品牌），采集判据重写后 nav_toggle 13/13、state_expression 9/9，pages 390 档 10 张重采并登记理由、1440/1024 两档字节未变；`6e5e685` 新增 V01 `visual_testing_strategy.md`（五层防线、张数预算、2026 选型依据、三批落地与四个量化指标），并在测试分层、产物留档、U-16、执行提示词、索引维护规则各补一处指向；清理三个采集脚本的死常量与死导入；本地 tsc/oxlint 0 警告/定向单测 21 例/`check:conventions` 全绿；远程 CI run `52303623275` 含 visual-diff 在内全 job success；工作区干净）
 - 再前次更新：2026-12-24（M5-04 检查点：新增 `Dockerfile`/`.dockerignore` 多阶段 Alpine 镜像定义；4 个候选镜像 api/worker/tool-runner/web 经 Buildah+chroot 等价构建并导出 OCI，Trivy 0.77.0 扫描 Critical/High/Medium/Low/Unknown 均 0、secrets 0（首轮 bookworm+自带 npm/nginx 1.30.6 的 1C/34H、5C/34H 已消除）；OSV 依赖 561 包 0 漏洞、secret 287 文件 0 命中、生产构建 249 文件 0 禁止词/0 敏感日志；`pnpm run scan:release` 自动化门禁通过、blockers=[]；本地 PITR+对象恢复演练 RTO 1.294s/RPO 0.096s 通过但 staging_evidence=false；本机 cgroup 只读，`docker buildx build` 未执行；提交 `a7f9918`/`dd33990` 已推送 `develop`，远程 CI run `51467036579`（https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51467036579）quality-gate + integration-tests + browser-e2e 三 job success；M5 2/16、总任务 61/75、AC 56/58 不变；可领取任务 0）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**2 个批次**（B19：#131d 契约三条补录 → #131c 前端绑定与升级交互；B05：历史组按批次打包归档）；其余 B10 起等人类动作或连带阻塞。
+- 下一可领取任务：**1 个批次**（B19：#131d 契约三条补录 → #131c 前端绑定与升级交互）；其余 B10 起等人类动作或连带阻塞。
 
 ## 待执行队列（未完成项与批次）
 
@@ -18,7 +18,6 @@
 
 | 路径                                      | ID       | 状态    | 真实卡点                                                                                                                                                                            | 依赖       |
 | ----------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 09 视觉基线 > 历史组 > 退场与体积收敛     | VQ-05b   | pending | 方案已定按批次打包（V01 §8.3）：除 pages 104 张 7.9M 与 components 外的历史批次目录打成 archive/<batch>.tar.zst 并附 index.json，守卫与 diff 不扫归档；现口径整体 72M、历史组约 64M | 无         |
 | 09 视觉基线 > 可选 > AI triage 与区域契约 | VQ-04    | queued  | 不改判定，只提 triage 效率                                                                                                                                                          | VQ-02b     |
 | 04 资源库 > 前端 > 绑定与升级交互         | #131c    | pending | 后端接口已由 B18 落地；前置 #131d 补 openapi 三条路径后才能生成类型                                                                                                                 | #131d      |
 | 04 资源库 > 契约 > 版本接口三条补录       | #131d    | pending | openapi.yaml 缺 /resources/{id}/versions、/resources/{id}/versions/{version}、/agents/{id}/prompt-upgrade；生成类型同步缺失                                                         | 无         |
@@ -36,7 +35,6 @@
 
 | 批次 | ID           | 逻辑序 | 验证方式               | 状态             |
 | ---- | ------------ | ------ | ---------------------- | ---------------- |
-| B05  | VQ-05b       | L5     | 守卫 + 体积核测        | 待开工           |
 | B09  | VQ-04        | L9     | 人工 triage 时长对比   | 可选，需要时开   |
 | B10  | M5-03        | L10    | 人工标注 + 双人复核    | 等人类动作       |
 | B11  | M5-04        | L11    | 预发演练与镜像扫描     | 等人类环境       |
@@ -52,7 +50,6 @@
 | 卡点       | 数量 | 涉及批次      | 出路                           |
 | ---------- | ---- | ------------- | ------------------------------ |
 | 等一句开工 | 1    | B19           | 圈定批次即开工                 |
-| 等方案选择 | 0    | —             | 体积方案已拍板按批次打包       |
 | 等人类动作 | 3    | B10、B11、B15 | 黄金集标注、预发环境、邮件凭据 |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准          |
 | 可选       | 1    | B09           | 需要时单开窗口                 |
@@ -861,3 +858,12 @@
 - **范围**：VQ-06（09 视觉基线 > 页面锚层 > 屏幕覆盖 > 详情路由与认证页入册），详情路由 4 条（`/chat/:conversationId`、`/workspace/projects/:projectId`、`/agents/:id`、`/knowledge/:id`）与认证/法务页 6 条（`/login`、`/login/code`、`/register`、`/reset-password`、`/legal/:document`、`/account/pending-deletion`）补进 `screens.json` 并采默认态基线。
 - **实现**：`screens.json` 新增 10 屏（详情屏用 `path` 落到夹具实例，认证页用 `anonymous` 匿名桩，`ready` 确认进入目标态，`sources` 覆盖详情/认证专属文件）；`visual_screens.mjs` 增加屏级夹具（对话详情、项目详情、智能体详情、知识库详情、注销冷静期）、匿名桩（`/v1/auth/refresh` 返回 401）、`ready` 等待与可多归属屏命中；`visual_pages_capture.mjs` / `visual_diff_changed.mjs` 采集时透传完整屏配置；`visual_pages_guard.test.ts` 补 `path` 与 `route` 参数形态校验及详情页归属断言。
 - **证据**：预览端口 5297；10 屏 × 3 档（1440/1024/390）共 30 张默认态基线入册，采集 104 张（含既有 22 个关键态）0 报错、0 横向溢出；原有 40 张（10 屏默认态 + 5 个代表态）重采逐像素 0 差异并保留原字节与 human 签署，34 张既有态 human 元数据原样保留；用户看过详情路由 4 屏与认证/法务 6 屏共 10 组改前/改后图后回复「通过」拍板，新增 30 条以 machine 快照入册；`visual_pages_guard.test.ts` 15/15、`check:visual-pages` 104/104 通过；同步更新 `docs/ui_system_spec.md` 屏注册表口径与 `docs/visual_testing_strategy.md` L2 张数预算（20 屏 × 3 档 + 22 态 × 2 档 = 104 张）。
+
+## B05 历史组按批次打包归档（2026-12-29）
+
+- **范围**：VQ-05b（09 视觉基线 > 历史组 > 退场与体积收敛），按 `docs/visual_testing_strategy.md` §8.3 已拍板口径「按批次打包」执行；不重采基线、不动 `pages` 与 `components`、不碰其它批次。
+- **归档**：除 `pages`（104 张 7.9M）与 `components`（10 张 2.4M）外的 36 个历史批次目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（任务批次 `m2_07`～`m5_02` 共 20 包，其中 `m4_12` 合并 `chat_safety` 与 `project_detail`；设计体系批次 14 包，其中 `feedback_system` 合并 `feedback_system` 与 `token_migration`）；每包内附 `index.json`（批次、标题、来源目录、屏/态清单、逐文件 sha256 与字节数），全部解包逐文件比对原 sha256 一致。
+- **工作树**：删除 36 个历史目录；`manifest.json` 收窄到 `components` 10 条（scope `['components']`、obsolete 0，10 条保持 human / 产品负责人），`machine_check_report.json` 复核 10/10，`signoff_sheet.md` 重生成 10 条；`pages` 与 `components` 基线文件/自有清单未改。
+- **防回潮**：`visual_baseline_guard` 新增断言——顶层目录只允许 `archive`/`components`/`pages`、清单 scope 只含 `components`、归档目录只收 `.tar.zst`；认证页断言改认 `pages/manifest.json` 三档覆盖；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual/<group>`；像素 diff 只读 `pages`，不扫归档。
+- **体积对照**：整体 73,151,444B（72M）/ 654 文件 → 66,235,791B（64M）/ 155 文件（-6,915,653B，-9.5%）；历史文件 62,512,925B → 34 包 55,825,892B（89.3%，-10.7%）；在用基准 `pages` 7,964,032B（104 png）与 `components` 2,428,292B（10 png）不变。
+- **验证**：`vitest run src/lib/visual_baseline_guard.test.ts src/lib/visual_pages_guard.test.ts --isolate=false` 25/25 通过（guard 10、pages 15）；`pnpm run check:conventions` 全链通过；api 单测定向 `errors` / `files_validation` / `chat/sse` / `kb/search_config` 4 文件 28/28 通过；改动文件 prettier / oxlint 通过。

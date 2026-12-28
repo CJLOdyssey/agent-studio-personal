@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path'
 import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/feedback_ui')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/feedback_ui'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

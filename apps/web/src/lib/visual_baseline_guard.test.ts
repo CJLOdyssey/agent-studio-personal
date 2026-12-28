@@ -105,8 +105,6 @@ describe('视觉基线清单', () => {
   })
 
   it('作废基线必须登记原因与时间，且不能同时出现在签署范围内', () => {
-    const obsoletePaths = new Set(manifest.obsolete.map((item) => item.path))
-    expect(obsoletePaths.size).toBeGreaterThan(0)
     const scopeDirs = new Set(manifest.scope)
     for (const item of manifest.obsolete) {
       expect(item.reason.trim().length, item.path).toBeGreaterThan(10)
@@ -124,7 +122,7 @@ describe('视觉基线清单', () => {
 
   it('未作废的截图不得有两张字节相同（同图异名等于伪造第二份证据）', () => {
     const obsolete = new Set(manifest.obsolete.map((item) => item.path))
-    // 只扫描受守卫约束的目录：清单 scope 内的横切组与自有清单的页面锚层
+    // 只扫描受守卫约束的目录：清单 scope 内的组件层与自有清单的页面锚层
     const governed = [...manifest.scope, 'pages'].filter(
       (name) => existsSync(join(BASELINES, name)) && statSync(join(BASELINES, name)).isDirectory(),
     )
@@ -150,20 +148,35 @@ describe('视觉基线清单', () => {
     }
   })
 
-  it('认证页基线覆盖桌面/移动与浅色/深色，且指纹可核', () => {
-    // 不绑定历史目录：认证页改版或基线重采后，只要四种组合仍被现役条目覆盖即可
-    const loginEntries = manifest.entries.filter((entry) => entry.path.includes('/login_'))
-    const covered = new Set(
-      loginEntries.map(
-        (entry) => `${entry.viewport.startsWith('390') ? 'mobile' : 'desktop'}-${entry.theme}`,
-      ),
+  it('认证页基线由页面锚层清单覆盖三档，且指纹可核', () => {
+    // 历史横切组已归档：认证页基线只认页面锚层自有清单，不绑定已退场目录
+    const pages = JSON.parse(readFileSync(join(BASELINES, 'pages/manifest.json'), 'utf8')) as {
+      entries: Array<{ path: string; sha256: string }>
+    }
+    const loginEntries = pages.entries.filter((entry) => entry.path.startsWith('login_'))
+    const widths = new Set(
+      loginEntries.map((entry) => entry.path.match(/_(1440|1024|390)\.png$/)?.[1]),
     )
-    for (const need of ['desktop-light', 'desktop-dark', 'mobile-light']) {
-      expect(covered.has(need), `缺少认证页基线：${need}`).toBe(true)
+    for (const need of ['1440', '1024', '390']) {
+      expect(widths.has(need), `缺少认证页基线：${need}`).toBe(true)
     }
     for (const entry of loginEntries) {
-      expect(sha256(join(BASELINES, entry.path)), entry.path).toBe(entry.sha256)
+      expect(sha256(join(BASELINES, 'pages', entry.path)), entry.path).toBe(entry.sha256)
     }
+  })
+
+  it('历史批次只保留在归档里：工作树顶层与签署清单不得回潮', () => {
+    const topDirs = readdirSync(BASELINES)
+      .filter((name) => statSync(join(BASELINES, name)).isDirectory())
+      .sort()
+    expect(topDirs).toEqual(['archive', 'components', 'pages'])
+    expect(manifest.scope).toEqual(['components'])
+    for (const entry of manifest.entries) {
+      expect(entry.path.startsWith('components/'), `${entry.path} 不在在用基准目录`).toBe(true)
+    }
+    const archived = readdirSync(join(BASELINES, 'archive'))
+    expect(archived.length).toBeGreaterThan(0)
+    expect(archived.every((name) => name.endsWith('.tar.zst'))).toBe(true)
   })
 
   it('确认清单由 manifest 生成，手改或重采后忘记重生成即判红', () => {

@@ -6,9 +6,9 @@
  * 「回归真值」，否则又回到「断言自证」。签署由人执行：
  *
  *   node scripts/sign_visual_baseline.mjs --as "张三"                    # 人类签署全部待签署条目
- *   node scripts/sign_visual_baseline.mjs --as "张三" --scopes typography,feedback_ui  # 按组签署
+ *   node scripts/sign_visual_baseline.mjs --as "张三" --scopes components  # 按组签署
  *   node scripts/sign_visual_baseline.mjs --as "agent" --kind automated  # 机器复核（发布前仍要人类签署）
- *   node scripts/sign_visual_baseline.mjs --as "张三" token_migration/login_desktop_light.png
+ *   node scripts/sign_visual_baseline.mjs --as "张三" components/button_states.png
  *
  * 签署只对当前 sha256 生效；图被重截后哈希变化，脚本会在下次
  * `generate_visual_manifest.mjs` 时把状态退回 pending_signature。

@@ -1,9 +1,0 @@
-{
-  "mobile_compact_light.png": {
-    "viewport": "390x844@2x",
-    "theme": "light",
-    "kind": "clip",
-    "crop": "780x240",
-    "source": "nav_toggle_capture.mjs（clip 顶部 120px 顶栏：本组证明折叠入口控件；整页 390 版由 typography/chat_mobile_light.png 承担）"
-  }
-}

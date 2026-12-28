@@ -3,10 +3,10 @@
  * 字体与文字色体系落地审计（桩驱动，真实浏览器）。
  *
  * 产出三类证据：
- *   1. docs/visual_baselines/typography/type_spec_desktop_{light,dark}.png —— 令牌样张，档位/色值/对比度
+ *   1. /tmp/agentstudio_visual/typography/type_spec_desktop_{light,dark}.png —— 令牌样张，档位/色值/对比度
  *      全部由浏览器 getComputedStyle 读真实令牌后渲染，不是手写表。
  *   2. 关键页面截图（桌面浅/深 + 移动），用于确认字号基准提到 14px 后没有溢出或错位。
- *   3. docs/visual_baselines/typography/audit.json —— 每页横向溢出、运行时字号清单、
+ *   3. /tmp/agentstudio_visual/typography/audit.json —— 每页横向溢出、运行时字号清单、
  *      非标尺字号（含相对单位派生值，仅记录不判红）。
  *
  * 运行前：cd apps/web && npx vite --port 5199 --strictPort
@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path'
 import { PAGE_COLOR_PROBE, PAGE_COLOR_SELFCHECK } from './page_color_probe.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/typography')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/typography'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

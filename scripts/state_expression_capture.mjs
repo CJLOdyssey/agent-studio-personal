@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = join(REPO, 'docs/visual_baselines/state_expression')
+const OUT = process.env.CAPTURE_OUT ?? '/tmp/agentstudio_visual/state_expression'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))
@@ -408,8 +408,8 @@ const SCENES = [
         topbarCentreY: headerBox ? Math.round(headerBox.top + headerBox.height / 2) : null,
         toggleCentered: Boolean(
           box &&
-            railBox &&
-            Math.abs(box.left + box.width / 2 - (railBox.left + railBox.width / 2)) <= 1,
+          railBox &&
+          Math.abs(box.left + box.width / 2 - (railBox.left + railBox.width / 2)) <= 1,
         ),
         topbarToggle: Boolean(document.querySelector('header button[aria-label="展开侧边栏"]')),
         overflows: rail ? rail.scrollWidth > rail.clientWidth + 1 : null,
