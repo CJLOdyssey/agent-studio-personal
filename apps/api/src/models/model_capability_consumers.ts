@@ -14,11 +14,11 @@ export const MODEL_CAPABILITY_CONSUMERS: Record<ModelCapabilityKey, string[]> = 
   max_output_tokens: [
     'apps/api/src/chat/context_budget.ts:56',
     'apps/api/src/chat/agent_model_params.ts:69',
-    'apps/api/src/agents/agents_validation.ts:330',
+    'apps/api/src/agents/agents_validation.ts:331',
   ],
   supports_reasoning: [
     'apps/api/src/chat/agent_model_params.ts:77',
-    'apps/api/src/agents/agents_validation.ts:268',
+    'apps/api/src/agents/agents_validation.ts:269',
   ],
   reasoning_levels: [
     'apps/api/src/chat/agent_model_params.ts:80',
@@ -26,27 +26,27 @@ export const MODEL_CAPABILITY_CONSUMERS: Record<ModelCapabilityKey, string[]> = 
   ],
   supports_temperature: [
     'apps/api/src/chat/agent_model_params.ts:59',
-    'apps/api/src/agents/agents_validation.ts:304',
+    'apps/api/src/agents/agents_validation.ts:305',
   ],
-  temperature_min: ['apps/api/src/agents/agents_validation.ts:189'],
-  temperature_max: ['apps/api/src/agents/agents_validation.ts:194'],
-  temperature_step: ['apps/api/src/agents/agents_validation.ts:200'],
-  temperature_requires_reasoning_off: ['apps/api/src/agents/agents_validation.ts:376'],
+  temperature_min: ['apps/api/src/agents/agents_validation.ts:190'],
+  temperature_max: ['apps/api/src/agents/agents_validation.ts:195'],
+  temperature_step: ['apps/api/src/agents/agents_validation.ts:201'],
+  temperature_requires_reasoning_off: ['apps/api/src/agents/agents_validation.ts:377'],
   context_tiers: [
     'apps/api/src/chat/context_budget.ts:30',
-    'apps/api/src/agents/agents_validation.ts:361',
+    'apps/api/src/agents/agents_validation.ts:362',
   ],
   supports_vision: [
     'apps/api/src/kb/knowledge_bases_service.ts:680',
     'apps/worker/src/kb_vision_caption.ts:78',
   ],
   supports_streaming: [
-    'apps/api/src/chat/chat.service.ts:2397',
+    'apps/api/src/chat/chat.service.ts:2459',
     'apps/api/src/models/provider_adapter.ts:212',
   ],
   supports_tools: [
     'apps/api/src/tools/tool_loop_runtime.ts:485',
-    'apps/api/src/agents/agents_service.ts:404',
+    'apps/api/src/agents/agents_service.ts:462',
     'apps/worker/src/scheduled_tasks_executor.ts:475',
   ],
   max_tokens: ['apps/worker/src/kb_embedding.ts:223'],
