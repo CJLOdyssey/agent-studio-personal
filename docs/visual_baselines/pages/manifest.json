@@ -141,10 +141,10 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "cea40561322d36aba0c5fb9eff9fcbc70eb277d8fbdebdbfa2b0cc3590d07e92",
+      "sha256": "e773ab7f3c225ce603a00c5f390ff28c6303d1cc926dce5fdac78830f576829b",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
       "accepted_at": "2026-12-28"
     },
     {
@@ -154,10 +154,10 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "b8eb09851432a4243403eb51e6f3449cd74dc828538c8e4f3de89781590fe6db",
+      "sha256": "1fce67a518e3d8dfec5ed54af7b034ad52923cbaff6638306596ac60b6c34bd1",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
       "accepted_at": "2026-12-28"
     },
     {
@@ -167,10 +167,10 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "b30ce442551718f95a3da760e2a86ef56386d852d50d2cad0b31764427dbb571",
+      "sha256": "774a49c481c61228b45bfa09766cd2faf5bc0e4cfe033fbf0111c819d98b4d36",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
       "accepted_at": "2026-12-28"
     },
     {

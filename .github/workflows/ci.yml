@@ -546,18 +546,11 @@ jobs:
           node scripts/visual_diff_changed.mjs --capture-only --out tmp/visual_diff/head \
             --screens "${{ steps.affected.outputs.screens }}"
 
-      # golden 必须与当前 HEAD 的渲染一致：实现改了却没同批同步基线，这里红。
-      # 阈值放宽到 0.5%、容差 24/255 是为了吸收「golden 由采集机画、head 由 runner 画」的
-      # 跨环境字形差异；它拦的是结构级漂移，精确比对仍由下面的 base-vs-head 同机差分负责。
-      # 同步方式：pnpm run visual:sync（构建 → 重采 → 差异摘要 → 登记），与实现改动同批提交。
-      - name: Verify golden matches current rendering
-        if: steps.affected.outputs.any == 'true'
-        run: |
-          set -euo pipefail
-          node scripts/visual_diff_changed.mjs --actual tmp/visual_diff/head \
-            --out tmp/visual_diff/golden_check \
-            --screens "${{ steps.affected.outputs.screens }}" \
-            --threshold 0.005 --tolerance 24
+      # 不在这里直接比 golden：golden 由云主机（装 CJK 字体）采集，runner 不装 CJK，
+      # 同一页文字区域的逐像素差就到 1.4%–6.1%（run 52291747195 实测 30 张里 27 张假红）。
+      # 所以 golden 的同步放在同源侧：pnpm run visual:sync（云主机构建 → 重采 → 登记），
+      # 与实现改动同批提交；「前端变了但没同步」由下面 base-vs-head 的同机差分抓——
+      # 本提交没改 golden 却有像素变化，就红。
 
       # 把工作区拨回基线提交再编一遍、采一遍。只动被 git 跟踪的文件：
       # dist/ 与 node_modules/ 是忽略项，不会被清掉，省掉第二次 install。

@@ -725,15 +725,25 @@
 | 文档改指向 | `m2_07` / `m2_08` 两份对照报告：表头改「原型（现场生成，不入库）」，15 处真链接降为纯文件名（不再断链），第 2 节加口径说明；7 篇 `docs/archive` 报告加一行注记（正文历史记录保留，不改写事实） |
 | 防回潮守卫 | `scripts/check_docs_layout.mjs` 新增规则 7：`docs/visual_baselines` 下出现 `prototype_*.png` 即红。负向探针：放一张 `prototype_probe.png` → 红，删掉 → 绿 |
 
-### 2. 项目基线实时同步（golden ≡ HEAD 渲染）
+### 2. 项目基线实时同步（同源重采 + CI 同机差分）
 
 | 项 | 处理 |
 | --- | --- |
 | 缺口 | 原 CI 只做 base-vs-head 同机差分，没人校验 `docs/visual_baselines/pages` 里的 golden 是否等于当前 HEAD 的渲染——golden 靠人记得重采，会静默滞后（本轮即发现 12-27 的静态快照与 12-28 的实现改动之间无校验） |
 | 校验入口 | `scripts/visual_diff_changed.mjs` 新增 `--actual <dir>`：不采集、直接拿一段已有截图与 golden 比对（同源检查在 `--actual` 下跳过，改由放宽阈值吸收跨环境字形差异）；`missing-actual` 计入失败 |
-| CI 门禁 | `.github/workflows/ci.yml` 的 `visual-diff` 在 `Capture current commit` 之后新增 `Verify golden matches current rendering`：`--actual tmp/visual_diff/head --threshold 0.005 --tolerance 24`，结构级漂移即红；精确比对仍由 base-vs-head 负责 |
+| CI 实测否决 | 首版在 CI 里直接比 golden（`--actual tmp/visual_diff/head`，0.5% 比例 / 24 容差），run 52291747195 实测 30 张里 27 张假红（ratio 1.36%–6.12%，maxΔ 224，差异集中在文字区域）：golden 由云主机（装 CJK 字体）采集，runner 不装 CJK。该步已撤，`ci.yml` 原位留注释写明原因与替代路径 |
 | 一条命令 | `pnpm run visual:sync` → `scripts/visual_sync.mjs`：构建 → 起 preview → 全屏重采 → 与同步前 golden 逐张出差异摘要与差异图（`tmp/visual_sync/`）→ `visual_pages_manifest --accept` 登记。前端渲染改动必须同批跑 |
 | 验证 | 自比（`--actual docs/visual_baselines/pages --screens chat`）3 张 ratio 0.000% 退出 0；负向探针（把 knowledge_1440 冒充 chat_1440）ratio 2.949% → 退出 1 |
+
+### 3. 结论：实时同步的落点是「同源」
+
+- golden 只能与云主机同源采集：跨环境直比 golden 不可行（上表实测 27/30 假红）。
+- 「前端变了没同步」由 CI 已有的 base-vs-head 同机差分抓：本提交没改 `docs/visual_baselines/pages` 却有像素变化即红；改了 golden 才豁免。
+- 同步动作由 `pnpm run visual:sync` 在云主机完成，与实现改动同批提交：每次改渲染都在同源侧重采并入库，这就是「实时」的落点。
+
+### 4. 顺带修正：knowledge 三档 golden 不是同源采集的
+
+同步过程中发现 `pages/knowledge_{1440,1024,390}.png` 与云主机重采结果差 1.39% / 2.29% / 2.98%（maxΔ 224，全部落在文字渲染）：12-27 那批 golden 取自 CI `visual-diff` artifact，由未装 CJK 字体的 runner 绘制。已用云主机同源重采替换并登记（`visual_pages_manifest --accept`），其余 27 张重采差异 0.000%（maxΔ 1–2，纯编码噪声），保持原图不动。
 
 ### 3. 边界与未决
 
