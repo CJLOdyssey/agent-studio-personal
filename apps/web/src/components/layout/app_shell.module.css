@@ -30,18 +30,15 @@
     display: none;
   }
 
-  /* 64px 导轨里图形标(24)+折叠按钮(36)+间距放不进一行：改为竖排，
-   否则品牌链接会被压成 0 宽（点不到），按钮还会压在图形标上。 */
+  /* 折叠态与原型一致：导轨里不放品牌，头部只留折叠入口并居中，
+   与展开态同高同中心线（这是「折叠前后按钮不在一条水平线」的旧缺陷的根治处）。 */
   .sidebarCollapsed .sideHead {
-    flex-direction: column;
-    gap: var(--as-space-4);
     justify-content: center;
-    padding: var(--as-space-8) var(--as-space-8);
+    padding: 0;
   }
 
   .sidebarCollapsed .brand {
-    flex: none;
-    justify-content: center;
+    display: none;
   }
 
   .sidebarCollapsed .newChatWrap {
@@ -124,9 +121,8 @@
   }
 
   /*
- * 全站唯一一颗侧栏开关。桌面折叠后落在主内容顶栏左上（panel-right），
- * 窄屏常驻（panel-left，打开覆盖抽屉）。与侧栏头的收起键同尺寸、同中心线，
- * 到分隔线的距离相当：侧栏内缩 16px，这里把顶栏的 24px 内边距回退 8px。
+ * 窄屏顶栏里的同一颗开关（桌面没有这颗：桌面折叠入口只在侧栏头）。
+ * 与侧栏头的收起键同尺寸、同中心线；窄屏顶栏内边距 20px，这里回退 8px 落到 12px。
  */
   .navToggle {
     position: relative;
@@ -587,9 +583,11 @@
       justify-content: center;
     }
 
+    /* 抽屉里保留同一颗开关（原型窄屏口径）：抽屉打开时变「关闭导航」，顶栏那颗同步。
+       两者同名同态，定位靠容器区分，不靠第二套图标。 */
     .sidebarCollapsed .collapseBtn,
     .collapseBtn {
-      display: none;
+      display: flex;
     }
 
     .sidebarCollapsed .newChatWrap,

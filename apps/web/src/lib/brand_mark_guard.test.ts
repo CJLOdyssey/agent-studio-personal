@@ -181,8 +181,6 @@ describe('品牌单一源（位图字标）', () => {
         height: BRAND_GLYPH_INTRINSIC,
       })
     }
-    // 导轨 `--as-sidebar-width-collapsed` 为 64px：方形件两侧必须留得下边距。
-    expect(BRAND_MARK_SIZES.rail * 2).toBeLessThan(64)
     const renderer = code(RENDERER)
     expect(renderer).toMatch(/variant === 'glyph'/)
     expect(renderer).toMatch(/data-brand-variant=/)

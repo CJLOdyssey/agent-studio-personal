@@ -22,7 +22,7 @@ export const BRAND_NAME = 'AgentStudio'
  * 字标尺寸档位（px，按渲染高度）。字号刻度 20/24/34 分别对应协议页、壳层
  * 侧栏与认证页三处历史高度，位图固有比例 496:85 ≈ 5.84 决定宽度。
  */
-export const BRAND_MARK_SIZES = { compact: 20, base: 24, auth: 34, rail: 24, hero: 40 } as const
+export const BRAND_MARK_SIZES = { compact: 20, base: 24, auth: 34, hero: 40 } as const
 
 /** 位图固有尺寸，用于给 `<img>` 写死 width/height，避免首屏布局跳动。 */
 export const BRAND_WORDMARK_INTRINSIC = { width: 496, height: 85 } as const

@@ -4,7 +4,7 @@
 > 发现某条已过期时，指出文件名，按 `docs/ui_system_spec.md` 的口径重采并作废旧条目。
 > 本文件由 `scripts/generate_signoff_sheet.mjs` 从 `manifest.json` 生成，手改会在 `--check` 里判红。
 
-共 95 条、11 组。**签署：产品负责人（95/95 条 `signature_kind: human`，状态 signed 95 条）；清单生成于 2026-12-28T12:04:00.770Z**（机器复核报告见 `machine_check_report.json`）。
+共 95 条、11 组。**签署：产品负责人（82/95 条 `signature_kind: human`，状态 signed 82 条）；清单生成于 2026-12-28T13:18:40.276Z**（机器复核报告见 `machine_check_report.json`）。
 
 | 组 | 条数 | 覆盖内容 |
 |---|---|---|
@@ -115,15 +115,15 @@
 
 | 文件 | 视口 | 主题 | 采集日 | 备注 |
 |---|---|---|---|---|
-| `audit_skeleton.png` | 1280x800@2x | dark | 2026-12-27 |  |
-| `chat_send_blocked_reason.png` | 1280x800@2x | light | 2026-12-27 |  |
-| `knowledge_skeleton.png` | 1280x800@2x | light | 2026-12-27 |  |
-| `legal_brand_light.png` | 1280x800@2x | light | 2026-12-27 |  |
-| `login_brand_dark.png` | 390x844@2x | dark | 2026-12-27 |  |
-| `login_brand_light.png` | 1280x800@2x | light | 2026-12-27 |  |
-| `long_list_conversations.png` | 1280x800@2x | light | 2026-12-27 |  |
-| `models_disabled_reason.png` | 1280x900@2x | light | 2026-12-27 |  |
-| `sidebar_collapsed_glyph.png` | 1280x800@2x | light | 2026-12-27 |  |
+| `audit_skeleton.png` | 1280x800@2x | dark | 2026-12-28 |  |
+| `chat_send_blocked_reason.png` | 1280x800@2x | light | 2026-12-28 |  |
+| `knowledge_skeleton.png` | 1280x800@2x | light | 2026-12-28 |  |
+| `legal_brand_light.png` | 1280x800@2x | light | 2026-12-28 |  |
+| `login_brand_dark.png` | 390x844@2x | dark | 2026-12-28 |  |
+| `login_brand_light.png` | 1280x800@2x | light | 2026-12-28 |  |
+| `long_list_conversations.png` | 1280x800@2x | light | 2026-12-28 |  |
+| `models_disabled_reason.png` | 1280x900@2x | light | 2026-12-28 |  |
+| `sidebar_collapsed_toggle.png` | 1280x800@2x | light | 2026-12-28 |  |
 
 ## composer_attachments（11 条）
 
@@ -155,10 +155,10 @@
 
 | 文件 | 视口 | 主题 | 采集日 | 备注 |
 |---|---|---|---|---|
-| `desktop_collapsed_light.png` | 1440x900@2x | light | 2026-12-27 |  |
-| `desktop_expanded_light.png` | 1440x900@2x | light | 2026-12-27 |  |
-| `mobile_compact_light.png` | 390x844@2x | light | 2026-12-27 | 裁剪样张 780x240 |
-| `mobile_drawer_open_light.png` | 390x844@2x | light | 2026-12-27 |  |
+| `desktop_collapsed_light.png` | 1440x900@2x | light | 2026-12-28 |  |
+| `desktop_expanded_light.png` | 1440x900@2x | light | 2026-12-28 |  |
+| `mobile_compact_light.png` | 390x844@2x | light | 2026-12-28 | 裁剪样张 780x240 |
+| `mobile_drawer_open_light.png` | 390x844@2x | light | 2026-12-28 |  |
 
 ## copy_noise（5 条）
 

@@ -50,11 +50,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "8b9f2ce659e58bd59ead7ae5349187bb0725f982151a7a76568a4f25fb6434eb",
+      "sha256": "123c05f6ee106f83e662b2625caff02cae4fabedb70ac8bc85ac4b0c0bd2fb66",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "workspace_1440.png",
@@ -89,11 +90,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "144950454bf80d9380c9f6d1ababf6c4c05d15560d4497848e25f9d0a7c42545",
+      "sha256": "cfc6dd0ce0c9513fea84a2839aae135f3f93725050e7a69900b12121c943ed25",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "agents_1440.png",
@@ -128,11 +130,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "f800f34d3145c95a2e4346d4e6bd82eafdb0b54369c89af29a0e10ca58fae3ab",
+      "sha256": "08947e9116678f761de0f48cc51d117f29909b43a1816ade5cbf6a156fd40be0",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "knowledge_1440.png",
@@ -167,11 +170,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "774a49c481c61228b45bfa09766cd2faf5bc0e4cfe033fbf0111c819d98b4d36",
+      "sha256": "f943c6d9de868bf88b13025a8b31438c5c38e717f8883961cd533d60fb397cba",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "resources_1440.png",
@@ -206,11 +210,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "2787b7c272fbc4f3f98fe6ed0a103549d81c1952a09ae62e6bc94a1cfa347bf4",
+      "sha256": "04ac3b2254e78d69ec090b04b7c32a1f1993330c0949a18273cfadf1bc730b05",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "models_1440.png",
@@ -245,11 +250,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "1dd9db19a5204cdd957b6d0f8189f4c942e47f69a6e3a7057697ab4804024329",
+      "sha256": "fb14973acabf2176cb405a292f09c79ffa649afd8ad0f62394f17e9effc4d575",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "usage_1440.png",
@@ -284,11 +290,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "c8c5a6d241099601447716d630e0410a538a3a0e821cbdf76f2140bf3ee75841",
+      "sha256": "cdcb4fc677254fdf6d39220dfd8fbd4a2f5991aac9a2396dd0497796187082ad",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "notifications_1440.png",
@@ -323,11 +330,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "2da23ec717ead993debcac84f4f60f2558f6301824484d2ca737a67780851345",
+      "sha256": "e7d44cae5d02789a4828bc7bf62e5c2f4effbc5826adfa6f560367e2d5013f4c",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "settings_1440.png",
@@ -362,11 +370,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "252edf81a89e89caf49901b9688b5abe22573ff5af2e2e3fdd56deebcea48502",
+      "sha256": "c07cbe46704e5a1693eb459545161bf0af9f31a08c21577c41c5aaaf4bb286d7",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     },
     {
       "path": "audit_1440.png",
@@ -401,11 +410,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "67056962e060011a60c34f1892a3ad57199556eae3ae03544d1d16e403ff2dea",
+      "sha256": "b63b5f4992f15cd2235a1616892ac0c2eca9bb1a977751df5807d8351c7e0924",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0.000267
     }
   ]
 }

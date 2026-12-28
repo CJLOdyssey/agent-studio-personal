@@ -185,6 +185,32 @@ export function AppShell() {
     })
   }
 
+  /**
+   * 侧栏开关只有一颗逻辑，图标随状态镜像（口径与原型 2026-12-28 一致）：
+   * 桌面在「收起 ↔ 展开」之间切 panel-left / panel-right；
+   * 窄屏抽屉在「打开 ↔ 关闭」之间切 panel-right / panel-left-close。
+   */
+  const sidebarToggle = useMemo(() => {
+    if (isCompact) {
+      return mobileOpen
+        ? { icon: 'panel-left-close' as IconName, label: '关闭导航', expanded: true }
+        : { icon: 'panel-right' as IconName, label: '打开导航', expanded: false }
+    }
+    return collapsed
+      ? { icon: 'panel-right' as IconName, label: '展开侧边栏', expanded: false }
+      : { icon: 'panel-left' as IconName, label: '收起侧边栏', expanded: true }
+  }, [isCompact, mobileOpen, collapsed])
+
+  const toggleSidebar = () => {
+    if (isCompact) {
+      const closing = mobileOpen
+      setMobileOpen(!mobileOpen)
+      if (closing) mobileMenuButtonRef.current?.focus()
+      return
+    }
+    toggleCollapsed()
+  }
+
   return (
     <div className={styles.shell}>
       <a className="skip-link" href="#main-content">
@@ -212,27 +238,20 @@ export function AppShell() {
       >
         <div className={styles.sideHead}>
           <NavLink to="/chat" className={styles.brand} aria-label={`${BRAND_NAME} 对话首页`}>
-            <BrandMark
-              size={collapsed ? BRAND_MARK_SIZES.rail : BRAND_MARK_SIZES.base}
-              variant={collapsed ? 'glyph' : 'wordmark'}
-              className={styles.brandWordmark}
-            />
+            <BrandMark size={BRAND_MARK_SIZES.base} className={styles.brandWordmark} />
           </NavLink>
-          {/* 展开态：折叠入口留在侧栏头部（与 Kimi / 千问 同位）；折叠后按钮落到主内容区顶部栏。 */}
-          {!collapsed && (
-            <button
-              type="button"
-              className={styles.collapseBtn}
-              aria-label="收起侧栏"
-              title="收起侧栏"
-              aria-pressed={false}
-              aria-expanded
-              aria-controls="app-sidebar"
-              onClick={toggleCollapsed}
-            >
-              <Icon name="panel-left" size={ICON_SIZE.lg} />
-            </button>
-          )}
+          {/* 侧栏头常驻开关：桌面展开态进「收起」、折叠态进「展开」；窄屏随抽屉开合镜像。 */}
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            aria-label={sidebarToggle.label}
+            title={sidebarToggle.label}
+            aria-expanded={sidebarToggle.expanded}
+            aria-controls="app-sidebar"
+            onClick={toggleSidebar}
+          >
+            <Icon name={sidebarToggle.icon} size={ICON_SIZE.lg} />
+          </button>
         </div>
 
         <div className={styles.newChatWrap}>
@@ -370,20 +389,19 @@ export function AppShell() {
       <div className={styles.mainCol}>
         <header className={styles.topbar}>
           <div className={styles.topbarLeft}>
-            {/* 全站唯一一颗侧栏开关：桌面折叠后出现（panel-right），窄屏常驻（panel-left，打开覆盖抽屉）。 */}
-            {(isCompact || collapsed) && (
+            {/* 窄屏专用同一颗逻辑的第二实例：抽屉打开后侧栏被抽屉盖住时，顶栏这颗仍是出口。 */}
+            {isCompact && (
               <button
                 ref={mobileMenuButtonRef}
                 type="button"
                 className={styles.navToggle}
-                aria-label={isCompact ? '打开导航菜单' : '展开侧栏'}
-                title={isCompact ? '打开导航菜单' : '展开侧栏'}
+                aria-label={sidebarToggle.label}
+                title={sidebarToggle.label}
                 aria-controls="app-sidebar"
-                aria-expanded={isCompact ? mobileOpen : undefined}
-                aria-pressed={isCompact ? undefined : true}
-                onClick={() => (isCompact ? setMobileOpen(true) : toggleCollapsed())}
+                aria-expanded={sidebarToggle.expanded}
+                onClick={toggleSidebar}
               >
-                <Icon name={isCompact ? 'panel-left' : 'panel-right'} size={ICON_SIZE.lg} />
+                <Icon name={sidebarToggle.icon} size={ICON_SIZE.lg} />
               </button>
             )}
             <div className={styles.headerTitle}>

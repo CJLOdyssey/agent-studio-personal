@@ -34,7 +34,7 @@
     "theme": "light",
     "source": "state_expression_capture.mjs @ vite preview"
   },
-  "sidebar_collapsed_glyph.png": {
+  "sidebar_collapsed_toggle.png": {
     "viewport": "1280x800@2x",
     "theme": "light",
     "source": "state_expression_capture.mjs @ vite preview"

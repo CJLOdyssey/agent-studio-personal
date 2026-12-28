@@ -8,9 +8,8 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { ToastProvider } from '../ui/toast'
 import { AppShell } from './app_shell'
 import { settingsApi, todosApi } from '../../api/endpoints'
-import { defaultSettings, testUser } from '../../test/test_fixtures'
-import { authDouble } from '../../test/auth_context_double'
-import { resetAuthDouble } from '../../test/auth_context_double'
+import { defaultSettings } from '../../test/test_fixtures'
+import { authDouble, resetAuthDouble } from '../../test/auth_context_double'
 import { resetEndpointsMock } from '../../test/endpoints_double'
 
 vi.mock('../../auth_context', async () => {
@@ -130,7 +129,7 @@ describe('AppShell', () => {
     expect(within(workspace).getByText('99+')).toBeInTheDocument()
   })
 
-  it('syncs the theme preference from account settings and allows collapse/drawer toggles', async () => {
+  it('syncs the theme preference from account settings and mirrors the sidebar toggle', async () => {
     const user = userEvent.setup()
     renderShell()
 
@@ -140,19 +139,29 @@ describe('AppShell', () => {
     })
     expect(window.localStorage.getItem('agentstudio.theme')).toBe('dark')
 
-    const collapseButton = screen.getByRole('button', { name: '收起侧栏' })
+    // 桌面只有侧栏头这一颗：展开态指向「收起」，折叠后原地镜像成「展开」，顶栏不再补第二颗。
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByRole('button', { name: /侧边栏|导航/ })).toBeNull()
+
+    const collapseButton = within(screen.getByRole('complementary')).getByRole('button', {
+      name: '收起侧边栏',
+    })
     expect(collapseButton).toHaveAttribute('aria-expanded', 'true')
     await user.click(collapseButton)
-    const expandButton = screen.getByRole('button', { name: '展开侧栏' })
-    expect(expandButton).toHaveAttribute('aria-pressed', 'true')
+    const expandButton = within(screen.getByRole('complementary')).getByRole('button', {
+      name: '展开侧边栏',
+    })
+    expect(expandButton).toHaveAttribute('aria-expanded', 'false')
     expect(expandButton).toHaveAttribute('aria-controls', 'app-sidebar')
     expect(window.localStorage.getItem('agentstudio.sidebar_collapsed')).toBe('1')
     await user.click(expandButton)
-    expect(screen.getByRole('button', { name: '收起侧栏' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('complementary')).getByRole('button', { name: '收起侧边栏' }),
+    ).toHaveAttribute('aria-expanded', 'true')
     expect(window.localStorage.getItem('agentstudio.sidebar_collapsed')).toBe('0')
   })
 
-  it('keeps one sidebar toggle on compact widths and drops the hamburger', async () => {
+  it('mirrors the drawer toggle between sidebar head and topbar on compact widths', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(
       'matchMedia',
@@ -165,17 +174,35 @@ describe('AppShell', () => {
     )
     renderShell()
 
-    const toggle = screen.getByRole('button', { name: '打开导航菜单' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: '展开侧栏' })).not.toBeInTheDocument()
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const header = screen.getByRole('banner')
+    const sidebar = screen.getByRole('complementary')
+    const headerToggle = within(header).getByRole('button', { name: '打开导航' })
+    expect(headerToggle).toHaveAttribute('aria-expanded', 'false')
+    // 抽屉关闭时侧栏在屏外，但同一颗逻辑已经就位：开态后两处一起镜像。
+    expect(within(sidebar).getByRole('button', { name: '打开导航' })).toBeInTheDocument()
+
+    await user.click(headerToggle)
+    expect(within(header).getByRole('button', { name: '关闭导航' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(
+      within(screen.getByRole('complementary')).getByRole('button', { name: '关闭导航' }),
+    ).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: '关闭导航菜单' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '关闭导航菜单' }))
+
+    // 右侧栏头那颗关掉后，焦点回到顶栏这颗，避免焦点留在屏外的抽屉里。
+    await user.click(
+      within(screen.getByRole('complementary')).getByRole('button', { name: '关闭导航' }),
+    )
     expect(screen.queryByRole('button', { name: '关闭导航菜单' })).not.toBeInTheDocument()
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(within(header).getByRole('button', { name: '打开导航' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
     vi.unstubAllGlobals()
   })
+
 
   it('opens the user menu and logs out back to the login route', async () => {
     const user = userEvent.setup()

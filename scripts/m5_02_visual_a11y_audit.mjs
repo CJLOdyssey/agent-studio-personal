@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHmac, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { pathToFileURL } from 'node:url'
 
 // End-to-end visual, responsive, keyboard and axe audit across all product pages.
 // Requires local API/web preview plus PostgreSQL/Redis/Vault/MinIO (and data worker for CSV export).
@@ -36,12 +35,6 @@ const VIEWPORTS = [
   { name: '1024', width: 1024, height: 768 },
   { name: '768', width: 768, height: 1024 },
   { name: '390', width: 390, height: 844 },
-]
-const SCREENSHOT_VIEWPORTS = [
-  { name: '1440_light', width: 1440, height: 900, theme: 'light' },
-  { name: '390_light', width: 390, height: 844, theme: 'light' },
-  { name: '1440_dark', width: 1440, height: 900, theme: 'dark' },
-  { name: '390_dark', width: 390, height: 844, theme: 'dark' },
 ]
 const results = {
   started_at: new Date().toISOString(),
@@ -80,7 +73,7 @@ async function apiCall(path, options = {}, token = auth?.accessToken) {
       ? { 'Content-Type': 'application/json' }
       : {}),
     ...(method !== 'GET' && method !== 'HEAD' ? { 'Idempotency-Key': randomUUID() } : {}),
-    ...(options.headers || {}),
+    ...options.headers,
   }
   const res = await fetch(API + path, {
     ...options,
@@ -1143,7 +1136,8 @@ async function runKeyboardTests(context) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(WEB + '/usage', { waitUntil: 'networkidle' })
   await page.getByText('估算费用').first().waitFor()
-  const mobileTrigger = page.getByRole('button', { name: '打开导航菜单' })
+  // 窄屏同一颗逻辑有两处实例（顶栏 + 抽屉头），键盘出口固定验证顶栏那颗。
+  const mobileTrigger = page.locator('header').getByRole('button', { name: '打开导航' })
   await mobileTrigger.focus()
   await page.keyboard.press('Enter')
   await page.locator('#app-sidebar').waitFor()

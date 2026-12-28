@@ -27,6 +27,7 @@ export type IconName =
   | 'info'
   | 'panel-left'
   | 'panel-right'
+  | 'panel-left-close'
   | 'arrow-left'
   | 'spark'
   | 'paperclip'
@@ -162,6 +163,14 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M15 3v18" />
+    </>
+  ),
+  // 面板内竖线不动，箭头从指向右（展开）翻成指向左（收起），用于「关闭导航」态。
+  'panel-left-close': (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M9 3v18" />
+      <path d="m16 15-3-3 3-3" />
     </>
   ),
   'arrow-left': <path d="M19 12H5M11 18l-6-6 6-6" />,

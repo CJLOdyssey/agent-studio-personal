@@ -378,7 +378,7 @@ const SCENES = [
     }),
   },
   {
-    id: 'sidebar_collapsed_glyph',
+    id: 'sidebar_collapsed_toggle',
     url: '/chat',
     viewport: { width: 1280, height: 800 },
     theme: 'light',
@@ -386,54 +386,45 @@ const SCENES = [
     conversations: CONVERSATIONS.slice(0, 3),
     probe: () => {
       const rail = document.querySelector('[aria-label="侧栏"]')
-      // 只统计导轨内的品牌资产：空态正中还有一枚品牌图形标，属于正文而非导航标识。
-      const visible = [...(rail?.querySelectorAll('img[data-brand-asset]') ?? [])].filter(
-        (img) => getComputedStyle(img).display !== 'none',
+      const railBox = rail?.getBoundingClientRect()
+      // 折叠态与原型一致：导轨里不放品牌资产，只有一颗「展开侧边栏」开关，居中且与展开态同中心线。
+      // 父级 display:none 不会改掉子 img 的 computed display，所以按实际盒宽判可见。
+      const brandAssets = [...(rail?.querySelectorAll('img[data-brand-asset]') ?? [])].filter(
+        (img) => img.getBoundingClientRect().width > 0,
       )
-      const rect = visible[0]?.getBoundingClientRect()
-      const brandLink = rail?.querySelector('div > a')
-      // 折叠后展开入口已搬到主内容区顶部栏，导轨内不再放按钮。
-      const toggle = document.querySelector('header button[aria-label="展开侧栏"]')
-      const brandBox = brandLink?.getBoundingClientRect()
-      const toggleBox = toggle?.getBoundingClientRect()
-      // 导轨里品牌链接与折叠按钮必须都还有真实可点面积，且两个盒子不得相交。
-      const intersects =
-        brandBox && toggleBox
-          ? !(
-              brandBox.right <= toggleBox.left ||
-              toggleBox.right <= brandBox.left ||
-              brandBox.bottom <= toggleBox.top ||
-              toggleBox.bottom <= brandBox.top
-            )
-          : null
+      const toggle = rail?.querySelector('button[aria-label="展开侧边栏"]')
+      const box = toggle?.getBoundingClientRect()
+      const paths = [...(toggle?.querySelectorAll('path') ?? [])].map(
+        (path) => path.getAttribute('d') ?? '',
+      )
+      const headerBox = document.querySelector('header')?.getBoundingClientRect()
       return {
-        railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : null,
-        visibleCount: visible.length,
-        variant: visible[0]?.getAttribute('data-brand-variant') ?? null,
-        loaded: visible.every((img) => img.complete && img.naturalWidth === 64),
-        box: rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : null,
-        brandWidth: brandBox ? Math.round(brandBox.width) : 0,
+        railWidth: railBox ? Math.round(railBox.width) : null,
+        brandAssets: brandAssets.length,
         toggleLabel: toggle?.getAttribute('aria-label') ?? null,
-        toggleInTopbar: Boolean(
-          toggleBox &&
-          toggleBox.top < 56 &&
-          toggleBox.left >= (rail?.getBoundingClientRect().right ?? 0),
+        mirroredIcon: paths.includes('M15 3v18'),
+        toggleSize: box ? `${Math.round(box.width)}x${Math.round(box.height)}` : null,
+        toggleCenterY: box ? Math.round(box.top + box.height / 2) : null,
+        topbarCentreY: headerBox ? Math.round(headerBox.top + headerBox.height / 2) : null,
+        toggleCentered: Boolean(
+          box &&
+            railBox &&
+            Math.abs(box.left + box.width / 2 - (railBox.left + railBox.width / 2)) <= 1,
         ),
-        railHasButton: Boolean(rail?.firstElementChild?.querySelector('button')),
-        intersects,
+        topbarToggle: Boolean(document.querySelector('header button[aria-label="展开侧边栏"]')),
         overflows: rail ? rail.scrollWidth > rail.clientWidth + 1 : null,
       }
     },
     assertions: (probe) => ({
       rail: probe.railWidth === 64,
-      oneAsset: probe.visibleCount === 1,
-      glyph: probe.variant === 'glyph',
-      loaded: probe.loaded,
-      sized: probe.box === '24x24',
-      brandClickable: probe.brandWidth >= 24,
-      expandInTopbar: probe.toggleLabel === '展开侧栏' && probe.toggleInTopbar === true,
-      railNoButton: probe.railHasButton === false,
-      noOverlap: probe.intersects === false,
+      noBrandInRail: probe.brandAssets === 0,
+      toggleInRail: probe.toggleLabel === '展开侧边栏',
+      mirroredIcon: probe.mirroredIcon === true,
+      toggleSized: probe.toggleSize === '36x36',
+      toggleOnTopbarCentre:
+        probe.toggleCenterY !== null && probe.toggleCenterY === probe.topbarCentreY,
+      toggleCentered: probe.toggleCentered === true,
+      noTopbarToggle: probe.topbarToggle === false,
       noOverflow: probe.overflows === false,
     }),
   },

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * 侧栏开关：单入口、镜像图标、折叠前后左右对称的浏览器证据。
+ * 侧栏开关：双态镜像、同一颗逻辑、窄屏两处同态的浏览器证据。
  *
- * 判据（与组件规范 §2.1 一致）：
- *   1. 全站只有一颗侧栏开关，桌面展开时在侧栏头，折叠后落到主内容顶栏左上；
- *   2. 展开态图标 panel-left（竖线 x=9），折叠态图标 panel-right（竖线 x=15），左右镜像；
- *   3. 两态同尺寸（36×36）、同垂直中心线（±1px）、到分隔线等距（各 16px，±1px）；
- *   4. 窄屏只剩这一颗（panel-left，打开抽屉），顶栏不再有三横线汉堡按钮。
+ * 判据（与原型 2026-12-28 版一致）：
+ *   1. 桌面只有侧栏头这一颗：展开态「收起侧边栏」panel-left，折叠态镜像成「展开侧边栏」panel-right；
+ *   2. 两态同尺寸（36×36）、同垂直中心线（±1px）；折叠态导轨里不放品牌，开关水平居中；
+ *   3. 窄屏是同一颗逻辑的第二实例：顶栏 + 抽屉头两处同名同态，
+ *      关态「打开导航」panel-right、开态「关闭导航」panel-left-close，点击任一处分两处一起镜像；
+ *   4. 顶栏不再有三横线汉堡按钮。
  *
  * 运行前：
  *   cd apps/web && ../../node_modules/.bin/vite build
@@ -26,10 +27,6 @@ const { chromium } = requireWeb('@playwright/test')
 const BASE = process.env.CAPTURE_BASE || 'http://127.0.0.1:5199'
 const EXEC =
   '/home/user/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell'
-
-const HAMBURGER = 'M4 6h16M4 12h16M4 18h16'
-const PANEL_LEFT_LINE = 'M9 3v18'
-const PANEL_RIGHT_LINE = 'M15 3v18'
 
 const USER = {
   id: 'user-1',
@@ -75,7 +72,9 @@ const TOGGLE_PROBE = () => {
   const mainCol = document.querySelector('header')?.parentElement
   const mainLeft = mainCol ? mainCol.getBoundingClientRect().left : 0
   const buttons = [...document.querySelectorAll('button[aria-label]')].filter((button) =>
-    ['收起侧栏', '展开侧栏', '打开导航菜单'].includes(button.getAttribute('aria-label') ?? ''),
+    ['收起侧边栏', '展开侧边栏', '打开导航', '关闭导航'].includes(
+      button.getAttribute('aria-label') ?? '',
+    ),
   )
   const describe = (button) => {
     const box = button.getBoundingClientRect()
@@ -161,13 +160,13 @@ async function main() {
     await context.close()
   }
 
-  const expandedToggle = expanded.toggles.find((toggle) => toggle.label === '收起侧栏')
-  const collapsedToggle = collapsed.toggles.find((toggle) => toggle.label === '展开侧栏')
+  const expandedToggle = expanded.toggles.find((toggle) => toggle.label === '收起侧边栏')
+  const collapsedToggle = collapsed.toggles.find((toggle) => toggle.label === '展开侧边栏')
 
-  record('expanded state keeps a single collapse control', expanded.toggles.length === 1, {
+  record('desktop expanded keeps a single collapse control', expanded.toggles.length === 1, {
     labels: expanded.toggles.map((toggle) => toggle.label),
   })
-  record('collapsed state keeps a single expand control', collapsed.toggles.length === 1, {
+  record('desktop collapsed keeps a single expand control', collapsed.toggles.length === 1, {
     labels: collapsed.toggles.map((toggle) => toggle.label),
   })
   record(
@@ -195,17 +194,15 @@ async function main() {
     { expanded: expandedToggle?.centerY, collapsed: collapsedToggle?.centerY },
   )
   record(
-    'both states sit equidistant from the divider',
-    Math.abs(
-      (expandedToggle?.insetFromRailRight ?? 0) - (collapsedToggle?.insetFromMainLeft ?? 999),
-    ) <= 1,
-    {
-      note: '侧栏右缘含 1px 分隔线，所以 17 与 16 是同一个 16px 视觉内缩',
-      expandedInset: expandedToggle?.insetFromRailRight,
-      collapsedInset: collapsedToggle?.insetFromMainLeft,
-      railRight: collapsed.railRight,
-      mainLeft: collapsed.mainLeft,
-    },
+    'collapsed toggle sits centred in the 64px rail',
+    (collapsed.railWidth ?? 0) === 64 &&
+      Math.abs((collapsedToggle?.centerX ?? 0) - (collapsed.railWidth ?? 0) / 2) <= 1,
+    { centreX: collapsedToggle?.centerX, railWidth: collapsed.railWidth },
+  )
+  record(
+    'collapsed toggle stays inside the rail',
+    (collapsedToggle?.rectLeft ?? 0) >= 0 && (collapsedToggle?.rectLeft ?? 0) < collapsed.railRight,
+    { rectLeft: collapsedToggle?.rectLeft, railRight: collapsed.railRight },
   )
   record(
     'no hamburger glyph on desktop',
@@ -230,34 +227,51 @@ async function main() {
       clip: { x: 0, y: 0, width: 390, height: 120 },
     })
     const mobile = await page.evaluate(TOGGLE_PROBE)
-    const toggle = mobile.toggles[0]
     record(
-      'compact width keeps one panel toggle and drops the hamburger',
-      mobile.toggles.length === 1 &&
-        toggle?.label === '打开导航菜单' &&
+      'compact width shows the same toggle twice (topbar + drawer head)',
+      mobile.toggles.length === 2 &&
+        mobile.toggles.every((toggle) => toggle.label === '打开导航') &&
         mobile.hamburgerCount === 0,
       { labels: mobile.toggles.map((entry) => entry.label), hamburger: mobile.hamburgerCount },
     )
-    record('compact toggle uses the panel-left icon', Boolean(toggle?.panelLeft), {
-      panelLeft: toggle?.panelLeft,
-      panelRight: toggle?.panelRight,
-    })
+    record(
+      'compact closed state uses the panel-right icon',
+      mobile.toggles.length === 2 && mobile.toggles.every((toggle) => toggle.panelRight),
+      {
+        icons: mobile.toggles.map((toggle) => ({
+          left: toggle.panelLeft,
+          right: toggle.panelRight,
+        })),
+      },
+    )
     record('compact width has no horizontal overflow', !mobile.overflowX, {
       overflowX: mobile.overflowX,
     })
 
-    await page.click('button[aria-label="打开导航菜单"]')
+    await page.click('header button[aria-label="打开导航"]')
     await page.waitForTimeout(350)
     await page.screenshot({ path: join(OUT, 'mobile_drawer_open_light.png') })
-    const drawer = await page.evaluate(() => ({
-      closeVisible: Boolean(document.querySelector('button[aria-label="关闭导航菜单"]')),
-      expanded: document
-        .querySelector('button[aria-label="打开导航菜单"]')
-        ?.getAttribute('aria-expanded'),
-    }))
+    const drawer = await page.evaluate(() => {
+      const labels = [...document.querySelectorAll('button[aria-label]')]
+        .map((button) => button.getAttribute('aria-label'))
+        .filter((label) => label === '打开导航' || label === '关闭导航' || label === '关闭导航菜单')
+      const toggles = [...document.querySelectorAll('button[aria-label="关闭导航"]')]
+      const paths = toggles.map((toggle) =>
+        [...toggle.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? ''),
+      )
+      return {
+        labels,
+        closeToggles: toggles.length,
+        allClosedIcons: paths.every((list) => list.includes('m16 15-3-3 3-3')),
+        expanded: toggles.map((toggle) => toggle.getAttribute('aria-expanded')),
+      }
+    })
     record(
-      'compact toggle opens the drawer and reports expansion',
-      drawer.closeVisible && drawer.expanded === 'true',
+      'both instances flip to the close state together',
+      drawer.closeToggles === 2 &&
+        drawer.labels.includes('关闭导航菜单') &&
+        drawer.allClosedIcons &&
+        drawer.expanded.every((value) => value === 'true'),
       drawer,
     )
     await context.close()
