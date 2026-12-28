@@ -16,9 +16,10 @@
     "composer_attachments",
     "icon_states",
     "nav_toggle",
-    "copy_noise"
+    "copy_noise",
+    "components"
   ],
-  "generated_at": "2026-12-28T13:18:40.276Z",
+  "generated_at": "2026-12-28T15:01:34.540Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -1165,6 +1166,126 @@
       "signature_kind": "human",
       "signed_by": "产品负责人",
       "signed_at": "2026-12-27"
+    },
+    {
+      "path": "components/button_states.png",
+      "sha256": "e3cedfce0f2f171c900dbbba7fbc8ad80c3e04eac1e8c765b6bd453473dd8a5c",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/button_variants.png",
+      "sha256": "a2e767b81ff8514d356ca0e64cf8c668f58b10157441482dd9d85594eab59146",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/card_states.png",
+      "sha256": "b758b808a233efb7fa79e5e3b65b2cff67634fa6296a3aba5a98df4814feb3a1",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/dark_theme_panel.png",
+      "sha256": "b5100ad7fe964da7d90db744818318e43a195d726ea39de1168dfc1ce7fcb278",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/icon_button_states.png",
+      "sha256": "5f6fefc68732b8093351bc588bd9703133627956aee8aa3fae67ee8edcd266b9",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/input_families.png",
+      "sha256": "d6b6270360b1bfbb8037ea08d029406975434f4dbd0eea6cf3d870d210769cfd",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/input_states.png",
+      "sha256": "81e9eae3b381b5555d62a7e9954f6b18799b2946d8ebb3366ad4cbd6f6286b64",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/list_item_states.png",
+      "sha256": "eb45a6e8c89bf7d66ece52543c2c1438a19ed794b50976ee5bced0b46027b02e",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/modal_shell_states.png",
+      "sha256": "5c7950dbb3b71312614b146bc7df2b9e911602c81300aa2ec068aae34d9521b5",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
+    },
+    {
+      "path": "components/table_row_states.png",
+      "sha256": "9999c1e87e176bb5ab33fd1b98de47087cb9e2edcdea127d1255908c5ef992d5",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "captured_at": "2026-12-28",
+      "captured_by": "agent",
+      "status": "signed",
+      "signature_kind": "human",
+      "signed_by": "产品负责人",
+      "signed_at": "2026-12-28"
     }
   ],
   "obsolete": [
@@ -1344,6 +1465,6 @@
       "marked_at": "2026-12-25"
     }
   ],
-  "signed_at": "2026-12-27",
+  "signed_at": "2026-12-28",
   "signed_by": "产品负责人"
 }

@@ -1,10 +1,10 @@
 {
-  "checked_at": "2026-12-28T13:19:40.229Z",
+  "checked_at": "2026-12-28T15:15:05.708Z",
   "checker": "scripts/machine_check_visual_baselines.mjs",
-  "manifest_generated_at": "2026-12-28T13:18:40.276Z",
-  "human_signed": 82,
-  "total": 95,
-  "passed": 95,
+  "manifest_generated_at": "2026-12-28T15:01:34.540Z",
+  "human_signed": 92,
+  "total": 105,
+  "passed": 105,
   "failed": 0,
   "criteria": [
     "文件存在且可读",
@@ -16,6 +16,10 @@
     "全部条目之间不得有同字节重复"
   ],
   "groups": {
+    "components": {
+      "total": 10,
+      "failed": 0
+    },
     "composer_attachments": {
       "total": 11,
       "failed": 0
@@ -1004,6 +1008,106 @@
     },
     {
       "path": "copy_noise/workspace_todo_drawer_light.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/button_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/button_variants.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/card_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/dark_theme_panel.png",
+      "viewport": "1440x900@2x",
+      "theme": "dark",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/icon_button_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/input_families.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/input_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/list_item_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/modal_shell_states.png",
+      "viewport": "1440x900@2x",
+      "theme": "light",
+      "signed_by": "产品负责人",
+      "signature_kind": "human",
+      "pixels": "2880x1800",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "path": "components/table_row_states.png",
       "viewport": "1440x900@2x",
       "theme": "light",
       "signed_by": "产品负责人",

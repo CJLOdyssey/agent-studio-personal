@@ -1,0 +1,52 @@
+{
+  "button_variants.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "button_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "icon_button_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "input_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "input_families.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "list_item_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "card_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "modal_shell_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "table_row_states.png": {
+    "viewport": "1440x900@2x",
+    "theme": "light",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  },
+  "dark_theme_panel.png": {
+    "viewport": "1440x900@2x",
+    "theme": "dark",
+    "source": "apps/web/src/showcase/component_showcase.showcase.tsx（Vitest 浏览器模式 toMatchScreenshot）"
+  }
+}

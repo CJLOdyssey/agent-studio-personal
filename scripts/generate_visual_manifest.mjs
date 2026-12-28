@@ -37,6 +37,7 @@ const SCOPE = [
   'icon_states',
   'nav_toggle',
   'copy_noise',
+  'components',
 ]
 
 /** 已作废、不得再当 golden 的基线 */

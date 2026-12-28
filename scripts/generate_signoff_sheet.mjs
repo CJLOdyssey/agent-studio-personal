@@ -32,6 +32,8 @@ const SCOPE_NOTE = {
   icon_states: '图标静 / 悬停 / 按下三态与配对色',
   copy_noise: '常驻说明文案清理后的页面留白',
   nav_toggle: '侧栏折叠入口与抽屉的桌面 / 窄屏形态',
+  components:
+    '组件层 Showcase：按钮 / 图标按钮 / 输入框 / 列表项 / 卡片 / 弹窗外壳 / 表格行的组合态与暗色',
 }
 
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))

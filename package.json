@@ -42,11 +42,14 @@
     "check:visual-pages": "node scripts/visual_pages_manifest.mjs --check",
     "visual:diff": "node scripts/visual_diff_changed.mjs",
     "visual:sync": "node scripts/visual_sync.mjs",
+    "test:visual:components": "pnpm --filter @agentstudio/web test:visual:components",
     "check:docs-layout": "node scripts/check_docs_layout.mjs",
     "check:module-mocks": "node scripts/check_duplicate_module_mocks.mjs"
   },
   "devDependencies": {
     "@types/node": "26",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
     "jsdom": "27.4.0",
     "oxlint": "1.98.0",
     "prettier": "3.10.3",

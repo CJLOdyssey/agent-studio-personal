@@ -12,5 +12,7 @@ tmp/
 .tmp-tool-results/
 *.log
 .DS_Store
+# Vitest 浏览器模式失败附件缓存（勿入库）
+.vitest/
 # TypeScript 增量编译缓存（--incremental，勿入库）
 *.tsbuildinfo
