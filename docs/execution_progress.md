@@ -710,3 +710,33 @@
 | 判定为必要、未删 | `scripts/` 62 个脚本全部被 `package.json`/CI/文档引用；`docs/visual_baselines` 36 个子目录中 35 个有正文引用，6 组内容相同的截图分属不同批次证据且各自被引用；`docs/audit_phantom_config` 9 份为现行配置不成立审计台账 |
 | 孤儿证据回填 | `docs/visual_baselines/cascade_layers/`（8 张截图 + `capture_results.json`，P1 层叠换代采集产物，生成脚本 `scripts/cascade_layer_capture.mjs`）此前无任何正文引用，本轮在台账登记路径，不再孤儿 |
 | 校验 | `git status` 干净；`check:docs-layout` 通过（索引仍覆盖 45 份 Markdown）；`check:module-mocks` 通过 |
+
+## 第十六轮：原型截图退出视觉基线 + 项目基线实时同步（2026-12-28）
+
+用户口径：**项目的视觉基线要实时同步，原型不要进基线**。据此做两件事，并把机制写进守卫与 CI，不靠人记得。
+
+### 1. 原型截图退出基线（98 张出库）
+
+| 项 | 处理 |
+| --- | --- |
+| 出库范围 | `docs/visual_baselines` 下 `prototype_*.png` 共 98 张（12M），分布于 agents / agent_trial_notifications / artifacts / m2_07 / m2_08 / m3_04 / m3_07 / m3_08 / m3_09 / m5_02 / resources / scheduled_tasks / workspace 13 个目录；每个目录删后仍有生产截图，无空目录 |
+| 采集脚本落盘 | 13 个脚本的原型截图改写 `tmp/prototype_screens/<suite>/`（`PROTOTYPE_SCREENS_OUT` 可覆盖），生产截图路径不变：`agents_visual_capture`、`chat_citations_visual_capture`、`resources_visual_capture`、`workspace_todos_e2e`、`kb_search_result_visual_capture`、`kb_search_config_visual_capture`、`artifacts_e2e`、`agent_trial_notifications_e2e`、`scheduled_tasks_e2e`、`m3_04_visual_capture`（`shot()` 按 name 前缀分流）、`workspace_prototype_regression_e2e`（同）、`m5_02_visual_a11y_audit`（prototype_usage 段）、`prototype_citations_capture`（OUT 整体改 tmp）；全部 `node --check` 通过 |
+| 采集结果清理 | 13 个 `capture_results.json` / `e2e_results.json` / `audit_results.json` 内指向已删图的条目清空（含 `m2_08` 48→0、`resources` 11→0、`m3_09` 11→0，以及 `scheduled_tasks` 里藏在 `evidence` 字符串数组内的 4 个名字）；`m3_09/prototype_capture_results.json` 整份删除；清单生成器 `generate_visual_manifest.mjs` 与 `manifest.json` 的 8 条原型作废条目移除（obsolete 43→35，重建后 entries 95 条全部签署） |
+| 文档改指向 | `m2_07` / `m2_08` 两份对照报告：表头改「原型（现场生成，不入库）」，15 处真链接降为纯文件名（不再断链），第 2 节加口径说明；7 篇 `docs/archive` 报告加一行注记（正文历史记录保留，不改写事实） |
+| 防回潮守卫 | `scripts/check_docs_layout.mjs` 新增规则 7：`docs/visual_baselines` 下出现 `prototype_*.png` 即红。负向探针：放一张 `prototype_probe.png` → 红，删掉 → 绿 |
+
+### 2. 项目基线实时同步（golden ≡ HEAD 渲染）
+
+| 项 | 处理 |
+| --- | --- |
+| 缺口 | 原 CI 只做 base-vs-head 同机差分，没人校验 `docs/visual_baselines/pages` 里的 golden 是否等于当前 HEAD 的渲染——golden 靠人记得重采，会静默滞后（本轮即发现 12-27 的静态快照与 12-28 的实现改动之间无校验） |
+| 校验入口 | `scripts/visual_diff_changed.mjs` 新增 `--actual <dir>`：不采集、直接拿一段已有截图与 golden 比对（同源检查在 `--actual` 下跳过，改由放宽阈值吸收跨环境字形差异）；`missing-actual` 计入失败 |
+| CI 门禁 | `.github/workflows/ci.yml` 的 `visual-diff` 在 `Capture current commit` 之后新增 `Verify golden matches current rendering`：`--actual tmp/visual_diff/head --threshold 0.005 --tolerance 24`，结构级漂移即红；精确比对仍由 base-vs-head 负责 |
+| 一条命令 | `pnpm run visual:sync` → `scripts/visual_sync.mjs`：构建 → 起 preview → 全屏重采 → 与同步前 golden 逐张出差异摘要与差异图（`tmp/visual_sync/`）→ `visual_pages_manifest --accept` 登记。前端渲染改动必须同批跑 |
+| 验证 | 自比（`--actual docs/visual_baselines/pages --screens chat`）3 张 ratio 0.000% 退出 0；负向探针（把 knowledge_1440 冒充 chat_1440）ratio 2.949% → 退出 1 |
+
+### 3. 边界与未决
+
+- 视觉改动仍需用户拍板：`visual:sync` 只负责让 golden 等于 HEAD，改前/改后图仍要给人过目后再提交（口径 ③）。
+- 跨环境差异用 0.5% / 24 容差兜底；若 CI 出现稳定假红，先查是否字体或浏览器戳变化，不放宽到失去拦截力。
+- 原型 12-28 的全局壳双向 toggle 与镜像图标**尚未回流到实现**（`apps/web/src/components/layout/app_shell.tsx:373-388` 仍是单向 `setMobileOpen(true)` + `panel-left`），属下一批待办。
