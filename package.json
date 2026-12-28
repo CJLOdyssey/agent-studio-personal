@@ -18,7 +18,7 @@
     "check:process-references": "node scripts/check_process_references.mjs",
     "check:commit-message": "node scripts/check_commit_message.mjs",
     "check:ac-traceability": "node scripts/check_ac_traceability.mjs",
-    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast && pnpm run check:visual-pages && node scripts/generate_signoff_sheet.mjs --check",
+    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast && pnpm run check:visual-pages && node scripts/generate_signoff_sheet.mjs --check && pnpm run check:docs-layout",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "vitest run",
@@ -40,7 +40,8 @@
     "visual:pages:capture": "node scripts/visual_pages_capture.mjs",
     "visual:pages:manifest": "node scripts/visual_pages_manifest.mjs",
     "check:visual-pages": "node scripts/visual_pages_manifest.mjs --check",
-    "visual:diff": "node scripts/visual_diff_changed.mjs"
+    "visual:diff": "node scripts/visual_diff_changed.mjs",
+    "check:docs-layout": "node scripts/check_docs_layout.mjs"
   },
   "devDependencies": {
     "@types/node": "26",

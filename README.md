@@ -4,7 +4,7 @@
 
 ## 文档入口
 
-- 完整开发前文档包：[`docs/README.md`](docs/README.md)（37 个文件）
+- 完整开发前文档包：[`docs/README.md`](docs/README.md)（45 份规范 Markdown + 5 个数据资产）
 - AI 自主执行提示词：[`docs/ai_execution_prompt.md`](docs/ai_execution_prompt.md)（E01）
 - 执行进度账本：[`docs/execution_progress.md`](docs/execution_progress.md)（E02）
 - 任务拆分与验收标准：[`docs/task_breakdown.md`](docs/task_breakdown.md)（E03，M0–M5 共 75 项）
@@ -12,6 +12,24 @@
 - 项目计划：[`docs/project_plan.md`](docs/project_plan.md)（N01）
 - Git 规范：[`docs/git_conventions.md`](docs/git_conventions.md)
 - 代码注释与命名规范：[`docs/code_comment_conventions.md`](docs/code_comment_conventions.md)
+
+## 目录结构
+
+| 路径                  | 职责         | 说明                                                                                                            |
+| --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `apps/api/`           | 后端 API     | Fastify 路由、服务、鉴权、数据库迁移与调度入口                                                                  |
+| `apps/web/`           | 前端         | React 页面与组件、样式、设计令牌产物                                                                            |
+| `apps/worker/`        | 后台任务     | 文档解析、嵌入入库、定时任务执行与数据清理                                                                      |
+| `apps/tool-runner/`   | 沙箱执行器   | 工具代码在 gVisor 隔离环境内运行                                                                                |
+| `packages/contracts/` | 共享契约     | 由 OpenAPI 生成的类型与前后端共用常量                                                                           |
+| `packages/platform/`  | 平台基础库   | 配置、日志、出站请求与通用工具函数                                                                              |
+| `docs/`               | 规范与证据   | 现行规范与契约在根目录；`docs/prototype/` 原型基线、`docs/visual_baselines/` 视觉证据、`docs/archive/` 过程归档 |
+| `scripts/`            | 仓库级脚本   | 守卫、校验、截图采集与改动验证                                                                                  |
+| `tests/`              | 跨包测试资产 | RAG 黄金样本与评测运行器                                                                                        |
+| `tmp/`                | 一次性产物   | 截图、调试脚本、临时补丁，不入库                                                                                |
+| `.github/`            | 持续集成     | 质量门禁、真实依赖集成、浏览器 E2E 工作流                                                                       |
+
+新增目录须同时登记到本表；新建目录与文件统一 `lower_case_with_underscores`（仅字母、数字、下划线）。
 
 ## 开发约定
 
