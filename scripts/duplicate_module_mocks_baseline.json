@@ -1,0 +1,31 @@
+{
+  "note": "关闭隔离时同一模块被多文件内联 mock 会实例错配；下列为存量债务，新增即失败。收敛一处后可用 --write-baseline 收窄。",
+  "modules": {
+    "apps/web/src/api/endpoints": [
+      "apps/web/src/auth_pages.test.tsx",
+      "apps/web/src/components/layout/app_shell.test.tsx",
+      "apps/web/src/features/agents/agents_pages.test.tsx",
+      "apps/web/src/features/chat/citation_list.test.tsx",
+      "apps/web/src/features/knowledge/knowledge_pages.test.tsx",
+      "apps/web/src/features/resources/resources_pages.test.tsx",
+      "apps/web/src/features/resources/tool_mcp_actions.test.tsx",
+      "apps/web/src/features/resources/tool_mcp_resources_pages.test.tsx",
+      "apps/web/src/features/usage/usage_page.test.tsx",
+      "apps/web/src/features/workspace/project_detail_page.test.tsx",
+      "apps/web/src/features/workspace/todo_modal.test.tsx",
+      "apps/web/src/features/workspace/workspace_page.test.tsx",
+      "apps/web/src/pages/audit_page.test.tsx",
+      "apps/web/src/pages/pending_deletion_page.test.tsx",
+      "apps/web/src/pages/settings_account.test.tsx",
+      "apps/web/src/pages/settings_job_recovery.test.tsx"
+    ],
+    "apps/web/src/auth_context": [
+      "apps/web/src/auth_pages.test.tsx",
+      "apps/web/src/components/layout/app_shell.test.tsx",
+      "apps/web/src/features/usage/usage_page.test.tsx",
+      "apps/web/src/pages/pending_deletion_page.test.tsx",
+      "apps/web/src/pages/settings_account.test.tsx",
+      "apps/web/src/pages/settings_job_recovery.test.tsx"
+    ]
+  }
+}

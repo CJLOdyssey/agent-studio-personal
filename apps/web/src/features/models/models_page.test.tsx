@@ -18,21 +18,17 @@ import {
   makeUsage,
   qwenChatModel,
   qwenProvider,
-  testUser,
 } from '../../test/test_fixtures'
 
-vi.mock('../../auth_context', () => ({
-  useAuth: () => ({
-    status: 'authenticated',
-    user: testUser,
-    completeLogin: vi.fn(),
-    logout: vi.fn().mockResolvedValue(undefined),
-  }),
-}))
+// 与另一个 models 测试共用同一批替身，避免关闭隔离运行时的实例错配。
+vi.mock('../../auth_context', async () => {
+  const { authContextMock } = await import('../../test/models_test_doubles')
+  return authContextMock
+})
 
 // 单例替身：与同目录其它 models 测试共用同一批 vi.fn，避免关隔离运行时实例错配。
 vi.mock('../../api/endpoints', async () => {
-  const { modelsApiMock, settingsApiMock } = await import('../../test/models_api_mocks')
+  const { modelsApiMock, settingsApiMock } = await import('../../test/models_test_doubles')
   return { modelsApi: modelsApiMock, settingsApi: settingsApiMock }
 })
 

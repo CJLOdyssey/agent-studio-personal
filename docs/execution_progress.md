@@ -672,3 +672,16 @@
 | 根因 | 两个文件都对 `../../api/endpoints` 注册 mock factory；关闭隔离时同一模块图被复用，第二次注册生成新的 `vi.fn` 实例，而已经加载的组件仍持有旧实例，于是 `mockResolvedValue` 全部写在组件不读的那份替身上 |
 | 修复 | 新增 `apps/web/src/test/models_api_mocks.ts` 提供单例 API 替身；两文件的 endpoints mock 改为异步 factory 从该模块取同一批 `vi.fn`，用例体与断言零改动；替身显式标注 `Record<string, Mock>`（否则 tsc 报推断类型引用 vitest 内部 Procedure 不可移植） |
 | 验证 | 默认隔离口径 19/19；关闭隔离连跑两次 19/19；`apps/web` 全量 69 个文件 637 例通过；`verify_changed` 四步（prettier / oxlint / tsc web / 定向测试）全绿 |
+
+## 12-28 第十三轮：重复内联模块替身守卫（防 #138 复发）
+
+| 项 | 内容 |
+| --- | --- |
+| 触发 | 用户对“是否加守卫”答复「加上」；目标是禁止同类故障（同模块被多测试文件内联 mock，关隔离时替身实例错配）以新代码回潮 |
+| 现状盘点 | 全仓 `vi.mock` 扫描发现存量债务 2 个模块 / 22 处内联：`api/endpoints` 16 个文件、`auth_context` 6 个文件（models 两文件本轮已收敛，不再计入） |
+| 做法 | 新增 `scripts/check_duplicate_module_mocks.mjs` + `scripts/duplicate_module_mocks_baseline.json`：只对基线外新增内联报红，存量登记不阻塞；`--write-baseline` 用于收敛后收窄清单；串入 `check:conventions`（`pnpm run check:module-mocks`） |
+| 负向探针 | 临时新增 `features/chat/zz_probe_guard.test.tsx` 内联 mock `api/endpoints` → 守卫红并点名该文件（17 个文件） → 删除后复跑通过 |
+| 同时收敛 | `apps/web/src/test/models_api_mocks.ts` 改名 `models_test_doubles.ts`，增加 `authContextMock`，models 两文件的 `auth_context` mock 也改为异步 factory 引用共享替身，对外依赖全部单例化 |
+| 验证 | 默认隔离 19/19、关隔离 19/19；`verify_changed` 五步全绿（prettier / oxlint / tsc web / 定向测试 / node --check）；`check:docs-layout` 通过；`check:module-mocks` 通过 |
+
+存量债务处理口径：22 处内联不要求一次性重构（会动 16 个测试文件，风险与收益不成比例），守卫保证不再增加；后续收哪一个模块的债务，就同步跑一次 `--write-baseline` 把清单收窄。
