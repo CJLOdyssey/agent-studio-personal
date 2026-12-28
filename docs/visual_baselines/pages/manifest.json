@@ -41,8 +41,7 @@
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27",
-      "byte_jitter": 0
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "chat_390.png",
@@ -133,8 +132,7 @@
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27",
-      "byte_jitter": 0
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "knowledge_1440.png",
@@ -143,11 +141,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "dbeb994fd30d49bdb3ffee133e253104e899f1cb63ce100e06a3b919a066a983",
+      "sha256": "cea40561322d36aba0c5fb9eff9fcbc70eb277d8fbdebdbfa2b0cc3590d07e92",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "校正采集源：知识库三张回到无 letter-spacing 实验样式的画面；chat_1024/agents_390/models_1440 仅有 1 个像素通道差 1，按 byte_jitter 登记",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_at": "2026-12-28"
     },
     {
       "path": "knowledge_1024.png",
@@ -156,11 +154,11 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "43004779b0af19817d747bb88bf907cd249542da88d1416dc741e3590f472271",
+      "sha256": "b8eb09851432a4243403eb51e6f3449cd74dc828538c8e4f3de89781590fe6db",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "校正采集源：知识库三张回到无 letter-spacing 实验样式的画面；chat_1024/agents_390/models_1440 仅有 1 个像素通道差 1，按 byte_jitter 登记",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_at": "2026-12-28"
     },
     {
       "path": "knowledge_390.png",
@@ -169,11 +167,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "7a884b966a9e26e9c96554cba06f73df6d468e37892a9d6941a70fd22d983a7d",
+      "sha256": "b30ce442551718f95a3da760e2a86ef56386d852d50d2cad0b31764427dbb571",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "校正采集源：知识库三张回到无 letter-spacing 实验样式的画面；chat_1024/agents_390/models_1440 仅有 1 个像素通道差 1，按 byte_jitter 登记",
-      "accepted_at": "2026-12-27"
+      "accepted_by": "知识库列表按用户点名的去冗余项移除新建下拉箭头，三档其余像素未变（1440 0.27% / 1024 0.16% / 390 1.15% 全部落在右上按钮）",
+      "accepted_at": "2026-12-28"
     },
     {
       "path": "resources_1440.png",
@@ -225,8 +223,7 @@
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27",
-      "byte_jitter": 0
+      "accepted_at": "2026-12-27"
     },
     {
       "path": "models_1024.png",
