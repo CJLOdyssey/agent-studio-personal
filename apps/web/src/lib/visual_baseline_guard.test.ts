@@ -113,7 +113,7 @@ describe('视觉基线清单', () => {
       expect(item.marked_at, item.path).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(manifest.entries.some((entry) => entry.path === item.path)).toBe(false)
       expect(
-        scopeDirs.has(item.path.split('/')[0]),
+        scopeDirs.has(item.path.split('/')[0] ?? ''),
         `${item.path} 不在签署范围 scope 内：作废登记只约束 scope 内的现行目录`,
       ).toBe(true)
       expect(existsSync(join(BASELINES, item.path)), `${item.path} 已登记作废但文件不存在`).toBe(
