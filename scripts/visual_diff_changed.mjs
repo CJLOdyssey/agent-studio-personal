@@ -44,6 +44,8 @@ const readFlag = (name, fallback) => {
 const checkOnly = args.includes('--check')
 const all = args.includes('--all')
 const captureOnly = args.includes('--capture-only')
+const allowNewStates =
+  args.includes('--allow-new-states') || process.env.VISUAL_DIFF_ALLOW_NEW_STATES === '1'
 const compareOnly = args.includes('--compare-only')
 const againstDir = readFlag('--against', null)
 const tolerance = Number(readFlag('--tolerance', '12'))
@@ -65,6 +67,15 @@ function resolveBase() {
 }
 
 const registry = loadRegistry()
+const baseStateNames = (() => {
+  if (!allowNewStates) return new Set()
+  try {
+    const raw = git('show', `${resolveBase()}:docs/visual_baselines/pages/screens.json`)
+    return new Set((JSON.parse(raw).states ?? []).map((state) => state.name))
+  } catch {
+    return new Set()
+  }
+})()
 const explicitScreens = (readFlag('--screens', '') ?? '')
   .split(',')
   .map((item) => item.trim())
@@ -267,7 +278,7 @@ try {
       console.log(`  ${target.name.padEnd(32)} 缺已有截图 ${file}，按失败处理`)
       continue
     }
-    const { layout, errors } = actualOverride
+    let { layout, errors } = actualOverride
       ? { layout: { scrollWidth: 0, innerWidth: 0 }, errors: [] }
       : target.kind === 'state'
         ? await captureState(
@@ -278,6 +289,20 @@ try {
             file,
           )
         : await captureScreen(browser, target, target.width, target.height, file)
+    // 基线段采集时，本次新增的关键态在旧实现里还没有对应元素，目标态必然等待超时。
+    // 这类错误由“当前提交已登记 golden”承担签署，不让基线旧页面把它刷成假红。
+    if (
+      captureOnly &&
+      allowNewStates &&
+      target.kind === 'state' &&
+      !baseStateNames.has(target.state) &&
+      errors.length
+    ) {
+      console.log(
+        `    基线段未注册 ${target.state}，忽略旧实现缺少目标元素的错误：${errors.join('；')}`,
+      )
+      errors = []
+    }
     if (captureOnly) {
       const overflow = layout.scrollWidth > layout.innerWidth + 1
       results.push({
