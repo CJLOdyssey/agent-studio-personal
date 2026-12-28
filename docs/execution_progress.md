@@ -700,3 +700,13 @@
 | 验证（关隔离口径，分目录） | models 19/19、chat 45/45、workspace 17/17、pages 8/8、knowledge 22/22、resources 25/25 |
 
 关隔离全量仍有 12 例失败（pages 三文件 + app_shell），根因不是本次债务：`apps/web/src/auth_context.test.tsx` 必须求值真实的 `auth_context` 模块，模块一旦被真实求值并被缓存，同 worker 后续文件对它的 `vi.mock` 就不再生效（报 `useAuth must be used inside AuthProvider`）。这是 vitest `--isolate=false` 的机制边界（官方默认 `isolate: true`），CI 口径为默认隔离，不使用该开关，故不影响验收；分目录关隔离已全绿，可作为「同批文件共享替身正确」的证据。
+
+## 12-28 第十五轮：本地产物清理与孤儿证据补引用
+
+| 项 | 内容 |
+| --- | --- |
+| 已清理（可再生、不在版本管理内） | `.tmp-tool-results/`（1.6M 工具输出缓存）、`apps/web/dist`（1.6M）、`apps/api/dist`（2.7M）、`apps/{api,web,worker}/tsconfig.tsbuildinfo`、`node_modules/.vite-temp` 空目录，合计约 6.0M |
+| 保留 | `tmp/` 留作空的工作区（根 README 已登记为不随仓库检出的临时目录）；`.env`、`.env.test` 保留（本地迁移、启动与 e2e 依赖 `--env-file=.env.test`，CI 每次自行生成）；清理 `dist` 后本地起服务需先 `pnpm build` |
+| 判定为必要、未删 | `scripts/` 62 个脚本全部被 `package.json`/CI/文档引用；`docs/visual_baselines` 36 个子目录中 35 个有正文引用，6 组内容相同的截图分属不同批次证据且各自被引用；`docs/audit_phantom_config` 9 份为现行配置不成立审计台账 |
+| 孤儿证据回填 | `docs/visual_baselines/cascade_layers/`（8 张截图 + `capture_results.json`，P1 层叠换代采集产物，生成脚本 `scripts/cascade_layer_capture.mjs`）此前无任何正文引用，本轮在台账登记路径，不再孤儿 |
+| 校验 | `git status` 干净；`check:docs-layout` 通过（索引仍覆盖 45 份 Markdown）；`check:module-mocks` 通过 |
