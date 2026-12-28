@@ -106,6 +106,135 @@
       "sources": [
         "pages/audit_page"
       ]
+    },
+    {
+      "name": "chat_detail",
+      "label": "对话 · 详情",
+      "route": "/chat/:conversationId",
+      "path": "/chat/c1",
+      "sources": [
+        "features/chat/"
+      ],
+      "fixture": "chat_detail",
+      "ready": "text=帮我总结一下本季度的主要进展。"
+    },
+    {
+      "name": "project_detail",
+      "label": "项目详情",
+      "route": "/workspace/projects/:projectId",
+      "path": "/workspace/projects/p1",
+      "sources": [
+        "features/workspace/project_detail_page.tsx",
+        "features/workspace/workspace.module.css",
+        "features/workspace/workspace_utils.ts"
+      ],
+      "fixture": "project_detail",
+      "ready": "h1:has-text(\"企业知识库上线\")"
+    },
+    {
+      "name": "agent_detail",
+      "label": "智能体详情",
+      "route": "/agents/:id",
+      "path": "/agents/a1",
+      "sources": [
+        "features/agents/agent_detail_page.tsx",
+        "features/agents/agent_trial_panel.tsx",
+        "features/agents/agent_trial_panel.module.css",
+        "features/agents/use_agent_trial.ts",
+        "features/agents/agents_utils.ts",
+        "features/agents/agents.module.css"
+      ],
+      "fixture": "agent_detail",
+      "ready": "h1:has-text(\"资料整理助手\")"
+    },
+    {
+      "name": "knowledge_detail",
+      "label": "知识库 · 详情",
+      "route": "/knowledge/:id",
+      "path": "/knowledge/kb1",
+      "sources": [
+        "features/knowledge/knowledge_detail_page.tsx",
+        "features/knowledge/kb_documents_tab.tsx",
+        "features/knowledge/kb_data_card.tsx",
+        "features/knowledge/kb_info_card.tsx",
+        "features/knowledge/kb_meta_card.tsx",
+        "features/knowledge/kb_edit_dialog.tsx",
+        "features/knowledge/kb_batch_bar.tsx",
+        "features/knowledge/kb_controls.tsx",
+        "features/knowledge/kb_move_dialog.tsx",
+        "features/knowledge/doc_move_dialog.tsx",
+        "features/knowledge/doc_move_api.ts",
+        "features/knowledge/search_config_modal.tsx",
+        "features/knowledge/search_test_panel.tsx",
+        "features/knowledge/upload_documents_modal.tsx",
+        "features/knowledge/knowledge.module.css",
+        "features/knowledge/knowledge_utils.ts"
+      ],
+      "fixture": "knowledge_detail",
+      "ready": "aside[aria-label=\"知识库信息\"]"
+    },
+    {
+      "name": "login",
+      "label": "登录",
+      "route": "/login",
+      "sources": [
+        "pages/login_page.tsx"
+      ],
+      "anonymous": true,
+      "ready": "form.auth-form"
+    },
+    {
+      "name": "login_code",
+      "label": "验证码登录",
+      "route": "/login/code",
+      "sources": [
+        "pages/code_login_page.tsx"
+      ],
+      "anonymous": true,
+      "ready": "form.auth-form"
+    },
+    {
+      "name": "register",
+      "label": "注册",
+      "route": "/register",
+      "sources": [
+        "pages/register_page.tsx"
+      ],
+      "anonymous": true,
+      "ready": "form.auth-form"
+    },
+    {
+      "name": "reset_password",
+      "label": "重置密码",
+      "route": "/reset-password",
+      "sources": [
+        "pages/reset_password_page.tsx"
+      ],
+      "anonymous": true,
+      "ready": "form.auth-form"
+    },
+    {
+      "name": "legal",
+      "label": "用户协议",
+      "route": "/legal/:document",
+      "path": "/legal/terms",
+      "sources": [
+        "pages/legal_page.tsx",
+        "pages/legal_page.module.css"
+      ],
+      "anonymous": true,
+      "ready": "#legal-title"
+    },
+    {
+      "name": "pending_deletion",
+      "label": "注销冷静期",
+      "route": "/account/pending-deletion",
+      "sources": [
+        "pages/pending_deletion_page.tsx",
+        "pages/pending_deletion_page.module.css"
+      ],
+      "fixture": "pending_deletion",
+      "ready": "h1:has-text(\"账号正在等待注销\")"
     }
   ],
   "states": [

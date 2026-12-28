@@ -70,13 +70,7 @@ try {
             target.height,
             file,
           )
-        : await captureScreen(
-            browser,
-            { name: target.screen, route: target.route },
-            target.width,
-            target.height,
-            file,
-          )
+        : await captureScreen(browser, target, target.width, target.height, file)
     const overflow = layout.scrollWidth > layout.innerWidth + 1
     results.push({
       ...(target.kind === 'state'

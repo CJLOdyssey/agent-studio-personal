@@ -21,7 +21,7 @@ const REPO = new URL('../../../../', import.meta.url).pathname
 const WEB_SRC = join(REPO, 'apps/web/src')
 const PAGES_DIR = join(REPO, 'docs/visual_baselines/pages')
 
-type Screen = { name: string; route: string; sources: string[] }
+type Screen = { name: string; route: string; path?: string; sources: string[] }
 type ScreenState = {
   name: string
   label?: string
@@ -75,6 +75,17 @@ describe('visual pages registry', () => {
   it('每屏的 route 都真实存在于 app.tsx', () => {
     for (const screen of registry.screens) {
       expect(appSource, `${screen.name} 的 ${screen.route}`).toContain(`"${screen.route}"`)
+    }
+  })
+
+  it('详情屏的 path 匹配 route 的参数形态', () => {
+    for (const screen of registry.screens) {
+      if (!screen.path) continue
+      const pattern = new RegExp(`^${screen.route.replace(/:[^/]+/g, '[^/]+')}$`)
+      expect(
+        pattern.test(screen.path),
+        `${screen.name} 的 path ${screen.path} 不匹配 ${screen.route}`,
+      ).toBe(true)
     }
   })
 
@@ -202,6 +213,9 @@ describe('visual pages registry', () => {
     expect(mapped.states).toEqual(
       states.filter((state) => state.screen === 'agents').map((state) => state.name),
     )
+    const detail = map('apps/web/src/features/agents/agent_detail_page.tsx')
+    expect(detail.screens).toContain('agent_detail')
+    expect(detail.screens).toContain('agents')
   })
 
   it('浏览器二进制按版本推导，不写死缓存绝对路径', () => {

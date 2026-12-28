@@ -21,7 +21,6 @@
 | 09 视觉基线 > 历史组 > 引用剥离                          | VQ-05a   | queued  | 367 张历史图的引用方散在守卫、测试、报告                      | VQ-02b           |
 | 09 视觉基线 > 历史组 > 退场与体积收敛                    | VQ-05b   | queued  | 体积方案三选一未定（Git LFS / 按批次打包 / 只留 pages 30 张） | VQ-05a           |
 | 09 视觉基线 > 可选 > AI triage 与区域契约                | VQ-04    | queued  | 不改判定，只提 triage 效率                                    | VQ-02b           |
-| 09 视觉基线 > 页面锚层 > 屏幕覆盖 > 详情路由与认证页入册 | VQ-06    | queued  | 详情路由 4 条与认证/法务页 6 条未入屏注册表，缺默认态基线     | 无               |
 | 04 资源库 > 后端 > 模板版本写入与并发                    | #131a    | pending | 需新增 `resource_versions` 与 append 收口                     | 方案已定，见 D25 |
 | 04 资源库 > 后端 > 按版本解析与版本接口                  | #131b    | blocked | 等建表与回填落地                                              | #131a            |
 | 04 资源库 > 前端 > 绑定与升级交互                        | #131c    | blocked | 等契约与接口就绪                                              | #131b            |
@@ -51,7 +50,6 @@
 | B14  | M5-13~16 | L14    | 发布演练与上线批准     | 等 B13、人类批准       |
 | B15  | OQ-01    | L15    | 真实发信冒烟           | 等人类凭据             |
 | B16  | #120     | L16    | 取色证据落盘           | 条件触发               |
-| B17  | VQ-06    | L17    | build + 截图拍板       | 待开工                 |
 | B18  | #131b    | L18    | 定向单测 + 集成        | 等 B08                 |
 | B19  | #131c    | L19    | build + 截图拍板 + e2e | 等 B18                 |
 
@@ -59,7 +57,7 @@
 
 | 卡点       | 数量 | 涉及批次           | 出路                           |
 | ---------- | ---- | ------------------ | ------------------------------ |
-| 等一句开工 | 3    | B02、B08、B17      | 圈定批次即开工                 |
+| 等一句开工 | 2    | B02、B08           | 圈定批次即开工                 |
 | 等前置     | 3    | B04、B18、B19      | B02 → B04；B08 → B18 → B19     |
 | 等方案选择 | 1    | B05                | 体积方案三选一；另等 B04       |
 | 等人类动作 | 3    | B10、B11、B15      | 黄金集标注、预发环境、邮件凭据 |
@@ -864,3 +862,9 @@
 - **范围**：#133（06 工作台项目资料上传白名单与项目块双实现收敛）、#134（07 设置长期记忆真注入与 untrusted 边界）。
 - **实现**：`packages/contracts/src/attachments.ts` 保持白名单唯一定义处，新增 `isProjectFileExtensionAllowed` 供项目资料上传与项目服务复用，`files_validation.ts` / `projects_service.ts` 不再维护本地扩展名集合；新增 `packages/contracts/src/prompt_context.ts`，把 `buildProjectContextBlock` 与 `escapeUntrustedBoundary` 收敛为唯一实现，API `project_context.ts` 重导出、Worker `scheduled_tasks_executor.ts` 直接调用，删除 Worker 本地副本；新增 `buildLongTermMemoryBlock`，对话与重试装配在 `memory_enabled` 开启时查询最近 20 条 `assistant_memories`，以独立 `### 长期记忆` system 段 + 每请求随机 `untrusted_<nonce>` 边界注入（正文 1000 字符预算，关闭开关不读取，与项目块分段且 nonce 不复用），同步更新 `06_workspace.md`、`07_settings_and_data.md` 与 `prompt_agent_tool_spec.md`。
 - **测试**：`long_term_memory.test.ts`（开关关闭不查询、最近 20 条倒序查询、独立 system 段顺序）、`project_context.test.ts`（长期记忆空集/边界转义/独立 nonce/20 条与 1000 字截断、项目块单源守卫）、`attachment_accept_single_source.test.ts`（项目资料白名单归一到契约包）、`files_validation.test.ts` 定向全绿；`contracts`/`api`/`worker` typecheck 通过。本批未改动前端界面，无需前端截图。
+
+## B17 页面锚层详情路由与认证/法务页入册（2026-12-29）
+
+- **范围**：VQ-06（09 视觉基线 > 页面锚层 > 屏幕覆盖 > 详情路由与认证页入册），详情路由 4 条（`/chat/:conversationId`、`/workspace/projects/:projectId`、`/agents/:id`、`/knowledge/:id`）与认证/法务页 6 条（`/login`、`/login/code`、`/register`、`/reset-password`、`/legal/:document`、`/account/pending-deletion`）补进 `screens.json` 并采默认态基线。
+- **实现**：`screens.json` 新增 10 屏（详情屏用 `path` 落到夹具实例，认证页用 `anonymous` 匿名桩，`ready` 确认进入目标态，`sources` 覆盖详情/认证专属文件）；`visual_screens.mjs` 增加屏级夹具（对话详情、项目详情、智能体详情、知识库详情、注销冷静期）、匿名桩（`/v1/auth/refresh` 返回 401）、`ready` 等待与可多归属屏命中；`visual_pages_capture.mjs` / `visual_diff_changed.mjs` 采集时透传完整屏配置；`visual_pages_guard.test.ts` 补 `path` 与 `route` 参数形态校验及详情页归属断言。
+- **证据**：预览端口 5297；10 屏 × 3 档（1440/1024/390）共 30 张默认态基线入册，采集 104 张（含既有 22 个关键态）0 报错、0 横向溢出；原有 40 张（10 屏默认态 + 5 个代表态）重采逐像素 0 差异并保留原字节与 human 签署，34 张既有态 human 元数据原样保留；用户看过详情路由 4 屏与认证/法务 6 屏共 10 组改前/改后图后回复「通过」拍板，新增 30 条以 machine 快照入册；`visual_pages_guard.test.ts` 15/15、`check:visual-pages` 104/104 通过；同步更新 `docs/ui_system_spec.md` 屏注册表口径与 `docs/visual_testing_strategy.md` L2 张数预算（20 屏 × 3 档 + 22 态 × 2 档 = 104 张）。
