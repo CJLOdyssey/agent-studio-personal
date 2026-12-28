@@ -333,6 +333,126 @@
       "innerWidth": 390,
       "horizontal_overflow": false,
       "errors": []
+    },
+    {
+      "state": "chat_sidebar_collapsed",
+      "screen": "chat",
+      "route": "/chat",
+      "width": 1440,
+      "height": 900,
+      "file": "chat_sidebar_collapsed_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "chat_sidebar_collapsed",
+      "screen": "chat",
+      "route": "/chat",
+      "width": 1024,
+      "height": 768,
+      "file": "chat_sidebar_collapsed_1024.png",
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "settings_dark_theme",
+      "screen": "settings",
+      "route": "/settings",
+      "width": 1440,
+      "height": 900,
+      "file": "settings_dark_theme_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "settings_dark_theme",
+      "screen": "settings",
+      "route": "/settings",
+      "width": 390,
+      "height": 844,
+      "file": "settings_dark_theme_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agents_new_dialog",
+      "screen": "agents",
+      "route": "/agents",
+      "width": 1440,
+      "height": 900,
+      "file": "agents_new_dialog_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "agents_new_dialog",
+      "screen": "agents",
+      "route": "/agents",
+      "width": 390,
+      "height": 844,
+      "file": "agents_new_dialog_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "notifications_populated",
+      "screen": "notifications",
+      "route": "/notifications",
+      "width": 1440,
+      "height": 900,
+      "file": "notifications_populated_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "notifications_populated",
+      "screen": "notifications",
+      "route": "/notifications",
+      "width": 390,
+      "height": 844,
+      "file": "notifications_populated_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "workspace_board_view",
+      "screen": "workspace",
+      "route": "/workspace",
+      "width": 1440,
+      "height": 900,
+      "file": "workspace_board_view_1440.png",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "horizontal_overflow": false,
+      "errors": []
+    },
+    {
+      "state": "workspace_board_view",
+      "screen": "workspace",
+      "route": "/workspace",
+      "width": 390,
+      "height": 844,
+      "file": "workspace_board_view_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontal_overflow": false,
+      "errors": []
     }
   ]
 }

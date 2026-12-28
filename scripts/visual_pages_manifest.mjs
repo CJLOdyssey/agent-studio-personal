@@ -27,6 +27,7 @@ import { decodePng, diffPixels } from './png_pixels.mjs'
 import {
   PAGES_DIR,
   browserStamp,
+  captureTargets,
   launchOptions,
   loadPlaywright,
   loadRegistry,
@@ -87,50 +88,53 @@ const entries = []
 const added = []
 const changed = []
 const missing = []
-for (const screen of registry.screens) {
-  for (const width of registry.widths) {
-    const name = `${screen.name}_${width}.png`
-    const file = join(PAGES_DIR, name)
-    if (!existsSync(file)) {
-      missing.push(name)
-      continue
-    }
-    const buffer = readFileSync(file)
-    const sha256 = createHash('sha256').update(buffer).digest('hex')
-    const { width: px, height: py } = imgSize(buffer)
-    const prior = previousByPath.get(name)
-    const withinTolerance = prior && prior.sha256 !== sha256 ? pixelDelta(name, buffer) : null
-    const samePicture = Boolean(
-      withinTolerance && !withinTolerance.sizeMismatch && withinTolerance.ratio <= THRESHOLD.ratio,
-    )
-    const entry = {
-      path: name,
-      screen: screen.name,
-      route: screen.route,
-      viewport: `${width}x${registry.heights[String(width)] ?? 900}@1x`,
-      theme: 'light',
-      pixels: `${px}x${py}`,
-      sha256,
-      captured_by: 'scripts/visual_pages_capture.mjs',
-      ...(prior
-        ? {
-            signature_kind:
-              prior.sha256 === sha256 || samePicture ? prior.signature_kind : 'pending_acceptance',
-            accepted_by: prior.sha256 === sha256 || samePicture ? prior.accepted_by : undefined,
-            accepted_at: prior.sha256 === sha256 || samePicture ? prior.accepted_at : undefined,
-            ...(samePicture ? { byte_jitter: Number(withinTolerance.ratio.toFixed(6)) } : {}),
-          }
-        : { signature_kind: 'machine' }),
-    }
-    if (!prior) added.push(name)
-    else if (prior.sha256 !== sha256 && !samePicture) changed.push(name)
-    if (acceptedBy && entry.signature_kind !== 'human') {
-      entry.signature_kind = 'human'
-      entry.accepted_by = acceptedBy
-      entry.accepted_at = new Date().toISOString().slice(0, 10)
-    }
-    entries.push(entry)
+for (const target of captureTargets(registry)) {
+  const name = target.file
+  const file = join(PAGES_DIR, name)
+  if (!existsSync(file)) {
+    missing.push(name)
+    continue
   }
+  const buffer = readFileSync(file)
+  const sha256 = createHash('sha256').update(buffer).digest('hex')
+  const { width: px, height: py } = imgSize(buffer)
+  const prior = previousByPath.get(name)
+  const withinTolerance = prior && prior.sha256 !== sha256 ? pixelDelta(name, buffer) : null
+  const samePicture = Boolean(
+    withinTolerance && !withinTolerance.sizeMismatch && withinTolerance.ratio <= THRESHOLD.ratio,
+  )
+  const entry = {
+    path: name,
+    screen: target.screen,
+    ...(target.kind === 'state' ? { state: target.state } : {}),
+    route: target.route,
+    viewport: `${target.width}x${target.height}@1x`,
+    theme: target.theme,
+    pixels: `${px}x${py}`,
+    sha256,
+    captured_by: 'scripts/visual_pages_capture.mjs',
+    ...(prior
+      ? {
+          signature_kind:
+            prior.sha256 === sha256 || samePicture ? prior.signature_kind : 'pending_acceptance',
+          accepted_by: prior.sha256 === sha256 || samePicture ? prior.accepted_by : undefined,
+          accepted_at: prior.sha256 === sha256 || samePicture ? prior.accepted_at : undefined,
+          ...(samePicture
+            ? { byte_jitter: Number(withinTolerance.ratio.toFixed(6)) }
+            : prior.sha256 === sha256 && prior.byte_jitter !== undefined
+              ? { byte_jitter: prior.byte_jitter }
+              : {}),
+        }
+      : { signature_kind: 'machine' }),
+  }
+  if (!prior) added.push(name)
+  else if (prior.sha256 !== sha256 && !samePicture) changed.push(name)
+  if (acceptedBy && entry.signature_kind !== 'human') {
+    entry.signature_kind = 'human'
+    entry.accepted_by = acceptedBy
+    entry.accepted_at = new Date().toISOString().slice(0, 10)
+  }
+  entries.push(entry)
 }
 
 const report = {
@@ -144,6 +148,7 @@ const report = {
     animations: 'disabled',
     frozen_now: '2026-12-06T10:00:00+08:00',
     api: '页面全部 /v1/** 由 scripts/visual_screens.mjs 的桩应答，不连真后端',
+    states: '关键态由 scripts/visual_states.mjs 按 screens.json 的 entry 触发',
   },
   threshold: { tolerance_per_channel: 12, ratio: 0.001 },
   entries,

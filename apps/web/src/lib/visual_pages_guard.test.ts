@@ -4,7 +4,8 @@
  *
  * CI 只对「改动的屏」跑像素 diff，这个策略成立的前提是三件事同时成立：
  *   1. 屏注册表与真实路由对得上——路由改名后注册表还指着老路径，diff 就永远比同一张旧页；
- *   2. 注册表里的每一屏、每一档都有 golden，且 sha256 与磁盘一致——否则「没变化」可能只是图丢了；
+ *   2. 注册表里的每一屏、每一关键态、每一档都有 golden，且 sha256 与磁盘一致——
+ *      否则「没变化」可能只是图丢了；
  *   3. web 源码里没有归属不了的目录——不可归属的改动会被一律按全屏处理，但那只兜底，
  *      不该成为常态。
  *
@@ -21,16 +22,54 @@ const WEB_SRC = join(REPO, 'apps/web/src')
 const PAGES_DIR = join(REPO, 'docs/visual_baselines/pages')
 
 type Screen = { name: string; route: string; sources: string[] }
+type ScreenState = {
+  name: string
+  label?: string
+  screen: string
+  route: string
+  theme?: 'light' | 'dark'
+  widths?: number[]
+  entry: Record<string, unknown>
+}
 type Registry = {
   widths: number[]
   heights: Record<string, number>
+  state_widths?: number[]
   shared_sources: string[]
   screens: Screen[]
+  states?: ScreenState[]
 }
 
 const registry: Registry = JSON.parse(readFileSync(join(PAGES_DIR, 'screens.json'), 'utf8'))
 const manifest = JSON.parse(readFileSync(join(PAGES_DIR, 'manifest.json'), 'utf8'))
 const appSource = readFileSync(join(WEB_SRC, 'app.tsx'), 'utf8')
+const states = registry.states ?? []
+
+const stateWidths = (state: ScreenState) =>
+  state.widths?.length ? state.widths : (registry.state_widths ?? [])
+
+const targets = [
+  ...registry.screens.flatMap((screen) =>
+    registry.widths.map((width) => ({
+      name: `${screen.name}_${width}.png`,
+      screen: screen.name,
+      state: null as string | null,
+      route: screen.route,
+      width,
+      theme: 'light',
+    })),
+  ),
+  ...states.flatMap((state) =>
+    stateWidths(state).map((width) => ({
+      name: `${state.name}_${width}.png`,
+      screen: state.screen,
+      state: state.name as string | null,
+      route: state.route,
+      width,
+      theme: state.theme ?? 'light',
+    })),
+  ),
+]
 
 describe('visual pages registry', () => {
   it('每屏的 route 都真实存在于 app.tsx', () => {
@@ -55,36 +94,76 @@ describe('visual pages registry', () => {
     }
   })
 
-  it('每屏每档都有 golden，且 sha256 与清单一致', () => {
-    const entries = new Map<string, { sha256: string; viewport: string; pixels?: string }>(
-      (manifest.entries ?? []).map(
-        (entry: { path: string; sha256: string; viewport: string; pixels?: string }) => [
-          entry.path,
-          entry,
-        ],
-      ),
-    )
-    for (const screen of registry.screens) {
-      for (const width of registry.widths) {
-        const name = `${screen.name}_${width}.png`
-        const file = join(PAGES_DIR, name)
-        expect(existsSync(file), `${name} 缺 golden`).toBe(true)
-        const entry = entries.get(name)
-        expect(Boolean(entry), `${name} 未入清单`).toBe(true)
-        const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
-        expect(sha, `${name} 的 sha256 与清单不一致（重截后未 --accept）`).toBe(entry?.sha256)
-        expect(entry?.viewport).toBe(`${width}x${registry.heights[String(width)] ?? 900}@1x`)
-        expect(manifest.capture?.api ?? '', '必须声明是桩数据采集').toContain('桩')
+  it('关键态归属已知屏、路由落在屏下、名称不冲突且档位有效', () => {
+    expect(states.length, '注册表至少要有关键态').toBeGreaterThan(0)
+    const screenNames = new Set(registry.screens.map((screen) => screen.name))
+    const seen = new Set<string>()
+    for (const state of states) {
+      const screen = registry.screens.find((item) => item.name === state.screen)
+      expect(Boolean(screen), `${state.name} 的归属屏 ${state.screen} 不存在`).toBe(true)
+      expect(seen.has(state.name), `${state.name} 名称重复或与屏重名`).toBe(false)
+      expect(screenNames.has(state.name), `${state.name} 与屏重名`).toBe(false)
+      seen.add(state.name)
+      const base = screen?.route ?? ''
+      const routeOk =
+        state.route === base ||
+        state.route.startsWith(`${base}/`) ||
+        state.route.startsWith(`${base}?`)
+      expect(routeOk, `${state.name} 的 ${state.route} 不在 ${state.screen} 路由下`).toBe(true)
+      for (const width of stateWidths(state)) {
+        expect(registry.widths.includes(width), `${state.name} 的档位 ${width} 未登记`).toBe(true)
       }
     }
   })
 
-  it('清单里没有注册表之外的孤儿条目', () => {
-    const allowed = new Set(
-      registry.screens.flatMap((screen) =>
-        registry.widths.map((width) => `${screen.name}_${width}.png`),
+  it('关键态 entry 合法且引用的夹具已定义', () => {
+    const output = execFileSync(process.execPath, ['scripts/visual_states.mjs', '--validate'], {
+      cwd: REPO,
+      encoding: 'utf8',
+    })
+    const result = JSON.parse(output) as { states: number; problems: string[] }
+    expect(result.states).toBe(states.length)
+    expect(result.problems).toEqual([])
+  })
+
+  it('每屏每档与每个关键态每档都有 golden，且 sha256 与清单一致', () => {
+    const entries = new Map<
+      string,
+      { sha256: string; viewport: string; theme?: string; state?: string; pixels?: string }
+    >(
+      (manifest.entries ?? []).map(
+        (entry: {
+          path: string
+          sha256: string
+          viewport: string
+          theme?: string
+          state?: string
+          pixels?: string
+        }) => [entry.path, entry],
       ),
     )
+    for (const target of targets) {
+      const file = join(PAGES_DIR, target.name)
+      expect(existsSync(file), `${target.name} 缺 golden`).toBe(true)
+      const entry = entries.get(target.name)
+      expect(Boolean(entry), `${target.name} 未入清单`).toBe(true)
+      const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+      expect(sha, `${target.name} 的 sha256 与清单不一致（重截后未 --accept）`).toBe(entry?.sha256)
+      expect(entry?.viewport).toBe(
+        `${target.width}x${registry.heights[String(target.width)] ?? 900}@1x`,
+      )
+      expect(entry?.theme ?? 'light', `${target.name} 的主题与注册表不一致`).toBe(target.theme)
+      if (target.state) {
+        expect(entry?.state, `${target.name} 缺少 state 字段`).toBe(target.state)
+      } else {
+        expect(entry?.state, `${target.name} 不应带 state 字段`).toBeUndefined()
+      }
+    }
+    expect(manifest.capture?.api ?? '', '必须声明是桩数据采集').toContain('桩')
+  })
+
+  it('清单里没有注册表之外的孤儿条目', () => {
+    const allowed = new Set(targets.map((target) => target.name))
     for (const entry of manifest.entries ?? []) {
       expect(allowed.has(entry.path), `${entry.path} 不在注册表覆盖范围内`).toBe(true)
     }
@@ -102,18 +181,27 @@ describe('visual pages registry', () => {
     expect(manifest.threshold).toEqual({ tolerance_per_channel: 12, ratio: 0.001 })
   })
 
-  it('采集链路自身的改动按全屏复验', () => {
+  it('采集链路自身的改动按全屏复验（含归属关键态）', () => {
     const map = (files: string) =>
       JSON.parse(
         execFileSync(process.execPath, ['scripts/visual_screens.mjs', '--screens-for', files], {
           cwd: REPO,
           encoding: 'utf8',
         }),
-      ) as { screens: string[]; reason: string }
+      ) as { screens: string[]; states: string[]; reason: string }
     const all = registry.screens.map((screen) => screen.name)
+    const allStates = states.map((state) => state.name)
     expect(map('scripts/visual_screens.mjs').screens).toEqual(all)
+    expect(map('scripts/visual_states.mjs').screens).toEqual(all)
+    expect(map('scripts/visual_states.mjs').states).toEqual(allStates)
+    expect(map('docs/visual_baselines/pages/screens.json').screens).toEqual(all)
     expect(map('apps/web/src/styles/base.css').screens).toEqual(all)
     expect(map('docs/ui_system_spec.md').screens).toEqual([])
+    const mapped = map('apps/web/src/features/agents/agents_list_page.tsx')
+    expect(mapped.screens).toEqual(['agents'])
+    expect(mapped.states).toEqual(
+      states.filter((state) => state.screen === 'agents').map((state) => state.name),
+    )
   })
 
   it('浏览器二进制按版本推导，不写死缓存绝对路径', () => {

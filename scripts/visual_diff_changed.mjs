@@ -28,7 +28,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { decodePng, diffPixels, encodePng } from './png_pixels.mjs'
-import { PAGES_DIR, REPO, loadRegistry, screensForFiles } from './visual_screens.mjs'
+import {
+  PAGES_DIR,
+  REPO,
+  loadRegistry,
+  screensForFiles,
+  targetsForScreens,
+} from './visual_screens.mjs'
 
 const args = process.argv.slice(2)
 const readFlag = (name, fallback) => {
@@ -81,40 +87,45 @@ if (compareOnly) {
     : registry.screens.map((screen) => screen.name)
   const diffDir = join(right, 'diff')
   const rows = []
-  for (const name of names) {
-    for (const width of registry.widths) {
-      const expected = join(left, `${name}_${width}.png`)
-      const actual = join(right, `${name}_${width}.png`)
-      const row = { screen: name, width, expected, actual, ratio: null }
-      if (!existsSync(expected) || !existsSync(actual)) {
-        row.status = 'missing'
-        rows.push(row)
-        console.log(
-          `  ${`${name}_${width}`.padEnd(20)} 缺图（基线 ${existsSync(expected)}／当前 ${existsSync(actual)}），按失败处理`,
-        )
-        continue
-      }
-      const diff = diffPixels(decodePng(readFileSync(expected)), decodePng(readFileSync(actual)), {
-        tolerance,
-        diffImage: true,
-      })
-      row.ratio = Number(diff.ratio.toFixed(6))
-      row.changed_pixels = diff.changed
-      row.total_pixels = diff.total
-      row.max_delta = diff.maxDelta
-      row.bbox = diff.bbox
-      row.size_mismatch = diff.sizeMismatch
-      row.status = diff.ratio > threshold ? 'changed' : 'same'
-      if (diff.image) {
-        mkdirSync(diffDir, { recursive: true })
-        writeFileSync(join(diffDir, `${name}_${width}.png`), encodePng(diff.image))
-      }
-      console.log(
-        `  ${`${name}_${width}`.padEnd(20)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
-          `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${row.status}`,
-      )
-      rows.push(row)
+  for (const target of targetsForScreens(names, registry)) {
+    const expected = join(left, target.file)
+    const actual = join(right, target.file)
+    const row = {
+      screen: target.screen,
+      ...(target.state ? { state: target.state } : {}),
+      width: target.width,
+      expected,
+      actual,
+      ratio: null,
     }
+    if (!existsSync(expected) || !existsSync(actual)) {
+      row.status = 'missing'
+      rows.push(row)
+      console.log(
+        `  ${target.name.padEnd(32)} 缺图（基线 ${existsSync(expected)}／当前 ${existsSync(actual)}），按失败处理`,
+      )
+      continue
+    }
+    const diff = diffPixels(decodePng(readFileSync(expected)), decodePng(readFileSync(actual)), {
+      tolerance,
+      diffImage: true,
+    })
+    row.ratio = Number(diff.ratio.toFixed(6))
+    row.changed_pixels = diff.changed
+    row.total_pixels = diff.total
+    row.max_delta = diff.maxDelta
+    row.bbox = diff.bbox
+    row.size_mismatch = diff.sizeMismatch
+    row.status = diff.ratio > threshold ? 'changed' : 'same'
+    if (diff.image) {
+      mkdirSync(diffDir, { recursive: true })
+      writeFileSync(join(diffDir, target.file), encodePng(diff.image))
+    }
+    console.log(
+      `  ${target.name.padEnd(32)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
+        `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${row.status}`,
+    )
+    rows.push(row)
   }
   const bad = rows.filter((row) => row.status !== 'same')
   writeFileSync(
@@ -217,6 +228,8 @@ const actualOverride = readFlag('--actual', '')
 
 const { BASE_URL, browserStamp, captureScreen, launchOptions, loadPlaywright } =
   await import('./visual_screens.mjs')
+const { captureState } = await import('./visual_states.mjs')
+const stateByName = new Map((registry.states ?? []).map((state) => [state.name, state]))
 const chromium = loadPlaywright()
 const launch = launchOptions(chromium)
 console.log(`browser: ${launch.executablePath ?? 'playwright-default'}`)
@@ -240,69 +253,92 @@ if (
 const browser = actualOverride ? null : await chromium.launch(launch)
 const results = []
 try {
-  for (const name of affected.screens) {
-    const screen = registry.screens.find((item) => item.name === name)
-    for (const width of registry.widths) {
-      const height = registry.heights[String(width)] ?? 900
-      const file = actualOverride
-        ? join(actualOverride, `${name}_${width}.png`)
-        : join(actualDir, `${name}_${width}.png`)
-      if (actualOverride && !existsSync(file)) {
-        results.push({ screen: name, width, actual: file, status: 'missing-actual', ratio: null })
-        console.log(`  ${`${name}_${width}`.padEnd(20)} 缺已有截图 ${file}，按失败处理`)
-        continue
-      }
-      const { layout, errors } = actualOverride
-        ? { layout: { scrollWidth: 0, innerWidth: 0 }, errors: [] }
-        : await captureScreen(browser, screen, width, height, file)
-      if (captureOnly) {
-        const overflow = layout.scrollWidth > layout.innerWidth + 1
-        results.push({ screen: name, width, actual: file, horizontal_overflow: overflow, errors })
-        console.log(
-          `  ${`${name}_${width}`.padEnd(20)} 已采 → ${file} scroll=${layout.scrollWidth}` +
-            ` overflow=${overflow} errors=${errors.length}`,
-        )
-        continue
-      }
-      const golden = join(againstDir ?? PAGES_DIR, `${name}_${width}.png`)
-      const result = {
-        screen: name,
-        width,
-        golden: againstDir
-          ? `${againstDir}/${name}_${width}.png`
-          : `docs/visual_baselines/pages/${name}_${width}.png`,
-        actual: `${actualDir}/${name}_${width}.png`,
-        horizontal_overflow: layout.scrollWidth > layout.innerWidth + 1,
-        errors,
-      }
-      if (!existsSync(golden)) {
-        result.status = 'missing-golden'
-        result.ratio = null
-        results.push(result)
-        console.log(`  ${`${name}_${width}`.padEnd(20)} 缺 golden，按失败处理`)
-        continue
-      }
-      const diff = diffPixels(decodePng(readFileSync(golden)), decodePng(readFileSync(file)), {
-        tolerance,
-        diffImage: true,
+  for (const target of targetsForScreens(affected.screens, registry)) {
+    const file = actualOverride ? join(actualOverride, target.file) : join(actualDir, target.file)
+    if (actualOverride && !existsSync(file)) {
+      results.push({
+        screen: target.screen,
+        ...(target.state ? { state: target.state } : {}),
+        width: target.width,
+        actual: file,
+        status: 'missing-actual',
+        ratio: null,
       })
-      result.ratio = Number(diff.ratio.toFixed(6))
-      result.changed_pixels = diff.changed
-      result.total_pixels = diff.total
-      result.max_delta = diff.maxDelta
-      result.bbox = diff.bbox
-      result.size_mismatch = diff.sizeMismatch
-      result.status = diff.ratio > threshold ? 'changed' : 'same'
-      if (diff.image) {
-        mkdirSync(diffDir, { recursive: true })
-        writeFileSync(join(diffDir, `${name}_${width}.png`), encodePng(diff.image))
-      }
-      console.log(
-        `  ${`${name}_${width}`.padEnd(20)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
-          `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${result.status}`,
-      )
-      results.push(result)
+      console.log(`  ${target.name.padEnd(32)} 缺已有截图 ${file}，按失败处理`)
+      continue
     }
+    const { layout, errors } = actualOverride
+      ? { layout: { scrollWidth: 0, innerWidth: 0 }, errors: [] }
+      : target.kind === 'state'
+        ? await captureState(
+            browser,
+            stateByName.get(target.state),
+            target.width,
+            target.height,
+            file,
+          )
+        : await captureScreen(
+            browser,
+            { name: target.screen, route: target.route },
+            target.width,
+            target.height,
+            file,
+          )
+    if (captureOnly) {
+      const overflow = layout.scrollWidth > layout.innerWidth + 1
+      results.push({
+        screen: target.screen,
+        ...(target.state ? { state: target.state } : {}),
+        width: target.width,
+        actual: file,
+        horizontal_overflow: overflow,
+        errors,
+      })
+      console.log(
+        `  ${target.name.padEnd(32)} 已采 → ${file} scroll=${layout.scrollWidth}` +
+          ` overflow=${overflow} errors=${errors.length}`,
+      )
+      continue
+    }
+    const golden = join(againstDir ?? PAGES_DIR, target.file)
+    const result = {
+      screen: target.screen,
+      ...(target.state ? { state: target.state } : {}),
+      width: target.width,
+      golden: againstDir
+        ? `${againstDir}/${target.file}`
+        : `docs/visual_baselines/pages/${target.file}`,
+      actual: `${actualDir}/${target.file}`,
+      horizontal_overflow: layout.scrollWidth > layout.innerWidth + 1,
+      errors,
+    }
+    if (!existsSync(golden)) {
+      result.status = 'missing-golden'
+      result.ratio = null
+      results.push(result)
+      console.log(`  ${target.name.padEnd(32)} 缺 golden，按失败处理`)
+      continue
+    }
+    const diff = diffPixels(decodePng(readFileSync(golden)), decodePng(readFileSync(file)), {
+      tolerance,
+      diffImage: true,
+    })
+    result.ratio = Number(diff.ratio.toFixed(6))
+    result.changed_pixels = diff.changed
+    result.total_pixels = diff.total
+    result.max_delta = diff.maxDelta
+    result.bbox = diff.bbox
+    result.size_mismatch = diff.sizeMismatch
+    result.status = diff.ratio > threshold ? 'changed' : 'same'
+    if (diff.image) {
+      mkdirSync(diffDir, { recursive: true })
+      writeFileSync(join(diffDir, target.file), encodePng(diff.image))
+    }
+    console.log(
+      `  ${target.name.padEnd(32)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
+        `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${result.status}`,
+    )
+    results.push(result)
   }
 } finally {
   if (browser) await browser.close()
@@ -314,7 +350,9 @@ if (captureOnly) {
   console.log(
     `\n采集 ${results.length} 张 → ${actualDir}（横向溢出 ${over.length} 张，控制台错误 ${errs.length} 张）`,
   )
-  process.exit(0)
+  // 关键态没触发成功时画面会停在默认态，两端同机比对反而会互相抵消成“未变”，
+  // 所以采集阶段就把 errors 判红，别让它流到比对阶段。
+  process.exit(errs.length ? 1 : 0)
 }
 
 const baseUrl = BASE_URL()
@@ -332,6 +370,7 @@ const report = {
   changed_files: changedFiles,
   reason: affected.reason,
   screens: affected.screens,
+  states: affected.states ?? [],
   tolerance,
   threshold,
   total: results.length,

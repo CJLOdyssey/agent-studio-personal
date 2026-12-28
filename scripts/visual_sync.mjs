@@ -24,7 +24,7 @@ import {
 import { join, resolve } from 'node:path'
 
 import { decodePng, diffPixels, encodePng } from './png_pixels.mjs'
-import { BASE_URL, loadRegistry } from './visual_screens.mjs'
+import { BASE_URL, captureTargets, loadRegistry } from './visual_screens.mjs'
 
 const REPO = resolve(import.meta.dirname, '..')
 const PAGES = join(REPO, 'docs/visual_baselines/pages')
@@ -100,26 +100,24 @@ const manifest = JSON.parse(readFileSync(join(PAGES, 'manifest.json'), 'utf8'))
 const tolerance = manifest.threshold?.tolerance_per_channel ?? 12
 const threshold = manifest.threshold?.ratio ?? 0.001
 const rows = []
-for (const screen of registry.screens) {
-  for (const width of registry.widths) {
-    const name = `${screen.name}_${width}.png`
-    const before = join(BEFORE, name)
-    const after = join(PAGES, name)
-    if (!existsSync(before) || !existsSync(after)) {
-      rows.push(`${name.padEnd(24)} 新图或缺图`)
-      continue
-    }
-    const diff = diffPixels(decodePng(readFileSync(before)), decodePng(readFileSync(after)), {
-      tolerance,
-      diffImage: true,
-    })
-    rows.push(
-      `${name.padEnd(24)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
-        `${diff.ratio > threshold ? '已变' : '未变'}`,
-    )
-    if (diff.ratio > threshold && diff.image) {
-      writeFileSync(join(DIFF, name), encodePng(diff.image))
-    }
+for (const target of captureTargets(registry)) {
+  const name = target.file
+  const before = join(BEFORE, name)
+  const after = join(PAGES, name)
+  if (!existsSync(before) || !existsSync(after)) {
+    rows.push(`${name.padEnd(36)} 新图或缺图`)
+    continue
+  }
+  const diff = diffPixels(decodePng(readFileSync(before)), decodePng(readFileSync(after)), {
+    tolerance,
+    diffImage: true,
+  })
+  rows.push(
+    `${name.padEnd(36)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
+      `${diff.ratio > threshold ? '已变' : '未变'}`,
+  )
+  if (diff.ratio > threshold && diff.image) {
+    writeFileSync(join(DIFF, name), encodePng(diff.image))
   }
 }
 console.log(`\n与同步前 golden 的差异（阈值 ${(threshold * 100).toFixed(2)}%）：`)

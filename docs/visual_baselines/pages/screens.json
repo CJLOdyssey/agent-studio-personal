@@ -1,16 +1,13 @@
 {
-  "$description": "像素基线覆盖的屏与「改动文件 → 受影响屏」映射源。CI 只对命中的屏跑像素 diff，避免每次推送都把全站截一遍。新增页面必须在这里登记，否则 visual_pages_guard 会红。",
-  "version": 1,
-  "widths": [
-    1440,
-    1024,
-    390
-  ],
+  "$description": "像素基线覆盖的屏、关键态与「改动文件 → 受影响屏」映射源。CI 只对命中的屏（含其关键态）跑像素 diff，避免每次推送都把全站截一遍。新增页面必须在 screens 登记，新增关键态必须在 states 登记（entry 由 scripts/visual_states.mjs 解释），否则 visual_pages_guard 会红。",
+  "version": 2,
+  "widths": [1440, 1024, 390],
   "heights": {
     "1440": 900,
     "1024": 768,
     "390": 844
   },
+  "state_widths": [1440, 390],
   "shared_sources": [
     "components/",
     "styles/",
@@ -27,81 +24,146 @@
       "name": "chat",
       "label": "对话",
       "route": "/chat",
-      "sources": [
-        "features/chat/"
-      ]
+      "sources": ["features/chat/"]
     },
     {
       "name": "workspace",
       "label": "工作台",
       "route": "/workspace",
-      "sources": [
-        "features/workspace/"
-      ]
+      "sources": ["features/workspace/"]
     },
     {
       "name": "agents",
       "label": "智能体",
       "route": "/agents",
-      "sources": [
-        "features/agents/"
-      ]
+      "sources": ["features/agents/"]
     },
     {
       "name": "knowledge",
       "label": "知识库",
       "route": "/knowledge",
-      "sources": [
-        "features/knowledge/"
-      ]
+      "sources": ["features/knowledge/"]
     },
     {
       "name": "resources",
       "label": "资源库",
       "route": "/resources",
-      "sources": [
-        "features/resources/"
-      ]
+      "sources": ["features/resources/"]
     },
     {
       "name": "models",
       "label": "模型服务",
       "route": "/models",
-      "sources": [
-        "features/models/"
-      ]
+      "sources": ["features/models/"]
     },
     {
       "name": "usage",
       "label": "用量统计",
       "route": "/usage",
-      "sources": [
-        "features/usage/"
-      ]
+      "sources": ["features/usage/"]
     },
     {
       "name": "notifications",
       "label": "消息中心",
       "route": "/notifications",
-      "sources": [
-        "features/notifications/"
-      ]
+      "sources": ["features/notifications/"]
     },
     {
       "name": "settings",
       "label": "设置",
       "route": "/settings",
-      "sources": [
-        "pages/settings_page"
-      ]
+      "sources": ["pages/settings_page"]
     },
     {
       "name": "audit",
       "label": "操作记录",
       "route": "/settings/audit",
-      "sources": [
-        "pages/audit_page"
-      ]
+      "sources": ["pages/audit_page"]
+    }
+  ],
+  "states": [
+    {
+      "name": "chat_sidebar_collapsed",
+      "label": "对话 · 侧栏折叠",
+      "screen": "chat",
+      "route": "/chat",
+      "widths": [1440, 1024],
+      "entry": {
+        "local_storage": {
+          "agentstudio.sidebar_collapsed": "1"
+        },
+        "ready": "[aria-label=\"展开侧边栏\"]"
+      }
+    },
+    {
+      "name": "settings_dark_theme",
+      "label": "设置 · 深色主题",
+      "screen": "settings",
+      "route": "/settings",
+      "theme": "dark",
+      "entry": {
+        "local_storage": {
+          "agentstudio.theme": "dark"
+        },
+        "stub": {
+          "/v1/settings": {
+            "theme": "dark"
+          }
+        },
+        "ready": "html[data-theme=\"dark\"]"
+      }
+    },
+    {
+      "name": "agents_new_dialog",
+      "label": "智能体 · 新建弹窗",
+      "screen": "agents",
+      "route": "/agents",
+      "entry": {
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "新建智能体"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "新建智能体"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "notifications_populated",
+      "label": "消息中心 · 有消息",
+      "screen": "notifications",
+      "route": "/notifications",
+      "entry": {
+        "fixture": "notifications_populated",
+        "ready": "[data-notification-id]"
+      }
+    },
+    {
+      "name": "workspace_board_view",
+      "label": "工作台 · 看板视图",
+      "screen": "workspace",
+      "route": "/workspace",
+      "entry": {
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "看板",
+              "exact": true
+            }
+          },
+          {
+            "wait_for": "[aria-label=\"待办任务看板\"]"
+          }
+        ]
+      }
     }
   ]
 }

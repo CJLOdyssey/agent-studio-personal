@@ -31,13 +31,27 @@ export function loadRegistry() {
  * 宁可慢一点，也不允许「改了却没人比」。
  */
 export function screensForFiles(files, registry = loadRegistry()) {
-  // 采集链路自身（渲染环境、采集参数、像素比对）一变，所有 golden 的可得性都变，
+  const allScreens = registry.screens.map((screen) => screen.name)
+  const statesOf = (screens) =>
+    (registry.states ?? [])
+      .filter((state) => screens.includes(state.screen))
+      .map((state) => state.name)
+  // 采集链路自身（渲染环境、采集参数、像素比对、注册表）一变，所有 golden 的可得性都变，
   // 必须全屏复验——2026-12-27 的假阳性就是「只改脚本、脚本把浏览器换了」引起的。
   const tooling = files.filter((file) => /^scripts\/visual_/.test(file))
   if (tooling.length) {
     return {
-      screens: registry.screens.map((screen) => screen.name),
+      screens: allScreens,
+      states: statesOf(allScreens),
       reason: `采集链路改动：${tooling.join('、')}`,
+      unmapped: [],
+    }
+  }
+  if (files.includes('docs/visual_baselines/pages/screens.json')) {
+    return {
+      screens: allScreens,
+      states: statesOf(allScreens),
+      reason: '屏与关键态注册表改动',
       unmapped: [],
     }
   }
@@ -48,7 +62,8 @@ export function screensForFiles(files, registry = loadRegistry()) {
   const hitShared = webFiles.filter((file) => shared.some((prefix) => file.startsWith(prefix)))
   if (hitShared.length) {
     return {
-      screens: registry.screens.map((screen) => screen.name),
+      screens: allScreens,
+      states: statesOf(allScreens),
       reason: `共享层改动：${hitShared.slice(0, 5).join('、')}${hitShared.length > 5 ? ` 等 ${hitShared.length} 个` : ''}`,
       unmapped: [],
     }
@@ -64,16 +79,70 @@ export function screensForFiles(files, registry = loadRegistry()) {
   }
   if (unmapped.length) {
     return {
-      screens: registry.screens.map((screen) => screen.name),
+      screens: allScreens,
+      states: statesOf(allScreens),
       reason: `存在未登记的 web 源码改动（按全屏处理）：${unmapped.slice(0, 5).join('、')}`,
       unmapped,
     }
   }
+  const matched = [...screens]
   return {
-    screens: [...screens],
-    reason: screens.size ? '按归属屏命中' : '无 web 源码改动',
+    screens: matched,
+    states: statesOf(matched),
+    reason: matched.length ? '按归属屏命中' : '无 web 源码改动',
     unmapped,
   }
+}
+
+/** 关键态可自带视口档（如仅桌面态取 1440/1024），未声明时取注册表默认两档。 */
+export function stateWidths(state, registry = loadRegistry()) {
+  const widths = state.widths?.length ? state.widths : (registry.state_widths ?? [])
+  return widths.filter((width) => Number.isFinite(width) && width > 0)
+}
+
+/**
+ * 扁平化的采集目标清单：默认屏 × 全部档 + 关键态 × 各自档。
+ *
+ * 采集、指纹清单、同步、差分与守卫都从这里取目标，避免五处各写一套遍历后漏掉关键态。
+ */
+export function captureTargets(registry = loadRegistry()) {
+  const targets = []
+  for (const screen of registry.screens) {
+    for (const width of registry.widths) {
+      targets.push({
+        kind: 'screen',
+        name: `${screen.name}_${width}`,
+        screen: screen.name,
+        route: screen.route,
+        width,
+        height: registry.heights[String(width)] ?? 900,
+        file: `${screen.name}_${width}.png`,
+        theme: 'light',
+      })
+    }
+  }
+  for (const state of registry.states ?? []) {
+    for (const width of stateWidths(state, registry)) {
+      targets.push({
+        kind: 'state',
+        name: `${state.name}_${width}`,
+        state: state.name,
+        screen: state.screen,
+        route: state.route,
+        width,
+        height: registry.heights[String(width)] ?? 900,
+        file: `${state.name}_${width}.png`,
+        theme: state.theme ?? 'light',
+      })
+    }
+  }
+  return targets
+}
+
+/** 按屏名筛出采集目标：选中一屏时，它的默认态与归属关键态一起纳入。 */
+export function targetsForScreens(screenNames, registry = loadRegistry()) {
+  const wanted = new Set(screenNames)
+  return captureTargets(registry).filter((target) => wanted.has(target.screen))
 }
 
 const USER = {
@@ -221,12 +290,14 @@ const list = (items) => ({ items, next_cursor: null })
  * 只固化「渲染用得到」的字段，形状与 api_types 生成的一致；返回空列表也比连真库好——
  * 空态同样是产品的一部分，同样需要像素基线兜住。
  */
-export async function installStubs(page) {
+export async function installStubs(page, overrides = {}) {
   const json = (route, body, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/v1/**', async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
+    // 关键态需要的特定应答优先于默认夹具：路径名精确命中，查询串不参与匹配。
+    if (Object.hasOwn(overrides, path)) return json(route, overrides[path])
     if (path === '/v1/auth/refresh') return json(route, { access_token: 'stub-token' })
     if (path === '/v1/me') return json(route, USER)
     if (path === '/v1/settings') return json(route, { theme: 'light' })
@@ -251,10 +322,13 @@ export async function installStubs(page) {
 /** 冻结 Date：页面里的「今天」不能随运行日期漂移，否则基线每天都在变 */
 export const FROZEN_NOW = '2026-12-06T10:00:00+08:00'
 
-export async function preparePage(page) {
-  await page.addInitScript(() => localStorage.setItem('agentstudio.theme', 'light'))
+export async function preparePage(page, { local_storage = {}, stubs = {} } = {}) {
+  const storage = { 'agentstudio.theme': 'light', ...local_storage }
+  await page.addInitScript((entries) => {
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value)
+  }, storage)
   await page.clock.setFixedTime(new Date(FROZEN_NOW))
-  await installStubs(page)
+  await installStubs(page, stubs)
 }
 
 /**
