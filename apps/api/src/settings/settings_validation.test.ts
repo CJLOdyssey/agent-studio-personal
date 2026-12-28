@@ -75,10 +75,10 @@ describe('usage query and export validation', () => {
     expect(
       usageSummaryQuerySchema.parse({
         range: '30d',
-        model: 'deepseek-chat',
+        model: 'deepseek-flash',
         source: 'kb_query_optimize',
       }),
-    ).toEqual({ range: '30d', model: 'deepseek-chat', source: 'kb_query_optimize' })
+    ).toEqual({ range: '30d', model: 'deepseek-flash', source: 'kb_query_optimize' })
     expect(usageSummaryQuerySchema.safeParse({ source: 'unknown' }).success).toBe(false)
     expect(usageSummaryQuerySchema.safeParse({ model: 'x'.repeat(101) }).success).toBe(false)
     expect(usageSummaryQuerySchema.safeParse({ extra: 1 }).success).toBe(false)

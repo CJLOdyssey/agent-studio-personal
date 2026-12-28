@@ -703,7 +703,7 @@ describe.skipIf(!enabled)('M2-01 providers, models, KMS credentials and SSRF int
     const modelRes = await createModel({
       name: modelName,
       provider_id: provider.id,
-      model_key: 'deepseek-chat',
+      model_key: 'deepseek-flash',
       type: 'chat',
     })
     expectStatus(modelRes, 201)

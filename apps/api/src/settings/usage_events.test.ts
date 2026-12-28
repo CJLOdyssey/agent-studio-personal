@@ -47,7 +47,7 @@ describe('usage events query', () => {
       id: '11111111-1111-4111-8111-111111111111',
       ts: new Date('2026-12-23T08:00:00.000Z'),
       model_id: '22222222-2222-4222-8222-222222222222',
-      model_name: 'deepseek-chat',
+      model_name: 'deepseek-flash',
       provider_name: 'AMD',
       source: 'chat',
       agent_id: null,
@@ -64,7 +64,7 @@ describe('usage events query', () => {
     const { client, queries } = clientWithRows([newer, older])
     const service = serviceWithPool((async () => client) as unknown as Pool['connect'])
 
-    const page = await service.listUsageEvents('user-1', { limit: '1', model: 'deepseek-chat' })
+    const page = await service.listUsageEvents('user-1', { limit: '1', model: 'deepseek-flash' })
     expect(page.items).toEqual([
       {
         id: newer.id,
@@ -91,7 +91,7 @@ describe('usage events query', () => {
     )
     const select = queries.find((entry) => entry.sql.startsWith('SELECT id, ts, model_id'))
     expect(select?.params?.[0]).toBe('user-1')
-    expect(select?.params).toContain('deepseek-chat')
+    expect(select?.params).toContain('deepseek-flash')
     expect(select?.params?.at(-1)).toBe(2)
   })
 

@@ -94,7 +94,7 @@ interface ModelProviderRow {
   capabilities: unknown
 }
 
-export const DEFAULT_EMBED_BATCH_SIZE = 32
+export const DEFAULT_EMBED_BATCH_SIZE = 10
 export const DEFAULT_EMBED_TIMEOUT_MS = 60_000
 const BATCH_RETRY_DELAYS_MS = [250, 750]
 
@@ -238,7 +238,7 @@ export function readPositiveIntCapability(
 /** 单请求条数配置的硬上限（厂商侧最大值按 2048 收敛）。 */
 export const EMBED_BATCH_HARD_MAX = 2048
 
-/** 单请求条数：模型配置优先，其次调用方指定，最后默认 32；不超过硬上限。 */
+/** 单请求条数：模型配置优先，其次调用方指定，最后默认 10（对齐厂商单请求 10 行的常见计费/限流档）；不超过硬上限。 */
 export function resolveEmbedBatchCount(maxBatchSize?: number | null, requested?: number): number {
   const base = requested === undefined ? DEFAULT_EMBED_BATCH_SIZE : Math.floor(requested)
   const cap =

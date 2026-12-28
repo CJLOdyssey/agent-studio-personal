@@ -296,7 +296,7 @@ describe.skipIf(!enabled)(
       const chatRes = await api('POST', '/v1/models', token, {
         name: `m410-chat-${stamp}-${suffix}`,
         provider_id: providerId,
-        model_key: 'deepseek-chat',
+        model_key: 'deepseek-flash',
         type: 'chat',
       })
       expectStatus(chatRes, 201)

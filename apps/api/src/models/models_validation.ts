@@ -87,7 +87,7 @@ export const capabilitiesSchema = z
     supports_tools: z.boolean().optional(),
     /** 嵌入模型单条输入的最大 token 数；知识库 qa 模式用它限定索引尺寸。 */
     max_tokens: tokenLimit.optional(),
-    /** 嵌入模型单次请求最多条数；未配置时 worker 回落 32。 */
+    /** 嵌入模型单次请求最多条数；未配置时 worker 回落 10。 */
     max_batch_size: z.number().int().min(1).max(2048).optional(),
     /** 嵌入模型单次请求合计 token 上限（厂商差异大，如 OpenAI 限 300000）。 */
     max_batch_tokens: tokenLimit.optional(),

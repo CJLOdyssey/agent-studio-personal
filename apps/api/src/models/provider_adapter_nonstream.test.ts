@@ -105,7 +105,7 @@ describe('非流式模型回退路径', () => {
       const chunks = await collect(
         adapter.chatStream(
           CONNECTION,
-          { model_key: 'deepseek-chat', messages: [{ role: 'user', content: '你好' }] },
+          { model_key: 'deepseek-flash', messages: [{ role: 'user', content: '你好' }] },
           { stream: false, timeouts: { totalMs: 5000 } },
         ),
       )
@@ -151,7 +151,7 @@ describe('非流式模型回退路径', () => {
       const chunks = await collect(
         adapter.chatStream(
           CONNECTION,
-          { model_key: 'deepseek-chat', messages: [{ role: 'user', content: 'ping' }] },
+          { model_key: 'deepseek-flash', messages: [{ role: 'user', content: 'ping' }] },
           { stream: false, timeouts: { totalMs: 5000 } },
         ),
       )
@@ -181,7 +181,7 @@ describe('非流式模型回退路径', () => {
         collect(
           adapter.chatStream(
             CONNECTION,
-            { model_key: 'deepseek-chat', messages: [{ role: 'user', content: 'x' }] },
+            { model_key: 'deepseek-flash', messages: [{ role: 'user', content: 'x' }] },
             { stream: false, timeouts: { totalMs: 5000 } },
           ),
         ),

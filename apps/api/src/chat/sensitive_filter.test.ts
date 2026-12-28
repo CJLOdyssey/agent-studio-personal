@@ -87,7 +87,7 @@ describe('SensitiveContentFilter', () => {
 
   it('does not flag ordinary prose or short numbers', () => {
     expect(filter.detect('版本 2026 年 12 月 22 日，数量 42 个。')).toBeNull()
-    expect(filter.detect('模型名称 deepseek-chat，耗时 128ms。')).toBeNull()
+    expect(filter.detect('模型名称 deepseek-flash，耗时 128ms。')).toBeNull()
     expect(filter.detect('')).toBeNull()
   })
 

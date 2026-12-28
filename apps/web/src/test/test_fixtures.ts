@@ -54,10 +54,10 @@ export const qwenProvider: Provider = {
 }
 
 export const chatModel: Model = {
-  id: 'model-deepseek-chat',
+  id: 'model-deepseek-flash',
   provider_id: 'provider-deepseek',
-  name: 'DeepSeek Chat',
-  model_key: 'deepseek-chat',
+  name: 'DeepSeek Flash',
+  model_key: 'deepseek-flash',
   type: 'chat',
   embedding_dim: null,
   capabilities: {
@@ -95,7 +95,7 @@ export const qwenChatModel: Model = {
 
 export const defaultSettings: Settings = {
   theme: 'light',
-  default_model_id: 'model-deepseek-chat',
+  default_model_id: 'model-deepseek-flash',
   global_instructions: '',
   memory_enabled: true,
   sensitive_filter_enabled: true,

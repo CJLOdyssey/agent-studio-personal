@@ -117,8 +117,8 @@ describe('embeddingIndexErrorFields', () => {
 })
 
 describe('嵌入批预算', () => {
-  it('条数上限优先取模型配置，未配置回落 32 且不超过硬上限', () => {
-    expect(resolveEmbedBatchCount(null, undefined)).toBe(32)
+  it('条数上限优先取模型配置，未配置回落 10 且不超过硬上限', () => {
+    expect(resolveEmbedBatchCount(null, undefined)).toBe(10)
     expect(resolveEmbedBatchCount(10, undefined)).toBe(10)
     expect(resolveEmbedBatchCount(10, 64)).toBe(10)
     expect(resolveEmbedBatchCount(5000, 100)).toBe(100)

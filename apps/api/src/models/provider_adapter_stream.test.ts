@@ -165,7 +165,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
         adapter.chatStream(
           CONNECTION,
           {
-            model_key: 'deepseek-chat',
+            model_key: 'deepseek-flash',
             messages: [{ role: 'user', content: '你好' }],
           },
           { timeouts: { firstTokenMs: 2000, idleMs: 2000, totalMs: 5000 } },
@@ -194,7 +194,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
       const adapter = new OpenAICompatibleAdapter(undefined, localStreamTransport(port))
       const chunks = await collect(
         adapter.chatStream(CONNECTION, {
-          model_key: 'deepseek-chat',
+          model_key: 'deepseek-flash',
           messages: [{ role: 'user', content: 'ping' }],
           max_tokens: 64,
         }),
@@ -206,7 +206,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
       expect(request.headers.authorization).toBe(`Bearer ${SECRET}`)
       const body = JSON.parse(request.body) as Record<string, unknown>
       expect(body).toMatchObject({
-        model: 'deepseek-chat',
+        model: 'deepseek-flash',
         stream: true,
         stream_options: { include_usage: true },
         max_tokens: 64,
@@ -247,7 +247,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
         try {
           await collect(
             adapter.chatStream(CONNECTION, {
-              model_key: 'deepseek-chat',
+              model_key: 'deepseek-flash',
               messages: [{ role: 'user', content: 'x' }],
             }),
           )
@@ -283,7 +283,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
         await expect(
           collect(
             adapter.chatStream(CONNECTION, {
-              model_key: 'deepseek-chat',
+              model_key: 'deepseek-flash',
               messages: [{ role: 'user', content: 'x' }],
             }),
           ),
@@ -310,7 +310,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
         await collect(
           adapter.chatStream(
             CONNECTION,
-            { model_key: 'deepseek-chat', messages: [{ role: 'user', content: 'x' }] },
+            { model_key: 'deepseek-flash', messages: [{ role: 'user', content: 'x' }] },
             { timeouts: { connectMs: 500, firstTokenMs: 40, idleMs: 40, totalMs: 500 } },
           ),
         )
@@ -345,7 +345,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
       const controller = new AbortController()
       const iterator = adapter.chatStream(
         CONNECTION,
-        { model_key: 'deepseek-chat', messages: [{ role: 'user', content: 'x' }] },
+        { model_key: 'deepseek-flash', messages: [{ role: 'user', content: 'x' }] },
         {
           signal: controller.signal,
           timeouts: { firstTokenMs: 2000, idleMs: 2000, totalMs: 5000 },
@@ -375,7 +375,7 @@ describe('OpenAI-compatible streaming adapter (M2-05)', () => {
         await expect(
           collect(
             adapter.chatStream(CONNECTION, {
-              model_key: 'deepseek-chat',
+              model_key: 'deepseek-flash',
               messages: [{ role: 'user', content: 'x' }],
             }),
           ),
