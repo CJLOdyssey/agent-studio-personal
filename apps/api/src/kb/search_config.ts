@@ -72,3 +72,24 @@ export function resolveCandidateLimit(
 ): number {
   return config.using_rerank ? Math.max(50, config.rerank_candidate_num * 2) : 50
 }
+
+/**
+ * 搜索配置键 → 真实消费点（`文件:行`）。
+ *
+ * 守卫：`kb_config_consumers.test.ts` 断言「schema 键集合 === 本表键集合」，
+ * 并逐个校验消费点在仓库中存在且行号有效；新增配置键不登记即红。
+ */
+export const SEARCH_CONFIG_CONSUMERS: Readonly<Record<keyof SearchConfigData, string>> =
+  Object.freeze({
+    search_mode: 'apps/api/src/kb/kb_retrieval.ts:348',
+    embedding_weight: 'apps/api/src/kb/kb_retrieval.ts:408',
+    using_rerank: 'apps/api/src/kb/kb_retrieval.ts:358',
+    rerank_model_id: 'apps/api/src/kb/kb_retrieval.ts:459',
+    rerank_candidate_num: 'apps/api/src/kb/kb_retrieval.ts:739',
+    rerank_weight: 'apps/api/src/kb/kb_retrieval.ts:499',
+    limit: 'apps/api/src/kb/kb_retrieval.ts:978',
+    similarity: 'apps/api/src/kb/kb_retrieval.ts:358',
+    query_extension: 'apps/api/src/kb/kb_retrieval.ts:662',
+    query_extension_model_id: 'apps/api/src/kb/kb_retrieval.ts:662',
+    query_extension_prompt: 'apps/api/src/kb/kb_retrieval.ts:669',
+  })

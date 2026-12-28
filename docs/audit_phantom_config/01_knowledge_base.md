@@ -80,7 +80,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 - **影响面**：用户会以为"检索前会自动改写问题"，实际每次检索都用原话，长尾提问的召回没有任何改善。
 - **处置（已实施 `e27df05`；前端不动）**：检索前用所选模型 + 提示词改写 query 并计入 `kb_query_optimize` 用量；改写结果同时进向量与全文两路；失败回落原 query 并在检索测试面板显示"已回落"。界面上的「问题优化」页签与三个字段保持原样，只把后端补成真读。
 - **验收**：检索测试面板出现改写后文本，用量页该来源出现非零记录；`grep -rn query_extension apps/api/src/kb` 至少有一处业务读取（不再是零命中）。
-- **守卫**：`apps/api/src/kb/search_config.ts` 每个键必须在 `SEARCH_CONFIG_CONSUMERS` 表中登记，测试断言"键集合 === 消费表键集合"。
+- **守卫**：已实施。`apps/api/src/kb/search_config.ts` 导出 `SEARCH_CONFIG_CONSUMERS`（键 → 消费 `文件:行`），`apps/api/src/kb/kb_config_consumers.test.ts` 断言「schema 键集合 === 消费表键集合」并逐个校验消费点存在、行号有效。
 
 ### 01-2 · 「文本理解模型 / 图片理解模型」无消费方（P1 · 类型②）
 
@@ -90,7 +90,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 - **影响面**：本模块最容易造成信任损失的一处——用户以为"扫描件能读、图片能检索"，索引里实际只有解析器抽到的文本层。
 - **处置（本批实施，拆见 K2／K3；前端不动）**：worker 解析链路接上这两个模型——`kb_parser.ts` → `kb_ingest.ts` 之间对 PDF 页图/图片文件调用 `vlm_model_id` 生成文字描述再入索引；`agent_model_id` 用于「增强索引和 QA 生成」的文本理解步骤。两个下拉与文案保持原样。
 - **验收**：上传一份扫描件或图片后索引里出现 VLM 生成的描述文本、检索可命中；重跑本章 grep，`agent_model_id`/`vlm_model_id` 在 `apps/worker` 有真实命中。
-- **守卫**：`KB_MODEL_FIELDS_CONSUMERS` 测试——`knowledge_bases` 里每个"语义模型"字段必须有非守卫/非导出的读取点。
+- **守卫**：已实施。`apps/api/src/kb/kb_model_fields.ts` 导出 `KB_MODEL_FIELDS` 与 `KB_MODEL_FIELDS_CONSUMERS`（`embedding_model_id` → 检索取向量模型、`agent_model_id` → 问答对摘要、`vlm_model_id` → 页图描述），`kb_config_consumers.test.ts` 断言两者键集合一致且消费点可定位；`reindex_from_model_id` 属重建痕迹不计入。
 
 ### 01-3 · 「问答对提取」在非 CSV 上静默降级（P2 · 类型⑤）
 
@@ -103,7 +103,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
   2. **写降级标记**：保持回落，但后端在文档记录里写入可查的降级标记（如 `chunk_mode_effective='auto'`），检索测试面板已有的展示位显示出来。
      前端「问答对模式」选项与文件选择器保持原样，不改 `accept`、不改提示。
 - **验收**：非 CSV 选 qa 不再静默——选①则索引里出现抽出的问答对；选②则文档上有可查的降级标记；`apps/worker/src/kb_chunker.test.ts` 新增负向用例"qa + 散文文本不得返回按位置切的垃圾块"。
-- **守卫**：`apps/worker/src/kb_chunker.test.ts` 的 `QA_DOWNGRADE` 探针 + `apps/api/src/kb` 契约用例"qa 仅 csv"。
+- **守卫**：已实施。`apps/worker/src/kb_chunker.test.ts` 的 QA_DOWNGRADE 断言（qa 模式喂散文 → 按 token 切分且不残留 `qa_question` 元数据）+ `apps/worker/src/kb_ingest.ts` 降级时写 `chunk_mode_effective` 为 `auto` 并记 `qa_degrade_reason`。
 
 ---
 
@@ -134,7 +134,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 | **K4 跨 embedding 强制 rerank** | 同一 embedding 模型多库可无重排合并；模型不同时必须重排，否则报 `KB_CROSS_EMBEDDING_REQUIRES_RERANK`                                                                            | `apps/api/src/kb/kb_retrieval.ts:742`（多库合并入口）＋ `apps/api/src/kb/knowledge_bases_service.ts` 搜索测试错误映射                                                                                                                                                                                                                          | 集成用例两库不同模型：未开重排报错码、开重排正常；搜索测试面板显示该码                          |
 | **K5 问题优化用量补记**         | 改写成功写一条 `kb_query_optimize`                                                                                                                                              | `apps/api/src/kb/query_rewrite.ts` 返回 usage → `apps/api/src/kb/kb_retrieval.ts` 落 `usage_events`（枚举已在 `apps/api/src/settings/settings_validation.ts:35`）                                                                                                                                                                              | 用量页该来源出现非零记录                                                                        |
 | **K6 QA／分块参数对齐**         | `chunkAutoChunkSize` 800→1000；QA 分片上限按模型上下文（缺失回落 4000）；qa 模式索引尺寸取嵌入模型 maxToken；非 CSV 降级写 `chunk_mode_effective='auto'` ＋ `qa_degrade_reason` | `apps/worker/src/kb_chunker.ts:25`、`apps/worker/src/kb_qa_extract.ts`、`apps/worker/src/kb_ingest.ts`                                                                                                                                                                                                                                         | `kb_chunker.test.ts` 负向探针：qa＋散文不得产出按位置切的垃圾块；新建文档分块数与 1000 口径一致 |
-| **K7 契约与类型**               | 三个新字段进契约层                                                                                                                                                              | `packages/contracts` ＋ `pnpm run api:types` 重新生成                                                                                                                                                                                                                                                                                          | `pnpm run api:types:check` 通过                                                                 |
+| **K7 契约与类型**               | 两个新字段（`pdf_parse_mode`、`title_in_index`）进契约层；`progress` 属 M3-02 已有                                                                                                                                                              | `packages/contracts` ＋ `pnpm run api:types` 重新生成                                                                                                                                                                                                                                                                                          | `pnpm run api:types:check` 通过                                                                 |
 | **K9 文件行「更多」恢复 4 项**  | 行内 ⋯ 菜单：重命名 / 导出分块 CSV / 移动 / 删除（对齐 FastGPT `CollectionCard/index.tsx` 的行菜单，去掉同步／权限／标签三项）                                                  | `apps/web/src/features/knowledge/kb_documents_tab.tsx:337` 菜单数组；导出复用 `apps/web/src/features/knowledge/kb_data_card.tsx:109` 的 `downloadCsv` 口径；移动走 K10                                                                                                                                                                         | 四个菜单项可点可用；删除仍二次确认；改前／改后截图拍板                                          |
 | **K10 文档移动接口**            | `POST /documents/{id}/move`：目标库索引模型相同则只改归属（文档与分块同步换 `kb_id`）；不同则清旧分块、状态回 `processing`、`generation+1` 并按目标库模型重建入队；同名 409 `DOCUMENT_NAME_CONFLICT`；非 upload 跨模型 409 `DOCUMENT_MOVE_REQUIRES_REUPLOAD` | 新增 controller＋service；复用现有 ingest 队列；前端新建 `doc_move_dialog.tsx`（不改已验收的 `kb_move_dialog.tsx`）；响应 200，与 `docs/openapi.yaml` 一致 | 集成用例 `apps/api/src/kb/m3_11_document_move.integration.test.ts` 5/5：同模型随迁不重算、同名 409 且保持原归属、非上传跨模型要求重导、跨模型清块重建入队、移到自己库／目标不存在／文档不存在均拒 |
 | **K8 文档写回**                 | 本文件定稿：01-1／01-3 标已实施、01-2 分两段、01-3 定级上调、01-2 注明「标准为宜非必做」                                                                                        | 本文件第二章各处                                                                                                                                                                                                                                                                                                                               | `node scripts/check_audit_doc_refs.mjs` 0 问题                                                  |
@@ -179,7 +179,7 @@ grep -n "options.mode === 'qa'" -A 10 apps/worker/src/kb_chunker.ts
 
 ## 四、本模块守卫建议（实施任务书）
 
-1. **字段消费表**：`SEARCH_CONFIG_CONSUMERS`（键 → 消费文件:行）与 `KB_MODEL_FIELDS_CONSUMERS`，测试断言"schema 键集合 ⊆ 消费表"，新增键不登记即红；01-1/01-2 接线后把消费点补进表里（表项不再为空）。
+1. **字段消费表**：已实施。`SEARCH_CONFIG_CONSUMERS`（`apps/api/src/kb/search_config.ts`）与 `KB_MODEL_FIELDS_CONSUMERS`（`apps/api/src/kb/kb_model_fields.ts`），`apps/api/src/kb/kb_config_consumers.test.ts` 断言「键集合 === 消费表键集合」并校验每个消费点指向真实文件与有效行号，新增键不登记即红。
 2. **白名单单源**：10 项扩展名收敛到 `@agentstudio/contracts`，前后端同 import；测试断言 `frontendSet === backendSet`（当前相等，作为回归基线）。
 3. **qa 严格化**：契约用例 + 负向探针（见 01-3 守卫）。
 

@@ -77,6 +77,8 @@ describe('chunkDocument', () => {
     const fallback = chunkDocument('# 标题\n普通文本，不是问答 CSV。', { mode: 'qa' })
     expect(fallback.length).toBeGreaterThan(0)
     expect(fallback[0]?.content).toContain('普通文本')
+    // QA_DOWNGRADE 探针：qa 模式遇到非问答行格式时降级为 token 切分，且不得残留 qa 元数据
+    expect(fallback[0]?.metadata).not.toHaveProperty('qa_question')
   })
 })
 
