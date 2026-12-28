@@ -302,6 +302,25 @@
           "apps/web/src/lib/prototype_baseline_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "f97f4d7ec39e826c54823d34cc221ae0542d7ce3ceb37993bea7174d186e95a9",
+      "bytes": 1486835,
+      "at": "2026-12-28",
+      "summary": "模型服务页四项收口：详情副行改模型数去重、左栏分组为空不再插空态、页面样式字面色值全部换成语义令牌、知识库嵌入模型入口收敛到本页并保留回填",
+      "backflow": {
+        "pages": [
+          "模型服务/服务商",
+          "知识库/新建与详情"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts"
+        ]
+      }
     }
   ]
 }
