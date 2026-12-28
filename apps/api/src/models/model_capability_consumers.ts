@@ -41,13 +41,13 @@ export const MODEL_CAPABILITY_CONSUMERS: Record<ModelCapabilityKey, string[]> = 
     'apps/worker/src/kb_vision_caption.ts:78',
   ],
   supports_streaming: [
-    'apps/api/src/chat/chat.service.ts:2361',
+    'apps/api/src/chat/chat.service.ts:2397',
     'apps/api/src/models/provider_adapter.ts:212',
   ],
   supports_tools: [
     'apps/api/src/tools/tool_loop_runtime.ts:485',
     'apps/api/src/agents/agents_service.ts:404',
-    'apps/worker/src/scheduled_tasks_executor.ts:513',
+    'apps/worker/src/scheduled_tasks_executor.ts:475',
   ],
   max_tokens: ['apps/worker/src/kb_embedding.ts:223'],
   max_batch_size: ['apps/worker/src/kb_embedding.ts:214'],
