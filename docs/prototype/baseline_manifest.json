@@ -375,6 +375,24 @@
           "prototype_baseline_guard"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "d47a278b4a3cc0369b4382d2a6c750d279d310106c6660516e62b0901ced0930",
+      "bytes": 1487513,
+      "at": "2026-12-28",
+      "summary": "主区导航按钮改与侧栏按钮共用 toggleSidebar() 双向开合，抽屉打开时图标标题与 aria-expanded 同步为关闭语义",
+      "backflow": {
+        "pages": [
+          "全局壳"
+        ],
+        "docs": [
+          "docs/page_inventory.md"
+        ],
+        "guards": [
+          "prototype_baseline_guard"
+        ]
+      }
     }
   ]
 }

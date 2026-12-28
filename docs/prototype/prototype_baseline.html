@@ -5765,7 +5765,7 @@
   <!-- ==================== 主列 ==================== -->
   <div class="main-col">
     <header class="main-header">
-      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" title="打开导航" aria-label="打开导航" aria-expanded="false" onclick="openMobileSidebar()">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleSidebar()">
         <span class="sb-toggle-ic" data-sb-icon="panel-right"></span>
       </button>
       <div class="header-title" id="headerTitle">对话</div>
@@ -12707,7 +12707,7 @@
     if (window.innerWidth <= 900) {
       const drawerOpen = app.classList.contains('mobile-sidebar-open');
       sbSetState(sideBtn, drawerOpen ? 'panel-left-close' : 'panel-left', drawerOpen ? '关闭导航' : '打开导航', drawerOpen);
-      sbSetState(menuBtn, 'panel-right', '打开导航', drawerOpen);
+      sbSetState(menuBtn, drawerOpen ? 'panel-left-close' : 'panel-right', drawerOpen ? '关闭导航' : '打开导航', drawerOpen);
     } else {
       const mini = app.classList.contains('side-mini');
       sbSetState(sideBtn, mini ? 'panel-right' : 'panel-left', mini ? '展开侧边栏' : '收起侧边栏', !mini);
