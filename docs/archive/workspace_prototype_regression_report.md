@@ -1,11 +1,13 @@
 # 工作台核心 E2E 与原型回归预检报告
 
-> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_testing_strategy.md` 第 6 节）。
+
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
 
 - 日期：2026-12-23
 - 范围：M4-06「工作台核心 E2E 与原型 9 条回归预检」
 - 验证方式：本地真实 PostgreSQL 19（pgvector 1.0）、Redis、MinIO、Vault dev、API 构建产物与 Web 生产预览，Playwright Chromium 真实浏览器；登录走真实邮箱验证码接口，业务数据走真实 `/v1` API，无 mock、无预置种子、无演示数据。
-- 产物：`scripts/workspace_prototype_regression_e2e.mjs`、`docs/visual_baselines/workspace_regression/capture_results.json` 与 6 张生产截图。
+- 产物（历史归档，已退出基线库）：`scripts/workspace_prototype_regression_e2e.mjs`、`capture_results.json` 与 6 张生产截图。
 
 ## 1. 结论
 
@@ -94,11 +96,11 @@
 
 ## 5. 截图资产
 
-目录：`docs/visual_baselines/workspace_regression/`；结果 JSON：`capture_results.json`（含 36 项检查、9 条原型项、API 终态与错误列表）。
+目录：历史证据目录（已退出基线库，需要时从 git 历史取回）；结果 JSON：`capture_results.json`（含 36 项检查、9 条原型项、API 终态与错误列表）。
 
 | 文件 | 内容 | 对照/用途 |
 | --- | --- | --- |
-| `production_workspace_todo_list_1440.png` | 待办列表、侧栏/页签/摘要未完成 3 项 | 对应既有原型基线 `docs/visual_baselines/workspace/prototype_workspace_list_1440_light.png` |
+| `production_workspace_todo_list_1440.png` | 待办列表、侧栏/页签/摘要未完成 3 项 | 对应原型基线 `prototype_workspace_list_1440_light.png`（现场生成，不入库） |
 | `production_workspace_projects_archived_1440.png` | 项目页签：归档项目「已归档」只读卡片 + active 项目计数卡片 | 原型工作台项目页签结构与卡片层级 |
 | `production_workspace_board_1440.png` | 看板三列、拖拽前状态、页脚「新建待办任务」右对齐 | 对应既有原型基线 `prototype_workspace_board_1440_light.png`，并验证右对齐 |
 | `production_workspace_calendar_1440.png` | 桌面月历、待办与视图切换 | 对应既有原型基线 `prototype_workspace_calendar_1440_light.png` |
@@ -118,7 +120,7 @@ export PATH=/opt/nodejs/24/bin:$PATH
 PORT=18082 node --env-file=.env.test apps/api/dist/main.js
 cd apps/web && VITE_API_PROXY_TARGET=http://127.0.0.1:18082 ../../node_modules/.bin/vite preview --host 127.0.0.1 --port 14173
 
-# 运行预检（输出到 docs/visual_baselines/workspace_regression）
+# 运行预检（默认写入 /tmp/agentstudio_visual/workspace_regression）
 node scripts/workspace_prototype_regression_e2e.mjs
 
 # 脚本静态检查

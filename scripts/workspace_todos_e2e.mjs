@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 // Requires running local API and web preview plus PostgreSQL/Redis/Vault from `.env.test`.
 // Usage: node scripts/workspace_todos_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.WORKSPACE_E2E_OUT ?? ROOT + '/docs/visual_baselines/workspace'
+const OUT = process.env.WORKSPACE_E2E_OUT ?? '/tmp/agentstudio_visual/workspace'
 const WEB = process.env.WORKSPACE_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.WORKSPACE_E2E_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =

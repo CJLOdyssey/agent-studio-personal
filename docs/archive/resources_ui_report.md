@@ -1,5 +1,7 @@
 # 资源库技能与提示词 CRUD 交付报告（M4-02）
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 > 日期：2026-12-22；范围：M4-02（资源库：技能与提示词 CRUD）。结论：**任务级验证通过**，真实后端与真实浏览器采集均通过；不提前关闭完整 AC-42/AC-43/AC-48 或总体验收（保持 0/58）。工具/MCP 页签与模型归 M4-13，本任务接口对 `tool`/`mcp` 明确返回 `400 VALIDATION_ERROR`（`field=type, reason=unsupported_type`），未引入占位实现、预置种子或假成功状态。
 
 ## 1. 交付内容
@@ -40,7 +42,7 @@
 | 后端校验单测 | `apps/api/src/resources/resources_validation.test.ts` | **6 / 6 通过** |
 | 后端真实依赖集成测试 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/resources/resources.integration.test.ts`（真实 PG19+pgvector / Redis 8.12 / Vault / MinIO） | **4 / 4 通过**（tests 2.38s、总耗时 13.65s） |
 | 前端组件测试 | `apps/web/src/features/resources/resources_pages.test.tsx`（jsdom + Testing Library） | **7 / 7 通过** |
-| 生产/原型视觉采集 | `node scripts/resources_visual_capture.mjs` → `docs/visual_baselines/resources/capture_results.json` | **ok=true，23 张 PNG**（生产 16 + 原型 7）；全部生产截图 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true` |
+| 生产/原型视觉采集 | `node scripts/resources_visual_capture.mjs` → `capture_results.json`（历史归档，已退出基线库） | **ok=true，23 张 PNG**（生产 16 + 原型 7）；全部生产截图 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true` |
 | 静态与构建 | `format:check`、`lint`、`typecheck`（5/5）、`api:types:check`、`tokens:check`、`check:process-references`、`check:conventions`、`pnpm --filter @agentstudio/web build` | 全通过（API lint 2 条既有 warning、0 error；构建成功，仅既有 chunk size 提示） |
 
 ### 2.1 集成测试覆盖（4 用例）

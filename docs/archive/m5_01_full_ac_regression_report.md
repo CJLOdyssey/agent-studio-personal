@@ -1,5 +1,7 @@
 # M5-01 · 58 条 AC 全量自动化回归与 P0/P1 清零报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 日期：2026-12-23
 - 任务：M5-01「58 条 AC 全量自动化回归与 P0/P1 清零」
 - 范围：汇总 M1～M4 已归档的单元/组件/契约/集成/真实浏览器 E2E 证据，补齐 D04 §9 第 7/9 条“成果更多菜单”差异，新增远程 CI 浏览器 E2E 任务，复核 P0/P1/P2 与失败重跑/flaky 记录。
@@ -11,7 +13,7 @@
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | 58 条 AC 证据映射   | 58 条均有证据映射，其中 **55/58 本轮闭环**（AC-01～51、55～58）；AC-52 预发 PITR 实测归 M5-04、AC-53 正式全量五视口矩阵归 M5-02、AC-54 上线检查单/回滚收尾归 M5-04/M5-10，均不提前计入通过数，不伪造通过                                                                                           | 第 3 节逐条表                                                                                                                 |
 | 远程 CI 全量测试    | `quality-gate` 执行单元/组件/契约测试与静态检查；`integration-tests` 执行真实 PostgreSQL 19/Redis/MinIO/Vault 集成与 auth smoke；新增 `browser-e2e` 执行真实 Chromium Playwright E2E（工作台待办、原型回归预检、项目上下文、成果弹窗）；最终提交 `3b9a723` run `51368658039` 三个 job 全部 success | `.github/workflows/ci.yml`、E02 执行日志                                                                                      |
-| D04 §9 九条原型回归 | **9/9 通过**：原 7/9 补上成果弹窗底部「删除 / 编辑 / 更多 / 下载 .md」顺序、移动端单行与「更多」菜单视口内不溢出                                                                                                                                                                                   | `scripts/artifacts_e2e.mjs` 33 checks、`docs/visual_baselines/artifacts/e2e_results.json`、第 2 节                            |
+| D04 §9 九条原型回归 | **9/9 通过**：原 7/9 补上成果弹窗底部「删除 / 编辑 / 更多 / 下载 .md」顺序、移动端单行与「更多」菜单视口内不溢出                                                                                                                                                                                   | `scripts/artifacts_e2e.mjs` 33 checks、当时归档的 `e2e_results.json`、第 2 节                            |
 | P0/P1 缺陷          | **0**：M4-22 修复 `DEF-M4-22-01` 后 P1 清零；M4-23/24 无新增；本轮仅修复测试隔离与 UI 回归差异                                                                                                                                                                                                     | `docs/archive/m4_22_security_acceptance_report.md`、`docs/archive/m4_23_security_test_report.md`、`docs/archive/m4_24_ac55_ac58_full_chain_report.md` |
 | P2 书面接受         | 维持 M4-22 的 `P2-22-01/02/03` 书面接受记录，无新增 P2                                                                                                                                                                                                                                             | `docs/archive/m4_22_security_acceptance_report.md` §5                                                                                 |
 | 生产构建安全扫描    | 禁止模式与密钥扫描 0 命中；Web 入口新增 CSP meta，真实浏览器全流程 0 console/page/HTTP 异常                                                                                                                                                                                                        | M4 门禁记录、本轮 `artifacts_e2e`                                                                                             |
@@ -33,7 +35,7 @@
 | 8    | 通知/运行历史“查看对话”先关弹窗再打开对话                                   | 通过             | `scheduled_tasks_e2e` 运行历史查看对话；`docs/archive/m4_12_browser_ac_report.md` 通知/运行历史断言                                                                                               |
 | 9    | 移动端日历滑动提示；成果“更多”菜单底部不溢出                                | 通过（本轮补齐） | `workspace_regression` 390 日历提示；`artifacts_e2e` `mobile_more_menu_within_viewport`（390×844 内，x=123.7,y=742.8,w=156,h=43.2）与 `production_artifacts_more_menu_390_light.png` |
 
-`artifacts_e2e` 本轮真实浏览器运行：**33 checks 全通过**，结果 `docs/visual_baselines/artifacts/e2e_results.json`；生产截图 13 张（新增 `production_artifacts_more_menu_390_light.png`）及既有原型对照基线 4 张。
+`artifacts_e2e` 本轮真实浏览器运行：**33 checks 全通过**，结果 `e2e_results.json`（历史归档，已退出基线库）；生产截图 13 张（新增 `production_artifacts_more_menu_390_light.png`）及既有原型对照基线 4 张。
 
 ## 3. AC-01～AC-58 逐条证据
 

@@ -1,11 +1,13 @@
 # M3-07 混合检索、RRF 与搜索配置验收报告
 
-> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_testing_strategy.md` 第 6 节）。
+
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
 
 > 执行日期：2026-12-22（Asia/Shanghai）
 > 任务：E03 M3-07 混合检索、RRF 与搜索配置（依赖 M3-03）
 > 规范依据：D12、D07、V-01；AC-34、AC-35
-> 视觉证据：`docs/visual_baselines/m3_07/`（23 张 PNG：生产 17 张 + 原型 6 张）与 `docs/visual_baselines/m3_07/capture_results.json`
+> 视觉证据（历史归档，已退出基线库）：23 张 PNG（生产 17 张 + 原型 6 张）与 `capture_results.json`
 
 ## 1. 结论
 
@@ -55,7 +57,7 @@
 | 真实依赖集成测试 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/kb/m3_03_embedding_index.integration.test.ts` | 1 文件 **8/8 通过**（新增用例覆盖默认配置、跨用户 404、非法范围/缺失或错误模型 400、PATCH/GET/DB 持久化与审计、混合模式忽略 similarity=1 且返回 RRF score_detail、全文模式不产生查询 embedding 用量、embedding 模式 similarity 1→0 命中 / 0→命中、停用不命中 / 启用命中原文、非 indexed 409、跨用户/未知文档 404、limit=100 裁剪、重命名保留 `.md` 并出现在结果） |
 | 全仓静态检查 | `pnpm run format:check`、`pnpm run lint`、`pnpm run typecheck`、`pnpm run api:types:check`、`pnpm run tokens:check`、`pnpm run check:process-references` | 全部退出码 0：format 全匹配；lint 5 包 0 warnings/0 errors；typecheck 5/5；API 类型与 OpenAPI 一致；设计令牌一致；过程引用扫描 155 个运行时源文件/脚本通过 |
 | 全仓构建 | `pnpm run build` | contracts/platform/api/worker/web 全部构建通过；Web 193 modules，CSS 115.37 kB、JS 610.82 kB（仅既有的 >500 kB chunk 提示） |
-| V-01 真实浏览器采集 | `KB_VISUAL_OUT=docs/visual_baselines/m3_07 node scripts/kb_search_config_visual_capture.mjs` | **23 张 PNG** 归档；`ok=true`、`no_console_errors/no_page_errors/no_http_failures=true`；所有生产视口 `no_overflow_*=true`；真实设置摘要、真实搜索「退款」命中 1 分段耗时 1,384 ms、文档停用状态均已采集 |
+| V-01 真实浏览器采集 | `node scripts/kb_search_config_visual_capture.mjs`（默认输出 `/tmp/agentstudio_visual/kb_search_config`） | **23 张 PNG** 归档；`ok=true`、`no_console_errors/no_page_errors/no_http_failures=true`；所有生产视口 `no_overflow_*=true`；真实设置摘要、真实搜索「退款」命中 1 分段耗时 1,384 ms、文档停用状态均已采集 |
 
 ### 3.1 新增集成用例覆盖清单
 
@@ -93,7 +95,7 @@
 
 ### 5.1 同状态并排截图矩阵
 
-| 业务状态 | 生产截图（`docs/visual_baselines/m3_07/`） | 原型截图（同目录） |
+| 业务状态 | 生产截图（历史归档，已退出基线库） | 原型截图（现场生成，不入库） |
 |---|---|---|
 | 设置 tab · 搜索配置摘要 | `production_search_config_settings_{1440,390}_{light,dark}.png`（4） | 原型无设置 tab（仅生产真实状态） |
 | 搜索配置弹窗 · 搜索方式页 | `production_search_config_modal_mode_{1440,390}_{light,dark}.png`（4） | `prototype_search_config_modal_mode_{1440,390}_{light,dark}.png`（4） |

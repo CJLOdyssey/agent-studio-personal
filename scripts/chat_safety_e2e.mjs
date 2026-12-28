@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 // Markdown XSS/protocol sanitization. Runs the real API on :18082; only the
 // upstream chat HTTP boundary points at a local OpenAI-compatible streaming server.
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.CHAT_SAFETY_E2E_OUT ?? ROOT + '/docs/visual_baselines/chat_safety'
+const OUT = process.env.CHAT_SAFETY_E2E_OUT ?? '/tmp/agentstudio_visual/chat_safety'
 const WEB = process.env.CHAT_SAFETY_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API_PORT = Number(process.env.CHAT_SAFETY_E2E_API_PORT ?? 18082)
 const API = `http://127.0.0.1:${API_PORT}`

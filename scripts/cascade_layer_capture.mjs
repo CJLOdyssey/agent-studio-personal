@@ -10,7 +10,7 @@
  * 运行前：
  *   cd apps/web && ../../node_modules/.bin/vite build
  *   cd apps/web && ../../node_modules/.bin/vite preview --port 5199 --strictPort
- *   node scripts/cascade_layer_capture.mjs                 # 默认写 docs/visual_baselines/cascade_layers
+ *   node scripts/cascade_layer_capture.mjs                 # 默认写 /tmp/agentstudio_visual/cascade_layers
  *   CAPTURE_OUT=/tmp/cascade_before node scripts/cascade_layer_capture.mjs
  */
 import { createRequire } from 'node:module'
@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const REPO = resolve(import.meta.dirname, '..')
-const OUT = process.env.CAPTURE_OUT || join(REPO, 'docs/visual_baselines/cascade_layers')
+const OUT = process.env.CAPTURE_OUT || '/tmp/agentstudio_visual/cascade_layers'
 mkdirSync(OUT, { recursive: true })
 
 const requireWeb = createRequire(join(REPO, 'apps/web/package.json'))

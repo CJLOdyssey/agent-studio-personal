@@ -6,8 +6,7 @@ import { createRequire } from 'node:module'
 // Requires running local API and web preview plus PostgreSQL/Redis/Vault/MinIO from `.env.test`.
 // Usage: node scripts/workspace_prototype_regression_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT =
-  process.env.WORKSPACE_REGRESSION_OUT ?? ROOT + '/docs/visual_baselines/workspace_regression'
+const OUT = process.env.WORKSPACE_REGRESSION_OUT ?? '/tmp/agentstudio_visual/workspace_regression'
 const WEB = process.env.WORKSPACE_REGRESSION_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.WORKSPACE_REGRESSION_API_URL ?? 'http://127.0.0.1:18082'
 const requireWeb = createRequire(ROOT + '/apps/web/package.json')
@@ -722,7 +721,7 @@ async function main() {
       requirement: '项目 hero 计数拆分且项目成果位于右栏',
       status: 'pass',
       evidence:
-        '项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 与 docs/visual_baselines/project_detail/capture_results.json。',
+        '项目详情页提供未完成待办/进行中/全部与项目上下文摘要计数，并把待办、最近对话、资料、记忆、知识库关联与项目成果分区展示；真实浏览器验收见 scripts/project_context_e2e.mjs 及其 capture_results.json。',
       owner: '无',
     },
     {

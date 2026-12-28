@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 // and built worker/platform packages (pnpm --filter ... build).
 // Usage: node scripts/scheduled_tasks_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.SCHEDULED_TASKS_OUT ?? ROOT + '/docs/visual_baselines/scheduled_tasks'
+const OUT = process.env.SCHEDULED_TASKS_OUT ?? '/tmp/agentstudio_visual/scheduled_tasks'
 const WEB = process.env.SCHEDULED_TASKS_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.SCHEDULED_TASKS_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =

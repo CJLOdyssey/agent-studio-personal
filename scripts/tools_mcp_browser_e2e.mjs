@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 // and cross-user authorization. All network effects go through the real API/DB/
 // Redis/Vault and real local HTTP/MCP/OAuth stub servers via injected transports.
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.TOOLS_MCP_E2E_OUT ?? `${ROOT}/docs/visual_baselines/tools_mcp_e2e`
+const OUT = process.env.TOOLS_MCP_E2E_OUT ?? '/tmp/agentstudio_visual/tools_mcp_e2e'
 const WEB = process.env.TOOLS_MCP_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API_PORT = Number(process.env.TOOLS_MCP_E2E_API_PORT ?? 18082)
 const API = `http://127.0.0.1:${API_PORT}`

@@ -9,8 +9,7 @@ import { pathToFileURL } from 'node:url'
 // Runs a real API app on :18082 with only the upstream chat HTTP boundary pointed at a local
 // OpenAI-compatible streaming server; PostgreSQL, Redis, Vault, auth, SSE and persistence are real.
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT =
-  process.env.AGENT_TRIAL_E2E_OUT ?? ROOT + '/docs/visual_baselines/agent_trial_notifications'
+const OUT = process.env.AGENT_TRIAL_E2E_OUT ?? '/tmp/agentstudio_visual/agent_trial_notifications'
 const WEB = process.env.AGENT_TRIAL_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API_PORT = Number(process.env.AGENT_TRIAL_E2E_API_PORT ?? 18082)
 const API = `http://127.0.0.1:${API_PORT}`
@@ -847,7 +846,7 @@ async function main() {
     {
       item: 'V-TRL-01',
       production: 'production_trial_done_1440_light.png',
-      prototype: 'docs/visual_baselines/agents/prototype_agent_detail_1440_light.png',
+      prototype: 'prototype_agent_detail_1440_light.png',
       status: 'difference_logged',
       detail:
         '生产为持久化右栏试运行面板（真实 SSE、引用、耗时、Token、sessionStorage 清空），原型为配置/能力/试运行三 Tab 本地模拟；生产改为右栏便于边配置边试运行，记录与审计口径按真实试运行约束落地。',
@@ -855,7 +854,7 @@ async function main() {
     {
       item: 'V-TRL-02',
       production: 'production_trial_done_390_light.png',
-      prototype: 'docs/visual_baselines/agents/prototype_agent_detail_390_light.png',
+      prototype: 'prototype_agent_detail_390_light.png',
       status: 'difference_logged',
       detail:
         '移动端生产以底部抽屉 + FAB 展示试运行，保留输入、停止与清空；原型为 Tab 内联本地模拟。',

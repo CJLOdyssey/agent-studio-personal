@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-28T15:15:05.708Z",
+  "checked_at": "2026-12-28T20:07:53.546Z",
   "checker": "scripts/machine_check_visual_baselines.mjs",
-  "manifest_generated_at": "2026-12-28T15:01:34.540Z",
+  "manifest_generated_at": "2026-12-28T20:04:56.223Z",
   "human_signed": 92,
   "total": 105,
   "passed": 105,

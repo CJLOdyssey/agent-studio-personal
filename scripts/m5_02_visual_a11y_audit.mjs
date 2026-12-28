@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 // Requires local API/web preview plus PostgreSQL/Redis/Vault/MinIO (and data worker for CSV export).
 // Usage: node scripts/m5_02_visual_a11y_audit.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.M5_02_OUT ?? ROOT + '/docs/visual_baselines/m5_02'
+const OUT = process.env.M5_02_OUT ?? '/tmp/agentstudio_visual/m5_02'
 const WEB = process.env.M5_02_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.M5_02_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =

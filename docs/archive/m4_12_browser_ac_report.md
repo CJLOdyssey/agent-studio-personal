@@ -1,5 +1,7 @@
 # M4-12 浏览器 AC 回归报告（AC-18～30、39～41、47～49）
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 日期：2026-12-23
 - 范围：在真实 API + 构建后 Web 预览 + PostgreSQL/Redis/MinIO/Vault 上运行浏览器回归，补齐 D04 第 9 节缺失交互与删除项目归档任务标记缺陷；所有测试均在本地执行，远程全量由 `develop` CI 复核。
 - 视觉基准：`docs/prototype/prototype_baseline.html`；本轮新增/更新的截图与 JSON 位于 `docs/visual_baselines/`。
@@ -16,15 +18,15 @@
 
 | 套件 | 检查项 | 截图 | 结果 | 证据 |
 |---|---:|---:|---|---|
-| `scripts/project_context_e2e.mjs` | 23 | 7 | 通过 | `docs/visual_baselines/project_detail/capture_results.json` |
-| `scripts/workspace_todos_e2e.mjs` | 39 | 20 | 通过 | `docs/visual_baselines/workspace/capture_results.json` |
-| `scripts/workspace_prototype_regression_e2e.mjs` | 36 + 9 原型项 | 6 | 通过（7 pass / 2 已登记差异 partial） | `docs/visual_baselines/workspace_regression/capture_results.json` |
-| `scripts/scheduled_tasks_e2e.mjs` | 43 | 16 | 通过 | `docs/visual_baselines/scheduled_tasks/capture_results.json` |
-| `scripts/agent_trial_notifications_e2e.mjs` | 35 | 11 | 通过 | `docs/visual_baselines/agent_trial_notifications/e2e_results.json` |
-| `scripts/artifacts_e2e.mjs` | 30 | 16 | 通过 | `docs/visual_baselines/artifacts/e2e_results.json` |
-| `scripts/data_rights_e2e.mjs` | 17 | 14 | 通过 | `docs/visual_baselines/settings_audit/e2e_results.json` |
-| `scripts/chat_safety_e2e.mjs` | 21 | 4 | 通过 | `docs/visual_baselines/chat_safety/e2e_results.json` |
-| `scripts/agents_visual_capture.mjs` | 30 断言 | 17 | 通过 | `docs/visual_baselines/agents/capture_results.json` |
+| `scripts/project_context_e2e.mjs` | 23 | 7 | 通过 | `capture_results.json` |
+| `scripts/workspace_todos_e2e.mjs` | 39 | 20 | 通过 | `capture_results.json` |
+| `scripts/workspace_prototype_regression_e2e.mjs` | 36 + 9 原型项 | 6 | 通过（7 pass / 2 已登记差异 partial） | `capture_results.json` |
+| `scripts/scheduled_tasks_e2e.mjs` | 43 | 16 | 通过 | `capture_results.json` |
+| `scripts/agent_trial_notifications_e2e.mjs` | 35 | 11 | 通过 | `e2e_results.json` |
+| `scripts/artifacts_e2e.mjs` | 30 | 16 | 通过 | `e2e_results.json` |
+| `scripts/data_rights_e2e.mjs` | 17 | 14 | 通过 | `e2e_results.json` |
+| `scripts/chat_safety_e2e.mjs` | 21 | 4 | 通过 | `e2e_results.json` |
+| `scripts/agents_visual_capture.mjs` | 30 断言 | 17 | 通过 | `capture_results.json` |
 
 补充定向与集成证据：
 - Web 组件测试 15/15：`project_detail_page.test.tsx` 4、`workspace_page.test.tsx` 4、`chat_composer.test.tsx` 2、`citation_list.test.tsx` 5。

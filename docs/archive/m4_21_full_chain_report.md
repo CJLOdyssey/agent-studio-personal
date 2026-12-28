@@ -1,5 +1,7 @@
 # M4-21 前后端全链路联调与失败恢复验收报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 日期：2026-12-23
 - 范围：`M4-21`（依赖 `M4-16`、`M4-20`）
 - 结论：**通过**。真实浏览器走通「资源创建 → 工具/MCP 真实测试与启用 → 智能体绑定 → 对话/试运行 → 工具事件 SSE → 确认卡片 → 结果/审计 → 定时任务 Worker → 服务重启恢复」；真实依赖集成 14/14、浏览器全链路 E2E 72/72 checks、23 张 1440 宽截图；`FIX-M4-08-01` 与 `FIX-M4-11-01` 均已闭环。
@@ -62,11 +64,11 @@ pnpm exec vitest run apps/web/src/features/agents/agents_pages.test.tsx \
 执行命令（本地 API 127.0.0.1:18082、Web preview 127.0.0.1:14173、真实 PG/Redis/Vault/MinIO、真实 ECS gVisor 沙箱经 mTLS 隧道）：
 
 ```bash
-TOOLS_MCP_E2E_OUT="$PWD/docs/visual_baselines/full_chain_e2e" \
+TOOLS_MCP_E2E_OUT="/tmp/agentstudio_visual/full_chain_e2e" \
   node --env-file=.env.test scripts/tools_mcp_browser_e2e.mjs
 ```
 
-结果：**72/72 checks 通过**，23 张 1440×900 截图与 `docs/visual_baselines/full_chain_e2e/results.json`（`ok:true`），0 页面错误、0 非预期 console 错误、0 意外弹窗。关键证据：
+结果：**72/72 checks 通过**，23 张 1440×900 截图与 `results.json`（`ok:true`；历史归档，已退出基线库），0 页面错误、0 非预期 console 错误、0 意外弹窗。关键证据：
 
 - 沙箱工具编辑弹窗真实测试调用：HTTP 200，`exit_code=0`，摘要“代码执行完成（退出码 0；标准输出 16 字节；标准错误 0 字节）”，UI 显示“测试结果：通过”；
 - 智能体绑定 UI 保存后 DB `tools=2, mcp=1`；
@@ -95,7 +97,7 @@ TOOLS_MCP_E2E_OUT="$PWD/docs/visual_baselines/full_chain_e2e" \
 
 ## 4. V-01 视觉证据与差异清单
 
-截图目录：`docs/visual_baselines/full_chain_e2e/`（23 张，1440×900 亮色）：
+截图目录（历史归档，已退出基线库）：23 张，1440×900 亮色：
 
 - 资源与 MCP：`resources_tools_created`、`resources_openapi_edit`、`resources_mcp_connected`、`resources_mcp_oauth_authorized`、`resources_tool_limit_error`、`resources_tool_breaker`；
 - 沙箱与智能体绑定：`resources_sandbox_test_call`、`agent_bindings`；
@@ -120,6 +122,6 @@ TOOLS_MCP_E2E_OUT="$PWD/docs/visual_baselines/full_chain_e2e" \
 - `apps/web/src/features/agents/{use_agent_trial.ts,agent_trial_panel.tsx,agent_trial_panel.module.css,agents_utils.ts,agent_detail_page.tsx}`：试运行工具生命周期/确认/重试、智能体绑定 UI；
 - `apps/web/src/features/resources/tool_editor_modal.tsx`、`apps/web/src/features/chat/message_item.tsx`、`apps/web/src/api/endpoints.ts`、`apps/web/src/api/api_types.ts`；
 - `apps/web/src/features/agents/agents_pages.test.tsx`、`apps/web/src/features/chat/tool_call_cards.test.tsx`、`apps/api/src/chat/chat_tool_loop.integration.test.ts`；
-- `scripts/tools_mcp_browser_e2e.mjs`、`docs/visual_baselines/full_chain_e2e/`；
+- `scripts/tools_mcp_browser_e2e.mjs`（默认写到 `/tmp/agentstudio_visual/tools_mcp_e2e`）与当时归档的 23 张全链路截图；
 - `docs/api_contract.md`、`docs/business_rules.md`、`docs/data_dictionary.md`、`docs/scheduled_jobs_async_spec.md`、`docs/archive/m4_11_integration_test_report.md` 同步最终工具语义；
 - `docs/archive/m4_21_full_chain_report.md`：本报告；`docs/execution_progress.md`：进度与执行日志更新。

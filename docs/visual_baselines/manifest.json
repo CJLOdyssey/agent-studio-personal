@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "policy": "status=signed 且 signature_kind=automated 的条目可用于当前版本的机器回归；对外发布前必须由人类签署为 signature_kind=human。pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录是历史里程碑截图，尚未纳入签署范围。",
+  "policy": "status=signed 且 signature_kind=automated 的条目可用于当前版本的机器回归；对外发布前必须由人类签署为 signature_kind=human。pending_signature 只能用于人工审阅。图内容变化（sha256 不同）会自动退回 pending_signature，必须重新签署。scope 之外的目录不纳入本清单；页面锚层由 pages 目录下的独立清单管理。",
   "scope": [
     "token_migration",
     "feedback_system",
@@ -19,7 +19,7 @@
     "copy_noise",
     "components"
   ],
-  "generated_at": "2026-12-28T15:01:34.540Z",
+  "generated_at": "2026-12-28T20:04:56.223Z",
   "entries": [
     {
       "path": "feedback_ui/audit_export_failed_desktop_light.png",
@@ -1289,31 +1289,6 @@
     }
   ],
   "obsolete": [
-    {
-      "path": "m5_02/login_1440_light.png",
-      "reason": "拍于认证页重设计之前（卡片式布局），现行页面已改为品牌页布局",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "m5_02/login_390_light.png",
-      "reason": "同上，移动端旧卡片式布局",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "tools_mcp_e2e/resources_mcp_connected_1440_light.png",
-      "reason": "与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "tools_mcp_e2e/resources_tools_created_1440_light.png",
-      "reason": "与 full_chain_e2e 同名图字节相同（同一轮 E2E 双目录输出），以全链路目录为准",
-      "marked_at": "2026-12-25"
-    },
-    {
-      "path": "m2_08/audit_rename_modal_390.png",
-      "reason": "与 production_chat_rename_modal_390_light 字节相同，同一次渲染的重复命名",
-      "marked_at": "2026-12-25"
-    },
     {
       "path": "token_migration/legal_desktop_dark.png",
       "reason": "字号基准 13->14px、文字层级合并后未重采：现行渲染由 typography 组同名页面基线承担",

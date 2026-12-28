@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 // Uses real PostgreSQL, Redis, MinIO, auth, API app, data worker dist and web preview.
 // Usage: node scripts/data_rights_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.DATA_RIGHTS_E2E_OUT ?? ROOT + '/docs/visual_baselines/settings_audit'
+const OUT = process.env.DATA_RIGHTS_E2E_OUT ?? '/tmp/agentstudio_visual/settings_audit'
 const WEB = process.env.DATA_RIGHTS_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API_PORT = Number(process.env.DATA_RIGHTS_E2E_API_PORT ?? 18082)
 const API = `http://127.0.0.1:${API_PORT}`

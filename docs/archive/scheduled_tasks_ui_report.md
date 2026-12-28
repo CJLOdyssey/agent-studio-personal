@@ -1,11 +1,13 @@
 # 定时任务 V-01 视觉对照与浏览器验收报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 日期：2026-12-23
 - 范围：`M4-07` 定时任务调度、幂等、重试与运行历史（工作台「定时任务」页签）
 - 环境：本地真实 PostgreSQL 19 + pgvector、Redis、MinIO、Vault、API（`NODE_ENV=test`，仅登录验证码使用捕获邮件提供者）、Web 构建预览；Worker 使用编译后的真实执行器连接真实数据库与 Vault，模型出站边界由本地 OpenAI 兼容 HTTP 服务承接并记录真实请求
 - 脚本：`scripts/scheduled_tasks_e2e.mjs`
-- 原始结果：`docs/visual_baselines/scheduled_tasks/capture_results.json`
-- 截图目录：`docs/visual_baselines/scheduled_tasks/`（16 张：生产 12 张 + 原型 4 张）
+- 原始结果（历史归档，已退出基线库）：`capture_results.json`
+- 截图目录（历史归档，已退出基线库）：16 张，生产 12 张 + 原型 4 张
 
 ## 验收结论
 

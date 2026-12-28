@@ -1,5 +1,7 @@
 # M4-10 设置、完整导入导出、恢复默认/清空与操作记录 UI 验收报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 > 验收日期：2026-12-23（Asia/Shanghai）
 > 范围：M4-10 设置页、导出/导入任务、恢复默认、清空业务数据、动态审计留存期与操作记录列表/CSV 导出；覆盖 D06/D07/D08/D21、AC-06、AC-47～AC-49。
 
@@ -8,7 +10,7 @@
 M4-10 的实现、真实依赖集成测试、真实浏览器 E2E 与 V-01 视觉基线均已完成，可标记 `done`。
 
 - 后端定向集成：`apps/api/src/data_rights/m4_10_data_rights.integration.test.ts` **3/3 通过**；旧 `data_rights_integration.test.ts` **2/2 通过**；`backup_archive.test.ts` **7/7 通过**。
-- 真实浏览器 E2E：`scripts/data_rights_e2e.mjs` **17/17 checks 通过**，0 未预期 console/page/HTTP 错误，**14 张**生产截图保存至 `docs/visual_baselines/settings_audit/`。
+- 真实浏览器 E2E：`scripts/data_rights_e2e.mjs` **17/17 checks 通过**，0 未预期 console/page/HTTP 错误，**14 张**生产截图当时归档（已退出基线库，需要时从 git 历史取回）。
 - 关键流程全部走真实链路：真实 PostgreSQL（RLS 与维护角色分离）、Redis 验证码/频控、MinIO 对象存储、邮箱验证码捕获通道、真实 ZIP 导出下载、真实 ZIP 上传导入、真实清空任务与对象清理入队、真实审计列表与 CSV 导出。
 - 未使用 mock/demo/假连接/预置种子/假成功状态；生产页面不读取 localStorage 演示数据。
 
@@ -53,7 +55,7 @@ node scripts/data_rights_e2e.mjs
 | `m4_10_data_rights.integration.test.ts` | 3 passed（完整导出/导入/二次导入/仅知识库导出；审计留存与清理；清空确认/权限/保留范围/对象清理入队） |
 | `data_rights_integration.test.ts` | 2 passed |
 | `backup_archive.test.ts` | 7 passed |
-| `scripts/data_rights_e2e.mjs` | 17 checks 全部通过（见 `docs/visual_baselines/settings_audit/e2e_results.json`） |
+| `scripts/data_rights_e2e.mjs` | 17 checks 全部通过（见当时归档的 `e2e_results.json`，已退出基线库） |
 
 E2E 验证项：设置四个分区可见、全局指令保存并回读、长期记忆新增、真实导出 ZIP 下载、真实 ZIP 上传导入且同名项目追加 `（导入）`、恢复默认保留审计留存期 365、邮箱验证码发送与清空业务数据、审计列表加载、账号类别筛选、CSV 导出可下载且包含 `data_cleared`、无未预期 console/page/HTTP 错误、截图数量 ≥ 14。
 

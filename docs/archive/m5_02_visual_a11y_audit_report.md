@@ -1,10 +1,12 @@
 # M5-02 逐页视觉、响应式、键盘与无障碍审计报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 执行时间：2026-12-23（UTC）/ 2026-12-24（Asia/Shanghai）
 - 审计脚本：`scripts/m5_02_visual_a11y_audit.mjs`
 - 运行环境：真实 PostgreSQL 19 + pgvector、Redis、Vault、MinIO、API（18082）、数据 Worker、Web preview（14173）、Chromium；测试账号与业务数据通过真实 API 创建，非静态 mock
-- 原始结果：`docs/visual_baselines/m5_02/audit_results.json`
-- 截图目录：`docs/visual_baselines/m5_02/`（66 张，含 29 场景 1440/390 亮色截图、用量页与预算弹窗暗色截图、原型用量页对照截图）
+- 原始结果（历史归档，已退出基线库）：`audit_results.json`
+- 截图目录（历史归档，已退出基线库）：66 张，含 29 场景 1440/390 亮色截图、用量页与预算弹窗暗色截图、原型用量页对照截图
 - 执行命令：`E2E_CHROMIUM_PATH=/usr/local/bin/chromium node scripts/m5_02_visual_a11y_audit.mjs`
 - 远程 CI 验证：run [51396251278](https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51396251278)（HEAD `bcd88eb`）`quality-gate`、`integration-tests`、`browser-e2e` 三 job success
 
@@ -60,7 +62,7 @@
 
 ## 4. V-01 视觉对照与差异登记
 
-对照方式：使用 `docs/visual_baselines/m5_02/` 本轮 29 场景生产截图，与 `docs/visual_baselines/m2_07`、`m2_08`、`m3_04`、`m4_*` 等既有同状态原型/生产对照基线逐页核对；新增 `/usage` 以原型 `prototype_usage_1440_light/dark.png`、`prototype_usage_390_light/dark.png` 与生产 `usage_*.png` 并排核对。结构、侧栏/Topbar/内边距、卡片、弹窗、表格、空错加载态与交互层级保持一致；未发现未登记 P0/P1 视觉偏差。
+对照方式：使用当时归档的 29 场景生产截图，与 M2～M4 各历史组的同状态原型/生产对照基线逐页核对（历史截图为一次性证据，需要时从 git 历史取回）；新增 `/usage` 以原型 `prototype_usage_1440_light/dark.png`、`prototype_usage_390_light/dark.png` 与生产 `usage_*.png` 并排核对。结构、侧栏/Topbar/内边距、卡片、弹窗、表格、空错加载态与交互层级保持一致；未发现未登记 P0/P1 视觉偏差。
 
 | 差异编号 | 差异 | 原因 | 影响页面 | 批准/依据 |
 | --- | --- | --- | --- | --- |
@@ -74,7 +76,7 @@
 
 | 检查 | 结果 |
 | --- | --- |
-| M5-02 全量审计 | `passed=true`；`scenarios=29`、`viewport_checks=145`、`failures=0`（`docs/visual_baselines/m5_02/audit_results.json`） |
+| M5-02 全量审计 | `passed=true`；`scenarios=29`、`viewport_checks=145`、`failures=0`（历史归档的 `audit_results.json`，已退出基线库） |
 | 前端定向组件测试 | `app_shell` + `workspace_page` + `resources_pages` 3 文件全部通过（退出码 0） |
 | 用量事件后端单测 | `apps/api/src/settings/usage_events.test.ts` 3/3 通过 |
 | Web 静态检查 | `pnpm --filter @agentstudio/web lint` 0 errors（1 条既有 `no-control-regex` warning）、`typecheck` 通过 |
@@ -93,7 +95,7 @@
 | 2 | 待办编辑/详情/看板/日历无“提醒”字段 | 通过 | `workspace_prototype_regression_e2e` 36 checks / 9 prototype items |
 | 3 | 侧栏/页签/摘要/项目计数只统计未完成待办 | 通过 | `workspace_todos_e2e` 39 checks 与 `workspace_prototype_regression_e2e` |
 | 4 | 看板底部“新建待办”右对齐 | 通过 | `workspace_prototype_regression_e2e` 页脚 `justify-content:flex-end` 断言 |
-| 5 | 项目 hero 计数拆分且成果在右栏 | 通过 | `project_context_e2e` 与 `docs/visual_baselines/project_detail/` 7 张截图 |
+| 5 | 项目 hero 计数拆分且成果在右栏 | 通过 | `project_context_e2e` 与当时归档的 7 张截图（已退出基线库） |
 | 6 | 最近对话“查看全部”弹窗 | 通过 | `project_context_e2e` 查看全部弹窗与搜索；项目详情截图 |
 | 7 | 成果弹窗底部 删除/编辑/更多/下载 .md，移动端单行 | 通过 | `artifacts_e2e` 33 checks：`preview_footer_order_matches_prototype`、390px 四按钮同一行 |
 | 8 | 通知/运行历史“查看对话”先关弹窗再打开对话 | 通过 | `scheduled_tasks_e2e` 与 `docs/archive/m4_12_browser_ac_report.md` 既有断言 |

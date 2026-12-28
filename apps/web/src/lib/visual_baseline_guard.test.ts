@@ -7,8 +7,8 @@ import { join, resolve } from 'node:path'
 /**
  * 视觉基线守卫。
  *
- * 背景：`m5_02/login_{1440,390}_light.png` 拍于认证页重设计之前，却被当成
- * golden 做像素差分，产出 16%–45% 的假差异。根因不是图错了，而是没有
+ * 背景：旧登录页基线拍于认证页重设计之前，却被当成 golden 做像素差分，产出
+ * 16%–45% 的假差异。根因不是图错了，而是没有
  * 「这张图是不是当前真值」的记录。本守卫把 `docs/visual_baselines/manifest.json`
  * 变成硬约束：
  *   1. 纳入范围的目录里每张图都必须在清单里（禁止游离截图冒充基线）；
@@ -107,26 +107,29 @@ describe('视觉基线清单', () => {
   it('作废基线必须登记原因与时间，且不能同时出现在签署范围内', () => {
     const obsoletePaths = new Set(manifest.obsolete.map((item) => item.path))
     expect(obsoletePaths.size).toBeGreaterThan(0)
+    const scopeDirs = new Set(manifest.scope)
     for (const item of manifest.obsolete) {
       expect(item.reason.trim().length, item.path).toBeGreaterThan(10)
       expect(item.marked_at, item.path).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(manifest.entries.some((entry) => entry.path === item.path)).toBe(false)
+      expect(
+        scopeDirs.has(item.path.split('/')[0]),
+        `${item.path} 不在签署范围 scope 内：作废登记只约束 scope 内的现行目录`,
+      ).toBe(true)
       expect(existsSync(join(BASELINES, item.path)), `${item.path} 已登记作废但文件不存在`).toBe(
         true,
       )
     }
-    // 已知失效的两张旧登录页必须被登记，否则会再次被当 golden
-    expect(obsoletePaths.has('m5_02/login_1440_light.png')).toBe(true)
-    expect(obsoletePaths.has('m5_02/login_390_light.png')).toBe(true)
   })
 
   it('未作废的截图不得有两张字节相同（同图异名等于伪造第二份证据）', () => {
     const obsolete = new Set(manifest.obsolete.map((item) => item.path))
-    const dirs = readdirSync(BASELINES).filter((name) =>
-      statSync(join(BASELINES, name)).isDirectory(),
+    // 只扫描受守卫约束的目录：清单 scope 内的横切组与自有清单的页面锚层
+    const governed = [...manifest.scope, 'pages'].filter(
+      (name) => existsSync(join(BASELINES, name)) && statSync(join(BASELINES, name)).isDirectory(),
     )
     const groups = new Map<string, string[]>()
-    for (const path of scopePngs(dirs)) {
+    for (const path of scopePngs(governed)) {
       if (obsolete.has(path)) continue
       const hash = sha256(join(BASELINES, path))
       groups.set(hash, [...(groups.get(hash) ?? []), path])

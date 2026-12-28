@@ -4,7 +4,7 @@
 > 发现某条已过期时，指出文件名，按 `docs/ui_system_spec.md` 的口径重采并作废旧条目。
 > 本文件由 `scripts/generate_signoff_sheet.mjs` 从 `manifest.json` 生成，手改会在 `--check` 里判红。
 
-共 105 条、12 组。**签署：产品负责人（92/105 条 `signature_kind: human`，状态 signed 92 条）；清单生成于 2026-12-28T15:01:34.540Z**（机器复核报告见 `machine_check_report.json`）。
+共 105 条、12 组。**签署：产品负责人（92/105 条 `signature_kind: human`，状态 signed 92 条）；清单生成于 2026-12-28T20:04:56.223Z**（机器复核报告见 `machine_check_report.json`）。
 
 | 组 | 条数 | 覆盖内容 |
 |---|---|---|

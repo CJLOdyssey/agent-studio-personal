@@ -1,5 +1,7 @@
 # 智能体 CRUD、参数约束与历史快照交付报告（M4-01）
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 > 日期：2026-12-22；范围：M4-01（M4a 首个任务）。结论：**任务级验证通过**，真实后端与真实浏览器采集均通过；不提前关闭完整 AC-39/AC-40/AC-41 或总体验收（保持 0/58）。
 
 ## 1. 交付内容
@@ -31,7 +33,7 @@
 | 参数校验单元测试 | `apps/api/src/agents/agents_validation.test.ts` | **18 / 18 通过** |
 | 后端真实依赖集成测试 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/agents/m4_01_agents.integration.test.ts` | **3 / 3 通过**（tests 3.40s，总耗时 15.11s） |
 | 前端页面组件测试 | `apps/web/src/features/agents/agents_pages.test.tsx`（jsdom + Testing Library） | **12 / 12 通过** |
-| 生产/原型视觉采集 | `node scripts/agents_visual_capture.mjs` → `docs/visual_baselines/agents/capture_results.json` | **ok=true，17 张 PNG**；全部 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true` |
+| 生产/原型视觉采集 | `node scripts/agents_visual_capture.mjs` → `capture_results.json`（历史归档，已退出基线库） | **ok=true，17 张 PNG**；全部 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true` |
 | 静态与构建 | `format:check`、`lint`（5 包 0 warnings/0 errors）、`typecheck`（5/5）、`api:types:check`、`tokens:check`、`check:process-references`（175 文件）、`build`（Web 构建成功） | 全通过 |
 
 ### 2.1 集成测试覆盖（3 用例）

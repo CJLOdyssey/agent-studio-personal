@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 // Requires local API (18082), web preview (14173) and PostgreSQL/Redis.
 // Usage: node scripts/project_context_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.PROJECT_CONTEXT_E2E_OUT ?? ROOT + '/docs/visual_baselines/project_detail'
+const OUT = process.env.PROJECT_CONTEXT_E2E_OUT ?? '/tmp/agentstudio_visual/project_detail'
 const WEB = process.env.PROJECT_CONTEXT_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.PROJECT_CONTEXT_E2E_API_URL ?? 'http://127.0.0.1:18082'
 const requireWeb = createRequire(ROOT + '/apps/web/package.json')

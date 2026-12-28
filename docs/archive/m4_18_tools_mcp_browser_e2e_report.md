@@ -1,5 +1,7 @@
 # 工具/MCP 浏览器 E2E 与越权测试报告（M4-18）
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 执行日期：2026-12-23（Asia/Shanghai）
 - 任务：M4-18 工具/MCP 浏览器 E2E 与越权测试
 - 验收映射：AC-42、AC-43、AC-55、AC-56、AC-58；D23；D21
@@ -22,7 +24,7 @@
 ## 2. 浏览器 E2E 结果（`scripts/tools_mcp_browser_e2e.mjs`）
 
 - 运行命令：`node scripts/tools_mcp_browser_e2e.mjs`
-- 结果文件：`docs/visual_baselines/tools_mcp_e2e/results.json`
+- 结果文件（历史归档，已退出基线库）：`results.json`
 - 执行时间：2026-12-23T08:18:18.198Z 至 2026-12-23T08:18:40.189Z（约 22 秒）
 - 汇总：`ok=true`，**48/48 检查通过**，9 张截图，`pageerror=0`、`dialog=0`、非预期 console error=0
 - 关键计数：真实上游模型调用 6 次、真实工具 HTTP 请求 3 次（其中 `/write` 1 次）、MCP 请求 9 次、OAuth token 请求 1 次
@@ -66,7 +68,7 @@
 
 ## 5. V-01 视觉证据与差异清单
 
-截图目录：`docs/visual_baselines/tools_mcp_e2e/`，全部为 1440×900 亮色真实生产页面：
+截图目录（历史归档，已退出基线库）：全部为 1440×900 亮色真实生产页面：
 
 | 截图 | 内容 |
 | --- | --- |

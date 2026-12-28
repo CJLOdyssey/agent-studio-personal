@@ -152,7 +152,7 @@ if (!latest) {
 
 // 7. 原型截图不得进入视觉基线库。
 //    口径：原型是单文件 HTML，像素随每次设计改动即刻变化，入库只会沉积成陈旧证据。
-//    采集脚本统一写到 tmp/prototype_screens/（不入版本库），见 docs/visual_baselines/m2_07 第 2 节。
+//    采集脚本统一写到 tmp/prototype_screens/（不入版本库），口径见 docs/visual_testing_strategy.md 第 6 节。
 const baselineShots = readdirSync(join(ROOT, 'docs/visual_baselines'), {
   recursive: true,
   withFileTypes: true,

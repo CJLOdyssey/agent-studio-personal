@@ -1,5 +1,7 @@
 # AC-55～AC-58 全链路测试与联调报告（M4-24）
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 - 完成日期：2026-12-23（Asia/Shanghai）
 - 任务：M4-24 AC-55～AC-58 全链路测试与联调报告
 - 依赖：M4-16、M4-20～M4-22（均已 `done`），并回归 M4-23 新增安全套件
@@ -13,7 +15,7 @@
 | 数据库/缓存/KMS | 本地真实 PostgreSQL 19 + pgvector、Redis 8.12、Vault 2.2.2 transit、MinIO；真实 API 路由、鉴权、RLS、审计、配额、确认状态机与工具/MCP 执行器 |
 | 沙箱节点 | 独立阿里云 ECS `39.108.61.123` 上的真实 `agentstudio-tool-runner` systemd 服务，gVisor `runsc release-20261223.0`（`systrap`），API 经 mTLS + SSH 隧道调用；无普通共享 Docker/宿主进程降级 |
 | 外部协议对端 | 工具 HTTP/OpenAPI、MCP Streamable HTTP/SSE、OAuth 授权与令牌端点、模型 OpenAI 兼容流式接口均为本地真实 HTTP 协议服务，仅替代外部服务边界；未 mock 内部业务路径、未预置业务种子 |
-| 浏览器全链路 | 真实 Chromium（Playwright）对真实 API + Web 构建产物执行 `scripts/tools_mcp_browser_e2e.mjs`；全链路产物见 `docs/visual_baselines/full_chain_e2e/`（23 张 1440×900 截图 + `results.json`，`ok:true`） |
+| 浏览器全链路 | 真实 Chromium（Playwright）对真实 API + Web 构建产物执行 `scripts/tools_mcp_browser_e2e.mjs`；全链路产物当时归档为 23 张 1440×900 截图 + `results.json`（`ok:true`；已退出基线库） |
 | 测试约束 | 本地仅运行定向/真实依赖测试，不执行本地全量测试；全量回归由推送 `develop` 触发远程 GitHub CI |
 
 ## 2. 逐 AC 验收证据
@@ -29,7 +31,7 @@
 | 摘要持久化至 `messages.tool_calls` 与 `run_steps(step=tool_call)`，重载可还原且不含敏感参数/原始大结果 | 真实依赖断言 `arguments_redacted` 脱敏、`arguments_hash` 存在、沙箱源码与原始大输出不入库；E2E API 重建后对话页重新加载，确认卡片/阻断结果/错误码正确还原且无“允许一次”按钮 | 通过 |
 | 单消息最多 8 轮；连续 3 次同工具失败终止 | **本轮新增 2 个真实依赖集成用例**：① 模型持续返回只读工具调用，8 轮工具均真实执行，第 9 次模型响应触发 SSE `TOOL_LOOP_LIMIT_EXCEEDED`（HTTP 初始流 200，事件信息含“8 轮”），上游模型调用 9 次、外部工具请求恰好 8 次；② 调用返回 HTTP 404 的 `read_fail`，连续 3 次失败后以 `TOOL_HTTP_ERROR` 终止，上游模型与外部工具请求均恰好 3 次，不进入第 4 轮 | 通过 |
 
-真实浏览器全链路 72/72 checks（M4-21 归档于 `docs/visual_baselines/full_chain_e2e/results.json`）已覆盖资源创建→工具/MCP 真实测试→智能体绑定→正式对话/试运行→SSE 工具事件→确认卡片→结果/审计→定时任务→API 重启恢复；其中 `FIX-M4-08-01`（试运行工具/MCP 真实调用与确认）已闭环。M4-18 资源/对话浏览器 E2E 48/48 与 M4-21 全链路 72/72 共同覆盖确认卡片各视觉与交互态，截图差异清单见对应报告。
+真实浏览器全链路 72/72 checks（M4-21 当时归档的 `results.json`，已退出基线库）已覆盖资源创建→工具/MCP 真实测试→智能体绑定→正式对话/试运行→SSE 工具事件→确认卡片→结果/审计→定时任务→API 重启恢复；其中 `FIX-M4-08-01`（试运行工具/MCP 真实调用与确认）已闭环。M4-18 资源/对话浏览器 E2E 48/48 与 M4-21 全链路 72/72 共同覆盖确认卡片各视觉与交互态，截图差异清单见对应报告。
 
 ### 2.2 AC-56 MCP 真实连接、鉴权与出站安全
 
@@ -87,7 +89,7 @@
 | `apps/api/src/mcp/mcp_connection.integration.test.ts`（真实 OAuth/MCP 端点） | **7/7** 通过（33.53s） | `docs/archive/m4_23_security_test_report.md` §3 |
 | 安全/执行器/边界单测 5 文件 | **37/37** 通过（42.07s） | `docs/archive/m4_23_security_test_report.md` §3 |
 | 沙箱 runner 单测 5 文件 | **23/23** 通过（20.69s） | `docs/archive/m4_23_security_test_report.md` §3 |
-| 浏览器全链路 E2E（M4-21 归档） | **72/72** checks，23 张截图，`results.json` `ok:true` | `docs/archive/m4_21_full_chain_report.md` §2.3；`docs/visual_baselines/full_chain_e2e/` |
+| 浏览器全链路 E2E（M4-21 归档） | **72/72** checks，23 张截图，`results.json` `ok:true` | `docs/archive/m4_21_full_chain_report.md` §2.3；历史全链路截图与 `results.json`（已退出基线库） |
 | 浏览器资源/对话 E2E（M4-18 归档） | **48/48** checks，9 张截图 | `docs/archive/m4_18_tools_mcp_browser_e2e_report.md` §2 |
 | 静态检查（本轮改动） | `tsc -p apps/api --noEmit`、API `oxlint`（0 error，4 既有 warning）、Prettier check、`check:process-references`（251 文件）、`git diff --check` 通过 | 本轮执行日志 |
 | 远程 CI | `004fede`（新增循环限制测试）run `51355710639`、报告/账本提交 `454fa72` run `51356530684` 均 quality-gate + integration-tests 双 job success；此前 `b47c597` run `51353338205`、`b9eaf66` run `51354324602` 均双 job success | https://github.com/CJLOdyssey/agent-studio-personal/actions/runs/51355710639 |

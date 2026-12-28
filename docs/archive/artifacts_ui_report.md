@@ -1,6 +1,8 @@
 # M4-09 成果、版本、恢复与删除级联 · UI 与验收报告
 
-> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_testing_strategy.md` 第 6 节）。
+
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
 
 - 执行日期：2026-12-23（Asia/Shanghai）
 - 任务：M4-09 成果、版本、恢复与删除级联（依赖 M4-07 done）
@@ -46,7 +48,7 @@
 
 API 集成测试覆盖：未认证 401；名称规范化/校验/摘要；项目计数；乐观锁 409；版本列表内容开关；恢复生成新版本；20 版本裁剪；列表筛选、正文搜索、字面 `%` 与游标分页；越权 404；下载响应头与隐式元数据；删除级联与审计计数。
 
-真实浏览器 E2E（`docs/visual_baselines/artifacts/e2e_results.json`，stamp `mxzcgflq`，30 checks）覆盖：
+真实浏览器 E2E（`e2e_results.json`，stamp `mxzcgflq`，30 checks）覆盖：
 
 - 真实邮箱登录、空态验证；
 - UI 新建名称 `.markdown` 规范为 `.md`、项目归属与 AI 隐式标识提示；
@@ -63,7 +65,7 @@ API 集成测试覆盖：未认证 401；名称规范化/校验/摘要；项目�
 
 ## 3. V-01 视觉对照与差异清单
 
-截图目录：`docs/visual_baselines/artifacts/`（生产 12 张 + 原型 4 张 + 下载样本 1 份 + `e2e_results.json`）。
+截图目录（历史归档，已退出基线库）：生产 12 张 + 原型 4 张 + 下载样本 1 份 + `e2e_results.json`。
 
 | 编号 | 生产截图 | 原型截图 | 结论与差异 |
 |---|---|---|---|

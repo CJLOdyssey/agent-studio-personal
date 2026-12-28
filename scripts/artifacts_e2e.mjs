@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 // and production visual baselines. Uses real PostgreSQL, Redis, Vault, auth, API app and web preview.
 // Usage: node scripts/artifacts_e2e.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.ARTIFACTS_E2E_OUT ?? ROOT + '/docs/visual_baselines/artifacts'
+const OUT = process.env.ARTIFACTS_E2E_OUT ?? '/tmp/agentstudio_visual/artifacts'
 const WEB = process.env.ARTIFACTS_E2E_WEB_URL ?? 'http://127.0.0.1:14173'
 const API_PORT = Number(process.env.ARTIFACTS_E2E_API_PORT ?? 18082)
 const API = `http://127.0.0.1:${API_PORT}`
@@ -447,7 +447,7 @@ async function main() {
   results.api_state.download = {
     filename: suggestedFilename,
     bytes: Buffer.byteLength(downloadedText, 'utf8'),
-    path: 'docs/visual_baselines/artifacts/downloaded_artifact_sample.md',
+    path: 'downloaded_artifact_sample.md',
   }
 
   // Conflict: another client updates while edit dialog is open -> 409 + recovery.

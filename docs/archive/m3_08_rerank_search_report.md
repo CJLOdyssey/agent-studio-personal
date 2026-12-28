@@ -1,9 +1,11 @@
 # M3-08 重排接入、降级与搜索测试验收报告
 
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
+
 > 执行日期：2026-12-22（Asia/Shanghai）
 > 任务：E03 M3-08 重排接入、降级与搜索测试（依赖 M3-07）
 > 规范依据：D12、D11、D13；AC-34、AC-35、AC-44、AC-46
-> 视觉证据：`docs/visual_baselines/m3_08/`（12 张 PNG：生产 8 张 + 原型 4 张）与 `docs/visual_baselines/m3_08/capture_results.json`
+> 视觉证据（历史归档，已退出基线库）：12 张 PNG（生产 8 张 + 原型 4 张）与 `capture_results.json`
 
 ## 1. 结论
 
@@ -55,7 +57,7 @@
 | 真实依赖集成测试 | `RUN_INTEGRATION=1 node --env-file=.env.test ./node_modules/vitest/vitest.mjs run apps/api/src/kb/m3_03_embedding_index.integration.test.ts` | 1 文件 **9/9 通过**（约 36s；真实 PG19/Redis/MinIO/Vault/API dist/Worker dist；先停本地常驻 KB Worker 避免抢占队列，结束后重启 Worker） |
 | 全仓静态检查 | `pnpm run format:check`、`pnpm run lint`、`pnpm run typecheck`、`pnpm run api:types:check`、`pnpm run tokens:check`、`pnpm run check:process-references`、`pnpm run check:conventions` | 全部退出码 0：format 匹配；lint 5 包 0 warnings/0 errors；typecheck 5/5；API 类型与 OpenAPI 一致；设计令牌一致；过程引用扫描 158 个运行时源文件/脚本通过；提交信息规范检查通过 |
 | 全仓构建 | `pnpm run build` | contracts/platform/api/worker/web 全部构建通过；Web 193 modules，CSS 116.90 kB、JS 613.24 kB（仅既有的 >500 kB chunk 提示） |
-| V-01 真实浏览器采集 | `node scripts/kb_search_result_visual_capture.mjs`（输出 `/tmp/agentstudio_visual/kb_search_result`，归档 `docs/visual_baselines/m3_08/`） | **12 张 PNG** 归档；`capture_results.json` `ok=true`；全部 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true`；成功态状态「结果重排完成（…候选 3 条，保留 3 条，耗时 11 ms）」，降级态「结果重排失败，已降级为未重排结果（…错误码 PROVIDER_UNAVAILABLE，耗时 8 ms）」，`rerank_degraded_role=alert`、`rerank_degraded_score_chips=0` |
+| V-01 真实浏览器采集 | `node scripts/kb_search_result_visual_capture.mjs`（输出 `/tmp/agentstudio_visual/kb_search_result`，当时证据已归档并退出基线库） | **12 张 PNG** 归档；`capture_results.json` `ok=true`；全部 `no_overflow_*=true`；`no_console_errors/no_page_errors/no_http_failures=true`；成功态状态「结果重排完成（…候选 3 条，保留 3 条，耗时 11 ms）」，降级态「结果重排失败，已降级为未重排结果（…错误码 PROVIDER_UNAVAILABLE，耗时 8 ms）」，`rerank_degraded_role=alert`、`rerank_degraded_score_chips=0` |
 | 产品日志证据 | API 运行日志（本地 `/tmp/kb_search_result_api.log`） | 成功请求输出 `{"event":"kb_rerank_completed","step":"rerank","status":"done","candidate_count":3,"applied_count":3,...}`；降级请求输出 `{"level":40,"event":"kb_rerank_degraded","step":"rerank","status":"failed","error_code":"PROVIDER_UNAVAILABLE","candidate_count":3,...}`，与审计/UI 状态一致 |
 
 ### 3.1 集成用例覆盖清单（新增/扩展）
@@ -93,7 +95,7 @@
 
 ### 5.1 同状态并排截图矩阵
 
-| 业务状态 | 生产截图（`docs/visual_baselines/m3_08/`） | 原型截图（同目录） |
+| 业务状态 | 生产截图（历史归档，已退出基线库） | 原型截图（现场生成，不入库） |
 |---|---|---|
 | 搜索测试 · 重排成功（真实检索 + 综合得分 + 来源） | `production_search_result_rerank_done_{1440,390}_{light,dark}.png`（4） | — |
 | 搜索测试 · 重排失败降级（真实 503 → RRF 未重排 + alert） | `production_search_result_rerank_degraded_{1440,390}_{light,dark}.png`（4） | — |

@@ -1,14 +1,16 @@
 # M4-13 工具/MCP 资源库 UI 与 V-01 视觉对照报告
 
-> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_baselines/m2_07/visual_comparison_report.md` 第 2 节）；生产截图仍在库。
+> 注（2026-12-28）：文中 `prototype_*.png` 原型截图已移出视觉基线库，需现场生成到 `tmp/prototype_screens/`（口径见 `docs/visual_testing_strategy.md` 第 6 节）。
+
+> 注（2026-12-29）：文中历史里程碑截图与采集结果已退出视觉基线库（现行基线只保留页面锚层、组件层与 scope 内横切组），正文证据路径已降为文件名，需要时从 git 历史取回。
 
 - **日期**：2026-12-23
 - **任务**：M4-13 工具/MCP 资源模型、OpenAPI 导入与批量规则
 - **对应验收**：AC-42（技能/提示词/工具/MCP 四类资源管理）、AC-43（工具与 MCP 配置/凭据安全边界）
 - **对照基准**：高保真原型 `docs/prototype/prototype_baseline.html` 的资源库「工具」「外部服务（MCP）」页签及新建/编辑弹窗
 - **采集脚本**：`scripts/resources_visual_capture.mjs`（真实启动 API + Web 构建预览 + 真实邮箱验证码登录，不使用静态占位）
-- **采集结果**：`docs/visual_baselines/resources/capture_results.json`（`started_at=2026-12-23T02:36:20.117Z`，`finished_at` 见文件）
-- **截图目录**：`docs/visual_baselines/resources/`
+- **采集结果**（历史归档，已退出基线库）：`capture_results.json`（`started_at=2026-12-23T02:36:20.117Z`，`finished_at` 见文件）
+- **截图目录**：历史归档（已退出基线库，需要时从 git 历史取回）
 
 ## 1. 交付范围与行为
 

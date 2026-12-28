@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 // Requires running local API and web preview plus PostgreSQL/Redis/Vault/MinIO from `.env.test`.
 // Usage: node scripts/agents_visual_capture.mjs
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
-const OUT = process.env.AGENTS_VISUAL_OUT ?? ROOT + '/docs/visual_baselines/agents'
+const OUT = process.env.AGENTS_VISUAL_OUT ?? '/tmp/agentstudio_visual/agents'
 const WEB = process.env.AGENTS_VISUAL_WEB_URL ?? 'http://127.0.0.1:14173'
 const API = process.env.AGENTS_VISUAL_API_URL ?? 'http://127.0.0.1:18082'
 const PROTOTYPE =
