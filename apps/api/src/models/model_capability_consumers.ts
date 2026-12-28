@@ -8,32 +8,41 @@ export type ModelCapabilityKey = (typeof CAPABILITY_KEYS)[number]
  */
 export const MODEL_CAPABILITY_CONSUMERS: Record<ModelCapabilityKey, string[]> = {
   context_window: [
-    'apps/api/src/chat/context_budget.ts:26',
+    'apps/api/src/chat/context_budget.ts:55',
     'apps/worker/src/kb_qa_extract.ts:202',
   ],
   max_output_tokens: [
-    'apps/api/src/chat/context_budget.ts:27',
-    'apps/api/src/chat/chat.service.ts:1678',
-    'apps/api/src/agents/agents_validation.ts:322',
+    'apps/api/src/chat/context_budget.ts:56',
+    'apps/api/src/chat/agent_model_params.ts:69',
+    'apps/api/src/agents/agents_validation.ts:330',
   ],
-  supports_reasoning: ['apps/api/src/agents/agents_validation.ts:260'],
-  reasoning_levels: ['apps/api/src/agents/agents_validation.ts:261'],
+  supports_reasoning: [
+    'apps/api/src/chat/agent_model_params.ts:77',
+    'apps/api/src/agents/agents_validation.ts:268',
+  ],
+  reasoning_levels: [
+    'apps/api/src/chat/agent_model_params.ts:80',
+    'apps/api/src/agents/agents_validation.ts:270',
+  ],
   supports_temperature: [
-    'apps/api/src/chat/chat.service.ts:1668',
-    'apps/api/src/agents/agents_validation.ts:296',
+    'apps/api/src/chat/agent_model_params.ts:59',
+    'apps/api/src/agents/agents_validation.ts:304',
   ],
   temperature_min: ['apps/api/src/agents/agents_validation.ts:189'],
   temperature_max: ['apps/api/src/agents/agents_validation.ts:194'],
   temperature_step: ['apps/api/src/agents/agents_validation.ts:200'],
-  temperature_requires_reasoning_off: ['apps/api/src/agents/agents_validation.ts:368'],
-  context_tiers: ['apps/api/src/agents/agents_validation.ts:353'],
+  temperature_requires_reasoning_off: ['apps/api/src/agents/agents_validation.ts:376'],
+  context_tiers: [
+    'apps/api/src/chat/context_budget.ts:30',
+    'apps/api/src/agents/agents_validation.ts:361',
+  ],
   supports_vision: [
     'apps/api/src/kb/knowledge_bases_service.ts:680',
     'apps/worker/src/kb_vision_caption.ts:78',
   ],
   supports_streaming: [
-    'apps/api/src/chat/chat.service.ts:2291',
-    'apps/api/src/models/provider_adapter.ts:211',
+    'apps/api/src/chat/chat.service.ts:2361',
+    'apps/api/src/models/provider_adapter.ts:212',
   ],
   supports_tools: [
     'apps/api/src/tools/tool_loop_runtime.ts:485',
