@@ -2,19 +2,31 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../auth_store'
 import { ToastProvider } from '../../components/ui/toast'
 import { TodoModal } from './todo_modal'
-
-const api = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }))
+import { endpointsMock } from '../../test/endpoints_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
 vi.mock('../../api/endpoints', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/endpoints')>()
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  // create/update 指向共享单例，避免与其它测试文件重复注册时实例错配。
   return {
     ...actual,
-    todosApi: { ...actual.todosApi, create: api.create, update: api.update },
+    todosApi: {
+      ...actual.todosApi,
+      create: endpointsMock.todosApi.create,
+      update: endpointsMock.todosApi.update,
+    },
   }
+})
+
+beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
 })
 
 afterEach(() => {
@@ -52,12 +64,14 @@ describe('TodoModal feedback', () => {
     expect(title.getAttribute('aria-describedby')).toBe(error.id)
     await waitFor(() => expect(document.activeElement).toBe(title))
     expect(toastNodes()).toBe(0)
-    expect(api.create).not.toHaveBeenCalled()
+    expect(endpointsMock.todosApi.create).not.toHaveBeenCalled()
   })
 
   it('uses only the form alert for server failures, without a duplicate toast', async () => {
     const user = userEvent.setup()
-    api.create.mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', '服务异常，请稍后重试'))
+    endpointsMock.todosApi.create.mockRejectedValue(
+      new ApiError(500, 'INTERNAL_ERROR', '服务异常，请稍后重试'),
+    )
     renderModal()
 
     const title = screen.getByLabelText('待办任务标题')

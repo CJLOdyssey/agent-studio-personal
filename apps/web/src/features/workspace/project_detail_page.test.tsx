@@ -8,56 +8,14 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { ToastProvider } from '../../components/ui/toast'
 import type { Project } from '../../api/endpoints'
 import { ProjectDetailPage } from './project_detail_page'
+import { endpointsMock } from '../../test/endpoints_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-const api = vi.hoisted(() => ({
-  getProject: vi.fn(),
-  updateProject: vi.fn(),
-  archiveProject: vi.fn(),
-  restoreProject: vi.fn(),
-  removeProject: vi.fn(),
-  conversations: vi.fn(),
-  files: vi.fn(),
-  addFile: vi.fn(),
-  removeFile: vi.fn(),
-  memories: vi.fn(),
-  addMemory: vi.fn(),
-  removeMemory: vi.fn(),
-  setKbs: vi.fn(),
-  listTodos: vi.fn(),
-  listArtifacts: vi.fn(),
-  listKbs: vi.fn(),
-  uploadProjectFile: vi.fn(),
-}))
-
-vi.mock('../../api/endpoints', () => ({
-  projectsApi: {
-    get: api.getProject,
-    update: api.updateProject,
-    archive: api.archiveProject,
-    restore: api.restoreProject,
-    remove: api.removeProject,
-    conversations: api.conversations,
-    files: api.files,
-    addFile: api.addFile,
-    removeFile: api.removeFile,
-    memories: api.memories,
-    addMemory: api.addMemory,
-    removeMemory: api.removeMemory,
-    setKbs: api.setKbs,
-  },
-  filesApi: {
-    uploadProjectFile: api.uploadProjectFile,
-  },
-  todosApi: {
-    list: api.listTodos,
-  },
-  artifactsApi: {
-    list: api.listArtifacts,
-  },
-  kbApi: {
-    list: api.listKbs,
-  },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 function LocationProbe() {
   const location = useLocation()
@@ -118,22 +76,26 @@ function renderPage() {
 let project: Project
 
 beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
   vi.clearAllMocks()
   project = makeProject()
-  api.getProject.mockImplementation(async () => project)
-  api.updateProject.mockImplementation(async (_id: string, body: Partial<Project>) => {
-    project = { ...project, ...body, version: project.version + 1 }
-    return project
-  })
-  api.archiveProject.mockImplementation(async () => {
+  endpointsMock.projectsApi.get.mockImplementation(async () => project)
+  endpointsMock.projectsApi.update.mockImplementation(
+    async (_id: string, body: Partial<Project>) => {
+      project = { ...project, ...body, version: project.version + 1 }
+      return project
+    },
+  )
+  endpointsMock.projectsApi.archive.mockImplementation(async () => {
     project = { ...project, status: 'archived', archived_at: '2026-12-23T01:00:00.000Z' }
     return { project, affected_task_count: 2 }
   })
-  api.restoreProject.mockImplementation(async () => {
+  endpointsMock.projectsApi.restore.mockImplementation(async () => {
     project = { ...project, status: 'active', archived_at: null }
     return { project, affected_task_count: 2 }
   })
-  api.conversations.mockResolvedValue({
+  endpointsMock.projectsApi.conversations.mockResolvedValue({
     items: [
       {
         id: 'c1',
@@ -144,7 +106,7 @@ beforeEach(() => {
       },
     ],
   })
-  api.files.mockResolvedValue({
+  endpointsMock.projectsApi.files.mockResolvedValue({
     items: [
       {
         id: 'f1',
@@ -158,10 +120,10 @@ beforeEach(() => {
       },
     ],
   })
-  api.memories.mockResolvedValue({
+  endpointsMock.projectsApi.memories.mockResolvedValue({
     items: [{ id: 'm1', content: '汇报保持简洁', created_at: '2026-12-21T08:00:00.000Z' }],
   })
-  api.listTodos.mockResolvedValue({
+  endpointsMock.todosApi.list.mockResolvedValue({
     items: [
       {
         id: 't1',
@@ -175,7 +137,7 @@ beforeEach(() => {
     ],
     next_cursor: null,
   })
-  api.listArtifacts.mockResolvedValue({
+  endpointsMock.artifactsApi.list.mockResolvedValue({
     items: [
       {
         id: 'a1',
@@ -189,7 +151,7 @@ beforeEach(() => {
     ],
     next_cursor: null,
   })
-  api.listKbs.mockResolvedValue({
+  endpointsMock.kbApi.list.mockResolvedValue({
     items: [
       {
         id: 'kb1',
@@ -256,8 +218,8 @@ describe('ProjectDetailPage', () => {
     await user.clear(nameInput)
     await user.type(nameInput, '归档后改名')
     await user.click(within(dialog).getByRole('button', { name: '保存项目' }))
-    await waitFor(() => expect(api.updateProject).toHaveBeenCalled())
-    expect(api.updateProject).toHaveBeenCalledWith('p1', {
+    await waitFor(() => expect(endpointsMock.projectsApi.update).toHaveBeenCalled())
+    expect(endpointsMock.projectsApi.update).toHaveBeenCalledWith('p1', {
       name: '归档后改名',
       description: '汇总季度结果',
       instructions: '先给结论，再列证据',
@@ -270,11 +232,11 @@ describe('ProjectDetailPage', () => {
     await screen.findByRole('heading', { name: '季度复盘' })
     await user.click(screen.getByRole('button', { name: '归档项目' }))
     await screen.findByText('项目已归档')
-    expect(api.archiveProject).toHaveBeenCalledWith('p1')
+    expect(endpointsMock.projectsApi.archive).toHaveBeenCalledWith('p1')
     expect(screen.getByText(/2 个关联定时任务已暂停/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '恢复项目' }))
-    await waitFor(() => expect(api.restoreProject).toHaveBeenCalledWith('p1'))
+    await waitFor(() => expect(endpointsMock.projectsApi.restore).toHaveBeenCalledWith('p1'))
     await waitFor(() => expect(screen.queryByText('项目已归档')).not.toBeInTheDocument())
   })
 })

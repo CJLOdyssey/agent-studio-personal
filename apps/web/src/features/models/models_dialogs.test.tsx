@@ -17,17 +17,19 @@ import {
   embeddingModel,
   makeUsage,
 } from '../../test/test_fixtures'
+import { endpointsMock } from '../../test/endpoints_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-// 与另一个 models 测试共用同一批替身，避免关闭隔离运行时的实例错配。
 vi.mock('../../auth_context', async () => {
-  const { authContextMock } = await import('../../test/models_test_doubles')
-  return authContextMock
+  const { authDouble } = await import('../../test/auth_context_double')
+  return { useAuth: () => authDouble }
 })
 
 // 单例替身：与同目录其它 models 测试共用同一批 vi.fn，避免关隔离运行时实例错配。
 vi.mock('../../api/endpoints', async () => {
-  const { modelsApiMock, settingsApiMock } = await import('../../test/models_test_doubles')
-  return { modelsApi: modelsApiMock, settingsApi: settingsApiMock }
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
 })
 
 const listProviders = vi.mocked(modelsApi.listProviders)
@@ -69,6 +71,8 @@ function mockBaseData(
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
   mockBaseData()
 })

@@ -9,18 +9,13 @@ import { ApiError } from '../../auth_store'
 import { ToastProvider } from '../../components/ui/toast'
 import { resourcesApi, type ResourceItem } from '../../api/endpoints'
 import { ResourcesPage } from './resources_page'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-vi.mock('../../api/endpoints', () => ({
-  resourcesApi: {
-    list: vi.fn(),
-    get: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    remove: vi.fn(),
-    references: vi.fn(),
-    bulk: vi.fn(),
-  },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const listResources = vi.mocked(resourcesApi.list)
 const createResource = vi.mocked(resourcesApi.create)
@@ -84,6 +79,8 @@ function renderAt(initialEntry: string) {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
   listResources.mockResolvedValue({
     items: [

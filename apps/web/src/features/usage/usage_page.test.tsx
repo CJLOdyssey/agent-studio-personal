@@ -11,38 +11,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { ToastProvider } from '../../components/ui/toast'
 import { UsagePage } from './usage_page'
+import { endpointsMock } from '../../test/endpoints_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-const authMock = vi.hoisted(() => ({
-  status: 'authenticated' as const,
-  user: {
-    id: 'user-1',
-    email_masked: 't***@example.com',
-    status: 'active' as const,
-    created_at: '2026-12-01T00:00:00.000Z',
-  },
-  completeLogin: vi.fn(),
-  clearSession: vi.fn(),
-  logout: vi.fn().mockResolvedValue(undefined),
-}))
-
-const apiMock = vi.hoisted(() => ({
-  settingsApi: {
-    usageSummary: vi.fn(),
-  },
-  modelsApi: {
-    listModels: vi.fn(),
-  },
-  usageApi: {
-    events: vi.fn(),
-    exportCsv: vi.fn(),
-  },
-  notificationsApi: { list: vi.fn() },
-  newIdempotencyKey: vi.fn(() => 'idem-key'),
-  waitForDataJob: vi.fn(),
-}))
-
-vi.mock('../../auth_context', () => ({ useAuth: () => authMock }))
-vi.mock('../../api/endpoints', () => apiMock)
+vi.mock('../../auth_context', async () => {
+  const { authDouble } = await import('../../test/auth_context_double')
+  return { useAuth: () => authDouble }
+})
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 function renderUsage() {
   const queryClient = new QueryClient({
@@ -60,17 +40,23 @@ function renderUsage() {
 }
 
 beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
   vi.clearAllMocks()
-  apiMock.settingsApi.usageSummary.mockResolvedValue({
+  endpointsMock.settingsApi.usageSummary.mockResolvedValue({
     totals: { calls: 3, input_tokens: 100, output_tokens: 50, cost_estimate: 0.01 },
     by_model: [],
     by_source: [],
     series: [],
   })
-  apiMock.modelsApi.listModels.mockResolvedValue([])
-  apiMock.usageApi.events.mockResolvedValue({ items: [], next_cursor: null })
-  apiMock.usageApi.exportCsv.mockResolvedValue({ id: 'job-1', type: 'export', status: 'queued' })
-  apiMock.waitForDataJob.mockResolvedValue({
+  endpointsMock.modelsApi.listModels.mockResolvedValue([])
+  endpointsMock.usageApi.events.mockResolvedValue({ items: [], next_cursor: null })
+  endpointsMock.usageApi.exportCsv.mockResolvedValue({
+    id: 'job-1',
+    type: 'export',
+    status: 'queued',
+  })
+  endpointsMock.waitForDataJob.mockResolvedValue({
     id: 'job-1',
     type: 'export',
     status: 'failed',
@@ -97,7 +83,7 @@ describe('UsagePage 导出失败', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
 
     const retry = screen.getByRole('button', { name: '重新导出' })
-    apiMock.waitForDataJob.mockResolvedValue({
+    endpointsMock.waitForDataJob.mockResolvedValue({
       id: 'job-2',
       type: 'export',
       status: 'succeeded',
@@ -105,8 +91,8 @@ describe('UsagePage 导出失败', () => {
     })
     await user.click(retry)
 
-    await waitFor(() => expect(apiMock.usageApi.exportCsv).toHaveBeenCalledTimes(2))
-    expect(apiMock.newIdempotencyKey).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(endpointsMock.usageApi.exportCsv).toHaveBeenCalledTimes(2))
+    expect(endpointsMock.newIdempotencyKey).toHaveBeenCalledTimes(2)
     expect(await screen.findByRole('link', { name: '下载 CSV' })).toHaveAttribute(
       'href',
       'https://example.com/usage.zip',
@@ -117,7 +103,7 @@ describe('UsagePage 导出失败', () => {
     const user = userEvent.setup()
     renderUsage()
 
-    apiMock.waitForDataJob.mockResolvedValueOnce({
+    endpointsMock.waitForDataJob.mockResolvedValueOnce({
       id: 'job-1',
       type: 'export',
       status: 'running',
@@ -126,7 +112,7 @@ describe('UsagePage 导出失败', () => {
     await user.click(screen.getByRole('button', { name: '导出 CSV' }))
     expect(await screen.findByText(/正在生成用量 CSV/)).toBeInTheDocument()
 
-    apiMock.waitForDataJob.mockRejectedValueOnce(new Error('网络中断'))
+    endpointsMock.waitForDataJob.mockRejectedValueOnce(new Error('网络中断'))
     await user.click(screen.getByRole('button', { name: '刷新导出状态' }))
 
     // 非 ApiError 一律落到统一兜底文案，不把原始异常信息直接展示给用户

@@ -18,19 +18,13 @@ import {
 } from '../../api/endpoints'
 import { AgentsListPage } from './agents_list_page'
 import { AgentDetailPage } from './agent_detail_page'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-vi.mock('../../api/endpoints', () => ({
-  agentsApi: {
-    list: vi.fn(),
-    get: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    remove: vi.fn(),
-  },
-  kbApi: { list: vi.fn() },
-  modelsApi: { listModels: vi.fn() },
-  resourcesApi: { list: vi.fn() },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const listAgents = vi.mocked(agentsApi.list)
 const getAgent = vi.mocked(agentsApi.get)
@@ -167,6 +161,8 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
   listModels.mockResolvedValue({
     items: [richModel, noTempModel, disabledModel],

@@ -9,38 +9,19 @@ import { ToastProvider } from '../ui/toast'
 import { AppShell } from './app_shell'
 import { settingsApi, todosApi } from '../../api/endpoints'
 import { defaultSettings, testUser } from '../../test/test_fixtures'
+import { authDouble } from '../../test/auth_context_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
 
-const authMock = vi.hoisted(() => ({
-  logout: vi.fn().mockResolvedValue(undefined),
-}))
+vi.mock('../../auth_context', async () => {
+  const { authDouble } = await import('../../test/auth_context_double')
+  return { useAuth: () => authDouble }
+})
 
-vi.mock('../../auth_context', () => ({
-  useAuth: () => ({
-    status: 'authenticated',
-    user: testUser,
-    completeLogin: vi.fn(),
-    logout: authMock.logout,
-  }),
-}))
-
-vi.mock('../../api/endpoints', () => ({
-  chatApi: {
-    listConversations: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
-    getConversation: vi.fn(),
-    renameConversation: vi.fn(),
-    deleteConversation: vi.fn(),
-  },
-  todosApi: {
-    list: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
-  },
-  settingsApi: {
-    get: vi.fn(),
-    patch: vi.fn(),
-    reset: vi.fn(),
-    usageSummary: vi.fn(),
-    unreadCount: vi.fn(),
-  },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const getSettings = vi.mocked(settingsApi.get)
 const unreadCount = vi.mocked(settingsApi.unreadCount)
@@ -72,8 +53,10 @@ function renderShell() {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
-  authMock.logout.mockImplementation(async (options?: { beforeClear?: () => void }) => {
+  authDouble.logout.mockImplementation(async (options?: { beforeClear?: () => void }) => {
     options?.beforeClear?.()
   })
   window.localStorage.clear()
@@ -220,14 +203,14 @@ describe('AppShell', () => {
     )
 
     await user.click(within(menu).getByRole('menuitem', { name: '退出登录' }))
-    await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(authDouble.logout).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('登录页路由')).toBeInTheDocument()
     // One-off success confirmation travels as a short toast, not a persistent banner.
     expect(await screen.findByText('已退出登录')).toBeInTheDocument()
   })
 
   it('keeps the current page and shows an error toast when logout fails', async () => {
-    authMock.logout.mockRejectedValueOnce(new Error('network down'))
+    authDouble.logout.mockRejectedValueOnce(new Error('network down'))
     const user = userEvent.setup()
     renderShell()
 
@@ -237,7 +220,7 @@ describe('AppShell', () => {
     await user.click(userButton)
     await user.click(screen.getByRole('menuitem', { name: '退出登录' }))
 
-    await waitFor(() => expect(authMock.logout).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(authDouble.logout).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('退出登录失败：请检查网络后重试')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '模型服务子页' })).toBeInTheDocument()
     expect(screen.queryByText('登录页路由')).not.toBeInTheDocument()

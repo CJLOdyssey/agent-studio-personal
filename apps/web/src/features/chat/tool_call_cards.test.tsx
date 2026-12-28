@@ -2,9 +2,22 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToolCallCards } from './message_item'
 import type { LiveToolCall } from './use_chat_stream'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
+
+// chat 目录统一走共享替身，避免关隔离运行下“先求值真实模块”让同目录其它文件的 mock 失效。
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
+
+vi.mock('../../auth_context', async () => {
+  const { authDouble } = await import('../../test/auth_context_double')
+  return { useAuth: () => authDouble }
+})
 
 afterEach(() => cleanup())
 
@@ -22,6 +35,11 @@ function liveCall(overrides: Partial<LiveToolCall> = {}): LiveToolCall {
     ...overrides,
   }
 }
+
+beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
+})
 
 describe('tool call confirmation card', () => {
   it('shows tool name, source, redacted arguments and countdown, then submits approve or deny', async () => {

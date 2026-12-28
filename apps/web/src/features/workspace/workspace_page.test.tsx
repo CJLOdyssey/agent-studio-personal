@@ -9,31 +9,14 @@ import { ToastProvider } from '../../components/ui/toast'
 import type { Project, TodoItem } from '../../api/endpoints'
 import { WorkspacePage } from './workspace_page'
 import { addDays, shanghaiTodayKey } from './workspace_utils'
+import { endpointsMock } from '../../test/endpoints_double'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-const api = vi.hoisted(() => ({
-  listTodos: vi.fn(),
-  createTodo: vi.fn(),
-  updateTodo: vi.fn(),
-  removeTodo: vi.fn(),
-  completeTodo: vi.fn(),
-  reopenTodo: vi.fn(),
-  listProjects: vi.fn(),
-}))
-
-vi.mock('../../api/endpoints', () => ({
-  todosApi: {
-    list: api.listTodos,
-    create: api.createTodo,
-    get: vi.fn(),
-    update: api.updateTodo,
-    remove: api.removeTodo,
-    complete: api.completeTodo,
-    reopen: api.reopenTodo,
-  },
-  projectsApi: {
-    list: api.listProjects,
-  },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const today = shanghaiTodayKey()
 
@@ -81,6 +64,8 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
   vi.clearAllMocks()
   projects = [
     makeProject({
@@ -127,7 +112,7 @@ beforeEach(() => {
       completed_at: '2026-12-22T08:00:00.000Z',
     }),
   ]
-  api.listTodos.mockImplementation(
+  endpointsMock.todosApi.list.mockImplementation(
     async (query: { scope?: string; project_id?: string; q?: string } = {}) => {
       let items = todos
       if (query.scope === 'done') items = items.filter((t) => t.status === 'done')
@@ -147,8 +132,8 @@ beforeEach(() => {
       return { items, next_cursor: null }
     },
   )
-  api.listProjects.mockResolvedValue({ items: projects, next_cursor: null })
-  api.updateTodo.mockImplementation(
+  endpointsMock.projectsApi.list.mockResolvedValue({ items: projects, next_cursor: null })
+  endpointsMock.todosApi.update.mockImplementation(
     async (id: string, body: Partial<TodoItem>, version?: number) => {
       const index = todos.findIndex((item) => item.id === id)
       const current = todos[index]!
@@ -181,11 +166,11 @@ beforeEach(() => {
             }
           : project,
       )
-      api.listProjects.mockResolvedValue({ items: projects, next_cursor: null })
+      endpointsMock.projectsApi.list.mockResolvedValue({ items: projects, next_cursor: null })
       return updated
     },
   )
-  api.reopenTodo.mockImplementation(async (id: string) => {
+  endpointsMock.todosApi.reopen.mockImplementation(async (id: string) => {
     const index = todos.findIndex((item) => item.id === id)
     const updated = {
       ...todos[index]!,
@@ -249,7 +234,7 @@ describe('WorkspacePage todos', () => {
 
   it('quick adds a real todo with idempotency key and refreshes summary counts', async () => {
     const user = userEvent.setup()
-    api.createTodo.mockImplementation(async (body: Record<string, unknown>) => {
+    endpointsMock.todosApi.create.mockImplementation(async (body: Record<string, unknown>) => {
       const created = makeTodo({
         id: 't4',
         title: String(body.title),
@@ -266,8 +251,8 @@ describe('WorkspacePage todos', () => {
     await screen.findByText('整理项目资料')
 
     await user.type(screen.getByLabelText('快速添加待办任务'), '复盘本周数据{Enter}')
-    await waitFor(() => expect(api.createTodo).toHaveBeenCalledTimes(1))
-    expect(api.createTodo).toHaveBeenCalledWith(
+    await waitFor(() => expect(endpointsMock.todosApi.create).toHaveBeenCalledTimes(1))
+    expect(endpointsMock.todosApi.create).toHaveBeenCalledWith(
       expect.objectContaining({
         title: '复盘本周数据',
         project_id: null,
@@ -299,7 +284,7 @@ describe('WorkspacePage todos', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAttribute('aria-describedby', 'quick-add-error')
     expect(document.activeElement).toBe(input)
-    expect(api.createTodo).not.toHaveBeenCalled()
+    expect(endpointsMock.todosApi.create).not.toHaveBeenCalled()
     expect(document.querySelectorAll('[aria-label="通知提示"] > *')).toHaveLength(0)
   })
 
@@ -313,7 +298,7 @@ describe('WorkspacePage todos', () => {
       project_id: 'p1',
     })
     todos = [...todos, recurring]
-    api.completeTodo.mockImplementation(async (id: string) => {
+    endpointsMock.todosApi.complete.mockImplementation(async (id: string) => {
       const index = todos.findIndex((item) => item.id === id)
       const current = todos[index]!
       const completed = {
@@ -347,11 +332,15 @@ describe('WorkspacePage todos', () => {
     fireEvent.dragStart(card, { dataTransfer })
     fireEvent.dragOver(doingCol, { dataTransfer })
     fireEvent.drop(doingCol, { dataTransfer })
-    await waitFor(() => expect(api.updateTodo).toHaveBeenCalledWith('t2', { status: 'doing' }, 1))
+    await waitFor(() =>
+      expect(endpointsMock.todosApi.update).toHaveBeenCalledWith('t2', { status: 'doing' }, 1),
+    )
 
     await user.click(within(board).getByRole('button', { name: /移动待办任务 每日站会记录/ }))
     await user.click(screen.getByRole('menuitem', { name: '移到已完成' }))
-    await waitFor(() => expect(api.completeTodo).toHaveBeenCalledWith('t5', expect.any(String)))
+    await waitFor(() =>
+      expect(endpointsMock.todosApi.complete).toHaveBeenCalledWith('t5', expect.any(String)),
+    )
     expect(await screen.findByText(/已生成下一次待办/)).toBeInTheDocument()
     await waitFor(() => {
       const openSummary = screen.getByRole('region', { name: '未完成待办任务摘要' })
@@ -361,7 +350,7 @@ describe('WorkspacePage todos', () => {
 
   it('edits fields, toggles subtasks in the drawer, shows project counts and deletes a todo with confirmation', async () => {
     const user = userEvent.setup()
-    api.removeTodo.mockResolvedValue(undefined)
+    endpointsMock.todosApi.remove.mockResolvedValue(undefined)
     renderPage()
     await screen.findByText('整理项目资料')
 
@@ -384,7 +373,7 @@ describe('WorkspacePage todos', () => {
     expect(within(drawer).getByText('子任务 · 1 / 2')).toBeInTheDocument()
     await user.click(within(drawer).getByLabelText('收集素材'))
     await waitFor(() =>
-      expect(api.updateTodo).toHaveBeenCalledWith(
+      expect(endpointsMock.todosApi.update).toHaveBeenCalledWith(
         't1',
         {
           subtasks: [
@@ -408,7 +397,7 @@ describe('WorkspacePage todos', () => {
     await user.type(within(modal).getByLabelText('添加子任务'), '核对数据{Enter}')
     await user.click(within(modal).getByRole('button', { name: '保存修改' }))
     await waitFor(() =>
-      expect(api.updateTodo).toHaveBeenCalledWith(
+      expect(endpointsMock.todosApi.update).toHaveBeenCalledWith(
         't1',
         expect.objectContaining({
           title: '整理项目资料（修订）',
@@ -426,7 +415,7 @@ describe('WorkspacePage todos', () => {
     await user.click(screen.getByRole('button', { name: '删除待办任务 补交周报' }))
     const confirm = screen.getByRole('dialog', { name: '删除待办任务「补交周报」？' })
     await user.click(within(confirm).getByRole('button', { name: '删除待办任务' }))
-    await waitFor(() => expect(api.removeTodo).toHaveBeenCalledWith('t2'))
+    await waitFor(() => expect(endpointsMock.todosApi.remove).toHaveBeenCalledWith('t2'))
     expect(await screen.findByText('待办任务已删除')).toBeInTheDocument()
   })
 })

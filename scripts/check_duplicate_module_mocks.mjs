@@ -7,9 +7,9 @@
 // （任务 138 即此故障）。正确做法是把替身收敛到一个模块（单例 vi.fn），
 // 各测试文件用异步 factory `await import(...)` 引入。
 //
-// 规则：同一模块被多文件内联 mock 视为问题，但仅对“新增”报红——
-// 存量重复记录在 scripts/duplicate_module_mocks_baseline.json，新增文件加入同一模块即失败。
-// 收敛某处后可用 `--write-baseline` 重写基线（只会收窄债务清单）。
+// 规则：同一模块最多只能有一个测试文件用内联 factory mock；需要多处使用同一替身时，
+// 必须走 `await import('...')` 形式的共享替身模块（apps/web/src/test/*_double.ts）。
+// 没有豁免名单：全仓不得再有重复内联注册。
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
@@ -17,7 +17,6 @@ const ROOT = process.cwd()
 const SCAN_ROOTS = ['apps/web/src', 'apps/api/src', 'apps/worker/src']
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', '.turbo', 'test-results'])
 const TEST_FILE = /\.(test|spec|integration\.test)\.[cm]?[jt]sx?$/
-const BASELINE_PATH = join(ROOT, 'scripts/duplicate_module_mocks_baseline.json')
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -82,59 +81,20 @@ for (const [target, files] of [...occurrences.entries()].sort()) {
   if (files.size > 1) inlineMocks.set(target, [...files].sort())
 }
 
-const baseline = (() => {
-  try {
-    return JSON.parse(readFileSync(BASELINE_PATH, 'utf8'))
-  } catch {
-    return { modules: {} }
-  }
-})()
-
-if (process.argv.includes('--write-baseline')) {
-  const modules = {}
-  for (const [target, files] of inlineMocks) modules[target] = files
-  mkdirSync(dirname(BASELINE_PATH), { recursive: true })
-  writeFileSync(
-    BASELINE_PATH,
-    `${JSON.stringify(
-      {
-        note: '关闭隔离时同一模块被多文件内联 mock 会实例错配；下列为存量债务，新增即失败。收敛一处后可用 --write-baseline 收窄。',
-        modules,
-      },
-      null,
-      2,
-    )}\n`,
-  )
-  const count = [...inlineMocks.values()].reduce((sum, files) => sum + files.length, 0)
-  console.log(`基线已写入：${Object.keys(modules).length} 个模块 / ${count} 处存量内联`)
-  process.exit(0)
-}
-
 const problems = []
-const stale = []
 for (const [target, files] of inlineMocks) {
-  const allowed = new Set(baseline.modules?.[target] ?? [])
-  const added = files.filter((file) => !allowed.has(file))
-  if (added.length > 0) {
-    problems.push(`${target} 新增内联 mock：${added.join('、')}（现有 ${files.length} 个文件）`)
-  }
-}
-for (const target of Object.keys(baseline.modules ?? {})) {
-  if (!inlineMocks.has(target)) stale.push(`${target}（已全部收敛，可从基线移除）`)
+  problems.push(`${target} 被 ${files.length} 个测试文件各自内联 mock：${files.join('、')}`)
 }
 
 if (problems.length > 0) {
   console.error('重复内联模块替身检查失败（关闭隔离时会实例错配）：')
   for (const problem of problems) console.error(`  - ${problem}`)
   console.error(
-    '修复：把替身收敛到单一模块（导出单例 vi.fn），测试用 vi.mock(spec, async () => { ... await import(...) })；' +
-      '若确属存量债务，需要显式登记理由后运行 --write-baseline。',
+    '修复：把替身收敛到 apps/web/src/test/*_double.ts（单例 vi.fn），测试改用 ' +
+      "vi.mock(spec, async () => { const { endpointsMock } = await import('.../test/endpoints_double'); return endpointsMock })。",
   )
   process.exitCode = 1
 } else {
-  console.log(
-    `模块替身注册检查通过：${inlineMocks.size} 个模块存在存量重复内联，无新增；` +
-      `共 ${[...inlineMocks.values()].reduce((sum, files) => sum + files.length, 0)} 处待收敛`,
-  )
-  for (const item of stale) console.log(`提示：${item}`)
+  const total = [...occurrences.values()].reduce((sum, files) => sum + files.size, 0)
+  console.log(`模块替身注册检查通过：${total} 处内联 vi.mock，无跨文件重复注册`)
 }

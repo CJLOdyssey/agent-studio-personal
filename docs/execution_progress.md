@@ -685,3 +685,18 @@
 | 验证 | 默认隔离 19/19、关隔离 19/19；`verify_changed` 五步全绿（prettier / oxlint / tsc web / 定向测试 / node --check）；`check:docs-layout` 通过；`check:module-mocks` 通过 |
 
 存量债务处理口径：22 处内联不要求一次性重构（会动 16 个测试文件，风险与收益不成比例），守卫保证不再增加；后续收哪一个模块的债务，就同步跑一次 `--write-baseline` 把清单收窄。
+
+## 12-28 第十四轮：存量重复内联替身全部收敛，守卫改为零豁免
+
+用户指出「按记忆应全部修完、不应有遗留」，因此撤销第十三轮的「基线只拦新增」做法，把存量 22 处全部收敛。
+
+| 项 | 内容 |
+| --- | --- |
+| 收敛范围 | `api/endpoints` 16 个测试文件、`auth_context` 6 个测试文件，全部改为从共享替身取同一批 `vi.fn`；删除 `scripts/duplicate_module_mocks_baseline.json`，守卫 `check_duplicate_module_mocks.mjs` 改为零豁免（任何跨文件重复内联即红） |
+| 共享替身 | 新增 `apps/web/src/test/endpoints_double.ts`（合并全部子 API 与 `newIdempotencyKey`/`waitForDataJob`，键类型显式声明避免 TS2883）与 `auth_context_double.ts`（可变登录态 + `useAuth`）；两者各导出 `resetEndpointsMock()` / `resetAuthDouble()` 复位入口 |
+| 复位约定 | 引用替身的测试在 `beforeEach` 首行复位，防止关隔离运行下上一个文件设置的 `mockResolvedValue` 残留；`chat` 目录 5 个测试统一 mock，避免“先求值真实模块”让同目录其它文件的 mock 失效 |
+| 顺带修复 | `message_item.test.tsx` 的剪贴板桩由 `Object.assign(navigator, …)` 改为 `Object.defineProperty`：同 worker 内其它测试已把 `clipboard` 定义为只读 getter，直接赋值会抛 TypeError |
+| 验证（默认隔离口径） | `apps/web` 全量 **69 个文件 / 637 例**通过；`verify_changed` 五步全绿（prettier / oxlint / tsc web / 21 个定向测试 / node --check，445.1s）；守卫零豁免通过 |
+| 验证（关隔离口径，分目录） | models 19/19、chat 45/45、workspace 17/17、pages 8/8、knowledge 22/22、resources 25/25 |
+
+关隔离全量仍有 12 例失败（pages 三文件 + app_shell），根因不是本次债务：`apps/web/src/auth_context.test.tsx` 必须求值真实的 `auth_context` 模块，模块一旦被真实求值并被缓存，同 worker 后续文件对它的 `vi.mock` 就不再生效（报 `useAuth must be used inside AuthProvider`）。这是 vitest `--isolate=false` 的机制边界（官方默认 `isolate: true`），CI 口径为默认隔离，不使用该开关，故不影响验收；分目录关隔离已全绿，可作为「同批文件共享替身正确」的证据。

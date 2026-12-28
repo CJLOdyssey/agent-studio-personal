@@ -11,32 +11,20 @@ import { ResetPasswordPage } from './pages/reset_password_page'
 import { LegalPage } from './pages/legal_page'
 import { BRAND_WORDMARK } from './lib/brand'
 import { testUser } from './test/test_fixtures'
+import { endpointsMock } from './test/endpoints_double'
+import { authDouble } from './test/auth_context_double'
+import { resetEndpointsMock } from './test/endpoints_double'
+import { resetAuthDouble } from './test/auth_context_double'
 
-const authMock = vi.hoisted(() => ({
-  status: 'anonymous' as 'loading' | 'authenticated' | 'anonymous',
-  user: null as typeof testUser | null,
-  completeLogin: vi.fn(),
-  clearSession: vi.fn(),
-  logout: vi.fn(),
-}))
+vi.mock('./auth_context', async () => {
+  const { authDouble } = await import('./test/auth_context_double')
+  return { useAuth: () => authDouble, LoadingScreen: () => null }
+})
 
-const apiMock = vi.hoisted(() => ({
-  sendCode: vi.fn(),
-  loginWithPassword: vi.fn(),
-  codeLogin: vi.fn(),
-  register: vi.fn(),
-  verifyPasswordResetCode: vi.fn(),
-  confirmPasswordReset: vi.fn(),
-}))
-
-vi.mock('./auth_context', () => ({
-  useAuth: () => authMock,
-  LoadingScreen: () => null,
-}))
-
-vi.mock('./api/endpoints', () => ({
-  authApi: apiMock,
-}))
+vi.mock('./api/endpoints', async () => {
+  const { endpointsMock } = await import('./test/endpoints_double')
+  return endpointsMock
+})
 
 function LocationProbe() {
   const location = useLocation()
@@ -62,25 +50,30 @@ function renderApp(initialEntry: string) {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
-  authMock.status = 'anonymous'
-  authMock.user = null
-  apiMock.sendCode.mockResolvedValue({ expires_in: 300, retry_after: 60 })
-  apiMock.loginWithPassword.mockResolvedValue({
+  authDouble.status = 'anonymous'
+  authDouble.user = null
+  endpointsMock.authApi.sendCode.mockResolvedValue({ expires_in: 300, retry_after: 60 })
+  endpointsMock.authApi.loginWithPassword.mockResolvedValue({
     access_token: 'access-token',
     token_type: 'bearer',
     expires_in: 900,
     user: testUser,
   })
-  apiMock.codeLogin.mockResolvedValue({
+  endpointsMock.authApi.codeLogin.mockResolvedValue({
     access_token: 'access-token',
     token_type: 'bearer',
     expires_in: 900,
     user: testUser,
   })
-  apiMock.register.mockResolvedValue({ user: testUser })
-  apiMock.verifyPasswordResetCode.mockResolvedValue({ reset_token: 'reset-token', expires_in: 600 })
-  apiMock.confirmPasswordReset.mockResolvedValue(undefined)
+  endpointsMock.authApi.register.mockResolvedValue({ user: testUser })
+  endpointsMock.authApi.verifyPasswordResetCode.mockResolvedValue({
+    reset_token: 'reset-token',
+    expires_in: 600,
+  })
+  endpointsMock.authApi.confirmPasswordReset.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -116,7 +109,7 @@ describe('password login page', () => {
     expect(screen.getByText('请输入邮箱地址')).toBeInTheDocument()
     expect(screen.getByText('请输入密码')).toBeInTheDocument()
     expect(screen.getByText('请先阅读并同意相关协议')).toBeInTheDocument()
-    expect(apiMock.loginWithPassword).not.toHaveBeenCalled()
+    expect(endpointsMock.authApi.loginWithPassword).not.toHaveBeenCalled()
 
     await user.type(screen.getByLabelText('邮箱地址'), 'User@Example.com ')
     await user.type(screen.getByLabelText('密码'), 'Passw0rd!')
@@ -124,7 +117,7 @@ describe('password login page', () => {
     await user.click(screen.getByRole('button', { name: '登录' }))
 
     await waitFor(() =>
-      expect(apiMock.loginWithPassword).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.loginWithPassword).toHaveBeenCalledWith({
         email: 'user@example.com',
         password: 'Passw0rd!',
         agree_terms: true,
@@ -133,7 +126,7 @@ describe('password login page', () => {
         ai_notice_version: '2026-12-01',
       }),
     )
-    expect(authMock.completeLogin).toHaveBeenCalledWith(testUser)
+    expect(authDouble.completeLogin).toHaveBeenCalledWith(testUser)
     expect(await screen.findByText('工作台目标页')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/workspace?tab=mine')
   })
@@ -144,7 +137,7 @@ describe('password login page', () => {
       status: 'pending_deletion' as const,
       deletion_due_at: '2027-01-08T00:00:00.000Z',
     }
-    apiMock.loginWithPassword.mockResolvedValue({
+    endpointsMock.authApi.loginWithPassword.mockResolvedValue({
       access_token: 'access-token',
       token_type: 'bearer',
       expires_in: 900,
@@ -171,7 +164,7 @@ describe('email code login page', () => {
     await user.type(screen.getByLabelText('邮箱地址'), 'code@example.com')
     await user.click(screen.getByRole('button', { name: '发送验证码' }))
     await waitFor(() =>
-      expect(apiMock.sendCode).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.sendCode).toHaveBeenCalledWith({
         email: 'code@example.com',
         purpose: 'login',
       }),
@@ -185,7 +178,7 @@ describe('email code login page', () => {
     await user.click(screen.getByRole('button', { name: '登录' }))
 
     await waitFor(() =>
-      expect(apiMock.codeLogin).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.codeLogin).toHaveBeenCalledWith({
         email: 'code@example.com',
         code: '123456',
         agree_terms: true,
@@ -210,7 +203,7 @@ describe('register page', () => {
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: '注册' }))
     expect(screen.getByText('密码长度在 8 到 50 位之间')).toBeInTheDocument()
-    expect(apiMock.register).not.toHaveBeenCalled()
+    expect(endpointsMock.authApi.register).not.toHaveBeenCalled()
 
     await user.clear(screen.getByLabelText('密码'))
     await user.type(screen.getByLabelText('密码'), 'Passw0rd!')
@@ -218,7 +211,7 @@ describe('register page', () => {
     await user.type(screen.getByLabelText('确认密码'), 'Passw0rd!')
     await user.click(screen.getByRole('button', { name: '发送验证码' }))
     await waitFor(() =>
-      expect(apiMock.sendCode).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.sendCode).toHaveBeenCalledWith({
         email: 'new@example.com',
         purpose: 'register',
       }),
@@ -226,7 +219,7 @@ describe('register page', () => {
     await user.click(screen.getByRole('button', { name: '注册' }))
 
     await waitFor(() =>
-      expect(apiMock.register).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.register).toHaveBeenCalledWith({
         email: 'new@example.com',
         password: 'Passw0rd!',
         code: '123456',
@@ -250,7 +243,7 @@ describe('reset password page', () => {
     await user.type(screen.getByLabelText('注册邮箱'), 'user@example.com')
     await user.click(screen.getByRole('button', { name: '发送验证码' }))
     await waitFor(() =>
-      expect(apiMock.sendCode).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.sendCode).toHaveBeenCalledWith({
         email: 'user@example.com',
         purpose: 'password_reset',
       }),
@@ -262,7 +255,7 @@ describe('reset password page', () => {
     await user.type(screen.getByLabelText('验证码'), '654321')
     await user.click(screen.getByRole('button', { name: '下一步' }))
     await waitFor(() =>
-      expect(apiMock.verifyPasswordResetCode).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.verifyPasswordResetCode).toHaveBeenCalledWith({
         email: 'user@example.com',
         code: '654321',
       }),
@@ -273,7 +266,7 @@ describe('reset password page', () => {
     await user.type(screen.getByLabelText('确认新密码'), 'short')
     await user.click(screen.getByRole('button', { name: '完成重置' }))
     expect(screen.getByText('密码长度在 8 到 50 位之间')).toBeInTheDocument()
-    expect(apiMock.confirmPasswordReset).not.toHaveBeenCalled()
+    expect(endpointsMock.authApi.confirmPasswordReset).not.toHaveBeenCalled()
 
     await user.clear(screen.getByLabelText('新密码'))
     await user.type(screen.getByLabelText('新密码'), 'NewPassw0rd!')
@@ -282,7 +275,7 @@ describe('reset password page', () => {
     await user.click(screen.getByRole('button', { name: '完成重置' }))
 
     await waitFor(() =>
-      expect(apiMock.confirmPasswordReset).toHaveBeenCalledWith({
+      expect(endpointsMock.authApi.confirmPasswordReset).toHaveBeenCalledWith({
         reset_token: 'reset-token',
         new_password: 'NewPassw0rd!',
       }),

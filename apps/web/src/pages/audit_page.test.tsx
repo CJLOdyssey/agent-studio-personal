@@ -11,20 +11,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { ToastProvider } from '../components/ui/toast'
 import { AuditPage } from './audit_page'
+import { endpointsMock } from '../test/endpoints_double'
+import { resetEndpointsMock } from '../test/endpoints_double'
+import { resetAuthDouble } from '../test/auth_context_double'
 
-const apiMock = vi.hoisted(() => ({
-  auditApi: {
-    list: vi.fn(),
-    exportCsv: vi.fn(),
-  },
-  settingsApi: {
-    get: vi.fn(),
-  },
-  newIdempotencyKey: vi.fn(() => 'idem-key'),
-  waitForDataJob: vi.fn(),
-}))
-
-vi.mock('../api/endpoints', () => apiMock)
+vi.mock('../api/endpoints', async () => {
+  const { endpointsMock } = await import('../test/endpoints_double')
+  return endpointsMock
+})
 
 function renderAudit() {
   const queryClient = new QueryClient({
@@ -42,11 +36,17 @@ function renderAudit() {
 }
 
 beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
   vi.clearAllMocks()
-  apiMock.settingsApi.get.mockResolvedValue({ audit_retention_days: 180 })
-  apiMock.auditApi.list.mockResolvedValue({ items: [], next_cursor: null })
-  apiMock.auditApi.exportCsv.mockResolvedValue({ id: 'job-1', type: 'export', status: 'queued' })
-  apiMock.waitForDataJob.mockResolvedValue({
+  endpointsMock.settingsApi.get.mockResolvedValue({ audit_retention_days: 180 })
+  endpointsMock.auditApi.list.mockResolvedValue({ items: [], next_cursor: null })
+  endpointsMock.auditApi.exportCsv.mockResolvedValue({
+    id: 'job-1',
+    type: 'export',
+    status: 'queued',
+  })
+  endpointsMock.waitForDataJob.mockResolvedValue({
     id: 'job-1',
     type: 'export',
     status: 'failed',
@@ -67,7 +67,7 @@ describe('AuditPage 导出失败', () => {
     await user.click(screen.getByRole('button', { name: '导出 CSV' }))
     expect(await screen.findByText(/审计日志归档服务不可用/)).toBeInTheDocument()
 
-    apiMock.waitForDataJob.mockResolvedValue({
+    endpointsMock.waitForDataJob.mockResolvedValue({
       id: 'job-2',
       type: 'export',
       status: 'succeeded',
@@ -75,7 +75,7 @@ describe('AuditPage 导出失败', () => {
     })
     await user.click(screen.getByRole('button', { name: '重新导出' }))
 
-    await waitFor(() => expect(apiMock.auditApi.exportCsv).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(endpointsMock.auditApi.exportCsv).toHaveBeenCalledTimes(2))
     expect(await screen.findByRole('link', { name: '下载 CSV' })).toHaveAttribute(
       'href',
       'https://example.com/audit.zip',
@@ -84,7 +84,7 @@ describe('AuditPage 导出失败', () => {
 
   it('任务被取消同样按失败处理并可重试，且不额外冒出第二个错误载体', async () => {
     const user = userEvent.setup()
-    apiMock.waitForDataJob.mockResolvedValue({
+    endpointsMock.waitForDataJob.mockResolvedValue({
       id: 'job-1',
       type: 'export',
       status: 'canceled',

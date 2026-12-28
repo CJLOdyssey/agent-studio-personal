@@ -89,7 +89,9 @@ function completeMessage(overrides: Partial<Message> = {}): Message {
 describe('ServerMessageItem answer actions', () => {
   it('copies the answer body and announces the result', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.assign(navigator, { clipboard: { writeText } })
+    // 用 defineProperty 而不是 Object.assign：同 worker 内其它测试已把 clipboard 定义成
+    // 只读 getter，直接赋值会抛 “Cannot set property clipboard”。
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     render(<ServerMessageItem message={completeMessage()} onRetry={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: '复制回答' }))
@@ -100,7 +102,9 @@ describe('ServerMessageItem answer actions', () => {
 
   it('reports a copy failure instead of pretending it worked', async () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
-    Object.assign(navigator, { clipboard: { writeText } })
+    // 用 defineProperty 而不是 Object.assign：同 worker 内其它测试已把 clipboard 定义成
+    // 只读 getter，直接赋值会抛 “Cannot set property clipboard”。
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     render(<ServerMessageItem message={completeMessage()} onRetry={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: '复制回答' }))

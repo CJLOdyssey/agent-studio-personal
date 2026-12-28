@@ -8,50 +8,20 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { ToastProvider } from '../components/ui/toast'
 import { SettingsPage } from './settings_page'
 import { defaultSettings } from '../test/test_fixtures'
+import { endpointsMock } from '../test/endpoints_double'
+import { authDouble } from '../test/auth_context_double'
+import { resetEndpointsMock } from '../test/endpoints_double'
+import { resetAuthDouble } from '../test/auth_context_double'
 
-const authMock = vi.hoisted(() => ({
-  status: 'authenticated' as const,
-  user: {
-    id: 'user-1',
-    email_masked: 't***@example.com',
-    status: 'active' as const,
-    created_at: '2026-12-01T00:00:00.000Z',
-  },
-  completeLogin: vi.fn(),
-  clearSession: vi.fn(),
-  logout: vi.fn().mockResolvedValue(undefined),
-}))
+vi.mock('../auth_context', async () => {
+  const { authDouble } = await import('../test/auth_context_double')
+  return { useAuth: () => authDouble }
+})
 
-const apiMock = vi.hoisted(() => ({
-  settingsApi: {
-    get: vi.fn(),
-    patch: vi.fn(),
-    reset: vi.fn(),
-    cleanupPreview: vi.fn(),
-  },
-  dataRightsApi: {
-    listMemories: vi.fn(),
-    createMemory: vi.fn(),
-    deleteMemory: vi.fn(),
-    createExport: vi.fn(),
-    uploadBackup: vi.fn(),
-    createImport: vi.fn(),
-    clearBusiness: vi.fn(),
-    getJob: vi.fn(),
-  },
-  authApi: {
-    sendMeCode: vi.fn(),
-    requestAccountDeletion: vi.fn(),
-  },
-  newIdempotencyKey: vi.fn(() => 'idem-key'),
-  waitForDataJob: vi.fn(),
-}))
-
-vi.mock('../auth_context', () => ({
-  useAuth: () => authMock,
-}))
-
-vi.mock('../api/endpoints', () => apiMock)
+vi.mock('../api/endpoints', async () => {
+  const { endpointsMock } = await import('../test/endpoints_double')
+  return endpointsMock
+})
 
 function LoginProbe() {
   const location = useLocation()
@@ -83,15 +53,17 @@ function renderSettings() {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
-  authMock.clearSession.mockImplementation((options?: { beforeClear?: () => void }) => {
+  authDouble.clearSession.mockImplementation((options?: { beforeClear?: () => void }) => {
     options?.beforeClear?.()
   })
-  apiMock.settingsApi.get.mockResolvedValue(defaultSettings)
-  apiMock.dataRightsApi.listMemories.mockResolvedValue({ items: [] })
-  apiMock.settingsApi.cleanupPreview.mockResolvedValue({ eligible_count: 0 })
-  apiMock.authApi.sendMeCode.mockResolvedValue({ expires_in: 300, retry_after: 60 })
-  apiMock.authApi.requestAccountDeletion.mockResolvedValue({
+  endpointsMock.settingsApi.get.mockResolvedValue(defaultSettings)
+  endpointsMock.dataRightsApi.listMemories.mockResolvedValue({ items: [] })
+  endpointsMock.settingsApi.cleanupPreview.mockResolvedValue({ eligible_count: 0 })
+  endpointsMock.authApi.sendMeCode.mockResolvedValue({ expires_in: 300, retry_after: 60 })
+  endpointsMock.authApi.requestAccountDeletion.mockResolvedValue({
     deletion_due_at: '2027-01-08T00:00:00.000Z',
   })
 })
@@ -126,11 +98,13 @@ describe('Settings account and help section', () => {
     expect(within(dialog).getByText('t***@example.com')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: '发送验证码' }))
 
-    await waitFor(() => expect(apiMock.authApi.sendMeCode).toHaveBeenCalledWith('clear_business'))
+    await waitFor(() =>
+      expect(endpointsMock.authApi.sendMeCode).toHaveBeenCalledWith('clear_business'),
+    )
     expect(
       await within(dialog).findByText(/验证码已发送至 t\*\*\*@example\.com，5 分钟内有效/),
     ).toBeInTheDocument()
-    expect(apiMock.authApi.sendMeCode).toHaveBeenCalledTimes(1)
+    expect(endpointsMock.authApi.sendMeCode).toHaveBeenCalledTimes(1)
   })
 
   it('submits account deletion with an account_delete code, clears local state, and shows the login notice state', async () => {
@@ -143,7 +117,9 @@ describe('Settings account and help section', () => {
     expect(within(dialog).getByText(/15 天冷静期/)).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: '发送验证码' }))
-    await waitFor(() => expect(apiMock.authApi.sendMeCode).toHaveBeenCalledWith('account_delete'))
+    await waitFor(() =>
+      expect(endpointsMock.authApi.sendMeCode).toHaveBeenCalledWith('account_delete'),
+    )
     expect(
       await within(dialog).findByText(/注销验证码已发送至 t\*\*\*@example\.com，5 分钟内有效/),
     ).toBeInTheDocument()
@@ -153,15 +129,15 @@ describe('Settings account and help section', () => {
     expect(
       within(dialog).getByText('请先勾选确认已了解注销冷静期及数据删除范围'),
     ).toBeInTheDocument()
-    expect(apiMock.authApi.requestAccountDeletion).not.toHaveBeenCalled()
+    expect(endpointsMock.authApi.requestAccountDeletion).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByLabelText(/我已了解注销冷静期及数据删除范围/))
     await user.click(within(dialog).getByRole('button', { name: '确认注销账号' }))
 
     await waitFor(() =>
-      expect(apiMock.authApi.requestAccountDeletion).toHaveBeenCalledWith('123456'),
+      expect(endpointsMock.authApi.requestAccountDeletion).toHaveBeenCalledWith('123456'),
     )
-    expect(authMock.clearSession).toHaveBeenCalledTimes(1)
+    expect(authDouble.clearSession).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('登录页')).toBeInTheDocument()
     expect(screen.getByTestId('login-state')).toHaveTextContent('deletionSubmittedDueAt')
     expect(screen.getByTestId('login-state')).toHaveTextContent('2027-01-08T00:00:00.000Z')

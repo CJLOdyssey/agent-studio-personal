@@ -6,10 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatApi, type Citation, type CitationDetail } from '../../api/endpoints'
 import { CitationList } from './citation_list'
 import { formatRunStepLabel } from './chat_format'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-vi.mock('../../api/endpoints', () => ({
-  chatApi: { getCitationDetail: vi.fn() },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const getCitationDetail = vi.mocked(chatApi.getCitationDetail)
 
@@ -63,6 +66,8 @@ function detail(overrides: Partial<CitationDetail> = {}): CitationDetail {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   getCitationDetail.mockReset()
 })
 

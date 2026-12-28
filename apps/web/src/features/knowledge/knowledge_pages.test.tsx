@@ -26,39 +26,13 @@ import { KnowledgeDetailPage } from './knowledge_detail_page'
 import { UploadDocumentsModal } from './upload_documents_modal'
 import { KB_CREATE_DRAFT_KEY } from './knowledge_utils'
 import { activeProvider } from '../../test/test_fixtures'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-vi.mock('../../api/endpoints', () => ({
-  filesApi: { uploadKbDocument: vi.fn() },
-  kbApi: {
-    listFolders: vi.fn(),
-    updateFolder: vi.fn(),
-    deleteFolder: vi.fn(),
-    list: vi.fn(),
-    create: vi.fn(),
-    get: vi.fn(),
-    remove: vi.fn(),
-    reindex: vi.fn(),
-    getSearchConfig: vi.fn(),
-    updateSearchConfig: vi.fn(),
-    searchTest: vi.fn(),
-    listDocuments: vi.fn(),
-    createDocument: vi.fn(),
-    getDocument: vi.fn(),
-    retryDocument: vi.fn(),
-    documentErrorReport: vi.fn(),
-    updateDocument: vi.fn(),
-    deleteDocument: vi.fn(),
-    listChunks: vi.fn(),
-    insertChunk: vi.fn(),
-    updateChunk: vi.fn(),
-    deleteChunk: vi.fn(),
-    update: vi.fn(),
-    testHistory: vi.fn(),
-    listAgents: vi.fn(),
-  },
-  jobsApi: { get: vi.fn() },
-  modelsApi: { listModels: vi.fn(), listProviders: vi.fn() },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const listFolders = vi.mocked(kbApi.listFolders)
 const updateFolder = vi.mocked(kbApi.updateFolder)
@@ -254,6 +228,8 @@ function LocationProbe() {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   window.sessionStorage.clear()
   vi.clearAllMocks()
   listModels.mockResolvedValue({ items: [embeddingModel, rerankModel, visionModel, textOnlyModel] })

@@ -15,7 +15,7 @@
 | 新增 / 删除 `docs/archive/` 文件 | 开头引用块的 archive 构成（Markdown / JSON / 截图与数据） |
 | 新增一级目录，或移动已有目录 | 根 `README.md` 的「目录结构」表 |
 | 原型改动并重新登记指纹 | 第 1 节与第 7.1 节的规模数字和 sha256 前缀，两处都要改 |
-| 测试文件需要 mock 已存在 mock 的模块 | 不得内联重复注册：替身收敛到单一模块（导出单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）对基线外的新增内联直接报红，存量清单在 `scripts/duplicate_module_mocks_baseline.json`，收敛一处后用 `--write-baseline` 收窄 |
+| 测试文件需要 mock 已存在 mock 的模块 | 不得内联重复注册：替身统一放 `apps/web/src/test/endpoints_double.ts` 与 `auth_context_double.ts`（单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入，并在 `beforeEach` 调 `resetEndpointsMock()` / `resetAuthDouble()` 复位；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）零豁免，重复内联直接红 |
 
 过程材料（一次性复查、批次报告、用例集）一律进 `docs/archive/`，不进根目录；根目录只放仍在生效的规范与活台账（本期需长期维护的是本索引、`page_inventory.md`、`execution_progress.md`、`traceability_matrix.md`、`test_case_catalog.md`、`release_external_blockers_register.md`）。提交前局部自查可先跑 `pnpm run check:docs-layout`。
 

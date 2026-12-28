@@ -12,49 +12,18 @@ import { MemoryRouter } from 'react-router'
 import { ToastProvider } from '../components/ui/toast'
 import { defaultSettings } from '../test/test_fixtures'
 import { SettingsPage } from './settings_page'
+import { endpointsMock } from '../test/endpoints_double'
+import { resetEndpointsMock } from '../test/endpoints_double'
+import { resetAuthDouble } from '../test/auth_context_double'
 
-const authMock = vi.hoisted(() => ({
-  status: 'authenticated' as const,
-  user: {
-    id: 'user-1',
-    email_masked: 't***@example.com',
-    status: 'active' as const,
-    created_at: '2026-12-01T00:00:00.000Z',
-  },
-  completeLogin: vi.fn(),
-  clearSession: vi.fn(),
-  logout: vi.fn().mockResolvedValue(undefined),
-}))
-
-const apiMock = vi.hoisted(() => ({
-  settingsApi: {
-    get: vi.fn(),
-    patch: vi.fn(),
-    reset: vi.fn(),
-    cleanupPreview: vi.fn(),
-    cleanupNow: vi.fn(),
-  },
-  dataRightsApi: {
-    listMemories: vi.fn(),
-    createMemory: vi.fn(),
-    deleteMemory: vi.fn(),
-    createExport: vi.fn(),
-    uploadBackup: vi.fn(),
-    createImport: vi.fn(),
-    clearBusiness: vi.fn(),
-    getJob: vi.fn(),
-  },
-  authApi: {
-    sendMeCode: vi.fn(),
-    requestAccountDeletion: vi.fn(),
-    cancelAccountDeletion: vi.fn(),
-  },
-  newIdempotencyKey: vi.fn((scope?: string) => `idem-${scope ?? 'x'}`),
-  waitForDataJob: vi.fn(),
-}))
-
-vi.mock('../auth_context', () => ({ useAuth: () => authMock }))
-vi.mock('../api/endpoints', () => apiMock)
+vi.mock('../auth_context', async () => {
+  const { authDouble } = await import('../test/auth_context_double')
+  return { useAuth: () => authDouble }
+})
+vi.mock('../api/endpoints', async () => {
+  const { endpointsMock } = await import('../test/endpoints_double')
+  return endpointsMock
+})
 
 function renderSettings() {
   const queryClient = new QueryClient({
@@ -72,11 +41,13 @@ function renderSettings() {
 }
 
 beforeEach(() => {
+  resetAuthDouble()
+  resetEndpointsMock()
   vi.clearAllMocks()
-  apiMock.settingsApi.get.mockResolvedValue(defaultSettings)
-  apiMock.settingsApi.cleanupPreview.mockResolvedValue({ eligible_count: 0 })
-  apiMock.dataRightsApi.listMemories.mockResolvedValue({ items: [] })
-  apiMock.dataRightsApi.createExport.mockResolvedValue({
+  endpointsMock.settingsApi.get.mockResolvedValue(defaultSettings)
+  endpointsMock.settingsApi.cleanupPreview.mockResolvedValue({ eligible_count: 0 })
+  endpointsMock.dataRightsApi.listMemories.mockResolvedValue({ items: [] })
+  endpointsMock.dataRightsApi.createExport.mockResolvedValue({
     id: 'job-export',
     type: 'export',
     status: 'queued',
@@ -90,7 +61,7 @@ afterEach(() => {
 describe('SettingsPage 数据任务失败恢复', () => {
   it('导出失败时在任务反馈区给出「重新导出」，点击后重新创建任务', async () => {
     const user = userEvent.setup()
-    apiMock.waitForDataJob.mockResolvedValue({
+    endpointsMock.waitForDataJob.mockResolvedValue({
       id: 'job-export',
       type: 'export',
       status: 'failed',
@@ -107,12 +78,12 @@ describe('SettingsPage 数据任务失败恢复', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: '重新导出' }))
-    await waitFor(() => expect(apiMock.dataRightsApi.createExport).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(endpointsMock.dataRightsApi.createExport).toHaveBeenCalledTimes(2))
   })
 
   it('下载链接过期后同样给「重新导出」，提示不再写进行内错误', async () => {
     const user = userEvent.setup()
-    apiMock.waitForDataJob.mockResolvedValue({
+    endpointsMock.waitForDataJob.mockResolvedValue({
       id: 'job-export',
       type: 'export',
       status: 'succeeded',

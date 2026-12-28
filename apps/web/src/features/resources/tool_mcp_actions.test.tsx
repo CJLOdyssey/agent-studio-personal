@@ -7,22 +7,13 @@ import { resourcesApi, type ResourceItem } from '../../api/endpoints'
 import { ToastProvider } from '../../components/ui/toast'
 import { ToolEditorModal } from './tool_editor_modal'
 import { McpEditorModal } from './mcp_editor_modal'
+import { resetEndpointsMock } from '../../test/endpoints_double'
+import { resetAuthDouble } from '../../test/auth_context_double'
 
-vi.mock('../../api/endpoints', () => ({
-  resourcesApi: {
-    list: vi.fn(),
-    get: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    remove: vi.fn(),
-    references: vi.fn(),
-    bulk: vi.fn(),
-    test: vi.fn(),
-    testTool: vi.fn(),
-    refreshMcpTools: vi.fn(),
-    startMcpOAuth: vi.fn(),
-  },
-}))
+vi.mock('../../api/endpoints', async () => {
+  const { endpointsMock } = await import('../../test/endpoints_double')
+  return endpointsMock
+})
 
 const testResource = vi.mocked(resourcesApi.test)
 const testTool = vi.mocked(resourcesApi.testTool)
@@ -105,6 +96,8 @@ function mcpResource(): ResourceItem {
 }
 
 beforeEach(() => {
+  resetEndpointsMock()
+  resetAuthDouble()
   vi.clearAllMocks()
 })
 
