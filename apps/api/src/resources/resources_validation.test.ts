@@ -139,6 +139,15 @@ describe('resource request parsing', () => {
       }).success,
     ).toBe(false)
     expect(resourceUpdateSchema.safeParse({ name: '新名' }).success).toBe(true)
+    expect(resourceUpdateSchema.safeParse({ content: '新内容', expected_version: 2 }).success).toBe(
+      true,
+    )
+    expect(resourceUpdateSchema.safeParse({ content: '新内容', expected_version: 0 }).success).toBe(
+      false,
+    )
+    expect(
+      resourceUpdateSchema.safeParse({ content: '新内容', expected_version: 1.5 }).success,
+    ).toBe(false)
     expect(resourceBulkSchema.safeParse({ action: 'enable', ids: [] }).success).toBe(false)
     expect(resourceBulkSchema.safeParse({ action: 'enable', ids: ['not-a-uuid'] }).success).toBe(
       false,

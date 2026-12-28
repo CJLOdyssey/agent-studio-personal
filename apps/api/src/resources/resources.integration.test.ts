@@ -98,6 +98,7 @@ describe.skipIf(!enabled)(
     let tokenA = ''
     let tokenB = ''
     let userAId = ''
+    let userBId = ''
 
     const nextEmail = (tag: string): string => {
       seq += 1
@@ -200,6 +201,7 @@ describe.skipIf(!enabled)(
       tokenA = a.accessToken
       userAId = a.userId
       tokenB = b.accessToken
+      userBId = b.userId
     }, 60_000)
 
     afterAll(async () => {
@@ -426,19 +428,16 @@ describe.skipIf(!enabled)(
         { 'if-match': 'W/"2"' },
       )
       expectStatus(byHeader, 200)
-      expect(byHeader.json()).toMatchObject({ status: 'enabled', version: 3 })
+      expect(byHeader.json()).toMatchObject({ status: 'enabled', version: 2 })
 
-      const stale = await api(
-        'PATCH',
-        `/v1/resources/${created.id}`,
-        tokenA,
-        { name: '不应覆盖' },
-        { 'if-match': '"2"' },
-      )
+      const stale = await api('PATCH', `/v1/resources/${created.id}`, tokenA, {
+        name: '不应覆盖',
+        expected_version: 1,
+      })
       expectStatus(stale, 409)
       expect(errorBody(stale)).toMatchObject({
-        code: 'CONFLICT',
-        details: { field: 'version', current: 3 },
+        code: 'RESOURCE_VERSION_CONFLICT',
+        details: { field: 'version', current: 2 },
       })
 
       const mismatch = await api(
@@ -493,7 +492,7 @@ describe.skipIf(!enabled)(
         id: created.id,
         name: `周报生成器-${suffix}`,
         status: 'enabled',
-        version: 3,
+        version: 2,
         reference_count: 0,
       })
 
@@ -749,6 +748,199 @@ describe.skipIf(!enabled)(
       const toolGet = await api('GET', `/v1/resources/${toolId}`, tokenA)
       expectStatus(toolGet, 200)
       expect((toolGet.json() as ResourceView).tool?.tool_kind).toBe('custom')
+    })
+
+    it('appends immutable prompt versions and rejects stale expected versions', async () => {
+      const suffix = randomUUID().slice(0, 8)
+      const prompt = await createResource(tokenA, {
+        type: 'prompt',
+        name: `版本历史-${suffix}`,
+        description: '第一版说明',
+        content: '第一版 {{topic}}',
+      })
+      expect(prompt.version).toBe(1)
+
+      const history = async (
+        resourceId: string,
+      ): Promise<
+        Array<{ version: number; name: string; description: string | null; content: string }>
+      > => {
+        const res = await adminPool.query<{
+          version: number
+          name: string
+          description: string | null
+          content: string
+        }>(
+          `SELECT version, name, description, content FROM resource_versions
+           WHERE resource_id = $1 AND user_id = $2 ORDER BY version ASC`,
+          [resourceId, userAId],
+        )
+        return res.rows
+      }
+
+      expect(await history(prompt.id)).toEqual([
+        {
+          version: 1,
+          name: `版本历史-${suffix}`,
+          description: '第一版说明',
+          content: '第一版 {{topic}}',
+        },
+      ])
+
+      const secondRes = await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+        name: `版本历史改名-${suffix}`,
+        description: '第二版说明',
+        content: '第二版 {{topic}}',
+        expected_version: 1,
+      })
+      expectStatus(secondRes, 200)
+      expect(secondRes.json()).toMatchObject({
+        version: 2,
+        name: `版本历史改名-${suffix}`,
+        description: '第二版说明',
+        content: '第二版 {{topic}}',
+      })
+
+      const thirdRes = await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+        content: '第三版 {{topic}}',
+        expected_version: 2,
+      })
+      expectStatus(thirdRes, 200)
+      expect(thirdRes.json()).toMatchObject({
+        version: 3,
+        name: `版本历史改名-${suffix}`,
+        description: '第二版说明',
+        content: '第三版 {{topic}}',
+      })
+      expect(await history(prompt.id)).toEqual([
+        {
+          version: 1,
+          name: `版本历史-${suffix}`,
+          description: '第一版说明',
+          content: '第一版 {{topic}}',
+        },
+        {
+          version: 2,
+          name: `版本历史改名-${suffix}`,
+          description: '第二版说明',
+          content: '第二版 {{topic}}',
+        },
+        {
+          version: 3,
+          name: `版本历史改名-${suffix}`,
+          description: '第二版说明',
+          content: '第三版 {{topic}}',
+        },
+      ])
+
+      const stale = await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+        content: '不应覆盖 {{topic}}',
+        expected_version: 2,
+      })
+      expectStatus(stale, 409)
+      expect(errorBody(stale)).toMatchObject({
+        code: 'RESOURCE_VERSION_CONFLICT',
+        details: { field: 'version', current: 3 },
+      })
+      expect(await history(prompt.id)).toHaveLength(3)
+      const unchanged = (
+        await api('GET', `/v1/resources/${prompt.id}`, tokenA)
+      ).json() as ResourceView
+      expect(unchanged).toMatchObject({
+        version: 3,
+        content: '第三版 {{topic}}',
+        status: 'enabled',
+      })
+
+      const statusOnly = await api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+        status: 'disabled',
+        expected_version: 3,
+      })
+      expectStatus(statusOnly, 200)
+      expect(statusOnly.json()).toMatchObject({ status: 'disabled', version: 3 })
+      expect(await history(prompt.id)).toHaveLength(3)
+
+      const [left, right] = await Promise.all([
+        api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+          content: '并发甲 {{topic}}',
+          expected_version: 3,
+        }),
+        api('PATCH', `/v1/resources/${prompt.id}`, tokenA, {
+          content: '并发乙 {{topic}}',
+          expected_version: 3,
+        }),
+      ])
+      const results = [left, right]
+      const succeeded = results.filter((res) => res.statusCode === 200)
+      const conflicts = results.filter((res) => res.statusCode === 409)
+      expect(succeeded).toHaveLength(1)
+      expect(conflicts).toHaveLength(1)
+      expect(errorBody(conflicts[0]!)).toMatchObject({
+        code: 'RESOURCE_VERSION_CONFLICT',
+        details: { field: 'version', current: 4 },
+      })
+      const winner = succeeded[0]!.json() as ResourceView
+      expect(winner.version).toBe(4)
+      const finalHistory = await history(prompt.id)
+      expect(finalHistory.map((row) => row.version)).toEqual([1, 2, 3, 4])
+      expect(finalHistory[3]).toEqual({
+        version: 4,
+        name: `版本历史改名-${suffix}`,
+        description: '第二版说明',
+        content: winner.content,
+      })
+
+      expectStatus(await api('DELETE', `/v1/resources/${prompt.id}`, tokenA), 204)
+      expect(await history(prompt.id)).toHaveLength(4)
+
+      const skill = await createResource(tokenA, {
+        type: 'skill',
+        name: `技能版本-${suffix}`,
+        content: '技能一',
+      })
+      expectStatus(
+        await api('PATCH', `/v1/resources/${skill.id}`, tokenA, { content: '技能二' }),
+        200,
+      )
+      const skillHistory = await adminPool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM resource_versions WHERE resource_id = $1`,
+        [skill.id],
+      )
+      expect(skillHistory.rows[0]?.total).toBe('0')
+    })
+
+    it('isolates prompt version history by owner through row level security', async () => {
+      const suffix = randomUUID().slice(0, 8)
+      const prompt = await createResource(tokenA, {
+        type: 'prompt',
+        name: `RLS 版本-${suffix}`,
+        content: '仅本人可见',
+      })
+      const appPool = new Pool({ connectionString: runtime.config.DATABASE_URL, max: 1 })
+      const readHistoryCount = async (userId: string): Promise<string | undefined> => {
+        const client = await appPool.connect()
+        try {
+          await client.query('BEGIN')
+          await client.query("SELECT set_config('app.user_id', $1, true)", [userId])
+          const res = await client.query<{ total: string }>(
+            `SELECT count(*)::text AS total FROM resource_versions WHERE resource_id = $1`,
+            [prompt.id],
+          )
+          await client.query('COMMIT')
+          return res.rows[0]?.total
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => undefined)
+          throw err
+        } finally {
+          client.release()
+        }
+      }
+      try {
+        expect(await readHistoryCount(userAId)).toBe('1')
+        expect(await readHistoryCount(userBId)).toBe('0')
+      } finally {
+        await appPool.end().catch(() => undefined)
+      }
     })
   },
 )

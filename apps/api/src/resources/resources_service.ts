@@ -82,6 +82,7 @@ import {
   type ResourceStatus,
   type SupportedResourceType,
 } from './resources_validation.js'
+import { appendResourceVersion } from './resource_versions.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -291,6 +292,13 @@ function duplicateNameError(type: SupportedResourceType): AppError {
   return new AppError(409, 'CONFLICT', `${resourceTypeLabel(type)}名称已存在`, [
     { field: 'name', reason: 'duplicate' },
   ])
+}
+
+function resourceVersionConflictError(currentVersion: number): AppError {
+  return new AppError(409, 'RESOURCE_VERSION_CONFLICT', '资源已被其他操作修改，请刷新后重试', {
+    field: 'version',
+    current: currentVersion,
+  })
 }
 
 function parseDefinitions(raw: unknown): ToolDefinition[] {
@@ -1953,13 +1961,23 @@ export class ResourcesService {
     if (!contentResult.ok) throw issueError(contentResult.issue)
     const status: ResourceStatus = parsed.data.status ?? 'enabled'
     const resource = await this.withUserContext(userId, async (client) => {
-      const inserted = await client.query<{ id: string }>(
+      const inserted = await client.query<{ id: string; version: number }>(
         `INSERT INTO resources (user_id, type, name, description, content, status)
          VALUES ($1, $2::resource_type, $3, $4, $5, $6::resource_status)
-         RETURNING id`,
+         RETURNING id, version`,
         [userId, type, nameResult.value, descriptionResult.value, contentResult.value, status],
       )
-      return this.loadSingleResource(client, userId, inserted.rows[0]!.id, true)
+      const created = inserted.rows[0]!
+      if (type === 'prompt') {
+        await appendResourceVersion(client, userId, {
+          resourceId: created.id,
+          version: created.version,
+          name: nameResult.value,
+          description: descriptionResult.value,
+          content: contentResult.value,
+        })
+      }
+      return this.loadSingleResource(client, userId, created.id, true)
     }).catch((err: unknown) => {
       if (isUniqueViolation(err)) throw duplicateNameError(type)
       throw err
@@ -2144,6 +2162,7 @@ export class ResourcesService {
       status?: ResourceStatus
     },
     changedFields: string[],
+    expectedVersion: number | null,
   ): Promise<ResourceView> {
     const type = current.type === 'skill' || current.type === 'prompt' ? current.type : 'skill'
     let nextName = current.name
@@ -2174,17 +2193,38 @@ export class ResourcesService {
     if (input.description !== undefined) add('description', nextDescription)
     if (input.content !== undefined) add('content', nextContent)
     if (input.status !== undefined) add('status', input.status, '::resource_status')
+    const isPrompt = type === 'prompt'
+    const contentChanged =
+      input.name !== undefined || input.description !== undefined || input.content !== undefined
+    if (!isPrompt || contentChanged) sets.push('version = version + 1')
+    sets.push('updated_at = now()')
     values.push(resourceId, userId)
+    let where = `id = $${values.length - 1} AND user_id = $${values.length}`
+    if (isPrompt && expectedVersion !== null) {
+      values.push(expectedVersion)
+      where += ` AND version = $${values.length}`
+    }
+    let rowCount = 0
     try {
-      await client.query(
-        `UPDATE resources
-         SET ${sets.join(', ')}, version = version + 1, updated_at = now()
-         WHERE id = $${values.length - 1} AND user_id = $${values.length}`,
+      const updated = await client.query(
+        `UPDATE resources SET ${sets.join(', ')} WHERE ${where}`,
         values,
       )
+      rowCount = updated.rowCount ?? 0
     } catch (err) {
       if (isUniqueViolation(err)) throw duplicateNameError(type)
       throw err
+    }
+    if (isPrompt && rowCount === 0) throw resourceVersionConflictError(current.version)
+    if (isPrompt && contentChanged) {
+      if (nextContent === null) throw new Error('prompt resource content is required')
+      await appendResourceVersion(client, userId, {
+        resourceId,
+        version: current.version + 1,
+        name: nextName,
+        description: nextDescription,
+        content: nextContent,
+      })
     }
     void changedFields
     return this.loadSingleResource(client, userId, resourceId, true)
@@ -2609,10 +2649,16 @@ export class ResourcesService {
       throw validationError('type', 'immutable', '资源类型创建后不可修改')
     }
     const headerVersion = parseResourceVersionHeader(ifMatch)
-    if (input.version !== undefined && headerVersion !== null && input.version !== headerVersion) {
+    const bodyVersions = [input.version, input.expected_version].filter(
+      (value): value is number => value !== undefined,
+    )
+    if (new Set(bodyVersions).size > 1) {
+      throw validationError('expected_version', 'mismatch', '版本参数不一致')
+    }
+    if (headerVersion !== null && bodyVersions.some((value) => value !== headerVersion)) {
       throw validationError('version', 'mismatch', '版本参数不一致')
     }
-    const expectedVersion = headerVersion ?? input.version ?? null
+    const expectedVersion = headerVersion ?? bodyVersions[0] ?? null
     const changedFields = (
       ['name', 'description', 'content', 'status', 'tool', 'mcp'] as const
     ).filter((key) => input[key] !== undefined)
@@ -2627,7 +2673,11 @@ export class ResourcesService {
       )
       const current = currentRes.rows[0]
       if (!current) throw notFoundError()
-      if (expectedVersion !== null && current.version !== expectedVersion) {
+      if (
+        current.type !== 'prompt' &&
+        expectedVersion !== null &&
+        current.version !== expectedVersion
+      ) {
         throw new AppError(409, 'CONFLICT', '资源已被其他操作修改，请刷新后重试', {
           field: 'version',
           current: current.version,
@@ -2640,7 +2690,15 @@ export class ResourcesService {
         if (input.mcp !== undefined) {
           throw validationError('mcp', 'unsupported_field', '技能与提示词不支持外部服务专属配置')
         }
-        return this.updateContentResource(client, userId, resourceId, current, input, changedFields)
+        return this.updateContentResource(
+          client,
+          userId,
+          resourceId,
+          current,
+          input,
+          changedFields,
+          expectedVersion,
+        )
       }
       if (current.type === 'tool') {
         if (input.content !== undefined) {
@@ -2916,7 +2974,9 @@ export class ResourcesService {
         const status: ResourceStatus = action === 'enable' ? 'enabled' : 'disabled'
         await client.query(
           `UPDATE resources
-           SET status = $1::resource_status, version = version + 1, updated_at = now()
+           SET status = $1::resource_status,
+               version = CASE WHEN type = 'prompt' THEN version ELSE version + 1 END,
+               updated_at = now()
            WHERE user_id = $2 AND id = ANY($3::uuid[])`,
           [status, userId, ids],
         )

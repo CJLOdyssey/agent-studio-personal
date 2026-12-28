@@ -204,6 +204,7 @@ export const resourceUpdateStrictSchema = z
     content: z.string().max(80000).optional(),
     status: z.enum(['enabled', 'disabled']).optional(),
     version: z.number().int().min(1).optional(),
+    expected_version: z.number().int().min(1).optional(),
     tool: z.unknown().optional(),
     mcp: z.unknown().optional(),
   })

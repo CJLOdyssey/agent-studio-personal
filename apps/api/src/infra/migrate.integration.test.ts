@@ -63,6 +63,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0020_message_tool_calls.sql',
       '0021_auth_password.sql',
       '0022_kb_document_parse_meta.sql',
+      '0023_resource_versions.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -100,6 +101,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'projects',
       'providers',
       'request_idempotency',
+      'resource_versions',
       'resources',
       'scheduled_tasks',
       'schema_migrations',
@@ -161,12 +163,101 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0020_message_tool_calls.sql',
         '0021_auth_password.sql',
         '0022_kb_document_parse_meta.sql',
+        '0023_resource_versions.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('22')
+    expect(count.rows[0]?.total).toBe('23')
+  }, 30_000)
+
+  it('backfills existing prompt versions and agent bindings when resource versioning is applied', async () => {
+    const backfillDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-backfill-'))
+    const backfillSchema = `${schema}_backfill`
+    const backfillPool = new Pool({
+      connectionString: databaseUrl,
+      max: 1,
+      options: `-c search_path=${backfillSchema},public`,
+    })
+    try {
+      await adminPool.query(`CREATE SCHEMA ${backfillSchema}`)
+      for (const file of await readdir(sourceDir)) {
+        if (file.endsWith('.sql') && file < '0023_resource_versions.sql') {
+          await cp(path.join(sourceDir, file), path.join(backfillDir, file))
+        }
+      }
+      const before = await runMigrations(backfillPool, backfillDir)
+      expect(before.applied).toHaveLength(22)
+
+      const user = await backfillPool.query<{ id: string }>(
+        `INSERT INTO users (email, email_hash)
+         VALUES ('backfill@example.test', decode(repeat('cd', 32), 'hex')) RETURNING id`,
+      )
+      const userId = user.rows[0]!.id
+      const prompt = await backfillPool.query<{ id: string }>(
+        `INSERT INTO resources (user_id, type, name, description, content, version)
+         VALUES ($1, 'prompt', '存量模板', '旧说明', '旧正文', 4) RETURNING id`,
+        [userId],
+      )
+      const promptId = prompt.rows[0]!.id
+      const skill = await backfillPool.query<{ id: string }>(
+        `INSERT INTO resources (user_id, type, name, content, version)
+         VALUES ($1, 'skill', '存量技能', '技能正文', 2) RETURNING id`,
+        [userId],
+      )
+      await backfillPool.query(
+        `INSERT INTO agents (user_id, name, prompt_id) VALUES ($1, '已绑定智能体', $2)`,
+        [userId, promptId],
+      )
+      await backfillPool.query(`INSERT INTO agents (user_id, name) VALUES ($1, '未绑定智能体')`, [
+        userId,
+      ])
+
+      await cp(
+        path.join(sourceDir, '0023_resource_versions.sql'),
+        path.join(backfillDir, '0023_resource_versions.sql'),
+      )
+      const after = await runMigrations(backfillPool, backfillDir)
+      expect(after.applied).toEqual(['0023_resource_versions.sql'])
+
+      const versions = await backfillPool.query(
+        `SELECT resource_id, version, name, description, content
+         FROM resource_versions WHERE user_id = $1`,
+        [userId],
+      )
+      expect(versions.rows).toEqual([
+        {
+          resource_id: promptId,
+          version: 4,
+          name: '存量模板',
+          description: '旧说明',
+          content: '旧正文',
+        },
+      ])
+      const skillVersions = await backfillPool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM resource_versions WHERE resource_id = $1`,
+        [skill.rows[0]!.id],
+      )
+      expect(skillVersions.rows[0]?.total).toBe('0')
+
+      const bound = await backfillPool.query<{ prompt_version: number | null }>(
+        `SELECT prompt_version FROM agents WHERE user_id = $1 AND name = '已绑定智能体'`,
+        [userId],
+      )
+      expect(bound.rows[0]?.prompt_version).toBe(4)
+      const unbound = await backfillPool.query<{ prompt_version: number | null }>(
+        `SELECT prompt_version FROM agents WHERE user_id = $1 AND name = '未绑定智能体'`,
+        [userId],
+      )
+      expect(unbound.rows[0]?.prompt_version).toBeNull()
+    } finally {
+      await backfillPool.end().catch(() => undefined)
+      await adminPool
+        .query(`DROP SCHEMA IF EXISTS ${backfillSchema} CASCADE`)
+        .catch(() => undefined)
+      await rm(backfillDir, { recursive: true, force: true })
+    }
   }, 30_000)
 
   it('rejects a mutated migration after it was already applied', async () => {
@@ -183,7 +274,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(22)
+      expect(initial.applied).toHaveLength(23)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(
