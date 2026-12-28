@@ -663,3 +663,12 @@
 | `models_page` 隔离口径失败 | 立刻立项：`--isolate=false` 下 7 例失败、默认隔离全绿，属跨文件共享状态问题 |
 | `origin/main` 落后 | 不处理 |
 | 文档与指纹 | `docs/page_inventory.md` 第 2 节补侧栏开关单状态源说明；原型指纹登记 `d47a278b4a3c…`；`docs/README.md` 两处规模与 sha 前缀同步；`check:docs-layout`、`check:prototype-baseline` 通过 |
+
+## 12-28 第十二轮：任务 138 关闭隔离口径失败修复
+
+| 项 | 内容 |
+| --- | --- |
+| 现象 | `--isolate=false` 下 `models_page.test.tsx` 与 `models_dialogs.test.tsx` 同 worker 运行时，后执行文件全部用例失败（找不到错误态文案、模型选项、预算横幅），单独跑各自 100% 通过，失败方随执行顺序翻转 |
+| 根因 | 两个文件都对 `../../api/endpoints` 注册 mock factory；关闭隔离时同一模块图被复用，第二次注册生成新的 `vi.fn` 实例，而已经加载的组件仍持有旧实例，于是 `mockResolvedValue` 全部写在组件不读的那份替身上 |
+| 修复 | 新增 `apps/web/src/test/models_api_mocks.ts` 提供单例 API 替身；两文件的 endpoints mock 改为异步 factory 从该模块取同一批 `vi.fn`，用例体与断言零改动；替身显式标注 `Record<string, Mock>`（否则 tsc 报推断类型引用 vitest 内部 Procedure 不可移植） |
+| 验证 | 默认隔离口径 19/19；关闭隔离连跑两次 19/19；`apps/web` 全量 69 个文件 637 例通过；`verify_changed` 四步（prettier / oxlint / tsc web / 定向测试）全绿 |

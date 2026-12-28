@@ -28,29 +28,11 @@ vi.mock('../../auth_context', () => ({
   }),
 }))
 
-vi.mock('../../api/endpoints', () => ({
-  modelsApi: {
-    listProviders: vi.fn(),
-    createProvider: vi.fn(),
-    updateProvider: vi.fn(),
-    deleteProvider: vi.fn(),
-    updateCredential: vi.fn(),
-    verifyProvider: vi.fn(),
-    remoteModels: vi.fn(),
-    listModels: vi.fn(),
-    createModel: vi.fn(),
-    updateModel: vi.fn(),
-    deleteModel: vi.fn(),
-    testModel: vi.fn(),
-  },
-  settingsApi: {
-    get: vi.fn(),
-    patch: vi.fn(),
-    reset: vi.fn(),
-    usageSummary: vi.fn(),
-    unreadCount: vi.fn(),
-  },
-}))
+// 单例替身：与同目录其它 models 测试共用同一批 vi.fn，避免关隔离运行时实例错配。
+vi.mock('../../api/endpoints', async () => {
+  const { modelsApiMock, settingsApiMock } = await import('../../test/models_api_mocks')
+  return { modelsApi: modelsApiMock, settingsApi: settingsApiMock }
+})
 
 const listProviders = vi.mocked(modelsApi.listProviders)
 const listModels = vi.mocked(modelsApi.listModels)
