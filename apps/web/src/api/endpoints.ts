@@ -95,7 +95,6 @@ export type UsageSource =
   | 'chat'
   | 'agent_trial'
   | 'scheduled_task'
-  | 'model_test'
   | 'kb_ingest_embedding'
   | 'kb_ingest_llm'
   | 'kb_query_embedding'

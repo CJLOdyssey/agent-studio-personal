@@ -41,7 +41,6 @@ const SOURCE_LABELS: Record<UsageSource, string> = {
   chat: '对话',
   agent_trial: '智能体试运行',
   scheduled_task: '定时任务',
-  model_test: '模型测试',
   kb_ingest_embedding: '知识库嵌入',
   kb_ingest_llm: '知识库解析',
   kb_query_embedding: '知识库检索嵌入',

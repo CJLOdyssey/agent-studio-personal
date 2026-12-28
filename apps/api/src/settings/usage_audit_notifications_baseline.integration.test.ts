@@ -183,6 +183,9 @@ describe.skipIf(!enabled)('notifications, usage and audit query baselines', () =
     expect(sourceItems).toHaveLength(1)
     expect(sourceItems[0]!.source).toBe('chat')
 
+    const removedSource = await api('GET', '/v1/usage/events?range=7d&source=model_test&limit=100')
+    expectStatus(removedSource, 400)
+
     const byModel = await api('GET', '/v1/usage/events?range=30d&model=BetaEmbed&limit=100')
     const modelItems = (byModel.json() as { items: Array<{ model_name: string }> }).items
     expect(modelItems).toHaveLength(1)

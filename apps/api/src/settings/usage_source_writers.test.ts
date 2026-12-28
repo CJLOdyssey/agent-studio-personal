@@ -33,8 +33,6 @@ export const USAGE_SOURCE_WRITERS: Record<UsageSource, UsageSourceWriter[]> = {
       contains: "VALUES ($1, $2, $3, $4, $5, 'scheduled_task',",
     },
   ],
-  // 模型连接测试目前不写用量事件；保留空写入点以显式记录枚举与写入点的差集。
-  model_test: [],
   kb_ingest_embedding: [
     {
       file: 'apps/api/src/kb/kb_embedding.ts',
@@ -71,8 +69,8 @@ export const USAGE_SOURCE_WRITERS: Record<UsageSource, UsageSourceWriter[]> = {
   ],
 }
 
-/** 枚举中尚无写入点的来源，随缺口修复同步缩短。 */
-const KNOWN_UNWRITTEN_SOURCES: UsageSource[] = ['model_test']
+/** 枚举中尚无写入点的来源；非空即视为缺口，新增无写入点的来源会失败。 */
+const KNOWN_UNWRITTEN_SOURCES: UsageSource[] = []
 
 describe('用量来源枚举与写入点', () => {
   it('写入点表与来源枚举双向一致', () => {

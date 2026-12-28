@@ -2383,7 +2383,7 @@ export interface operations {
   }
   'GET /usage/summary': {
     path: {}
-    query: { range?: "month" | "7d" | "30d"; model?: string; source?: "chat" | "agent_trial" | "scheduled_task" | "model_test" | "kb_ingest_embedding" | "kb_ingest_llm" | "kb_query_embedding" | "kb_rerank" | "kb_query_optimize" }
+    query: { range?: "month" | "7d" | "30d"; model?: string; source?: "chat" | "agent_trial" | "scheduled_task" | "kb_ingest_embedding" | "kb_ingest_llm" | "kb_query_embedding" | "kb_rerank" | "kb_query_optimize" }
     headers: {}
     body: undefined
     response: UsageSummary

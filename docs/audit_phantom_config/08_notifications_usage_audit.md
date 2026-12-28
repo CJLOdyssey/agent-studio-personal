@@ -1,6 +1,6 @@
 # 08 · 通知 / 用量 / 操作记录 配置真实性核验
 
-**结论**：0 处配置不成立，16 个字段行已确认真实；**2026-12-28 处置**：通知幂等/未读/筛选、用量 summary/events 筛选与游标、操作记录筛选与游标已固化定向集成测试基线，并以差集守卫锁定 `usage_events` 来源枚举：除 `model_test`（枚举中声明但全仓无写入点，已登记为已知差集，待另批决定是否补写入或移除枚举）外 8 个来源均有真实写入点。三个模块都以"只读视图 + 服务端筛选"为主，几乎不存在可配项，假配置风险天然低。仅有一处"来源档位永远为空"的显示层瑕疵，根因在 01 的 01-1，不在本模块。
+**结论**：0 处配置不成立，16 个字段行已确认真实；**2026-12-28 处置**：通知幂等/未读/筛选、用量 summary/events 筛选与游标、操作记录筛选与游标已固化定向集成测试基线，并以差集守卫锁定 `usage_events` 来源枚举：原枚举中的 `model_test` 无任何写入点，已按用户决定从应用层枚举移除（API 校验、导出筛选、前端选项、OpenAPI 与数据字典同步），现 8 个来源均有真实写入点且差集为空；数据库 `usage_source` 类型保留历史值以兼容既有用量记录。三个模块都以"只读视图 + 服务端筛选"为主，几乎不存在可配项，假配置风险天然低。仅有一处"来源档位永远为空"的显示层瑕疵，根因在 01 的 01-1，不在本模块。
 
 **入口**：`/notifications`、`/usage`、`/settings/audit`
 **代码**：`apps/web/src/features/notifications/*`、`apps/web/src/features/usage/*`、`apps/web/src/pages/audit_page.tsx`、`apps/api/src/notifications/*`、`apps/api/src/audit/*`、`apps/api/src/settings/{settings.controller,settings.service,settings_validation}.ts`
