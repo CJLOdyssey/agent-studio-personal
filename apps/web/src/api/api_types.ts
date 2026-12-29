@@ -151,7 +151,7 @@ export interface Document {
   name: string
   file_id?: string | null
   size_bytes?: number
-  source_type?: "upload" | "blank" | "csv_import" | "backup_import"
+  source_type?: "upload" | "blank" | "csv_import" | "backup_import" | "website"
   status: "pending" | "processing" | "indexed" | "failed"
   progress?: number
   enabled?: boolean
@@ -748,6 +748,47 @@ export interface ToolCallConfirmResponse {
   status: "approved" | "denied"
 }
 
+export interface WebsiteSite {
+  id: string
+  kb_id: string
+  url: string
+  normalized_url: string
+  selector: string | null
+  document_id: string | null
+  last_status: "synced" | "unchanged" | "empty" | "failed" | null
+  last_error_code: string | null
+  last_error_message: string | null
+  last_attempt_at: string | null
+  last_synced_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface WebsiteSyncRequest {
+  url?: string
+  selector?: string | null
+  sites?: Array<{
+    url: string
+    selector?: string | null
+  }>
+}
+
+export interface WebsiteSyncItem {
+  url: string
+  normalized_url: string
+  status: "synced" | "unchanged" | "empty" | "failed"
+  document_id: string | null
+  content_hash: string | null
+  title: string | null
+  message: string | null
+  error_code: string | null
+  retryable: boolean
+}
+
+export interface WebsiteSyncResponse {
+  items: Array<WebsiteSyncItem>
+}
+
 export interface components {
   schemas: {
     Error: Error
@@ -808,6 +849,10 @@ export interface components {
     ToolCallSummary: ToolCallSummary
     ToolCallConfirmRequest: ToolCallConfirmRequest
     ToolCallConfirmResponse: ToolCallConfirmResponse
+    WebsiteSite: WebsiteSite
+    WebsiteSyncRequest: WebsiteSyncRequest
+    WebsiteSyncItem: WebsiteSyncItem
+    WebsiteSyncResponse: WebsiteSyncResponse
   }
 }
 
@@ -1428,6 +1473,14 @@ export interface operations {
     response: KnowledgeBase
     responses: { '201': KnowledgeBase; '400': Error; default: Error }
   }
+  'GET /knowledge-bases/qa-template': {
+    path: {}
+    query: {}
+    headers: {}
+    body: undefined
+    response: Blob
+    responses: { '200': Blob; default: Error }
+  }
   'GET /knowledge-bases/{id}': {
     path: { id: string }
     query: {}
@@ -1504,6 +1557,10 @@ export interface operations {
     score_detail?: Record<string, unknown>
     content?: string
   }>
+  query_rewritten?: boolean
+  effective_query?: string
+  query_rewrite_error_code?: string | null
+  query_rewrite_model_id?: string | null
   rerank?: {
     status: "done" | "failed" | "skipped"
     degraded: boolean
@@ -1526,6 +1583,10 @@ export interface operations {
     score_detail?: Record<string, unknown>
     content?: string
   }>
+  query_rewritten?: boolean
+  effective_query?: string
+  query_rewrite_error_code?: string | null
+  query_rewrite_model_id?: string | null
   rerank?: {
     status: "done" | "failed" | "skipped"
     degraded: boolean
@@ -1537,6 +1598,26 @@ export interface operations {
     error_code?: string
   }
 }; '409': Error; default: Error }
+  }
+  'GET /knowledge-bases/{id}/websites': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: {
+  items: Array<WebsiteSite>
+}
+    responses: { '200': {
+  items: Array<WebsiteSite>
+}; '404': Error; default: Error }
+  }
+  'POST /knowledge-bases/{id}/websites/sync': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: WebsiteSyncRequest
+    response: WebsiteSyncResponse
+    responses: { '200': WebsiteSyncResponse; '400': Error; '404': Error; default: Error }
   }
   'GET /knowledge-bases/{id}/test-history': {
     path: { id: string }

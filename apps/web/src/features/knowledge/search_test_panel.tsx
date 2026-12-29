@@ -88,6 +88,18 @@ export function SearchTestPanel({
   }
 
   const mode = searchConfig?.search_mode ?? 'embedding'
+  const rewriteError = result?.query_rewrite_error_code ?? null
+  const rewritten =
+    result?.query_rewritten === true &&
+    typeof result.effective_query === 'string' &&
+    result.effective_query.trim().length > 0
+  const optimizeCell = rewritten
+    ? '已改写'
+    : rewriteError
+      ? '失败回落'
+      : searchConfig?.query_extension
+        ? '未改写'
+        : '未开启'
   return (
     <div className={styles.test} id="kb-panel-search">
       <div className={styles.testLeft}>
@@ -161,6 +173,31 @@ export function SearchTestPanel({
               <span>检索结果</span>
               <span className={styles.dur}>{result.duration_ms} ms</span>
             </div>
+            <div
+              className={cn(
+                styles.rewriteSource,
+                rewriteError && !rewritten && styles.rewriteSourceWarn,
+              )}
+              data-testid="kb-rewrite-source"
+              role="status"
+            >
+              <Icon name={rewritten ? 'sparkles' : 'info'} size={ICON_SIZE.xs} />
+              {rewritten ? (
+                <span>
+                  检索查询来源：问题优化已改写为「{result.effective_query}」（原问题：{testedQuery}
+                  ）
+                </span>
+              ) : rewriteError ? (
+                <span>
+                  检索查询来源：原始问题「{testedQuery}」（问题优化失败：{rewriteError}
+                  ，已回落原始问题）
+                </span>
+              ) : searchConfig?.query_extension ? (
+                <span>检索查询来源：原始问题「{testedQuery}」（问题优化未产生改写）</span>
+              ) : (
+                <span>检索查询来源：原始问题「{testedQuery}」（未开启问题优化）</span>
+              )}
+            </div>
             {result.items.length === 0 ? (
               <div className={styles.collEmpty}>
                 <Icon name="inbox" size={ICON_SIZE.lg} />
@@ -194,7 +231,7 @@ export function SearchTestPanel({
                     <th scope="col">最低相关度</th>
                     <th scope="col">引用上限</th>
                     <th scope="col">结果重排</th>
-                    <th scope="col">测试查询</th>
+                    <th scope="col">问题优化</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -203,7 +240,17 @@ export function SearchTestPanel({
                     <td>{searchConfig?.similarity ?? 0.4}</td>
                     <td>{searchConfig?.limit ?? 5}</td>
                     <td>{searchConfig?.using_rerank ? '已开启' : '未开启'}</td>
-                    <td title={testedQuery}>{testedQuery || '—'}</td>
+                    <td
+                      title={
+                        rewritten
+                          ? `已改写为：${result?.effective_query ?? ''}`
+                          : rewriteError
+                            ? `已回落原始问题：${testedQuery}（${rewriteError}）`
+                            : testedQuery
+                      }
+                    >
+                      {optimizeCell}
+                    </td>
                   </tr>
                 </tbody>
               </table>

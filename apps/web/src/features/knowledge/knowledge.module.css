@@ -387,3 +387,15 @@
 .exportDownload { align-self: flex-start; text-decoration: none; margin-top: var(--as-space-4); }
 .progressBar { width: 100%; height: 8px; border-radius: var(--as-radius-full); background: var(--as-color-accent-soft); overflow: hidden; }
 .progressFill { height: 100%; border-radius: var(--as-radius-full); background: var(--as-color-accent-solid); transition: width var(--as-duration-fast); }
+
+/* B24: 模板下载真实状态 / 网站同步站点级状态 / 问题优化配置与改写来源 */
+.tplDlState { display: flex; align-items: center; flex-wrap: wrap; gap: var(--as-space-4); font-size: var(--as-font-size-sm); color: var(--as-color-text-secondary); margin: var(--as-space-8) 0 0; line-height: 1.6; }
+.tplDlSuccess { color: var(--as-color-success-text); }
+.optimizeIntro { font-size: var(--as-font-size-sm); line-height: 1.7; color: var(--as-color-text-secondary); margin: 0 0 var(--as-space-8); }
+.optimizePrompt { min-height: 96px; }
+.rewriteSource { display: flex; align-items: flex-start; gap: var(--as-space-6); padding: var(--as-space-8) var(--as-space-12); margin: 0 0 var(--as-space-12); border-radius: var(--as-radius-sm); background: var(--as-color-accent-soft); color: var(--as-color-text-primary); font-size: var(--as-font-size-sm); line-height: 1.6; word-break: break-word; }
+.rewriteSourceWarn { background: var(--as-color-warning-soft); color: var(--as-color-warning-text); }
+.syncTarget { font-size: var(--as-font-size-sm); color: var(--as-color-text-secondary); margin: 0 0 var(--as-space-12); word-break: break-all; }
+.syncState { display: flex; align-items: flex-start; gap: var(--as-space-8); padding: var(--as-space-8) var(--as-space-12); margin: var(--as-space-8) 0 0; border-radius: var(--as-radius-sm); background: var(--as-color-surface-raised); color: var(--as-color-text-primary); font-size: var(--as-font-size-sm); line-height: 1.6; }
+.syncSuccess { background: var(--as-color-success-soft); color: var(--as-color-success-text); }
+.syncFailure { background: var(--as-color-danger-soft); color: var(--as-color-danger-text); }

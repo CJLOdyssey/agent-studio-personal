@@ -1206,6 +1206,518 @@
         ],
         "ready": "[role=\"dialog\"]"
       }
+    },
+    {
+      "name": "knowledge_template_import_dialog",
+      "label": "知识库 · 模版导入弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": "button:has-text(\"新建/导入\")"
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "模版导入"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "模版导入"
+            }
+          }
+        ],
+        "ready": "button:has-text(\"点击下载 XLSX 模板\")"
+      }
+    },
+    {
+      "name": "knowledge_website_config_dialog",
+      "label": "知识库 · 配置网站弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": "button:has-text(\"新建/导入\")"
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "本地文件"
+            }
+          },
+          {
+            "click": "button:has-text(\"网页链接\")"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "配置网站"
+            }
+          }
+        ],
+        "ready": {
+          "role": "dialog",
+          "name": "配置网站"
+        }
+      }
+    },
+    {
+      "name": "knowledge_website_sync_confirm",
+      "label": "知识库 · 确认同步弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": "button:has-text(\"新建/导入\")"
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "本地文件"
+            }
+          },
+          {
+            "click": "button:has-text(\"网页链接\")"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "配置网站"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网站地址"
+              },
+              "value": "https://docs.example.com/guide"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网页选择器"
+              },
+              "value": "#content"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始同步"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "确认同步"
+            }
+          }
+        ],
+        "ready": {
+          "role": "dialog",
+          "name": "确认同步"
+        }
+      }
+    },
+    {
+      "name": "knowledge_website_sync_success",
+      "label": "知识库 · 网站同步成功",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/websites/sync": {
+            "items": [
+              {
+                "url": "https://docs.example.com/guide",
+                "normalized_url": "https://docs.example.com/guide",
+                "status": "synced",
+                "document_id": "doc-web-1",
+                "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "title": "示例站点",
+                "message": null,
+                "error_code": null,
+                "retryable": false
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "click": "button:has-text(\"新建/导入\")"
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "本地文件"
+            }
+          },
+          {
+            "click": "button:has-text(\"网页链接\")"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "配置网站"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网站地址"
+              },
+              "value": "https://docs.example.com/guide"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网页选择器"
+              },
+              "value": "#content"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始同步"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "确认同步"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认同步"
+            }
+          }
+        ],
+        "ready": "[data-testid=\"sync-result\"]"
+      }
+    },
+    {
+      "name": "knowledge_website_sync_failed",
+      "label": "知识库 · 站点同步失败可重试",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/websites/sync": {
+            "items": [
+              {
+                "url": "https://docs.example.com/guide",
+                "normalized_url": "https://docs.example.com/guide",
+                "status": "failed",
+                "document_id": null,
+                "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "title": "示例站点",
+                "message": "目标站点响应超时",
+                "error_code": "FETCH_TIMEOUT",
+                "retryable": true
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "click": "button:has-text(\"新建/导入\")"
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "本地文件"
+            }
+          },
+          {
+            "click": "button:has-text(\"网页链接\")"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "配置网站"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网站地址"
+              },
+              "value": "https://docs.example.com/guide"
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "网页选择器"
+              },
+              "value": "#content"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始同步"
+            }
+          },
+          {
+            "wait_for": {
+              "role": "dialog",
+              "name": "确认同步"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "确认同步"
+            }
+          }
+        ],
+        "ready": "[role=\"alert\"]"
+      }
+    },
+    {
+      "name": "knowledge_optimize_tab_off",
+      "label": "知识库 · 问题优化页签关闭态",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "搜索配置"
+            }
+          },
+          {
+            "click": {
+              "role": "tab",
+              "name": "问题优化"
+            }
+          }
+        ],
+        "ready": {
+          "role": "switch",
+          "name": "使用问题优化"
+        }
+      }
+    },
+    {
+      "name": "knowledge_optimize_on",
+      "label": "知识库 · 问题优化开启态",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "搜索配置"
+            }
+          },
+          {
+            "click": {
+              "role": "tab",
+              "name": "问题优化"
+            }
+          },
+          {
+            "click": {
+              "role": "switch",
+              "name": "使用问题优化"
+            }
+          }
+        ],
+        "ready": "select[aria-label=\"AI 模型\"]"
+      }
+    },
+    {
+      "name": "knowledge_optimize_empty",
+      "label": "知识库 · 问题优化无可用模型",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/models": {
+            "items": [],
+            "next_cursor": null
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "搜索配置"
+            }
+          },
+          {
+            "click": {
+              "role": "tab",
+              "name": "问题优化"
+            }
+          },
+          {
+            "click": {
+              "role": "switch",
+              "name": "使用问题优化"
+            }
+          }
+        ],
+        "ready": "text=暂无可用文本理解模型"
+      }
+    },
+    {
+      "name": "knowledge_search_rewrite",
+      "label": "知识库 · 检索问题改写来源",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/search-config": {
+            "search_mode": "mixed",
+            "embedding_weight": 0.7,
+            "using_rerank": false,
+            "rerank_candidate_num": 20,
+            "rerank_weight": 0.3,
+            "limit": 10,
+            "similarity": 0.3,
+            "query_extension": true,
+            "query_extension_model_id": "m1",
+            "updated_at": "2026-12-05T00:00:00.000Z"
+          },
+          "/v1/knowledge-bases/kb1/search-test": {
+            "duration_ms": 18,
+            "items": [
+              {
+                "chunk_id": "c1",
+                "score": 0.8123,
+                "content": "支持原路退款、在线客服协商退款等方式。",
+                "doc_name": "常见问题.md",
+                "seq": 3
+              }
+            ],
+            "query_rewritten": true,
+            "effective_query": "它支持哪些退款方式",
+            "query_rewrite_error_code": null,
+            "query_rewrite_model_id": "m1"
+          }
+        },
+        "steps": [
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "测试内容"
+              },
+              "value": "它支持哪些退款方式"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "测试"
+            }
+          }
+        ],
+        "ready": "[data-testid=\"kb-rewrite-source\"]"
+      }
+    },
+    {
+      "name": "knowledge_search_rewrite_fallback",
+      "label": "知识库 · 问题改写失败回落来源",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1?tab=search",
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/search-config": {
+            "search_mode": "mixed",
+            "embedding_weight": 0.7,
+            "using_rerank": false,
+            "rerank_candidate_num": 20,
+            "rerank_weight": 0.3,
+            "limit": 10,
+            "similarity": 0.3,
+            "query_extension": true,
+            "query_extension_model_id": "m1",
+            "updated_at": "2026-12-05T00:00:00.000Z"
+          },
+          "/v1/knowledge-bases/kb1/search-test": {
+            "duration_ms": 12,
+            "items": [],
+            "query_rewritten": false,
+            "effective_query": "它支持哪些退款方式",
+            "query_rewrite_error_code": "QUERY_REWRITE_TIMEOUT",
+            "query_rewrite_model_id": "m1"
+          }
+        },
+        "steps": [
+          {
+            "fill": {
+              "target": {
+                "role": "textbox",
+                "name": "测试内容"
+              },
+              "value": "它支持哪些退款方式"
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "测试"
+            }
+          }
+        ],
+        "ready": "[data-testid=\"kb-rewrite-source\"]"
+      }
     }
   ]
 }

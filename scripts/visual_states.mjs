@@ -23,7 +23,7 @@ import { BASE_URL, REGISTRY, preparePage } from './visual_screens.mjs'
 
 const STEP_TIMEOUT_MS = 5000
 export const ENTRY_KEYS = ['local_storage', 'fixture', 'stub', 'steps', 'ready']
-export const STEP_KEYS = ['click', 'click_if_present', 'scroll_to', 'wait_for', 'wait']
+export const STEP_KEYS = ['click', 'click_if_present', 'scroll_to', 'fill', 'wait_for', 'wait']
 
 /**
  * 大体积数据夹具：放脚本里而不是 screens.json，避免注册表被样例数据淹没。
@@ -668,6 +668,22 @@ export function validateStateEntry(state) {
           if (typeof step.wait !== 'number' || !Number.isFinite(step.wait) || step.wait < 0) {
             problems.push(`steps[${index}].wait 必须是非负数`)
           }
+        } else if (action === 'fill') {
+          const fill = step.fill
+          if (!fill || typeof fill !== 'object' || Array.isArray(fill)) {
+            problems.push(`steps[${index}].fill 必须是 { target, value } 对象`)
+          } else {
+            const fillKeys = Object.keys(fill)
+            for (const key of fillKeys) {
+              if (key !== 'target' && key !== 'value') {
+                problems.push(`steps[${index}].fill 含未知字段 ${key}`)
+              }
+            }
+            selectorProblem(fill.target, `steps[${index}].fill.target`, problems)
+            if (typeof fill.value !== 'string' || fill.value.length === 0) {
+              problems.push(`steps[${index}].fill.value 必须是非空字符串`)
+            }
+          }
         } else {
           selectorProblem(step[action], `steps[${index}].${action}`, problems)
         }
@@ -706,6 +722,10 @@ export async function applyStateEntry(page, entry, errors) {
       } else if (step.scroll_to !== undefined) {
         await toLocator(page, step.scroll_to).scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT_MS })
         await page.evaluate(() => window.scrollBy({ top: -12, left: 0 }))
+      } else if (step.fill !== undefined) {
+        await toLocator(page, step.fill.target).fill(step.fill.value, {
+          timeout: STEP_TIMEOUT_MS,
+        })
       } else if (step.wait_for !== undefined) {
         await waitFor(page, step.wait_for)
       } else if (step.wait !== undefined) {

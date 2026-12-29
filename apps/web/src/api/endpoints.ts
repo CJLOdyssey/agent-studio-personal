@@ -1,4 +1,4 @@
-import { apiRequest, apiRequestText, type AuthUser } from '../auth_store'
+import { apiRequest, apiRequestBlob, apiRequestText, type AuthUser } from '../auth_store'
 import type {
   components,
   McpOAuthStartResponse,
@@ -364,6 +364,21 @@ export const kbApi = {
       'POST /knowledge-bases/{id}/search-test',
       `/v1/knowledge-bases/${encodeURIComponent(id)}/search-test`,
       { body: { query } },
+    ),
+  downloadQaTemplate: () => apiRequestBlob('/v1/knowledge-bases/qa-template'),
+  listWebsites: (id: string) =>
+    call<'GET /knowledge-bases/{id}/websites'>(
+      'GET /knowledge-bases/{id}/websites',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/websites`,
+    ),
+  syncWebsites: (
+    id: string,
+    body: operations['POST /knowledge-bases/{id}/websites/sync']['body'],
+  ) =>
+    call<'POST /knowledge-bases/{id}/websites/sync'>(
+      'POST /knowledge-bases/{id}/websites/sync',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/websites/sync`,
+      { body },
     ),
   listDocuments: (
     id: string,

@@ -76,7 +76,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
     | { type: 'batchDelete'; docs: KbDocument[] }
     | { type: 'source' }
     | { type: 'website' }
-    | { type: 'websiteSync' }
+    | { type: 'websiteSync'; url: string; selector: string | null }
     | { type: 'errors' }
     | { type: 'queue' }
     | { type: 'state'; doc: KbDocument }
@@ -787,11 +787,17 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
         <WebsiteConfigDialog
           kb={kb}
           onClose={() => setModal(null)}
-          onSyncRequest={() => setModal({ type: 'websiteSync' })}
+          onSyncRequest={(url, selector) => setModal({ type: 'websiteSync', url, selector })}
         />
       )}
       {modal?.type === 'websiteSync' && (
-        <WebsiteSyncDialog kb={kb} onClose={() => setModal(null)} />
+        <WebsiteSyncDialog
+          kb={kb}
+          url={modal.url}
+          selector={modal.selector}
+          onClose={() => setModal(null)}
+          onSynced={invalidate}
+        />
       )}
       {modal?.type === 'errors' && (
         <TrainingErrorsDialog

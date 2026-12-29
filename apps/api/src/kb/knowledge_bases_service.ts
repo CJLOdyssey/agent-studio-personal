@@ -10,6 +10,7 @@ import {
   estimateTokens,
   selectByTokenBudget,
   type AppConfig,
+  type DnsLookupFn,
   type EmbeddingTransport,
   type RerankTransport,
 } from '@agentstudio/platform'
@@ -32,6 +33,14 @@ import {
   searchConfigUpdateSchema,
   type SearchConfigData,
 } from './search_config.js'
+import {
+  WebsiteFetchError,
+  WEBSITE_MAX_SITES_PER_REQUEST,
+  fetchWebsitePage,
+  normalizeWebsiteKeyLoose,
+  websiteDocumentName,
+  type WebsiteRequestFn,
+} from './kb_website.js'
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,64}$/
 
@@ -143,6 +152,105 @@ export function normalizeKbExportContents(
 ): KbExportContent[] {
   const wanted = new Set(input ?? KB_EXPORT_CONTENTS)
   return KB_EXPORT_CONTENTS.filter((item) => wanted.has(item))
+}
+
+const websiteSiteInputSchema = z
+  .object({
+    url: z.string().trim().min(1).max(2048),
+    selector: z.string().trim().max(200).nullable().optional(),
+  })
+  .strict()
+
+export const websiteSyncSchema = z
+  .object({
+    url: z.string().trim().min(1).max(2048).optional(),
+    selector: z.string().trim().max(200).nullable().optional(),
+    sites: z
+      .array(websiteSiteInputSchema)
+      .min(1)
+      .max(WEBSITE_MAX_SITES_PER_REQUEST)
+      .optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const hasSingle = value.url !== undefined
+    const hasSites = value.sites !== undefined
+    if (hasSingle === hasSites) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: hasSingle ? 'url 与 sites 不能同时提供' : '请提供 url 或 sites',
+      })
+    }
+  })
+
+export interface WebsiteSiteView {
+  id: string
+  kb_id: string
+  url: string
+  normalized_url: string
+  selector: string | null
+  document_id: string | null
+  last_status: 'synced' | 'unchanged' | 'empty' | 'failed' | null
+  last_error_code: string | null
+  last_error_message: string | null
+  last_attempt_at: string | null
+  last_synced_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type WebsiteSyncStatus = 'synced' | 'unchanged' | 'empty' | 'failed'
+
+export interface WebsiteSyncItemView {
+  url: string
+  normalized_url: string
+  status: WebsiteSyncStatus
+  document_id: string | null
+  content_hash: string | null
+  title: string | null
+  message: string | null
+  error_code: string | null
+  retryable: boolean
+}
+
+interface WebsiteSiteRow {
+  id: string
+  kb_id: string
+  url: string
+  normalized_url: string
+  selector: string | null
+  document_id: string | null
+  last_status: WebsiteSiteView['last_status']
+  last_error_code: string | null
+  last_error_message: string | null
+  last_attempt_at: Date | null
+  last_synced_at: Date | null
+  created_at: Date
+  updated_at: Date
+}
+
+const WEBSITE_SITE_COLUMNS = `
+  id, kb_id, url, normalized_url, selector, document_id, last_status,
+  last_error_code, last_error_message, last_attempt_at, last_synced_at,
+  created_at, updated_at`
+
+function mapWebsiteSite(row: WebsiteSiteRow): WebsiteSiteView {
+  return {
+    id: row.id,
+    kb_id: row.kb_id,
+    url: row.url,
+    normalized_url: row.normalized_url,
+    selector: row.selector,
+    document_id: row.document_id,
+    last_status: row.last_status,
+    last_error_code: row.last_error_code,
+    last_error_message: row.last_error_message,
+    last_attempt_at: row.last_attempt_at ? iso(row.last_attempt_at) : null,
+    last_synced_at: row.last_synced_at ? iso(row.last_synced_at) : null,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
 }
 
 const chunkContentSchema = z.object({ content: z.string() }).strict()
@@ -305,7 +413,7 @@ export interface DocumentView {
   name: string
   file_id: string | null
   size_bytes: number
-  source_type: 'upload' | 'blank' | 'csv_import' | 'backup_import'
+  source_type: 'upload' | 'blank' | 'csv_import' | 'backup_import' | 'website'
   status: 'pending' | 'processing' | 'indexed' | 'failed'
   enabled: boolean
   chunk_mode: 'auto' | 'custom' | 'qa'
@@ -462,6 +570,9 @@ interface KnowledgeBasesServiceDeps {
   embeddingRetryDelaysMs?: readonly number[]
   rerankTransport?: RerankTransport
   logger?: Logger
+  /** 网站抓取同步的出站传输（默认走 @agentstudio/platform safeHttpRequest）；单测可注入替身。 */
+  websiteRequest?: WebsiteRequestFn
+  websiteDnsLookup?: DnsLookupFn
 }
 
 const KB_COLUMNS = `
@@ -739,6 +850,8 @@ export class KnowledgeBasesService {
   private readonly rewrite: QueryRewriteService
   private readonly retrieval: KbRetrievalService
   private readonly logger?: Logger
+  private readonly websiteRequest?: WebsiteRequestFn
+  private readonly websiteDnsLookup?: DnsLookupFn
 
   constructor(deps: KnowledgeBasesServiceDeps) {
     this.pool = deps.pool
@@ -765,6 +878,8 @@ export class KnowledgeBasesService {
       ...(deps.logger ? { logger: deps.logger } : {}),
     })
     this.logger = deps.logger
+    this.websiteRequest = deps.websiteRequest
+    this.websiteDnsLookup = deps.websiteDnsLookup
   }
 
   getRetrievalService(): KbRetrievalService {
@@ -3537,6 +3652,410 @@ export class KnowledgeBasesService {
         ],
       )
     })
+  }
+
+  /** 已配置的网站同步站点列表（GET /knowledge-bases/{id}/websites）。 */
+  async listWebsites(userId: string, kbId: string): Promise<{ items: WebsiteSiteView[] }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const rows = await this.withUserContext(userId, async (client) => {
+      const kb = await client.query(
+        'SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2',
+        [kbId, userId],
+      )
+      if (!kb.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const res = await client.query<WebsiteSiteRow>(
+        `SELECT ${WEBSITE_SITE_COLUMNS}
+         FROM kb_websites
+         WHERE kb_id = $1 AND user_id = $2
+         ORDER BY created_at ASC, id ASC`,
+        [kbId, userId],
+      )
+      return res.rows
+    })
+    return { items: rows.map(mapWebsiteSite) }
+  }
+
+  /**
+   * 网站抓取同步（POST /knowledge-bases/{id}/websites/sync）。
+   *
+   * 每个站点独立抓取与落库：单站点失败只记录该站点的错误码/原因，不影响其它站点；
+   * 抓取一律走 `fetchWebsitePage`（复用既有 SSRF 防护与 HTTPS:443 出站约束）。
+   * 去重/增量：同一知识库按归一化站点地址唯一；正文哈希未变化时返回 unchanged 不重跑索引，
+   * 变化时更新暂存正文并递增文档代次重新入队；新站点创建 `<host> - 网站同步` 文档。
+   * 失败站点会写入 `kb_websites.last_status=failed`，再次提交同一地址即重试。
+   */
+  async syncWebsites(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<{ items: WebsiteSyncItemView[] }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = websiteSyncSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    await this.withUserContext(userId, async (client) => {
+      const kb = await client.query(
+        'SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2',
+        [kbId, userId],
+      )
+      if (!kb.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    })
+    const requested = parsed.data.sites ?? [
+      { url: parsed.data.url!, selector: parsed.data.selector ?? null },
+    ]
+    // 同一请求内按归一化地址去重（保留首次出现顺序），避免重复抓取与重复入队。
+    const deduped: Array<{ url: string; selector: string | null }> = []
+    const seen = new Set<string>()
+    for (const site of requested) {
+      const selector = site.selector?.trim() ? site.selector.trim() : null
+      const key = normalizeWebsiteKeyLoose(site.url)
+      if (seen.has(key)) continue
+      seen.add(key)
+      deduped.push({ url: site.url.trim(), selector })
+    }
+    const items: WebsiteSyncItemView[] = []
+    for (const site of deduped) {
+      try {
+        items.push(await this.syncOneWebsite(userId, kbId, site))
+      } catch (err) {
+        this.logger?.warn(
+          { event: 'kb_website_sync_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+          'website sync failed unexpectedly',
+        )
+        items.push({
+          url: site.url,
+          normalized_url: normalizeWebsiteKeyLoose(site.url),
+          status: 'failed',
+          document_id: null,
+          content_hash: null,
+          title: null,
+          message: '同步失败，请稍后重试',
+          error_code: 'SYNC_FAILED',
+          retryable: true,
+        })
+      }
+    }
+    const count = (status: WebsiteSyncStatus) => items.filter((item) => item.status === status).length
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.website_sync',
+      result: items.every((item) => item.status !== 'failed') ? 'success' : 'failed',
+      requestId: context.requestId,
+      target: kbId,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: {
+        kb_id: kbId,
+        total: items.length,
+        synced: count('synced'),
+        unchanged: count('unchanged'),
+        empty: count('empty'),
+        failed: count('failed'),
+      },
+    })
+    return { items }
+  }
+
+  private async recordWebsiteFailure(
+    userId: string,
+    kbId: string,
+    site: { url: string; selector: string | null },
+    normalizedKey: string,
+    status: 'failed' | 'empty',
+    errorCode: string,
+    message: string,
+  ): Promise<{ documentId: string | null; contentHash: string | null }> {
+    try {
+      return await this.withUserContext(userId, async (client) => {
+        const existing = await client.query<{ id: string; document_id: string | null; content_hash: string | null }>(
+          `SELECT id, document_id, content_hash FROM kb_websites
+           WHERE kb_id = $1 AND normalized_url = $2 AND user_id = $3
+           FOR UPDATE`,
+          [kbId, normalizedKey, userId],
+        )
+        const row = existing.rows[0]
+        if (row) {
+          await client.query(
+            `UPDATE kb_websites
+             SET url = $3, selector = $4, last_status = $5, last_error_code = $6,
+                 last_error_message = $7, last_attempt_at = now(), updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [
+              row.id,
+              userId,
+              site.url.slice(0, 2048),
+              site.selector,
+              status,
+              errorCode,
+              message.slice(0, 300),
+            ],
+          )
+          return { documentId: row.document_id, contentHash: row.content_hash }
+        }
+        await client.query(
+          `INSERT INTO kb_websites
+             (user_id, kb_id, url, normalized_url, selector, last_status,
+              last_error_code, last_error_message, last_attempt_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+           ON CONFLICT (kb_id, normalized_url) DO UPDATE
+           SET url = EXCLUDED.url, selector = EXCLUDED.selector, last_status = EXCLUDED.last_status,
+               last_error_code = EXCLUDED.last_error_code, last_error_message = EXCLUDED.last_error_message,
+               last_attempt_at = now(), updated_at = now()`,
+          [
+            userId,
+            kbId,
+            site.url.slice(0, 2048),
+            normalizedKey.slice(0, 2048),
+            site.selector,
+            status,
+            errorCode,
+            message.slice(0, 300),
+          ],
+        )
+        return { documentId: null, contentHash: null }
+      })
+    } catch (err) {
+      this.logger?.warn(
+        { event: 'kb_website_failure_record_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+        'failed to record website sync failure',
+      )
+      return { documentId: null, contentHash: null }
+    }
+  }
+
+  private async syncOneWebsite(
+    userId: string,
+    kbId: string,
+    site: { url: string; selector: string | null },
+  ): Promise<WebsiteSyncItemView> {
+    let fetched
+    try {
+      fetched = await fetchWebsitePage(site.url, {
+        selector: site.selector,
+        ...(this.websiteDnsLookup ? { dnsLookup: this.websiteDnsLookup } : {}),
+        ...(this.websiteRequest ? { request: this.websiteRequest } : {}),
+      })
+    } catch (err) {
+      const failure =
+        err instanceof WebsiteFetchError
+          ? err
+          : new WebsiteFetchError('FETCH_NETWORK', '抓取失败，请稍后重试', true)
+      const key = normalizeWebsiteKeyLoose(site.url)
+      const status: 'failed' | 'empty' = failure.code === 'EMPTY_CONTENT' ? 'empty' : 'failed'
+      const recorded = await this.recordWebsiteFailure(
+        userId,
+        kbId,
+        site,
+        key,
+        status,
+        failure.code,
+        failure.message,
+      )
+      return {
+        url: site.url,
+        normalized_url: key,
+        status,
+        document_id: recorded.documentId,
+        content_hash: null,
+        title: null,
+        message: failure.message,
+        error_code: failure.code,
+        retryable: failure.retryable,
+      }
+    }
+    const charCount = Array.from(fetched.text).length
+    const sizeBytes = Buffer.byteLength(fetched.text, 'utf8')
+    const normalizedKey = fetched.normalizedUrl
+    try {
+      return await this.withUserContext(userId, async (client) => {
+        const existingRes = await client.query<{
+          id: string
+          document_id: string | null
+          content_hash: string | null
+        }>(
+          `SELECT id, document_id, content_hash FROM kb_websites
+           WHERE kb_id = $1 AND normalized_url = $2 AND user_id = $3
+           FOR UPDATE`,
+          [kbId, normalizedKey, userId],
+        )
+        const existing = existingRes.rows[0]
+        let docId: string | null = null
+        if (existing?.document_id) {
+          const docRes = await client.query<{ id: string; generation: number }>(
+            'SELECT id, generation FROM kb_documents WHERE id = $1 AND user_id = $2 FOR UPDATE',
+            [existing.document_id, userId],
+          )
+          docId = docRes.rows[0]?.id ?? null
+        }
+        if (docId && existing?.content_hash === fetched.contentHash) {
+          await client.query(
+            `UPDATE kb_websites
+             SET url = $3, selector = $4, last_status = 'unchanged', last_error_code = NULL,
+                 last_error_message = NULL, last_attempt_at = now(), updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [existing.id, userId, site.url.slice(0, 2048), site.selector],
+          )
+          return {
+            url: site.url,
+            normalized_url: normalizedKey,
+            status: 'unchanged' as const,
+            document_id: docId,
+            content_hash: fetched.contentHash,
+            title: fetched.title,
+            message: null,
+            error_code: null,
+            retryable: false,
+          }
+        }
+        const stagingMetadata = JSON.stringify({
+          website_url: normalizedKey,
+          website_title: fetched.title,
+          selector: site.selector,
+          content_hash: fetched.contentHash,
+        })
+        if (docId) {
+          // 内容有变化：取消该文档尚未完成的旧抓取/索引任务，递增代次后重新入队。
+          await client.query(
+            `UPDATE async_jobs
+             SET status = 'canceled', error_code = 'CANCELED', error_message = '已被新的网站同步内容替换',
+                 finished_at = now(), updated_at = now()
+             WHERE user_id = $1 AND type = 'kb_ingest' AND status IN ('queued', 'running')
+               AND payload->>'document_id' = $2`,
+            [userId, docId],
+          )
+          await client.query(
+            `UPDATE kb_documents
+             SET status = 'pending', error_code = NULL, error_message = NULL, chunk_count = 0,
+                 char_count = $3, size_bytes = $4, generation = generation + 1, updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [docId, userId, charCount, sizeBytes],
+          )
+          await client.query(
+            `INSERT INTO kb_document_staging
+               (document_id, user_id, kb_id, generation, extracted_text, char_count, metadata, parser, parser_version)
+             SELECT d.id, d.user_id, d.kb_id, d.generation, $3, $4, $5::jsonb, 'website', '1.0.0'
+             FROM kb_documents d WHERE d.id = $1 AND d.user_id = $2
+             ON CONFLICT (document_id) DO UPDATE
+             SET generation = EXCLUDED.generation, extracted_text = EXCLUDED.extracted_text,
+                 char_count = EXCLUDED.char_count, metadata = EXCLUDED.metadata,
+                 parser = EXCLUDED.parser, parser_version = EXCLUDED.parser_version, updated_at = now()`,
+            [docId, userId, fetched.text, charCount, stagingMetadata],
+          )
+        } else {
+          const namesRes = await client.query<{ normalized: string }>(
+            'SELECT lower(btrim(name)) AS normalized FROM kb_documents WHERE kb_id = $1 AND user_id = $2',
+            [kbId, userId],
+          )
+          const existingNames = new Set(namesRes.rows.map((row) => row.normalized))
+          const finalName = nextDocumentName(websiteDocumentName(site.url), existingNames)
+          const inserted = await client.query<{ id: string }>(
+            `INSERT INTO kb_documents
+               (user_id, kb_id, name, source_type, size_bytes, status, enabled, chunk_mode)
+             VALUES ($1, $2, $3, 'website', $4, 'pending', true, 'auto')
+             RETURNING id`,
+            [userId, kbId, finalName, sizeBytes],
+          )
+          docId = inserted.rows[0]!.id
+          await client.query(
+            `INSERT INTO kb_document_staging
+               (document_id, user_id, kb_id, generation, extracted_text, char_count, metadata, parser, parser_version)
+             VALUES ($1, $2, $3, 1, $4, $5, $6::jsonb, 'website', '1.0.0')`,
+            [docId, userId, kbId, fetched.text, charCount, stagingMetadata],
+          )
+        }
+        const jobRes = await client.query<{ id: string }>(
+          `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+           VALUES ($1, 'kb_ingest', 'queued', $2::jsonb, 3)
+           RETURNING id`,
+          [
+            userId,
+            JSON.stringify({
+              document_id: docId,
+              kb_id: kbId,
+              idempotency_key: `website:${docId}:${fetched.contentHash.slice(0, 16)}`,
+              request_hash: sha256({ website: docId, hash: fetched.contentHash }),
+            }),
+          ],
+        )
+        const jobId = jobRes.rows[0]!.id
+        await client.query(
+          `INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
+           VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
+          [docId, JSON.stringify({ job_id: jobId, document_id: docId, kb_id: kbId })],
+        )
+        if (existing) {
+          await client.query(
+            `UPDATE kb_websites
+             SET url = $3, selector = $4, document_id = $5, content_hash = $6,
+                 last_status = 'synced', last_error_code = NULL, last_error_message = NULL,
+                 last_attempt_at = now(), last_synced_at = now(), updated_at = now()
+             WHERE id = $1 AND user_id = $2`,
+            [
+              existing.id,
+              userId,
+              site.url.slice(0, 2048),
+              site.selector,
+              docId,
+              fetched.contentHash,
+            ],
+          )
+        } else {
+          await client.query(
+            `INSERT INTO kb_websites
+               (user_id, kb_id, url, normalized_url, selector, document_id, content_hash,
+                last_status, last_attempt_at, last_synced_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'synced', now(), now())`,
+            [
+              userId,
+              kbId,
+              site.url.slice(0, 2048),
+              normalizedKey.slice(0, 2048),
+              site.selector,
+              docId,
+              fetched.contentHash,
+            ],
+          )
+        }
+        return {
+          url: site.url,
+          normalized_url: normalizedKey,
+          status: 'synced' as const,
+          document_id: docId,
+          content_hash: fetched.contentHash,
+          title: fetched.title,
+          message: null,
+          error_code: null,
+          retryable: false,
+        }
+      })
+    } catch (err) {
+      const message = '同步写入失败，请稍后重试'
+      const recorded = await this.recordWebsiteFailure(
+        userId,
+        kbId,
+        site,
+        normalizedKey,
+        'failed',
+        'SYNC_FAILED',
+        message,
+      )
+      this.logger?.warn(
+        { event: 'kb_website_sync_db_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+        'failed to persist website sync result',
+      )
+      return {
+        url: site.url,
+        normalized_url: normalizedKey,
+        status: 'failed',
+        document_id: recorded.documentId,
+        content_hash: null,
+        title: null,
+        message,
+        error_code: 'SYNC_FAILED',
+        retryable: true,
+      }
+    }
   }
 
   /** 新建空白文档（POST /knowledge-bases/{id}/documents/blank）。 */

@@ -1,3 +1,4 @@
+import { KB_QA_TEMPLATE_COLUMNS } from '@agentstudio/contracts'
 import { estimateTokens, isCjkCodePoint } from '@agentstudio/platform'
 
 export type KbChunkMode = 'auto' | 'custom' | 'qa'
@@ -373,9 +374,12 @@ function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '_')
 }
 
-const CSV_QUESTION_HEADERS = ['question', '问题', 'q', 'question_']
-const CSV_ANSWER_HEADERS = ['answer', '答案', 'a']
-const CSV_SOURCE_HEADERS = ['source', '来源']
+const [TEMPLATE_QUESTION_HEADER, TEMPLATE_ANSWER_HEADER, TEMPLATE_SOURCE_HEADER] =
+  KB_QA_TEMPLATE_COLUMNS
+// 模版列名（唯一真源 `KB_QA_TEMPLATE_COLUMNS`）排在首位，其余为历史兼容别名。
+const CSV_QUESTION_HEADERS = [TEMPLATE_QUESTION_HEADER, 'question', 'q', 'question_']
+const CSV_ANSWER_HEADERS = [TEMPLATE_ANSWER_HEADER, 'answer', 'a']
+const CSV_SOURCE_HEADERS = [TEMPLATE_SOURCE_HEADER, 'source']
 
 function matchHeader(header: string[], candidates: string[]): number {
   return header.findIndex(

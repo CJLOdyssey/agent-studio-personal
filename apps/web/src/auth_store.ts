@@ -247,6 +247,23 @@ export async function apiRequestText(
   }
 }
 
+export interface ApiBlobResponse {
+  blob: Blob
+  filename: string | null
+}
+
+export async function apiRequestBlob(
+  path: string,
+  init: RequestInit = {},
+  options: ApiRequestOptions = {},
+): Promise<ApiBlobResponse> {
+  const response = await authorizedRequest(path, init, options)
+  return {
+    blob: await response.blob(),
+    filename: parseContentDispositionFilename(response.headers.get('Content-Disposition')),
+  }
+}
+
 export function consumeAccessTokenKey(): void {
   // Defensive: remove any legacy token persisted by older builds.
   try {

@@ -502,7 +502,35 @@ export function TemplateImportDialog({
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadState, setDownloadState] = useState<'idle' | 'success' | 'error'>('idle')
+  const [downloadError, setDownloadError] = useState<string | null>(null)
   const isTpl = mode !== 'backup'
+  const downloadTemplate = async () => {
+    if (downloading) return
+    setDownloading(true)
+    setDownloadError(null)
+    setDownloadState('idle')
+    try {
+      const { blob, filename } = await kbApi.downloadQaTemplate()
+      if (blob.size === 0) throw new Error('template_empty')
+      const objectUrl = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = objectUrl
+      anchor.download = filename || '问答对导入模板.xlsx'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      setDownloadState('success')
+      toast('模板已下载')
+    } catch (err) {
+      setDownloadState('error')
+      setDownloadError(errText(err, '模板下载失败，请稍后重试'))
+    } finally {
+      setDownloading(false)
+    }
+  }
   return (
     <Modal
       mobileStyle="dialog"
@@ -559,11 +587,36 @@ export function TemplateImportDialog({
             <button
               type="button"
               className={cn(styles.btnDefault, styles.tplDl)}
-              onClick={() => toast('模板下载暂未开放，请按表头「问题 | 答案 | 来源」准备文件')}
+              disabled={downloading}
+              aria-busy={downloading}
+              onClick={() => void downloadTemplate()}
             >
-              <Icon name="download" size={ICON_SIZE.lg} />
-              <span>点击下载 XLSX 模板</span>
+              {downloading ? (
+                <span className={styles.spinner} aria-hidden="true" />
+              ) : (
+                <Icon name="download" size={ICON_SIZE.lg} />
+              )}
+              <span>{downloading ? '模板下载中…' : '点击下载 XLSX 模板'}</span>
             </button>
+            {downloading && (
+              <p className={cn(styles.tplDlState)} role="status">
+                正在生成问答对 XLSX 模板…
+              </p>
+            )}
+            {!downloading && downloadState === 'success' && (
+              <p className={cn(styles.tplDlState, styles.tplDlSuccess)} role="status">
+                <Icon name="circle-check" size={ICON_SIZE.xs} />
+                <span>模板已下载，请按表头「问题 | 答案 | 来源」填写后上传</span>
+              </p>
+            )}
+            {!downloading && downloadState === 'error' && (
+              <p className={cn(styles.tplDlState, styles.errorBox)} role="alert">
+                <span>模板下载失败：{downloadError}</span>
+                <button type="button" className={styles.link} onClick={() => void downloadTemplate()}>
+                  重试
+                </button>
+              </p>
+            )}
           </>
         ) : (
           <div className={styles.tplTip}>
@@ -677,7 +730,7 @@ export function WebsiteConfigDialog({
 }: {
   kb: KnowledgeBase
   onClose: () => void
-  onSyncRequest: (url: string) => void
+  onSyncRequest: (url: string, selector: string | null) => void
 }) {
   const { toast } = useToast()
   const [url, setUrl] = useState('')
@@ -707,7 +760,7 @@ export function WebsiteConfigDialog({
                 toast('请输入以 http:// 或 https:// 开头的网站地址')
                 return
               }
-              onSyncRequest(url.trim())
+              onSyncRequest(url.trim(), selector.trim() ? selector.trim() : null)
             }}
           >
             开始同步
@@ -750,30 +803,107 @@ export function WebsiteConfigDialog({
   )
 }
 
-export function WebsiteSyncDialog({ kb, onClose }: { kb: KnowledgeBase; onClose: () => void }) {
+type WebsiteSyncItemView = Awaited<
+  ReturnType<typeof kbApi.syncWebsites>
+>['items'][number]
+
+export function WebsiteSyncDialog({
+  kb,
+  url,
+  selector,
+  onClose,
+  onSynced,
+}: {
+  kb: KnowledgeBase
+  url: string
+  selector: string | null
+  onClose: () => void
+  onSynced?: () => void
+}) {
+  const { toast } = useToast()
+  const [phase, setPhase] = useState<'idle' | 'syncing' | 'done' | 'empty' | 'failed'>('idle')
+  const [item, setItem] = useState<WebsiteSyncItemView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
+  const syncing = phase === 'syncing'
+
+  const runSync = async () => {
+    if (syncing) return
+    setPhase('syncing')
+    setError(null)
+    setErrorCode(null)
+    setItem(null)
+    try {
+      const res = await kbApi.syncWebsites(kb.id, {
+        url,
+        ...(selector ? { selector } : {}),
+      })
+      const first = res.items[0] ?? null
+      setItem(first)
+      if (!first || first.status === 'empty') {
+        setPhase('empty')
+        setError(first?.message ?? '页面未提取到可用正文')
+        setErrorCode(first?.error_code ?? 'EMPTY_CONTENT')
+      } else if (first.status === 'failed') {
+        setPhase('failed')
+        setError(first.message ?? '同步失败，请稍后重试')
+        setErrorCode(first.error_code ?? 'SYNC_FAILED')
+      } else {
+        setPhase('done')
+        toast(first.status === 'unchanged' ? '网站内容无变化，已跳过重新训练' : '已开始同步网站内容')
+        onSynced?.()
+      }
+    } catch (err) {
+      setPhase('failed')
+      setError(errText(err, '同步失败，请稍后重试'))
+      setErrorCode('REQUEST_FAILED')
+    }
+  }
+
+  const retryable = phase === 'failed' ? (item ? item.retryable : true) : true
+
   return (
     <Modal
       mobileStyle="dialog"
       open
       title="确认同步"
-      onClose={onClose}
+      onClose={() => !syncing && onClose()}
       width={460}
       dividers={false}
+      busy={syncing}
       footer={
         <>
-          <button type="button" className={styles.btnDefault} onClick={onClose}>
-            取消
-          </button>
           <button
             type="button"
-            className={styles.btnPrimary}
-            onClick={() =>
-              setError('当前版本暂未开放网站抓取同步，请先将网页内容整理为文件或自定义文本后导入')
-            }
+            className={styles.btnDefault}
+            disabled={syncing}
+            onClick={onClose}
           >
-            确认同步
+            {phase === 'idle' ? '取消' : '关闭'}
           </button>
+          {phase === 'idle' || phase === 'syncing' ? (
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              disabled={syncing}
+              aria-busy={syncing}
+              onClick={() => void runSync()}
+            >
+              {syncing ? '同步中…' : '确认同步'}
+            </button>
+          ) : phase === 'done' ? (
+            <button type="button" className={styles.btnPrimary} onClick={onClose}>
+              完成
+            </button>
+          ) : phase === 'empty' || retryable ? (
+            <button type="button" className={styles.btnPrimary} onClick={() => void runSync()}>
+              重试
+            </button>
+          ) : (
+            <button type="button" className={styles.btnPrimary} onClick={onClose}>
+              返回修改
+            </button>
+          )}
         </>
       }
     >
@@ -781,10 +911,44 @@ export function WebsiteSyncDialog({ kb, onClose }: { kb: KnowledgeBase; onClose:
       <p className={styles.delWarn}>
         系统将会拉取最新数据进行比较，如果内容有变化，将在当前集合内替换并重新训练分块（同步期间暂停分块编辑），请确认！
       </p>
-      {error && (
-        <p className={styles.delWarn} role="alert" style={{ color: 'var(--as-color-danger-text)' }}>
-          {error}
-        </p>
+      <p className={styles.syncTarget}>
+        <span>目标站点：{url}</span>
+        {selector && <span> · 选择器：{selector}</span>}
+      </p>
+      {phase === 'syncing' && (
+        <div className={styles.syncState} role="status" aria-live="polite">
+          <span className={styles.spinner} aria-hidden="true" />
+          <span>正在抓取并对比站点内容…</span>
+        </div>
+      )}
+      {phase === 'done' && item && (
+        <div className={cn(styles.syncState, styles.syncSuccess)} role="status">
+          <Icon name="circle-check" size={ICON_SIZE.md} />
+          <span data-testid="sync-result">
+            {item.status === 'unchanged'
+              ? '网站内容与上次同步一致，已跳过重新训练。'
+              : '同步完成：已创建或更新网站文档，后台正在重新训练分块。'}
+          </span>
+        </div>
+      )}
+      {phase === 'empty' && (
+        <div className={styles.syncState} role="status">
+          <Icon name="inbox" size={ICON_SIZE.md} />
+          <span>
+            未抓取到可用正文内容：{error}
+            {errorCode ? `（${errorCode}）` : ''}
+          </span>
+        </div>
+      )}
+      {phase === 'failed' && (
+        <div className={cn(styles.syncState, styles.syncFailure)} role="alert">
+          <Icon name="circle-alert" size={ICON_SIZE.md} />
+          <span>
+            站点 {item?.url ?? url} 同步失败：{error}
+            {errorCode ? `（${errorCode}）` : ''}
+            {retryable ? '，可重试' : ''}
+          </span>
+        </div>
       )}
     </Modal>
   )

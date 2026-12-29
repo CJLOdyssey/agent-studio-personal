@@ -927,7 +927,7 @@ export async function processKbIngestJob(input: {
     const kbId = typeof job.payload.kb_id === 'string' ? job.payload.kb_id : doc.kb_id
     let extension: string
     let parsed: ParsedOutput
-    if (!doc.file_id && doc.source_type === 'blank') {
+    if (!doc.file_id && (doc.source_type === 'blank' || doc.source_type === 'website')) {
       const staged = await withUserContext(pool, userId, async (client) => {
         const res = await client.query<{ extracted_text: string }>(
           `SELECT extracted_text FROM kb_document_staging
@@ -937,12 +937,19 @@ export async function processKbIngestJob(input: {
         return res.rows[0] ?? null
       })
       if (!staged || staged.extracted_text.trim().length === 0) {
-        throw new IngestFailure('PARSE_EMPTY_TEXT', '空白文档内容为空', true)
+        throw new IngestFailure(
+          'PARSE_EMPTY_TEXT',
+          doc.source_type === 'website' ? '网站正文内容为空' : '空白文档内容为空',
+          true,
+        )
       }
       extension = 'txt'
       parsed = {
         text: staged.extracted_text,
-        metadata: { parser: 'blank', parser_version: '1.0.0' },
+        metadata: {
+          parser: doc.source_type === 'website' ? 'website' : 'blank',
+          parser_version: '1.0.0',
+        },
       }
       await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
     } else {

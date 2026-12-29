@@ -16,6 +16,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AUTH_SERVICE } from '../auth/auth.controller.js'
 import type { AuthService } from '../auth/auth.service.js'
 import { getHeader } from '../auth/csrf.js'
+import { KB_QA_TEMPLATE_FILENAME, KB_QA_TEMPLATE_MIME } from '@agentstudio/contracts'
+import { buildKbQaTemplateXlsx } from './kb_qa_template.js'
 import type { KnowledgeBasesService, RequestContext } from './knowledge_bases_service.js'
 
 export const KNOWLEDGE_BASES_SERVICE = 'KNOWLEDGE_BASES_SERVICE'
@@ -32,6 +34,12 @@ function requestContext(req: FastifyRequest): RequestContext {
     ip: req.ip,
     userAgent: getHeader(req, 'user-agent'),
   }
+}
+
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(/['()*]/g, (char) => {
+    return `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  })
 }
 
 @Controller('v1')
@@ -79,6 +87,23 @@ export class KnowledgeBasesController {
       userId,
       typeof query === 'object' && query !== null ? (query as Record<string, unknown>) : {},
     )
+  }
+
+  @Get('knowledge-bases/qa-template')
+  async downloadQaTemplate(
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    await this.auth.authenticate(extractBearer(req))
+    const template = buildKbQaTemplateXlsx()
+    reply.header('Content-Type', KB_QA_TEMPLATE_MIME)
+    reply.header(
+      'Content-Disposition',
+      `attachment; filename="qa-template.xlsx"; filename*=UTF-8''${encodeRfc5987(KB_QA_TEMPLATE_FILENAME)}`,
+    )
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Cache-Control', 'no-store')
+    return template
   }
 
   @Get('knowledge-bases/:id')
@@ -209,6 +234,22 @@ export class KnowledgeBasesController {
   async listDocumentFolders(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.kbs.listDocumentFolders(userId, id)
+  }
+
+  @Get('knowledge-bases/:id/websites')
+  async listWebsites(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.listWebsites(userId, id)
+  }
+
+  @Post('knowledge-bases/:id/websites/sync')
+  async syncWebsites(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.syncWebsites(userId, id, body, requestContext(req))
   }
 
   @Post('knowledge-bases/:id/doc-folders')

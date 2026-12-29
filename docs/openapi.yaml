@@ -1691,6 +1691,25 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Error'
+  /knowledge-bases/qa-template:
+    get:
+      tags:
+        - KnowledgeBase
+      summary: 下载问答对模版 XLSX（列与模版导入解析列一致：问题 / 答案 / 来源）
+      responses:
+        '200':
+          description: XLSX 文件
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Error'
   /knowledge-bases/{id}:
     get:
       tags:
@@ -1898,6 +1917,18 @@ paths:
                           additionalProperties: true
                         content:
                           type: string
+                  query_rewritten:
+                    type: boolean
+                    description: 是否由问题优化模型改写了查询。
+                  effective_query:
+                    type: string
+                    description: 实际用于检索的查询（改写成功时为改写后的问题，否则为原始问题）。
+                  query_rewrite_error_code:
+                    type: [string, 'null']
+                    description: 问题优化失败/超时的错误码；失败时已回落原始问题检索。
+                  query_rewrite_model_id:
+                    type: [string, 'null']
+                    format: uuid
                   rerank:
                     type: object
                     description: Present when result reranking is enabled for the knowledge base.
@@ -1932,6 +1963,57 @@ paths:
                         type: string
         '409':
           $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/websites:
+    get:
+      tags:
+        - KnowledgeBase
+      summary: 已配置的网站同步站点（含上次同步状态与站点级错误）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WebsiteSite'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/websites/sync:
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 网站抓取同步（去重 / 增量 / 站点级错误隔离，失败可重试）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebsiteSyncRequest'
+      responses:
+        '200':
+          description: 各站点同步结果（单站点失败不影响其它站点）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebsiteSyncResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
   /knowledge-bases/{id}/test-history:
@@ -5726,6 +5808,7 @@ components:
             - blank
             - csv_import
             - backup_import
+            - website
         status:
           type: string
           enum:
@@ -8031,3 +8114,128 @@ components:
           enum:
             - approved
             - denied
+    WebsiteSite:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kb_id
+        - url
+        - normalized_url
+        - selector
+        - document_id
+        - last_status
+        - last_error_code
+        - last_error_message
+        - last_attempt_at
+        - last_synced_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        kb_id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        normalized_url:
+          type: string
+        selector:
+          type: [string, 'null']
+        document_id:
+          type: [string, 'null']
+          format: uuid
+        last_status:
+          type: [string, 'null']
+          enum: [synced, unchanged, empty, failed, null]
+        last_error_code:
+          type: [string, 'null']
+        last_error_message:
+          type: [string, 'null']
+        last_attempt_at:
+          type: [string, 'null']
+          format: date-time
+        last_synced_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    WebsiteSyncRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        selector:
+          type: [string, 'null']
+          maxLength: 200
+        sites:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - url
+            properties:
+              url:
+                type: string
+                minLength: 1
+                maxLength: 2048
+              selector:
+                type: [string, 'null']
+                maxLength: 200
+      description: 单站点传 url(+selector)，多站点传 sites；两者不能同时提供。
+    WebsiteSyncItem:
+      type: object
+      additionalProperties: false
+      required:
+        - url
+        - normalized_url
+        - status
+        - document_id
+        - content_hash
+        - title
+        - message
+        - error_code
+        - retryable
+      properties:
+        url:
+          type: string
+        normalized_url:
+          type: string
+        status:
+          type: string
+          enum: [synced, unchanged, empty, failed]
+        document_id:
+          type: [string, 'null']
+          format: uuid
+        content_hash:
+          type: [string, 'null']
+        title:
+          type: [string, 'null']
+        message:
+          type: [string, 'null']
+        error_code:
+          type: [string, 'null']
+        retryable:
+          type: boolean
+    WebsiteSyncResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebsiteSyncItem'

@@ -173,7 +173,7 @@
 | `id` / `user_id` / `kb_id`     | uuid                                    | kb 删除级联                                                             |
 | `file_id`                      | uuid NULL                               | 空白文档为空；上传文件非空                                              |
 | `name`                         | varchar(80)                             | 同知识库唯一（不区分大小写），含扩展名（空白文档默认 `.md`）            |
-| `source_type`                  | `upload/blank/csv_import/backup_import` | —                                                                       |
+| `source_type`                  | `upload/blank/csv_import/backup_import/website` | `website` 为网站抓取同步生成的资料                                     |
 | `size_bytes`                   | bigint                                  | ≤524,288,000                                                            |
 | `status`                       | `pending/processing/indexed/failed`     | —                                                                       |
 | `enabled`                      | boolean 默认 true                       | 仅 `indexed` 时可参与检索                                               |
@@ -192,6 +192,10 @@
 ### 4.6 `kb_test_history`
 
 `id`、`user_id`、`kb_id`（级联删除）、`query varchar(512)`、`config_snapshot jsonb`、`results jsonb`（命中数组，最多保存 20 条，每条含 `chunk_id/doc_id/doc_name/seq/score/excerpt/score_detail`）、`duration_ms integer`、`created_at`。每知识库保留最近 20 条，超出由插入事务删除最旧。
+
+### 4.7 `kb_websites`
+
+网站抓取同步的站点配置与增量状态（每个知识库下 `normalized_url` 唯一）。字段：`id`、`user_id`、`kb_id`（联合外键归属 `knowledge_bases`，级联删除）、`url varchar(2048)`、`normalized_url varchar(2048)`、`selector varchar(200) NULL`、`document_id uuid NULL REFERENCES kb_documents ON DELETE SET NULL`、`content_hash varchar(64) NULL`（归一化正文 sha256，用于跳过无变化重训）、`last_status varchar(16) NULL`（`synced/unchanged/empty/failed`）、`last_error_code varchar(40) NULL`、`last_error_message varchar(300) NULL`、`last_attempt_at timestamptz NULL`、`last_synced_at timestamptz NULL`、`created_at`、`updated_at`。索引 `(kb_id, user_id, updated_at DESC, id DESC)`；启用 RLS（按 `app.user_id` 隔离），运行时角色仅 `SELECT/INSERT/UPDATE/DELETE`。抓取只允许 HTTPS 443 且经平台 `validateOutboundUrl` 校验（禁 IP 字面量与保留网段、DNS 校验、同源至多 2 次跳转、响应体上限），同步请求内按归一化 URL 去重。
 
 ## 5. 智能体与资源
 

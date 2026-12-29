@@ -68,6 +68,9 @@ interface EndpointsDouble {
     | 'getSearchConfig'
     | 'updateSearchConfig'
     | 'searchTest'
+    | 'downloadQaTemplate'
+    | 'listWebsites'
+    | 'syncWebsites'
     | 'listDocuments'
     | 'createDocument'
     | 'createImageDataset'
@@ -220,6 +223,9 @@ export const endpointsMock: EndpointsDouble = {
     'getSearchConfig',
     'updateSearchConfig',
     'searchTest',
+    'downloadQaTemplate',
+    'listWebsites',
+    'syncWebsites',
     'listDocuments',
     'createDocument',
     'createImageDataset',

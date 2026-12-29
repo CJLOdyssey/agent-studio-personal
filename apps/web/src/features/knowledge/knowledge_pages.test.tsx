@@ -373,6 +373,9 @@ describe('KnowledgeDetailPage', () => {
         using_rerank: false,
         limit: 5,
         similarity: 0.4,
+        query_extension: false,
+        query_extension_model_id: null,
+        query_extension_prompt: null,
       }),
     )
   })

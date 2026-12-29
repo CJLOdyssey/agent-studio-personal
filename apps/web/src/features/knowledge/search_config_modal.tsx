@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { kbApi, type SearchConfig } from '../../api/endpoints'
+import { kbApi, modelsApi, type Model, type Provider, type SearchConfig } from '../../api/endpoints'
 import { Modal } from '../../components/ui/modal'
 import { Icon } from '../../components/ui/icon'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import { useToast } from '../../components/ui/toast'
-import { kbErrorText } from './knowledge_utils'
+import { isUsableModel, kbErrorText } from './knowledge_utils'
 import styles from './knowledge.module.css'
 
 type TabKey = 'mode' | 'filter' | 'optimize'
@@ -32,12 +32,29 @@ export function SearchConfigModal({
   const [rerank, setRerank] = useState(false)
   const [limit, setLimit] = useState(5)
   const [similarity, setSimilarity] = useState(0.4)
+  const [queryExtension, setQueryExtension] = useState(false)
+  const [queryModelId, setQueryModelId] = useState('')
+  const [queryPrompt, setQueryPrompt] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const query = useQuery({
     queryKey: ['kb', kbId, 'search-config'],
     queryFn: () => kbApi.getSearchConfig(kbId),
   })
+  const modelsQuery = useQuery({
+    queryKey: ['kb', 'models'],
+    queryFn: () => modelsApi.listModels(),
+  })
+  const providersQuery = useQuery({
+    queryKey: ['kb', 'providers'],
+    queryFn: () => modelsApi.listProviders(),
+  })
+  const models: Model[] = modelsQuery.data?.items ?? []
+  const providers: Provider[] = providersQuery.data?.items ?? []
+  const chatModels = useMemo(
+    () => models.filter((model) => model.type === 'chat' && isUsableModel(model, providers)),
+    [models, providers],
+  )
   useEffect(() => {
     const cfg = query.data
     if (!cfg) return
@@ -45,6 +62,9 @@ export function SearchConfigModal({
     setRerank(Boolean(cfg.using_rerank))
     setLimit(cfg.limit ?? 5)
     setSimilarity(cfg.similarity ?? 0.4)
+    setQueryExtension(Boolean(cfg.query_extension))
+    setQueryModelId(cfg.query_extension_model_id ?? '')
+    setQueryPrompt(cfg.query_extension_prompt ?? '')
   }, [query.data])
 
   const mutation = useMutation({
@@ -54,6 +74,9 @@ export function SearchConfigModal({
         using_rerank: rerank,
         limit,
         similarity,
+        query_extension: queryExtension,
+        query_extension_model_id: queryModelId || null,
+        query_extension_prompt: queryPrompt.trim() ? queryPrompt : null,
       }),
     onSuccess: (cfg) => {
       toast('搜索配置已保存')
@@ -62,6 +85,16 @@ export function SearchConfigModal({
     },
     onError: (err) => setError(kbErrorText(err, '保存失败，请稍后重试')),
   })
+
+  const submit = () => {
+    setError(null)
+    if (queryExtension && !queryModelId) {
+      setTab('optimize')
+      setError('开启问题优化需选择一个可用的文本理解模型')
+      return
+    }
+    mutation.mutate()
+  }
 
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'mode', label: '搜索方式' },
@@ -86,7 +119,7 @@ export function SearchConfigModal({
             type="button"
             className={styles.btnPrimary}
             disabled={mutation.isPending || query.isLoading || query.isError}
-            onClick={() => mutation.mutate()}
+            onClick={submit}
           >
             完成
           </button>
@@ -224,8 +257,93 @@ export function SearchConfigModal({
               </div>
             )}
             {tab === 'optimize' && (
-              <div className={styles.nosimTip} style={{ paddingTop: 12 }}>
-                问题优化配置暂未开放，当前版本仅支持在知识库级别通过自定义提示词调整问答对提取规则。
+              <div>
+                <p className={styles.optimizeIntro}>
+                  开启问题优化功能，可以提高连续对话时，知识库搜索的精度。开启该功能后，在进行知识库搜索时，会根据对话记录，利用
+                  AI 补全问题缺失的信息。
+                </p>
+                <div className={styles.switchRow}>
+                  <div className={styles.switchText}>
+                    <strong>使用问题优化</strong>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={queryExtension}
+                    aria-label="使用问题优化"
+                    className={cn(styles.toggle, queryExtension && styles.on)}
+                    onClick={() =>
+                      setQueryExtension((value) => {
+                        const next = !value
+                        if (next && !queryModelId && chatModels[0]) {
+                          setQueryModelId(chatModels[0].id)
+                        }
+                        return next
+                      })
+                    }
+                  />
+                </div>
+                {queryExtension && (
+                  <>
+                    <div className={styles.field}>
+                      <div className={styles.fieldLabel}>
+                        <span className={styles.req}>*</span>
+                        <span>AI 模型</span>
+                      </div>
+                      {modelsQuery.isLoading || providersQuery.isLoading ? (
+                        <div className={styles.stateText} role="status">
+                          加载模型列表…
+                        </div>
+                      ) : modelsQuery.isError || providersQuery.isError ? (
+                        <div className={cn(styles.stateText, styles.errorBox)} role="alert">
+                          模型列表加载失败，
+                          <button
+                            type="button"
+                            className={styles.link}
+                            onClick={() => {
+                              void modelsQuery.refetch()
+                              void providersQuery.refetch()
+                            }}
+                          >
+                            重试
+                          </button>
+                        </div>
+                      ) : chatModels.length === 0 ? (
+                        <div className={styles.stateText}>
+                          暂无可用文本理解模型，请先到模型服务添加并启用对话模型
+                        </div>
+                      ) : (
+                        <select
+                          className={styles.select}
+                          value={queryModelId}
+                          aria-label="AI 模型"
+                          onChange={(event) => setQueryModelId(event.target.value)}
+                        >
+                          <option value="">请选择问题优化模型</option>
+                          {chatModels.map((model) => (
+                            <option key={model.id} value={model.id}>
+                              {model.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                    <div className={styles.field}>
+                      <div className={styles.fieldLabel}>对话背景描述</div>
+                      <textarea
+                        className={cn(styles.qaTextarea, styles.optimizePrompt)}
+                        value={queryPrompt}
+                        maxLength={2000}
+                        aria-label="对话背景描述"
+                        placeholder={'例如：\n关于 Python 的介绍和使用等问题。\n当前对话与游戏《GTA5》有关。'}
+                        onChange={(event) => setQueryPrompt(event.target.value)}
+                      />
+                      <div className={styles.fieldHint}>
+                        开启后将由文本理解模型结合对话记录补全问题；模型失败或超时自动回落原始问题，并在检索结果中标注来源。
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             )}
             {error && <p className={styles.delWarn}>{error}</p>}

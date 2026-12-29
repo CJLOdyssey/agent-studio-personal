@@ -65,6 +65,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0022_kb_document_parse_meta.sql',
       '0023_resource_versions.sql',
       '0024_kb_doc_folders.sql',
+      '0025_kb_websites.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -90,6 +91,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'kb_documents',
       'kb_folders',
       'kb_test_history',
+      'kb_websites',
       'knowledge_bases',
       'mcp_servers',
       'message_citations',
@@ -167,12 +169,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0022_kb_document_parse_meta.sql',
         '0023_resource_versions.sql',
         '0024_kb_doc_folders.sql',
+      '0025_kb_websites.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('24')
+    expect(count.rows[0]?.total).toBe('25')
   }, 30_000)
 
   it('backfills existing prompt versions and agent bindings when resource versioning is applied', async () => {
