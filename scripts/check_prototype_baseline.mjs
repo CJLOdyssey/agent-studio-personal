@@ -81,6 +81,87 @@ export function validatePrototypeBaseline(manifest, currentSha) {
   return problems
 }
 
+
+const KB_SCOPE_SELECTOR = /#view-kb(?:-detail)?\b/
+const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g
+
+/**
+ * 纯函数判据：`#view-kb` / `#view-kb-detail` 范围禁止字面色值，颜色一律走语义令牌。
+ *
+ * 扫描三处：
+ *   1. `<style>` 内选择器命中 `#view-kb` / `#view-kb-detail` 的规则声明（含 @media 嵌套）；
+ *   2. `#view-kb` / `#view-kb-detail` 两个视图 section 的内联 HTML；
+ *   3. 知识库模块脚本 `<script id="kb-module-js">` 内的颜色字面量。
+ * 返回违规列表（空数组即通过）。
+ */
+export function findKbScopeHexLiterals(html) {
+  const problems = []
+  const text = String(html ?? '')
+
+  const scanHex = (source, label) => {
+    const matches = source.match(HEX_COLOR)
+    if (!matches) return
+    const uniq = [...new Set(matches.map((m) => m.toLowerCase()))]
+    problems.push(`${label}: 出现字面色值 ${uniq.join(', ')}（请改用原型语义令牌）`)
+  }
+
+  const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+
+  const walkCss = (css, parentScoped, label) => {
+    let i = 0
+    const len = css.length
+    while (i < len) {
+      // 找到当前规则的 prelude 与 { 之前的文本
+      let brace = css.indexOf('{', i)
+      if (brace === -1) break
+      const closeParen = css.indexOf('}', i)
+      if (closeParen !== -1 && closeParen < brace) {
+        i = closeParen + 1
+        continue
+      }
+      const prelude = css.slice(i, brace).trim()
+      // 匹配成对花括号
+      let depth = 1
+      let j = brace + 1
+      while (j < len && depth > 0) {
+        const ch = css[j]
+        if (ch === '{') depth += 1
+        else if (ch === '}') depth -= 1
+        j += 1
+      }
+      const body = css.slice(brace + 1, j - 1)
+      if (prelude.startsWith('@')) {
+        if (/^@(media|supports|layer|container)\b/i.test(prelude)) {
+          walkCss(body, parentScoped, label)
+        }
+      } else {
+        const scoped = parentScoped || KB_SCOPE_SELECTOR.test(prelude)
+        if (scoped) {
+          scanHex(body, `${label} 规则「${prelude.replace(/\s+/g, ' ').slice(0, 60)}」`)
+        }
+      }
+      i = j
+    }
+  }
+
+  const styleBlocks = text.match(/<style[^>]*>[\s\S]*?<\/style>/gi) ?? []
+  for (const block of styleBlocks) {
+    const css = stripComments(block.replace(/^<style[^>]*>/i, '').replace(/<\/style>$/i, ''))
+    walkCss(css, false, '<style>')
+  }
+
+  for (const viewId of ['view-kb', 'view-kb-detail']) {
+    const re = new RegExp(`<section[^>]*id="${viewId}"[^>]*>[\\s\\S]*?<\\/section>`, 'i')
+    const match = text.match(re)
+    if (match) scanHex(match[0], `#${viewId} 视图 HTML`)
+  }
+
+  const scriptMatch = text.match(/<script[^>]*id="kb-module-js"[^>]*>([\s\S]*?)<\/script>/i)
+  if (scriptMatch) scanHex(scriptMatch[1], '知识库模块脚本 #kb-module-js')
+
+  return problems
+}
+
 function parseArgs(argv) {
   const argvList = argv.slice(2)
   const accept = argvList.includes('--accept')
@@ -111,8 +192,14 @@ function main() {
     : join(REPO, args.manifestPath)
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
   const currentSha = sha256OfFile(baselineFile)
+  const kbScopeProblems = findKbScopeHexLiterals(readFileSync(baselineFile, 'utf8'))
 
   if (args.accept) {
+    if (kbScopeProblems.length) {
+      console.error('知识库范围存在字面色值，不能登记原型指纹：')
+      for (const problem of kbScopeProblems) console.error(`  - ${problem}`)
+      process.exit(1)
+    }
     const missing = []
     if (!args.summary) missing.push('--summary')
     if (args.pages.length === 0) missing.push('--pages')
@@ -135,7 +222,7 @@ function main() {
     return
   }
 
-  const problems = validatePrototypeBaseline(manifest, currentSha)
+  const problems = [...validatePrototypeBaseline(manifest, currentSha), ...kbScopeProblems]
   if (problems.length === 0) {
     console.log(`原型基线一致：${currentSha.slice(0, 12)}…（${manifest.entries.length} 条记录）`)
     return

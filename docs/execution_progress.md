@@ -2,8 +2,9 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 黄金集 90 题待人工复核（10 篇 / 90 题已补齐）；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 本轮复查（2026-12-29）：队列 7 项 ↔ 7 批次一一对应、无游离、卡点合计 7（B15/OQ-01 已完成后移出）。
-- 最近更新时间：2026-12-29（B15 完成、OQ-01 移出未完成项与批次表：`.env.test` 补 `MAIL_TO`（既有测试收件邮箱）与 `MAIL_FROM`（阿里云已验证发信地址）后，实跑一次 `pnpm --filter @agentstudio/api mail:smoke` 首跑成功，返回 `{"ok":true,"provider":"smtp","message_id":"bd8d58dc-4962-491a-9b89-be5175a5aa8a","to_masked":"o***@qq.com","from_masked":"n***@mail.odopen.top"}`，未复跑；队列 7 项 ↔ 7 批次、卡点合计 7）
+- 本轮复查（2026-12-29）：队列 6 项 ↔ 6 批次一一对应、无游离、卡点合计 6（知识库原型回流完成后 #140/B20 移出未完成项与批次表）。
+- 最近更新时间：2026-12-29（B20 完成（用户已拍板通过并登记原型指纹 ee9005a51081…，共 22 条记录）：知识库原型模块按切片逐态回流 26 个态（列表/详情-数据集/详情-搜索测试 + 23 个弹窗），类名沿用 fg-*、函数沿用原型命名、不引入第二套 render()/ui 状态机；补模版导入、协作、空集合创建；`#view-kb` 与 `#view-kb-detail` 范围字面色值清零（扫描 153 条作用域规则 / 替换 40 个 hex token，同机同会话 9/9 张逐像素 0 差异）；`scripts/check_prototype_baseline.mjs` 新增 `findKbScopeHexLiterals` 范围 hex 守卫并完成注入红/撤销绿自证；同步 `docs/page_inventory.md`、`docs/component_spec.md`、`docs/ui_system_spec.md`；12 张知识库视觉基线同源重采并跑 `visual:sync`（知识库图字节未变，110 条清单仍全部已接受）；未动其它模块）
+- 前次更新：2026-12-29（B15 完成、OQ-01 移出未完成项与批次表：`.env.test` 补 `MAIL_TO`（既有测试收件邮箱）与 `MAIL_FROM`（阿里云已验证发信地址）后，实跑一次 `pnpm --filter @agentstudio/api mail:smoke` 首跑成功，返回 `{"ok":true,"provider":"smtp","message_id":"bd8d58dc-4962-491a-9b89-be5175a5aa8a","to_masked":"o***@qq.com","from_masked":"n***@mail.odopen.top"}`，未复跑；队列 7 项 ↔ 7 批次、卡点合计 7）
 - 前次更新：2026-12-29（B15 停在配置项与发信封装就绪（未发信、队列保持 pending）：`packages/platform/src/config.ts` 增 `MAIL_TO`/`MAIL_FROM` 邮箱格式校验与 `MAIL_SMTP_HOST/PORT/SECURE/USER/PASSWORD` 分组校验；`apps/api/src/auth/email.ts` 增地址安全校验与 RFC 5322 UTF-8 multipart 邮件构造；`apps/api/src/auth/mail-provider.ts` 增 `SmtpMailSender`（AUTH LOGIN、465/TLS、瞬时失败指数退避重试、5xx 与认证失败不重试、`MailSendError` 只带类别/次数/数字码的脱敏错误）与 `createSmtpMailSenderFromConfig`；`apps/api/src/auth/mail-smoke.ts` 与 `mail:smoke` 脚本提供单封冒烟入口（缺 `MAIL_TO`/`MAIL_FROM` 直接退出不发信）；新增 `apps/api/src/auth/mail-provider.test.ts` 10 例（成功、5xx、超时、认证失败、4xx 重试）与 `packages/platform/src/config.test.ts` 4 例全绿；实跑 `pnpm --filter @agentstudio/api mail:smoke` 返回 `{"ok":false,"ready":false,"missing":["MAIL_FROM","MAIL_TO"]}`，未连接 SMTP、未发送邮件）
 - 前次更新：2026-12-29（B10 题库补齐：`tests/fixtures/eval/golden_set_stage1.json` 由 10 篇 / 20 题补至 10 篇 / 90 题，7 类分布为 single_doc_fact 20、multi_doc_synthesis 15、table_numeric 10、followup_multiturn 10、unanswerable 15、prompt_injection 10、tool_call 10；未改动文档正文与 anchor，`node scripts/check_eval_golden_set.mjs` 通过（2 fixture / 99 题）；`tests/fixtures/eval/README.md` 写入题数、类别分布与每类校验通过情况；本机无 redis-server 且 PG/MinIO/Vault/API 全停，未做 RAG 实跑、未产出指标；文档规模仍 10 篇 / 45 分段（未达 40–60 篇 / 300–500 分段），90 题人工标注与双人复核状态全部「待复核」，复核人待用户指定，不自行结项）
 - 前次更新：2026-12-29（B16 完成（用户已确认标记完成、#120 与 B16 移出未完成项/批次表）：竞品取色证据落盘——按「11 成本 > 竞品取色落盘证据 #120」采集豆包 / Kimi / DeepSeek 未登录态真实界面 8 张截图（豆包对话输入区 + 模式选择浮层、Kimi 对话输入区 + 模型选择浮层 + 资料库、DeepSeek 官网输入区 + 模型 & 价格文档 + 登录页），PNG 逐像素取色写 `docs/archive/competitor_color_evidence_2026_12_29/samples.json` 与报告 `docs/archive/competitor_color_evidence_2026_12_29.md`（背景 / 主文字 / 次级文字 / 描边 / 强调色 / 禁用态各取实测 Hex + OKLCH + 位置 + 截图 + 日期 + 版本，B 级第三方实测）；三家横向对照已列项目现行 light 令牌差异点（accent 更暗更低彩、占位/次级文字更深、侧栏纯白、聚焦描边更淡、禁用态形态不同）；未改任何令牌与界面，等用户定色后再写令牌；docs/README archive 构成同步为 63 Markdown + 10 JSON + 17 截图与数据；知识库讨论版切片入库：新增 `docs/prototype/slices/knowledge_base_only.html` 与 `slices` 目录说明，登记 `#140`/B20 回流批次；证据暂存项目文档 `docs/archive/competitor_color_evidence_2026_12_29.md` 与同目录证据包，定色另行开批写令牌）
@@ -12,7 +13,7 @@
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**1 个批次**（B20：原型知识库模块按切片回流）；其余 B10 起等人类动作/环境或连带阻塞。
+- 下一可领取任务：**1 个批次**（B21：知识库按定稿原型落地）；其余 B10 起等人类动作/环境或连带阻塞。
 
 ## 待执行队列（未完成项与批次）
 
@@ -27,8 +28,7 @@
 | 10 发布 > 验收补充 > M5-05～M5-06 共 2 项  | M5-05~06 | blocked | 连带依赖灾备演练                                                                                                                                                                                                                                                                                                                                                                                                      | M5-04          |
 | 10 发布 > 发布准备 > M5-07～M5-12 共 6 项  | M5-07~12 | blocked | 连带依赖灾备演练与发布批准                                                                                                                                                                                                                                                                                                                                                                                            | M5-04          |
 | 10 发布 > 发布演练 > M5-13～M5-16 共 4 项  | M5-13~16 | blocked | 连带依赖发布准备与人类发布批准                                                                                                                                                                                                                                                                                                                                                                                        | M5-07~12       |
-| 01 知识库 > 原型 > 全模块 > 按切片回流     | #140     | pending | 切片 docs/prototype/slices/knowledge_base_only.html 为讨论版（列表/详情/23 个弹窗态，实测导出）；需逐态比对回流至 prototype_baseline.html：模版导入、协作、空集合等原型尚无；两套实现均为 JS 渲染但函数与数据不同，须逐段改不整块粘贴；另含色彩纪律：`#view-kb`/`#view-kb-detail` 范围内现存 29 处 hex 须清零改用语义令牌，并在 scripts/check_prototype_baseline.mjs 加断言「该范围出现 hex 即红」（2026-12-29 拍板） | 无             |
-| 01 知识库 > 实现 > 全模块 > 按定稿原型落地 | #142     | blocked | 前序 B20 定稿原型；现状 apps/web/src/features/knowledge 18 个组件与 knowledge.module.css、apps/api/src/kb 控制器与服务齐；切片新增的模版导入、协作、空集合在后端无对应能力（collab/empty_collection/bulk_import 命中 0），须连 docs/api_contract.md 一起补；落地后 12 张知识库视觉基线同源重采                                                                                                                        | 等 B20         |
+| 01 知识库 > 实现 > 全模块 > 按定稿原型落地 | #142     | pending | 前序原型已定稿；现状 apps/web/src/features/knowledge 18 个组件与 knowledge.module.css、apps/api/src/kb 控制器与服务齐；原型新增的模版导入、协作、空集合在后端无对应能力（collab/empty_collection/bulk_import 命中 0），须连 docs/api_contract.md 一起补；落地后 12 张知识库视觉基线同源重采 | 无             |
 
 ### 批次
 
@@ -41,8 +41,7 @@
 | B12  | M5-05~06 | L12    | 各自 AC 验收                       | 等 B11           |
 | B13  | M5-07~12 | L13    | 发布准备门禁                       | 等 B12           |
 | B14  | M5-13~16 | L14    | 发布演练与上线批准                 | 等 B13、人类批准 |
-| B20  | #140     | L20    | 切片比对 + 截图拍板 + 指纹登记     | 待开工           |
-| B21  | #142     | L21    | 逐态截图拍板 + 定向测试 + 契约守卫 | 等 B20           |
+| B21  | #142     | L21    | 逐态截图拍板 + 定向测试 + 契约守卫 | 待开工           |
 
 ### 卡点归并
 
@@ -51,8 +50,7 @@
 | 等人类动作 | 1    | B10           | 黄金集复核人指定与 90 题双人复核                      |
 | 等人类环境 | 1    | B11           | 预发库与可写 cgroup（本机无 docker、无 redis-server） |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准                                 |
-| 无阻塞     | 1    | B20           | 按开场提示词直接开窗                                  |
-| 等前序批次 | 1    | B21           | B20 定稿后开窗                                        |
+| 无阻塞     | 1    | B21           | 按开场提示词直接开窗                                  |
 
 ## 里程碑看板
 

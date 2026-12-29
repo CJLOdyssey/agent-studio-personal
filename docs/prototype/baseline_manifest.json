@@ -393,6 +393,52 @@
           "prototype_baseline_guard"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "ee9005a510810ac945985cc3ff39fe2a74eb9f54081846fc29eb43eeb6e51df2",
+      "bytes": 1458207,
+      "at": "2026-12-29",
+      "summary": "知识库原型模块按切片逐态回流：26 态（列表/详情/搜索测试 + 23 弹窗）类名沿用 fg-*、函数沿用原型命名，补模版导入/协作/空集合，容器统一 1380 档与 1180/820 响应式；#view-kb 与 #view-kb-detail 范围字面色值清零改语义令牌（扫描 153 规则 / 40 hex token），新增范围 hex 守卫并红绿自证；同步 page_inventory/component_spec/ui_system_spec",
+      "backflow": {
+        "pages": [
+          "knowledge/列表",
+          "knowledge/详情-数据集",
+          "knowledge/详情-搜索测试",
+          "knowledge/创建知识库弹窗",
+          "knowledge/编辑信息弹窗",
+          "knowledge/文件夹弹窗",
+          "knowledge/移动知识库",
+          "knowledge/批量移动",
+          "knowledge/删除知识库",
+          "knowledge/批量删除知识库",
+          "knowledge/选择来源",
+          "knowledge/模版导入",
+          "knowledge/创建空白资料",
+          "knowledge/资料文件夹",
+          "knowledge/资料重命名",
+          "knowledge/删除资料",
+          "knowledge/批量删除资料",
+          "knowledge/移动资料",
+          "knowledge/搜索配置",
+          "knowledge/选择索引模型",
+          "knowledge/切换索引确认",
+          "knowledge/配置网站",
+          "knowledge/异常列表",
+          "knowledge/处理状态",
+          "knowledge/自定义提示词",
+          "knowledge/协作者"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/component_spec.md",
+          "docs/ui_system_spec.md"
+        ],
+        "guards": [
+          "prototype_baseline_guard",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
     }
   ]
 }
