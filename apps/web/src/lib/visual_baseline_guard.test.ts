@@ -174,9 +174,24 @@ describe('视觉基线清单', () => {
     for (const entry of manifest.entries) {
       expect(entry.path.startsWith('components/'), `${entry.path} 不在在用基准目录`).toBe(true)
     }
-    const archived = readdirSync(join(BASELINES, 'archive'))
-    expect(archived.length).toBeGreaterThan(0)
-    expect(archived.every((name) => name.endsWith('.tar.zst'))).toBe(true)
+    const archived = readdirSync(join(BASELINES, 'archive')).sort()
+    expect(archived).toEqual(['index.json'])
+    const archivedIndex = JSON.parse(
+      readFileSync(join(BASELINES, 'archive', 'index.json'), 'utf8'),
+    ) as {
+      packs: { file: string; sha256: string }[]
+      off_repo_dir: string
+    }
+    expect(archivedIndex.packs.length).toBeGreaterThan(0)
+    expect(archivedIndex.off_repo_dir.length).toBeGreaterThan(0)
+    for (const pack of archivedIndex.packs) {
+      expect(pack.file.endsWith('.tar.zst'), `${pack.file} 不是归档包`).toBe(true)
+      expect(pack.sha256).toMatch(/^[0-9a-f]{64}$/)
+      expect(
+        existsSync(join(BASELINES, 'archive', pack.file)),
+        `${pack.file} 已出库，不得回库`,
+      ).toBe(false)
+    }
   })
 
   it('确认清单由 manifest 生成，手改或重采后忘记重生成即判红', () => {

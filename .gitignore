@@ -16,3 +16,5 @@ tmp/
 .vitest/
 # TypeScript 增量编译缓存（--incremental，勿入库）
 *.tsbuildinfo
+# 历史视觉基线包体不入库（库内只留 archive/index.json；包体见 index 的 off_repo_dir）
+docs/visual_baselines/archive/*.tar.zst
