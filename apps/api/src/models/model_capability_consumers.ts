@@ -37,8 +37,8 @@ export const MODEL_CAPABILITY_CONSUMERS: Record<ModelCapabilityKey, string[]> = 
     'apps/api/src/agents/agents_validation.ts:362',
   ],
   supports_vision: [
-    'apps/api/src/kb/knowledge_bases_service.ts:783',
-    'apps/worker/src/kb_vision_caption.ts:78',
+    'apps/api/src/kb/knowledge_bases_service.ts:808',
+    'apps/worker/src/kb_vision_caption.ts:84',
   ],
   supports_streaming: [
     'apps/api/src/chat/chat.service.ts:2459',
