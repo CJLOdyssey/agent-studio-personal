@@ -16,7 +16,14 @@ interface KbCardProps {
 }
 
 /** 知识库卡片：3 列网格，右上「数据集」角标，页脚为资料数与相对时间。 */
-export function KbCard({ kb, selecting, selected, menuItems, onOpen, onToggleSelect }: KbCardProps) {
+export function KbCard({
+  kb,
+  selecting,
+  selected,
+  menuItems,
+  onOpen,
+  onToggleSelect,
+}: KbCardProps) {
   return (
     <article
       className={cn(styles.card, selected && styles.selected)}

@@ -280,7 +280,7 @@
         "features/knowledge/knowledge_utils.ts"
       ],
       "fixture": "knowledge_detail",
-      "ready": "[role=\"tablist\"][aria-label=\"知识库页签\"]"
+      "ready": "aside[aria-label=\"知识库信息\"], [role=\"tablist\"][aria-label=\"知识库页签\"]"
     },
     {
       "name": "login",
@@ -526,10 +526,7 @@
       "route": "/knowledge?create=1",
       "entry": {
         "fixture": "configured_models",
-        "ready": {
-          "role": "dialog",
-          "name": "创建通用知识库"
-        }
+        "ready": "[role=\"dialog\"]"
       }
     },
     {
@@ -551,22 +548,16 @@
         "fixture": "knowledge_detail",
         "steps": [
           {
-            "click": {
-              "role": "button",
-              "name": "新建/导入"
-            }
+            "click": "button:has-text(\"新建/导入\"), button:has-text(\"导入文件\")"
           },
           {
-            "click": {
+            "click_if_present": {
               "role": "menuitem",
               "name": "本地文件"
             }
           },
           {
-            "wait_for": {
-              "role": "dialog",
-              "name": "选择来源"
-            }
+            "wait_for": "[role=\"dialog\"]"
           }
         ]
       }

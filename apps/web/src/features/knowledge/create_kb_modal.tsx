@@ -1,6 +1,12 @@
 import { useId, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { kbApi, modelsApi, type KnowledgeBase, type Model, type Provider } from '../../api/endpoints'
+import {
+  kbApi,
+  modelsApi,
+  type KnowledgeBase,
+  type Model,
+  type Provider,
+} from '../../api/endpoints'
 import { Modal } from '../../components/ui/modal'
 import { Icon } from '../../components/ui/icon'
 import { ICON_SIZE } from '../../lib/icon_size'
@@ -60,7 +66,8 @@ export function CreateKbModal({ open, defaultFolderId, onClose, onCreated }: Pro
         ...(defaultFolderId ? { folder_id: defaultFolderId } : {}),
       }),
     onSuccess: (kb) => onCreated(kb),
-    onError: (err) => setError(kbFieldError(err, 'name') ?? kbErrorText(err, '创建失败，请稍后重试')),
+    onError: (err) =>
+      setError(kbFieldError(err, 'name') ?? kbErrorText(err, '创建失败，请稍后重试')),
   })
 
   const submit = () => {
@@ -76,10 +83,34 @@ export function CreateKbModal({ open, defaultFolderId, onClose, onCreated }: Pro
     mutation.mutate(embedId)
   }
 
-  const rows: Array<{ field: Field; label: string; required: boolean; tip: string; value: string }> = [
-    { field: 'embed', label: '索引模型', required: true, tip: '用于将资料转换为向量，支持语义检索', value: embedId },
-    { field: 'text', label: '文本理解模型', required: true, tip: '用于问答对提取与搜索测试', value: textId },
-    { field: 'image', label: '图片理解模型', required: false, tip: '用于解析资料中的图片内容（选填）', value: imageId },
+  const rows: Array<{
+    field: Field
+    label: string
+    required: boolean
+    tip: string
+    value: string
+  }> = [
+    {
+      field: 'embed',
+      label: '索引模型',
+      required: true,
+      tip: '用于将资料转换为向量，支持语义检索',
+      value: embedId,
+    },
+    {
+      field: 'text',
+      label: '文本理解模型',
+      required: true,
+      tip: '用于问答对提取与搜索测试',
+      value: textId,
+    },
+    {
+      field: 'image',
+      label: '图片理解模型',
+      required: false,
+      tip: '用于解析资料中的图片内容（选填）',
+      value: imageId,
+    },
   ]
 
   return (
@@ -116,7 +147,11 @@ export function CreateKbModal({ open, defaultFolderId, onClose, onCreated }: Pro
               className={styles.avatarBtn}
               title="点击更换头像"
               onClick={() =>
-                setAvatar(AVATARS[(AVATARS.indexOf(avatar as (typeof AVATARS)[number]) + 1) % AVATARS.length]!)
+                setAvatar(
+                  AVATARS[
+                    (AVATARS.indexOf(avatar as (typeof AVATARS)[number]) + 1) % AVATARS.length
+                  ]!,
+                )
               }
             >
               <Icon name={avatar as never} size={ICON_SIZE.lg} />
@@ -189,7 +224,11 @@ export function CreateKbModal({ open, defaultFolderId, onClose, onCreated }: Pro
             </div>
           </div>
         ))}
-        {error && <p className={styles.delWarn} style={{ color: 'var(--as-color-danger-text)' }}>{error}</p>}
+        {error && (
+          <p className={styles.delWarn} style={{ color: 'var(--as-color-danger-text)' }}>
+            {error}
+          </p>
+        )}
         <p className={styles.compliance}>
           请确保您上传到知识库的内容符合相关法律法规，不侵犯他人合法权益
         </p>

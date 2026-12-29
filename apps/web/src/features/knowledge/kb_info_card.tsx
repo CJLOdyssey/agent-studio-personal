@@ -13,12 +13,7 @@ interface Props {
   onQaPrompt: () => void
 }
 
-export function KbInfoCard({
-  kb,
-  modelNames,
-  onEdit,
-  onPickModel,
-}: Props) {
+export function KbInfoCard({ kb, modelNames, onEdit, onPickModel }: Props) {
   const rows: Array<{ field: ModelField; label: string; tip: string }> = [
     { field: 'embed', label: '索引模型', tip: '用于将资料转换为向量，支持语义检索' },
     { field: 'text', label: '文本理解模型', tip: '用于问答对提取与搜索测试' },

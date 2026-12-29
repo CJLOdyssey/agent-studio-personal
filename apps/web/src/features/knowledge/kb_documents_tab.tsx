@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { filesApi, kbApi, type KbDocFolder, type KbDocument, type KnowledgeBase } from '../../api/endpoints'
+import {
+  filesApi,
+  kbApi,
+  type KbDocFolder,
+  type KbDocument,
+  type KnowledgeBase,
+} from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
@@ -79,7 +85,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
     onReload()
   }
 
-  const currentFolder = folderId ? folders.find((f) => f.id === folderId) ?? null : null
+  const currentFolder = folderId ? (folders.find((f) => f.id === folderId) ?? null) : null
 
   const rows: Row[] = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -96,7 +102,8 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
       if (a.kind !== 'doc' || b.kind !== 'doc') return 0
       let cmp = 0
       if (sortKey === 'name') cmp = a.doc.name.localeCompare(b.doc.name, 'zh-CN')
-      else if (sortKey === 'createdAt') cmp = (a.doc.created_at ?? '').localeCompare(b.doc.created_at ?? '')
+      else if (sortKey === 'createdAt')
+        cmp = (a.doc.created_at ?? '').localeCompare(b.doc.created_at ?? '')
       else cmp = (a.doc.updated_at ?? '').localeCompare(b.doc.updated_at ?? '')
       return sortDir === 'asc' ? cmp : -cmp
     })
@@ -108,10 +115,13 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
   const selectedDocs = docs.filter((d) => selected[`d:${d.id}`])
   const allSelected = docKeys.length > 0 && selectedKeys.length === docKeys.length
   const errorCount = docs.filter((d) => docUiStatus(d.status) === 'error').length
-  const queueCount = docs.filter((d) => ['waiting', 'running'].includes(docUiStatus(d.status))).length
+  const queueCount = docs.filter((d) =>
+    ['waiting', 'running'].includes(docUiStatus(d.status)),
+  ).length
 
   const toggleDocEnabled = useMutation({
-    mutationFn: (doc: KbDocument) => kbApi.updateDocument(doc.id, { enabled: !(doc.enabled ?? true) }),
+    mutationFn: (doc: KbDocument) =>
+      kbApi.updateDocument(doc.id, { enabled: !(doc.enabled ?? true) }),
     onSuccess: () => {
       toast('已更新启用状态')
       invalidate()
@@ -518,7 +528,11 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
                       <td>
                         <button
                           type="button"
-                          className={cn(styles.status, styles[st.cls], st.cls !== 'ready' && styles.expandable)}
+                          className={cn(
+                            styles.status,
+                            styles[st.cls],
+                            st.cls !== 'ready' && styles.expandable,
+                          )}
                           onClick={(event) => {
                             event.stopPropagation()
                             if (st.cls === 'error') setModal({ type: 'errors' })
@@ -557,12 +571,20 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
       {(errorCount > 0 || queueCount > 0) && (
         <div className={styles.collFoot}>
           {errorCount > 0 && (
-            <button type="button" className={styles.collErrBtn} onClick={() => setModal({ type: 'errors' })}>
+            <button
+              type="button"
+              className={styles.collErrBtn}
+              onClick={() => setModal({ type: 'errors' })}
+            >
               训练异常（{errorCount}）
             </button>
           )}
           {queueCount > 0 && (
-            <button type="button" className={styles.btnDefault} onClick={() => setModal({ type: 'queue' })}>
+            <button
+              type="button"
+              className={styles.btnDefault}
+              onClick={() => setModal({ type: 'queue' })}
+            >
               排队情况（{queueCount}）
             </button>
           )}
@@ -636,7 +658,12 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
         <CustomTextDialog kbId={kb.id} onClose={() => setModal(null)} onDone={invalidate} />
       )}
       {modal?.type === 'template' && (
-        <TemplateImportDialog kbId={kb.id} mode={modal.mode} onClose={() => setModal(null)} onDone={invalidate} />
+        <TemplateImportDialog
+          kbId={kb.id}
+          mode={modal.mode}
+          onClose={() => setModal(null)}
+          onDone={invalidate}
+        />
       )}
       {modal?.type === 'rename' && modal.row.kind === 'doc' && (
         <KbRenameDialog

@@ -89,7 +89,11 @@ export function KbConfirmDialog({
       }
     >
       {children}
-      {error && <p className={styles.delWarn} style={{ color: 'var(--as-color-danger-text)' }}>{error}</p>}
+      {error && (
+        <p className={styles.delWarn} style={{ color: 'var(--as-color-danger-text)' }}>
+          {error}
+        </p>
+      )}
     </Modal>
   )
 }
@@ -571,9 +575,7 @@ export function TemplateImportDialog({
           <Icon name="upload" size={ICON_SIZE.xl} />
           <b>点击上传文件</b>
           <span>
-            {isTpl
-              ? '仅支持严格按照模板填写的 .csv, .xlsx 文件'
-              : '仅支持 .csv, .xlsx 文件'}
+            {isTpl ? '仅支持严格按照模板填写的 .csv, .xlsx 文件' : '仅支持 .csv, .xlsx 文件'}
           </span>
           <input
             type="file"
@@ -748,13 +750,7 @@ export function WebsiteConfigDialog({
   )
 }
 
-export function WebsiteSyncDialog({
-  kb,
-  onClose,
-}: {
-  kb: KnowledgeBase
-  onClose: () => void
-}) {
+export function WebsiteSyncDialog({ kb, onClose }: { kb: KnowledgeBase; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   return (
     <Modal
@@ -769,7 +765,13 @@ export function WebsiteSyncDialog({
           <button type="button" className={styles.btnDefault} onClick={onClose}>
             取消
           </button>
-          <button type="button" className={styles.btnPrimary} onClick={() => setError('当前版本暂未开放网站抓取同步，请先将网页内容整理为文件或自定义文本后导入')}>
+          <button
+            type="button"
+            className={styles.btnPrimary}
+            onClick={() =>
+              setError('当前版本暂未开放网站抓取同步，请先将网页内容整理为文件或自定义文本后导入')
+            }
+          >
             确认同步
           </button>
         </>
@@ -779,7 +781,11 @@ export function WebsiteSyncDialog({
       <p className={styles.delWarn}>
         系统将会拉取最新数据进行比较，如果内容有变化，将在当前集合内替换并重新训练分块（同步期间暂停分块编辑），请确认！
       </p>
-      {error && <p className={styles.delWarn} role="alert" style={{ color: 'var(--as-color-danger-text)' }}>{error}</p>}
+      {error && (
+        <p className={styles.delWarn} role="alert" style={{ color: 'var(--as-color-danger-text)' }}>
+          {error}
+        </p>
+      )}
     </Modal>
   )
 }
@@ -798,21 +804,33 @@ export function PickModelDialog({
   onClose: () => void
   onPick: (modelId: string) => void
 }) {
-  const modelsQuery = useQuery({ queryKey: ['kb', 'models'], queryFn: () => modelsApi.listModels() })
+  const modelsQuery = useQuery({
+    queryKey: ['kb', 'models'],
+    queryFn: () => modelsApi.listModels(),
+  })
   const providersQuery = useQuery({
     queryKey: ['kb', 'providers'],
     queryFn: () => modelsApi.listProviders(),
   })
   const models: Model[] = modelsQuery.data?.items ?? []
   const providers: Provider[] = providersQuery.data?.items ?? []
-  const usable = useMemo(() => models.filter((m) => isUsableModel(m, providers)), [models, providers])
+  const usable = useMemo(
+    () => models.filter((m) => isUsableModel(m, providers)),
+    [models, providers],
+  )
   const options = useMemo(() => {
     if (field === 'embed') return usable.filter((m) => m.type === 'embedding')
     if (field === 'text') return usable.filter((m) => m.type === 'chat')
     return usable.filter((m) => m.type === 'chat' && supportsVision(m))
   }, [usable, field])
-  const current = field === 'embed' ? kb.embedding_model_id : field === 'text' ? kb.agent_model_id : kb.vlm_model_id
-  const title = field === 'embed' ? '选择索引模型' : field === 'text' ? '选择文本理解模型' : '选择图片理解模型'
+  const current =
+    field === 'embed'
+      ? kb.embedding_model_id
+      : field === 'text'
+        ? kb.agent_model_id
+        : kb.vlm_model_id
+  const title =
+    field === 'embed' ? '选择索引模型' : field === 'text' ? '选择文本理解模型' : '选择图片理解模型'
   return (
     <Modal
       mobileStyle="dialog"
@@ -1012,7 +1030,12 @@ export function TrainingStateDialog({
   const queued = st === 'waiting'
   const running = st === 'running'
   const err = st === 'error'
-  const stepRow = (title: string, state: 'done' | 'waiting' | 'running' | 'error', desc: string, tag: string) => (
+  const stepRow = (
+    title: string,
+    state: 'done' | 'waiting' | 'running' | 'error',
+    desc: string,
+    tag: string,
+  ) => (
     <div className={styles.stepRow}>
       <span className={cn(styles.stepIco, state !== 'waiting' && styles[state])}>
         {state === 'running' ? (

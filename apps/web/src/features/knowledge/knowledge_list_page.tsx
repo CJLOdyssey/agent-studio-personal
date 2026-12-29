@@ -16,7 +16,8 @@ import { FolderDialog } from './folder_dialog'
 import { KbMoveDialog } from './kb_move_dialog'
 import { BatchDeleteKbDialog, DeleteFolderDialog, DeleteKbDialog } from './kb_dialogs'
 
-type SortKey = 'updated_desc' | 'updated_asc' | 'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'
+type SortKey =
+  'updated_desc' | 'updated_asc' | 'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'
 
 const SORT_LABELS: Record<SortKey, string> = {
   updated_desc: '最近修改',
@@ -28,8 +29,7 @@ const SORT_LABELS: Record<SortKey, string> = {
 }
 
 type Card =
-  | { kind: 'folder'; folder: KBFolder; kbCount: number }
-  | { kind: 'kb'; kb: KnowledgeBase }
+  { kind: 'folder'; folder: KBFolder; kbCount: number } | { kind: 'kb'; kb: KnowledgeBase }
 
 export function KnowledgeListPage() {
   const navigate = useNavigate()
@@ -60,7 +60,7 @@ export function KnowledgeListPage() {
   })
   const allKbs = useMemo(() => listQuery.data?.items ?? [], [listQuery.data])
   const folders = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
-  const activeFolder = folderId ? folders.find((f) => f.id === folderId) ?? null : null
+  const activeFolder = folderId ? (folders.find((f) => f.id === folderId) ?? null) : null
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['kb', 'folders'] })
@@ -94,19 +94,19 @@ export function KnowledgeListPage() {
       const at =
         a.kind === 'folder'
           ? created
-            ? a.folder.created_at ?? ''
-            : a.folder.created_at ?? ''
+            ? (a.folder.created_at ?? '')
+            : (a.folder.created_at ?? '')
           : created
-            ? a.kb.created_at ?? ''
-            : a.kb.updated_at ?? ''
+            ? (a.kb.created_at ?? '')
+            : (a.kb.updated_at ?? '')
       const bt =
         b.kind === 'folder'
           ? created
-            ? b.folder.created_at ?? ''
-            : b.folder.created_at ?? ''
+            ? (b.folder.created_at ?? '')
+            : (b.folder.created_at ?? '')
           : created
-            ? b.kb.created_at ?? ''
-            : b.kb.updated_at ?? ''
+            ? (b.kb.created_at ?? '')
+            : (b.kb.updated_at ?? '')
       return at.localeCompare(bt) * dir
     })
     return list
@@ -301,9 +301,7 @@ export function KnowledgeListPage() {
               <div className={styles.kbEmpty}>
                 <Icon name="inbox" size={ICON_SIZE.xl} />
                 <b>{query ? '没有找到匹配的知识库' : '还没有知识库'}</b>
-                <span>
-                  {query ? '换个关键词试试' : '点击右上角「新建」创建第一个知识库'}
-                </span>
+                <span>{query ? '换个关键词试试' : '点击右上角「新建」创建第一个知识库'}</span>
               </div>
             ) : (
               cards.map((card) =>

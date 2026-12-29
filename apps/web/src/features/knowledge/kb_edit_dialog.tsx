@@ -19,10 +19,10 @@ export function KbEditDialog({ kb, onClose, onSaved }: Props) {
   const [description, setDescription] = useState(kb?.description ?? '')
   const [error, setError] = useState<string | null>(null)
   const mutation = useMutation({
-    mutationFn: () =>
-      kbApi.update(kb!.id, { name: name.trim(), description: description.trim() }),
+    mutationFn: () => kbApi.update(kb!.id, { name: name.trim(), description: description.trim() }),
     onSuccess: (updated) => onSaved(updated as KnowledgeBase),
-    onError: (err) => setError(kbFieldError(err, 'name') ?? kbErrorText(err, '保存失败，请稍后重试')),
+    onError: (err) =>
+      setError(kbFieldError(err, 'name') ?? kbErrorText(err, '保存失败，请稍后重试')),
   })
   if (!kb) return null
   return (

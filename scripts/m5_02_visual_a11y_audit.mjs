@@ -679,11 +679,9 @@ function scenarios() {
       waitText: '产品知识库',
       modal: true,
       prepare: async (page) => {
-        await page
-          .getByRole('button', { name: /新建知识库/ })
-          .first()
-          .click()
-        await page.getByRole('dialog', { name: '创建知识库' }).waitFor()
+        await page.getByRole('button', { name: '新建', exact: true }).first().click()
+        await page.getByRole('menuitem', { name: '新建知识库' }).click()
+        await page.getByRole('dialog', { name: '创建通用知识库' }).waitFor()
       },
     },
     {

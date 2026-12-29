@@ -175,7 +175,6 @@ export function searchModeShortLabel(mode: string | undefined): string {
   return '混合'
 }
 
-
 export function relTime(iso: string | null | undefined): string {
   if (!iso) return '刚刚'
   const t = Date.parse(iso)

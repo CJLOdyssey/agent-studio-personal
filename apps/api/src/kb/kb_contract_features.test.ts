@@ -18,7 +18,9 @@ describe('blank document creation', () => {
     expect(blankDocumentSchema.safeParse({ content: '一段文本' }).success).toBe(true)
     expect(blankDocumentSchema.safeParse({ name: '空白资料', content: '内容' }).success).toBe(true)
     expect(blankDocumentSchema.safeParse({ content: '' }).success).toBe(false)
-    expect(blankDocumentSchema.safeParse({ content: 'x'.repeat(BLANK_DOCUMENT_MAX_CHARS + 1) }).success).toBe(false)
+    expect(
+      blankDocumentSchema.safeParse({ content: 'x'.repeat(BLANK_DOCUMENT_MAX_CHARS + 1) }).success,
+    ).toBe(false)
     expect(blankDocumentSchema.safeParse({ content: 'ok', extra: 1 }).success).toBe(false)
   })
 
@@ -52,7 +54,9 @@ describe('template import file validation', () => {
 })
 
 function openapiKbRoutes(): Set<string> {
-  const spec = parse(readFileSync(fileURLToPath(new URL('../../../../docs/openapi.yaml', import.meta.url)), 'utf8')) as {
+  const spec = parse(
+    readFileSync(fileURLToPath(new URL('../../../../docs/openapi.yaml', import.meta.url)), 'utf8'),
+  ) as {
     paths: Record<string, Record<string, unknown>>
   }
   const out = new Set<string>()
@@ -94,7 +98,10 @@ describe('knowledge base contract ↔ route bidirectional guard', () => {
   })
 
   it('documents the new paths in docs/api_contract.md as well', () => {
-    const md = readFileSync(fileURLToPath(new URL('../../../../docs/api_contract.md', import.meta.url)), 'utf8')
+    const md = readFileSync(
+      fileURLToPath(new URL('../../../../docs/api_contract.md', import.meta.url)),
+      'utf8',
+    )
     for (const path of [
       '/knowledge-bases/{id}/documents/bulk-import',
       '/knowledge-bases/{id}/doc-folders',

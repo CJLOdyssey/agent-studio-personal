@@ -145,7 +145,8 @@ const updateDocumentSchema = z
   })
   .strict()
   .refine(
-    (value) => value.name !== undefined || value.enabled !== undefined || value.folder_id !== undefined,
+    (value) =>
+      value.name !== undefined || value.enabled !== undefined || value.folder_id !== undefined,
     { message: '至少提供一个可更新字段' },
   )
 
@@ -1675,11 +1676,11 @@ export class KnowledgeBasesService {
         userId,
         category: '知识库与资源',
         action:
-        variant === 'bulk_import'
-          ? 'kb.document.bulk_import'
-          : variant === 'csv_import'
-            ? 'kb.document.import_csv'
-            : 'kb.document.create',
+          variant === 'bulk_import'
+            ? 'kb.document.bulk_import'
+            : variant === 'csv_import'
+              ? 'kb.document.import_csv'
+              : 'kb.document.create',
         result: 'success',
         requestId: context.requestId,
         target: result.document.name,
@@ -3277,10 +3278,7 @@ export class KnowledgeBasesService {
     return mapDocument(row)
   }
 
-  async listDocumentFolders(
-    userId: string,
-    kbId: string,
-  ): Promise<{ items: KbDocFolderView[] }> {
+  async listDocumentFolders(userId: string, kbId: string): Promise<{ items: KbDocFolderView[] }> {
     if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
     const rows = await this.withUserContext(userId, async (client) => {
       const kb = await client.query(
@@ -3434,7 +3432,11 @@ export class KnowledgeBasesService {
       target: deleted.name,
       ip: context.ip,
       userAgent: context.userAgent,
-      metadata: { folder_id: folderId, kb_id: deleted.kbId, moved_doc_count: deleted.movedDocCount },
+      metadata: {
+        folder_id: folderId,
+        kb_id: deleted.kbId,
+        moved_doc_count: deleted.movedDocCount,
+      },
     })
   }
 }

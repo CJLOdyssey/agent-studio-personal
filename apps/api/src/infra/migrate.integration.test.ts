@@ -64,6 +64,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       '0021_auth_password.sql',
       '0022_kb_document_parse_meta.sql',
       '0023_resource_versions.sql',
+      '0024_kb_doc_folders.sql',
     ])
     expect(first.skipped).toEqual([])
 
@@ -84,6 +85,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
       'files',
       'integration_credentials',
       'kb_chunks',
+      'kb_doc_folders',
       'kb_document_staging',
       'kb_documents',
       'kb_folders',
@@ -164,12 +166,13 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0021_auth_password.sql',
         '0022_kb_document_parse_meta.sql',
         '0023_resource_versions.sql',
+        '0024_kb_doc_folders.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
       'SELECT count(*)::text AS total FROM schema_migrations',
     )
-    expect(count.rows[0]?.total).toBe('23')
+    expect(count.rows[0]?.total).toBe('24')
   }, 30_000)
 
   it('backfills existing prompt versions and agent bindings when resource versioning is applied', async () => {
@@ -274,7 +277,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(23)
+      expect(initial.applied).toHaveLength(24)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

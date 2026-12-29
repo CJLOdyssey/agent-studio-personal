@@ -118,112 +118,117 @@ export function SearchConfigModal({
             </div>
           </div>
           <div className={styles.configPanel}>
-          {tab === 'mode' && (
-            <div>
-              {MODES.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  className={cn(styles.radioCard, mode === item.value && styles.active)}
-                  onClick={() => setMode(item.value)}
-                >
-                  <span className={styles.radioDot} />
-                  <span>
-                    <b>{item.label}</b>
-                    <small>{item.desc}</small>
-                  </span>
-                </button>
-              ))}
-              <div className={styles.switchRow}>
-                <div className={styles.switchText}>
-                  <strong>
-                    结果重排
-                    <span className={styles.tip} title="使用重排模型对召回结果重新排序，提升结果准确度">
-                      {' '}
+            {tab === 'mode' && (
+              <div>
+                {MODES.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    className={cn(styles.radioCard, mode === item.value && styles.active)}
+                    onClick={() => setMode(item.value)}
+                  >
+                    <span className={styles.radioDot} />
+                    <span>
+                      <b>{item.label}</b>
+                      <small>{item.desc}</small>
+                    </span>
+                  </button>
+                ))}
+                <div className={styles.switchRow}>
+                  <div className={styles.switchText}>
+                    <strong>
+                      结果重排
+                      <span
+                        className={styles.tip}
+                        title="使用重排模型对召回结果重新排序，提升结果准确度"
+                      >
+                        {' '}
+                        <Icon name="info" size={ICON_SIZE.xs} />
+                      </span>
+                    </strong>
+                    <small>使用重排模型对检索结果进行二次排序</small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={rerank}
+                    aria-label="结果重排"
+                    className={cn(styles.toggle, rerank && styles.on)}
+                    onClick={() => setRerank(!rerank)}
+                  />
+                </div>
+              </div>
+            )}
+            {tab === 'filter' && (
+              <div style={{ paddingTop: 12 }}>
+                <div className={styles.rangeRow}>
+                  <span className={styles.rangeLbl}>
+                    引用上限
+                    <span className={styles.tip} title="最多返回的相关分块数量">
                       <Icon name="info" size={ICON_SIZE.xs} />
                     </span>
-                  </strong>
-                  <small>使用重排模型对检索结果进行二次排序</small>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={20}
+                    step={1}
+                    value={limit}
+                    aria-label="引用上限"
+                    onChange={(event) => setLimit(Number(event.target.value))}
+                  />
+                  <input
+                    className={styles.rangeNum}
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={limit}
+                    aria-label="引用上限数值"
+                    onChange={(event) =>
+                      setLimit(Math.min(20, Math.max(1, Number(event.target.value) || 1)))
+                    }
+                  />
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={rerank}
-                  aria-label="结果重排"
-                  className={cn(styles.toggle, rerank && styles.on)}
-                  onClick={() => setRerank(!rerank)}
-                />
-              </div>
-            </div>
-          )}
-          {tab === 'filter' && (
-            <div style={{ paddingTop: 12 }}>
-              <div className={styles.rangeRow}>
-                <span className={styles.rangeLbl}>
-                  引用上限
-                  <span className={styles.tip} title="最多返回的相关分块数量">
-                    <Icon name="info" size={ICON_SIZE.xs} />
+                <div className={styles.rangeRow}>
+                  <span className={styles.rangeLbl}>
+                    最低相关度
+                    <span className={styles.tip} title="低于该相关度的结果将被过滤">
+                      <Icon name="info" size={ICON_SIZE.xs} />
+                    </span>
                   </span>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={20}
-                  step={1}
-                  value={limit}
-                  aria-label="引用上限"
-                  onChange={(event) => setLimit(Number(event.target.value))}
-                />
-                <input
-                  className={styles.rangeNum}
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={limit}
-                  aria-label="引用上限数值"
-                  onChange={(event) => setLimit(Math.min(20, Math.max(1, Number(event.target.value) || 1)))}
-                />
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={similarity}
+                    aria-label="最低相关度"
+                    onChange={(event) => setSimilarity(Number(event.target.value))}
+                  />
+                  <input
+                    className={styles.rangeNum}
+                    type="number"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={similarity}
+                    aria-label="最低相关度数值"
+                    onChange={(event) =>
+                      setSimilarity(Math.min(1, Math.max(0, Number(event.target.value) || 0)))
+                    }
+                  />
+                </div>
+                <p className={styles.nosimTip}>
+                  低于最低相关度的检索结果将被过滤；引用上限控制单次检索最多返回的分块数量。
+                </p>
               </div>
-              <div className={styles.rangeRow}>
-                <span className={styles.rangeLbl}>
-                  最低相关度
-                  <span className={styles.tip} title="低于该相关度的结果将被过滤">
-                    <Icon name="info" size={ICON_SIZE.xs} />
-                  </span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={similarity}
-                  aria-label="最低相关度"
-                  onChange={(event) => setSimilarity(Number(event.target.value))}
-                />
-                <input
-                  className={styles.rangeNum}
-                  type="number"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={similarity}
-                  aria-label="最低相关度数值"
-                  onChange={(event) =>
-                    setSimilarity(Math.min(1, Math.max(0, Number(event.target.value) || 0)))
-                  }
-                />
+            )}
+            {tab === 'optimize' && (
+              <div className={styles.nosimTip} style={{ paddingTop: 12 }}>
+                问题优化配置暂未开放，当前版本仅支持在知识库级别通过自定义提示词调整问答对提取规则。
               </div>
-              <p className={styles.nosimTip}>
-                低于最低相关度的检索结果将被过滤；引用上限控制单次检索最多返回的分块数量。
-              </p>
-            </div>
-          )}
-          {tab === 'optimize' && (
-            <div className={styles.nosimTip} style={{ paddingTop: 12 }}>
-              问题优化配置暂未开放，当前版本仅支持在知识库级别通过自定义提示词调整问答对提取规则。
-            </div>
-          )}
-          {error && <p className={styles.delWarn}>{error}</p>}
+            )}
+            {error && <p className={styles.delWarn}>{error}</p>}
           </div>
         </div>
       )}

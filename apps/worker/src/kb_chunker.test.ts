@@ -144,7 +144,11 @@ describe('chunkXlsxQaRows', () => {
     const chunks = chunkXlsxQaRows(text)
     expect(chunks).toHaveLength(2)
     expect(chunks[0]?.content).toBe('如何退款?\n联系客服申请。')
-    expect(chunks[0]?.metadata).toMatchObject({ row: 2, qa_question: '如何退款?', source: '帮助中心' })
+    expect(chunks[0]?.metadata).toMatchObject({
+      row: 2,
+      qa_question: '如何退款?',
+      source: '帮助中心',
+    })
     expect(chunks[1]?.content).toBe('多久到账?\n1-3 个工作日')
   })
 

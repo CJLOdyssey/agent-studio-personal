@@ -108,11 +108,20 @@ export function SearchTestPanel({
             }}
           />
         </div>
-        <button type="button" className={styles.testRun} disabled={loading || !query.trim()} onClick={() => void run()}>
+        <button
+          type="button"
+          className={styles.testRun}
+          disabled={loading || !query.trim()}
+          onClick={() => void run()}
+        >
           {loading ? <span className={styles.spinner} /> : <Icon name="play" size={ICON_SIZE.sm} />}
           <span>{loading ? '测试中…' : '测试'}</span>
         </button>
-        {error && <div className={cn(styles.stateText, styles.errorBox)} role="alert">{error}</div>}
+        {error && (
+          <div className={cn(styles.stateText, styles.errorBox)} role="alert">
+            {error}
+          </div>
+        )}
         <div className={styles.testHistoryTitle}>测试历史</div>
         <div className={styles.testHistory}>
           {historyQuery.isLoading ? (
@@ -126,7 +135,10 @@ export function SearchTestPanel({
               <button
                 key={entry.id}
                 type="button"
-                className={cn(styles.historyItem, testedQuery === entry.query && result && styles.active)}
+                className={cn(
+                  styles.historyItem,
+                  testedQuery === entry.query && result && styles.active,
+                )}
                 onClick={() => void run(entry.query)}
               >
                 <span className={styles.hq}>{entry.query}</span>

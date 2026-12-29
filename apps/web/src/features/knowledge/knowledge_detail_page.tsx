@@ -14,12 +14,7 @@ import { KbDocumentsTab } from './kb_documents_tab'
 import { SearchTestPanel } from './search_test_panel'
 import { SearchConfigModal } from './search_config_modal'
 import { KbEditDialog } from './kb_edit_dialog'
-import {
-  EmbedConfirmDialog,
-  PickModelDialog,
-  QaPromptDialog,
-  type ModelField,
-} from './kb_dialogs'
+import { EmbedConfirmDialog, PickModelDialog, QaPromptDialog, type ModelField } from './kb_dialogs'
 
 export function KnowledgeDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -58,7 +53,9 @@ export function KnowledgeDetailPage() {
     queryFn: () => kbApi.listDocuments(id!, { limit: 100 }),
     enabled: Boolean(id && kb),
     refetchInterval: (query) =>
-      (query.state.data?.items ?? []).some((d) => d.status === 'pending' || d.status === 'processing')
+      (query.state.data?.items ?? []).some(
+        (d) => d.status === 'pending' || d.status === 'processing',
+      )
         ? 2500
         : false,
   })
@@ -72,12 +69,15 @@ export function KnowledgeDetailPage() {
     queryFn: () => kbApi.getSearchConfig(id!),
     enabled: Boolean(id && kb),
   })
-  const modelsQuery = useQuery({ queryKey: ['kb', 'models'], queryFn: () => modelsApi.listModels() })
+  const modelsQuery = useQuery({
+    queryKey: ['kb', 'models'],
+    queryFn: () => modelsApi.listModels(),
+  })
 
   const modelNames = useMemo(() => {
     const models = modelsQuery.data?.items ?? []
     const byId = (mid: string | null | undefined) =>
-      mid ? models.find((m) => m.id === mid)?.name ?? mid : null
+      mid ? (models.find((m) => m.id === mid)?.name ?? mid) : null
     return {
       embed: byId(kb?.embedding_model_id),
       text: byId(kb?.agent_model_id),
@@ -101,7 +101,8 @@ export function KnowledgeDetailPage() {
   })
 
   const reindex = useMutation({
-    mutationFn: (modelId: string) => kbApi.reindex(id!, { embedding_model_id: modelId, confirm: true }),
+    mutationFn: (modelId: string) =>
+      kbApi.reindex(id!, { embedding_model_id: modelId, confirm: true }),
     onSuccess: () => {
       toast('已提交重新索引，请等待索引完成')
       invalidateKb()
@@ -148,12 +149,24 @@ export function KnowledgeDetailPage() {
         <div className={styles.stateBox} role="alert">
           <Icon name={notFound ? 'lock' : 'warning'} size={ICON_SIZE.xl} />
           <b>{notFound ? '知识库不存在或无权访问' : '知识库加载失败'}</b>
-          <span>{notFound ? '请确认链接是否正确，或联系知识库管理员。' : kbErrorText(kbQuery.error, '请稍后重试')}</span>
-          <button type="button" className={styles.btnDefault} onClick={() => navigate('/knowledge')}>
+          <span>
+            {notFound
+              ? '请确认链接是否正确，或联系知识库管理员。'
+              : kbErrorText(kbQuery.error, '请稍后重试')}
+          </span>
+          <button
+            type="button"
+            className={styles.btnDefault}
+            onClick={() => navigate('/knowledge')}
+          >
             返回知识库
           </button>
           {!notFound && (
-            <button type="button" className={styles.btnPrimary} onClick={() => void kbQuery.refetch()}>
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              onClick={() => void kbQuery.refetch()}
+            >
               重试
             </button>
           )}
@@ -189,7 +202,8 @@ export function KnowledgeDetailPage() {
       )
     }
     if (modal?.type === 'embedConfirm') {
-      const target = modelsQuery.data?.items.find((m) => m.id === modal.modelId)?.name ?? modal.modelId
+      const target =
+        modelsQuery.data?.items.find((m) => m.id === modal.modelId)?.name ?? modal.modelId
       return (
         <EmbedConfirmDialog
           oldName={modelNames.embed || '未配置'}
@@ -211,7 +225,11 @@ export function KnowledgeDetailPage() {
           <div className={styles.nav}>
             <div className={styles.navLeft}>
               <span className={styles.crumb}>
-                <button type="button" className={styles.crumbBtn} onClick={() => navigate('/knowledge')}>
+                <button
+                  type="button"
+                  className={styles.crumbBtn}
+                  onClick={() => navigate('/knowledge')}
+                >
                   知识库
                 </button>
                 <span className={styles.crumbSep}>

@@ -45,7 +45,8 @@ export type KbJob = components['schemas']['Job']
 export type KbReindexBody = operations['POST /knowledge-bases/{id}/reindex']['body']
 export type KbReindexResponse = KnowledgeBase | KbJob
 export type KbBlankDocumentBody = operations['POST /knowledge-bases/{id}/documents/blank']['body']
-export type KbBulkImportBody = operations['POST /knowledge-bases/{id}/documents/bulk-import']['body']
+export type KbBulkImportBody =
+  operations['POST /knowledge-bases/{id}/documents/bulk-import']['body']
 export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/documents']['body']
 export type SearchConfig = components['schemas']['SearchConfig']
 export type SearchConfigUpdate = components['schemas']['SearchConfigUpdate']

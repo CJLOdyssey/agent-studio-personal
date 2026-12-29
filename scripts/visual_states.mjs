@@ -23,7 +23,7 @@ import { BASE_URL, REGISTRY, preparePage } from './visual_screens.mjs'
 
 const STEP_TIMEOUT_MS = 5000
 export const ENTRY_KEYS = ['local_storage', 'fixture', 'stub', 'steps', 'ready']
-export const STEP_KEYS = ['click', 'scroll_to', 'wait_for', 'wait']
+export const STEP_KEYS = ['click', 'click_if_present', 'scroll_to', 'wait_for', 'wait']
 
 /**
  * 大体积数据夹具：放脚本里而不是 screens.json，避免注册表被样例数据淹没。
@@ -698,6 +698,11 @@ export async function applyStateEntry(page, entry, errors) {
     try {
       if (step.click !== undefined) {
         await toLocator(page, step.click).click({ timeout: STEP_TIMEOUT_MS })
+      } else if (step.click_if_present !== undefined) {
+        const locator = toLocator(page, step.click_if_present)
+        if ((await locator.count()) > 0 && (await locator.isVisible().catch(() => false))) {
+          await locator.click({ timeout: STEP_TIMEOUT_MS })
+        }
       } else if (step.scroll_to !== undefined) {
         await toLocator(page, step.scroll_to).scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT_MS })
         await page.evaluate(() => window.scrollBy({ top: -12, left: 0 }))

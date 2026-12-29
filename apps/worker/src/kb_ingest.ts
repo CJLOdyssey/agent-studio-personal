@@ -833,7 +833,10 @@ export async function processKbIngestJob(input: {
         throw new IngestFailure('PARSE_EMPTY_TEXT', '空白文档内容为空', true)
       }
       extension = 'txt'
-      parsed = { text: staged.extracted_text, metadata: { parser: 'blank', parser_version: '1.0.0' } }
+      parsed = {
+        text: staged.extracted_text,
+        metadata: { parser: 'blank', parser_version: '1.0.0' },
+      }
       await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
     } else {
       if (!doc.file_id) {

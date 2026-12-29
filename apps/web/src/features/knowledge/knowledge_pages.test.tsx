@@ -98,7 +98,12 @@ const productFolder: KBFolder = {
   created_at: '2026-12-21T08:00:00.000Z',
 }
 
-const docFolder: KbDocFolder = { id: 'df-1', name: '合同', doc_count: 0, created_at: '2026-12-21T08:00:00.000Z' }
+const docFolder: KbDocFolder = {
+  id: 'df-1',
+  name: '合同',
+  doc_count: 0,
+  created_at: '2026-12-21T08:00:00.000Z',
+}
 
 const indexedDoc: KbDocument = {
   id: 'doc-1',
@@ -205,7 +210,10 @@ describe('KnowledgeListPage', () => {
     await screen.findByText('产品手册')
     await user.click(screen.getByRole('button', { name: '批量管理' }))
     await user.click(screen.getByRole('checkbox', { name: '选择知识库 产品手册' }))
-    expect(screen.getByRole('checkbox', { name: '选择知识库 产品手册' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: '选择知识库 产品手册' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     await user.click(screen.getByRole('button', { name: /批量删除/ }))
     expect(await screen.findByText(/确定要删除选中的 1 个知识库/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '删除' }))
@@ -253,7 +261,9 @@ describe('KnowledgeListPage', () => {
     await user.click(screen.getByRole('menuitem', { name: /新建文件夹/ }))
     await user.type(await screen.findByLabelText('文件夹名称'), '新目录')
     await user.click(screen.getByRole('button', { name: '确认' }))
-    await waitFor(() => expect(createFolder).toHaveBeenCalledWith({ name: '新目录', description: null }))
+    await waitFor(() =>
+      expect(createFolder).toHaveBeenCalledWith({ name: '新目录', description: null }),
+    )
   })
 })
 
@@ -301,7 +311,16 @@ describe('KnowledgeDetailPage', () => {
   it('renders search tab and runs a search test', async () => {
     searchTest.mockResolvedValue({
       duration_ms: 42,
-      items: [{ chunk_id: 'c1', doc_id: 'doc-1', doc_name: '退款政策.md', seq: 0, score: 0.9, content: '退款申请需在 7 天内提交' }],
+      items: [
+        {
+          chunk_id: 'c1',
+          doc_id: 'doc-1',
+          doc_name: '退款政策.md',
+          seq: 0,
+          score: 0.9,
+          content: '退款申请需在 7 天内提交',
+        },
+      ],
     })
     const user = userEvent.setup()
     renderAt('/knowledge/kb-1?tab=search')
@@ -382,6 +401,8 @@ describe('KnowledgeDetailPage', () => {
     await user.clear(input)
     await user.type(input, '新退款政策.md')
     await user.click(screen.getByRole('button', { name: '保存' }))
-    await waitFor(() => expect(updateDocument).toHaveBeenCalledWith('doc-1', { name: '新退款政策.md' }))
+    await waitFor(() =>
+      expect(updateDocument).toHaveBeenCalledWith('doc-1', { name: '新退款政策.md' }),
+    )
   })
 })
