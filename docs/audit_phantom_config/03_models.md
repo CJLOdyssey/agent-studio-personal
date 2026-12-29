@@ -6,6 +6,7 @@
 **代码**：`apps/web/src/features/models/*`、`apps/api/src/models/*`、`packages/contracts/src/models.ts`
 
 **复现命令**：
+
 ```bash
 grep -rn "context_window" apps packages --include=*.ts --include=*.tsx | grep -v '\.test\.'
 grep -rn "supports_streaming" apps packages --include=*.ts --include=*.tsx | grep -v '\.test\.'
@@ -18,31 +19,31 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 
 ### A. 供应商（5 项真实）
 
-| 字段 | ① 请求体 | ② 落库 | ③ 业务读取 | 判定 |
-|---|---|---|---|---|
-| `vendor_option`（厂商） | 有 | `providers` | `runtimeBaseUrl`（`apps/api/src/models/provider_models.service.ts:319`）与 `PROVIDER_BY_VENDOR` 决定地址与鉴权形态 | 真实 |
-| `base_url`（自定义地址） | 有 | 同上 | `runtimeBaseUrl` 覆盖厂商默认（同 `:319`，调用点 `:626/949`，另有 `:1102/1139/1213/1535`），出站前经 `outbound_url` 做 SSRF 校验 | 真实 |
-| `alias`（别名） | 有 | 同上 | 展示层 | 真实（纯展示） |
-| `api_key` | 有 | 信封加密（`credential_ciphertext/iv/tag/dek` 等） | chat / kb / worker 出站前解密注入 | 真实 |
-| `key_status`（active/invalid/disabled） | 有 | 同上 | 校验模型可用性时先判 `key_status !== 'active'` 即拒（`apps/api/src/kb/knowledge_bases_service.ts:665-672` 同类判定；对话侧 `resolveChatModel` 同源） | 真实 |
+| 字段                                    | ① 请求体 | ② 落库                                            | ③ 业务读取                                                                                                                                           | 判定           |
+| --------------------------------------- | -------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `vendor_option`（厂商）                 | 有       | `providers`                                       | `runtimeBaseUrl`（`apps/api/src/models/provider_models.service.ts:320-322`）与 `PROVIDER_BY_VENDOR` 决定地址与鉴权形态                               | 真实           |
+| `base_url`（自定义地址）                | 有       | 同上                                              | `runtimeBaseUrl` 覆盖厂商默认（同 `:320-322`，调用点 `:628/951`，另有 `:1104/1141/1215/1537`），出站前经 `outbound_url` 做 SSRF 校验                 | 真实           |
+| `alias`（别名）                         | 有       | 同上                                              | 展示层                                                                                                                                               | 真实（纯展示） |
+| `api_key`                               | 有       | 信封加密（`credential_ciphertext/iv/tag/dek` 等） | chat / kb / worker 出站前解密注入                                                                                                                    | 真实           |
+| `key_status`（active/invalid/disabled） | 有       | 同上                                              | 校验模型可用性时先判 `key_status !== 'active'` 即拒（`apps/api/src/kb/knowledge_bases_service.ts:918-925` 同类判定；对话侧 `resolveChatModel` 同源） | 真实           |
 
 ### B. 模型与能力声明（`capabilities`）
 
-| 字段 | 界面 | 读取点 | 判定 |
-|---|---|---|---|
-| `name` / `model_key` / `type` | 添加模型 | 出站 `model` 字段；`type` 决定可绑定场景（chat/embedding/rerank） | 真实 |
-| `status`（enabled/disabled） | 模型卡开关 | 选择器与网关过滤（`apps/api/src/kb/knowledge_bases_service.ts:665-672`） | 真实 |
-| `max_output_tokens` | 能力折叠区 | `apps/api/src/chat/chat.service.ts:1597-1607` 作为 `max_tokens` 上限裁剪 | 真实 |
-| `supports_tools` | 同上 | `apps/api/src/tools/tool_loop_runtime.ts:485`、`apps/api/src/agents/agents_service.ts:404` 双向拦截 | 真实 |
-| `supports_temperature` / `temperature_min/max/step` | 同上 | `apps/api/src/chat/chat.service.ts:1590-1596`（仅 `supports_temperature` 为真才透传）+ 前端范围提示 | 真实 |
-| `supports_vision` | 同上 | 「图片理解模型」下拉的 SQL 过滤（`apps/api/src/kb/knowledge_bases_service.ts:659`）；但下游 VLM 链路未实现（01 的 01-2） | 真实（声明有效，链路已判死） |
-| `embedding_dim` | 添加嵌入模型 | `apps/worker/src/kb_embedding.ts:137-156` 校验并作为向量维度；写入 `kb_chunks.embedding_dim`（`apps/worker/src/kb_ingest.ts:455-460`）；检索按维度过滤（`apps/api/src/kb/kb_retrieval.ts:230/278`） | 真实 |
-| `reasoning_levels` | 能力折叠区 | 只作为智能体档位选项来源，不驱动请求 | 半真实（见 02 的 02-1） |
-| `context_window` | 能力折叠区「上下文长度」 | `apps/api/src/chat/context_budget.ts:26` 读窗口 → `trimHistoryForContext` 从最旧裁剪历史、`meta.history_trimmed` 与 `run_step:context_trim` 上报；另 `apps/worker/src/kb_qa_extract.ts:202` 用于问答对分片 | 真实（本批接线，原弱假 03-1） |
-| `supports_streaming` | 能力折叠区「支持流式」三态 | `apps/api/src/chat/chat.service.ts:2291` 取值 → `apps/api/src/models/provider_adapter.ts:211` 决定 `stream:true/false` 与一次性补全解析 | 真实（本批接线，原弱假 03-2） |
-| `max_tokens` | 嵌入区块「单条最大 Tokens」 | `apps/worker/src/kb_embedding.ts:212` 读取并校验单条输入上限 | 真实 |
-| `max_batch_size` | 嵌入区块「单请求最多条数」 | `apps/worker/src/kb_embedding.ts:214` 读取 → `resolveEmbedBatchCount` 切批；未配置回落 32、硬上限 2048 | 真实（本批新增 03-3） |
-| `max_batch_tokens` | 嵌入区块「单请求合计 Tokens」 | `apps/worker/src/kb_embedding.ts:217` 读取 → `planEmbedBatches` 按累计 token 提前拆批 | 真实（本批新增 03-3） |
+| 字段                                                | 界面                          | 读取点                                                                                                                                                                                                     | 判定                          |
+| --------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `name` / `model_key` / `type`                       | 添加模型                      | 出站 `model` 字段；`type` 决定可绑定场景（chat/embedding/rerank）                                                                                                                                          | 真实                          |
+| `status`（enabled/disabled）                        | 模型卡开关                    | 选择器与网关过滤（`apps/api/src/kb/knowledge_bases_service.ts:918-925`）                                                                                                                                   | 真实                          |
+| `max_output_tokens`                                 | 能力折叠区                    | `apps/api/src/chat/agent_model_params.ts:63-73` 作为 `max_tokens` 上限裁剪                                                                                                                                 | 真实                          |
+| `supports_tools`                                    | 同上                          | `apps/api/src/tools/tool_loop_runtime.ts:485`、`apps/api/src/agents/agents_service.ts:462` 双向拦截                                                                                                        | 真实                          |
+| `supports_temperature` / `temperature_min/max/step` | 同上                          | `apps/api/src/chat/agent_model_params.ts:56-62`（仅 `supports_temperature` 为真才透传）+ 前端范围提示                                                                                                      | 真实                          |
+| `supports_vision`                                   | 同上                          | 「图片理解模型」下拉的 SQL 过滤（`apps/api/src/kb/knowledge_bases_service.ts:919`）；但下游 VLM 链路未实现（01 的 01-2）                                                                                   | 真实（声明有效，链路已判死）  |
+| `embedding_dim`                                     | 添加嵌入模型                  | `apps/worker/src/kb_embedding.ts:144-164` 校验并作为向量维度；写入 `kb_chunks.embedding_dim`（`apps/worker/src/kb_ingest.ts:590-595`）；检索按维度过滤（`apps/api/src/kb/kb_retrieval.ts:245/278`）        | 真实                          |
+| `reasoning_levels`                                  | 能力折叠区                    | 只作为智能体档位选项来源，不驱动请求                                                                                                                                                                       | 半真实（见 02 的 02-1）       |
+| `context_window`                                    | 能力折叠区「上下文长度」      | `apps/api/src/chat/context_budget.ts:26` 读窗口 → `trimHistoryForContext` 从最旧裁剪历史、`meta.history_trimmed` 与 `run_step:context_trim` 上报；另 `apps/worker/src/kb_qa_extract.ts:202` 用于问答对分片 | 真实（本批接线，原弱假 03-1） |
+| `supports_streaming`                                | 能力折叠区「支持流式」三态    | `apps/api/src/chat/chat.service.ts:2291` 取值 → `apps/api/src/models/provider_adapter.ts:211` 决定 `stream:true/false` 与一次性补全解析                                                                    | 真实（本批接线，原弱假 03-2） |
+| `max_tokens`                                        | 嵌入区块「单条最大 Tokens」   | `apps/worker/src/kb_embedding.ts:212` 读取并校验单条输入上限                                                                                                                                               | 真实                          |
+| `max_batch_size`                                    | 嵌入区块「单请求最多条数」    | `apps/worker/src/kb_embedding.ts:214` 读取 → `resolveEmbedBatchCount` 切批；未配置回落 32、硬上限 2048                                                                                                     | 真实（本批新增 03-3）         |
+| `max_batch_tokens`                                  | 嵌入区块「单请求合计 Tokens」 | `apps/worker/src/kb_embedding.ts:217` 读取 → `planEmbedBatches` 按累计 token 提前拆批                                                                                                                      | 真实（本批新增 03-3）         |
 
 ---
 
@@ -51,7 +52,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 ### 03-1 · 「上下文长度」填了不约束上下文（P2 · 类型②弱）
 
 - **现象**：填 128000 与填 8000，对话上下文预算完全一样——预算由历史条数与 token 估算决定，与 `context_window` 无关。
-- **证据链**：`grep -rn context_window apps packages` 仅命中 `apps/api/src/models/models_validation.ts:81/111-120`（schema + 输出上限校验）与 `apps/web/src/features/models/constants.ts:71-72`、`apps/web/src/features/models/model_form_modal.tsx:126/133`（提示与展示）；`apps/api/src/chat/chat.service.ts` 的装配不读该键（历史条数由 `HISTORY_LIMIT` 决定，见 02 的 02-2）。
+- **证据链**：`grep -rn context_window apps packages` 仅命中 `apps/api/src/models/models_validation.ts:81/111-120`（schema + 输出上限校验）与 `apps/web/src/features/models/constants.ts:75-76`、`apps/web/src/features/models/model_form_modal.tsx:174/133`（提示与展示）；`apps/api/src/chat/chat.service.ts` 的装配不读该键（历史条数由 `HISTORY_LIMIT` 决定，见 02 的 02-2）。
 - **三问判定**：请求体有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取"只用于另一项校验" → ②弱。
 - **影响面**：用户以为"填小了会被拒绝或截断"，实际仍可能超发；填大了也不会获得更多上下文。
 - **处置（已实施）**：`resolveChatModel` 已返回 `modelCapabilities`；新增 `apps/api/src/chat/context_budget.ts`（`chatContextBudgetFromCapabilities` + `trimHistoryForContext`），对话装配按 `context_window − max_output_tokens − 非历史部分 − 256 安全余量` 从最旧裁剪，`HISTORY_LIMIT=20` 仅作条数上限；裁剪后不以 assistant 开头。响应侧 `meta.history_trimmed` 带裁剪条数，`run_step:{step:'context_trim',label:'已裁剪 N 条历史'}` 作为引用面板提示行并随消息持久化。与 02 的 02-1 `context_tier` 未合并（用户拍板本批不并）。
@@ -61,7 +62,7 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 ### 03-2 · `supports_streaming` 是死字段（P3 · 类型②弱）
 
 - **现象**：库里能写，界面看不见，行为恒为流式。
-- **证据链**：`apps/api/src/models/models_validation.ts:86` 是唯一 schema 命中；`packages/contracts/src/models.ts:129/145` 是契约；`apps/api/src/models/provider_adapter.ts:610` 对话请求恒 `stream: true`（注意：`:489-490` 的 `stream: false` 是"密钥校验 1-token 探针"，与对话路径无关，不能混为一谈）。
+- **证据链**：`apps/api/src/models/models_validation.ts:86` 是唯一 schema 命中；`packages/contracts/src/models.ts:129/145` 是契约；`apps/api/src/models/provider_adapter.ts:219-237` 对话请求恒 `stream: true`（注意：`:622-623` 的 `stream: false` 是"密钥校验 1-token 探针"，与对话路径无关，不能混为一谈）。
 - **三问判定**：请求体（API）有 ✓ / schema 收 ✓ / 落库 ✓ / 业务读取 ✗ → ②弱。
 - **影响面**：如果有非流式供应商，配置者会以为填 false 就能切换，实际仍然按流式发请求并解析 SSE。
 - **处置（已实施）**：`provider_adapter` 新增 `ChatStreamCallOptions.stream`（默认 true）；`supports_streaming === false` 时走 `chatCompletionChunks` 一次性补全，把整段响应拆成与流式等价的 chunks（文本/推理/工具调用/结束原因/用量），上层工具循环与 SSE 输出无需分支；`chat.service` 按 `modelCapabilities.supports_streaming !== false` 传参。能力折叠区新增「支持流式」三态 select（未配置/支持/不支持），嵌入模型禁用。
@@ -80,8 +81,8 @@ grep -n "stream" apps/api/src/models/provider_adapter.ts | sed -n 1,12p
 
 1. 密钥信封加密，解密失败给"到模型服务更新密钥"的可执行提示。
 2. 出站地址统一走 `safeHttpRequest` + SSRF 校验，`base_url` 覆盖后仍受同一套校验。
-3. `resolveChatModel` 三级回落（请求指定 → 用户默认 → 最早启用）与结构化"不可用"错误（含 `action.route = /models`，`apps/api/src/models/provider_models.service.ts:533-575`）。
-4. 模型删除前的引用守卫：知识库 `agent_model_id`/`vlm_model_id`、智能体 `model_id`、默认模型 `default_model_id` 都会阻止删除（`apps/api/src/models/provider_models.service.ts:429-444`）。
+3. `resolveChatModel` 三级回落（请求指定 → 用户默认 → 最早启用）与结构化"不可用"错误（含 `action.route = /models`，`apps/api/src/models/provider_models.service.ts:534-576`）。
+4. 模型删除前的引用守卫：知识库 `agent_model_id`/`vlm_model_id`、智能体 `model_id`、默认模型 `default_model_id` 都会阻止删除（`apps/api/src/models/provider_models.service.ts:389-449` 的 `cleanupReferences`；**2026-12-29 现状更正**：嵌入/重排模型被知识库引用时改由 `apps/api/src/models/model_reference_guard.ts:44-54` 抛 `409 MODEL_IN_USE` 阻断，删除入口 `provider_models.service.ts:1475-1481`；对话模型、`agent_model_id`/`vlm_model_id`、默认模型与智能体引用改为 `cleanupReferences` 置空并回填默认模型 `:1483`）。
 5. 能力校验有真实失败路径：档位非法、最大输出大于上下文、温度超出区间均返回字段级错误。
 
 ## 四、守卫建议

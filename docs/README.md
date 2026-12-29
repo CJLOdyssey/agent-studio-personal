@@ -1,8 +1,8 @@
 # AgentStudio 个人版 · 开发前文档包
 
-> 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档）
+> 文档版本：v1.5　|　日期：2026-12-30　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档；v1.5 登记配置真实性审计目录并重锚其代码行引用）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
-> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（47 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（63 份 Markdown + 10 份 JSON + 17 份截图与数据），见第 7 节
+> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（47 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图，`docs/audit_phantom_config/` 放配置真实性审计（9 份 Markdown，代码行引用由 `scripts/check_audit_doc_refs.mjs` 校验）；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（63 份 Markdown + 10 份 JSON + 17 份截图与数据），见第 7 节
 > 事实来源：`docs/prototype/prototype_baseline.html`（20,977 行 / 1,460,788 字节，单文件 HTML/CSS/JS，sha256 前缀 `94e530e35e177cc0`，已发布 release `7721546572681464762`）
 
 ## 0. 维护规则（长期维护入口）
@@ -18,6 +18,7 @@
 | 需要原型对照截图                               | 不入库：运行对应采集脚本写到 `tmp/prototype_screens/`（`PROTOTYPE_SCREENS_OUT` 可覆盖）；`docs/visual_baselines` 下出现 `prototype_*.png` 会被 `check:docs-layout` 判红                                                                                                                                                                                                                   |
 | 原型改动并重新登记指纹                         | 第 1 节与第 7.1 节的规模数字和 sha256 前缀，两处都要改                                                                                                                                                                                                                                                                                                                                    |
 | 测试文件需要 mock 已存在 mock 的模块           | 不得内联重复注册：替身统一放 `apps/web/src/test/endpoints_double.ts` 与 `auth_context_double.ts`（单例 `vi.fn`），各测试用 `vi.mock(spec, async () => { … await import(…) })` 引入，并在 `beforeEach` 调 `resetEndpointsMock()` / `resetAuthDouble()` 复位；`scripts/check_duplicate_module_mocks.mjs`（`pnpm run check:module-mocks`，已并入 `check:conventions`）零豁免，重复内联直接红 |
+| 改动 `docs/audit_phantom_config/` 引用的代码   | 随批重跑 `pnpm run check:audit-doc-refs`（`scripts/check_audit_doc_refs.mjs`，已并入 `check:conventions`），把 `path:line` 引用重锚到现行代码；文件被删除或改名时改注现状与日期（参见 01 文档文首的维护注记），不得保留指向不存在文件的引用                                                                                                                                               |
 
 过程材料（一次性复查、批次报告、用例集）一律进 `docs/archive/`，不进根目录；根目录只放仍在生效的规范与活台账（本期需长期维护的是本索引、`page_inventory.md`、`execution_progress.md`、`traceability_matrix.md`、`test_case_catalog.md`、`release_external_blockers_register.md`）。提交前局部自查可先跑 `pnpm run check:docs-layout`。
 
@@ -165,7 +166,7 @@
 
 ## 7. 目录结构与过程证据归档
 
-`docs/` 分三层：根目录放**现行规范与治理材料**；`prototype/` 放原型基线单文件；`archive/` 放**历史证据**——可追溯当时做了什么、依据什么门禁，但**不能作为实现依据**；与根目录文档冲突时，以根目录现行规范为准。
+`docs/` 分层如下：根目录放**现行规范与治理材料**；`prototype/` 放原型基线单文件；`visual_baselines/` 放视觉证据（`pages/` 页面锚层与 `components/` 组件层，历史批次打包在 `archive/`）；`audit_phantom_config/` 放配置真实性审计（8 个模块各 1 份 + 索引，正文的 `path:line` 引用由 `scripts/check_audit_doc_refs.mjs` 校验，改代码导致引用失效时需随批重锚）；`archive/` 放**历史证据**——可追溯当时做了什么、依据什么门禁，但**不能作为实现依据**；与根目录文档冲突时，以根目录现行规范为准。
 
 ### 7.1 基线资产 `prototype/prototype_baseline.html`
 

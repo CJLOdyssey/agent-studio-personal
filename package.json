@@ -18,7 +18,7 @@
     "check:process-references": "node scripts/check_process_references.mjs",
     "check:commit-message": "node scripts/check_commit_message.mjs",
     "check:ac-traceability": "node scripts/check_ac_traceability.mjs",
-    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast && pnpm run check:visual-pages && node scripts/generate_signoff_sheet.mjs --check && pnpm run check:docs-layout && pnpm run check:eval-set && pnpm run check:module-mocks",
+    "check:conventions": "pnpm run check:process-references && pnpm run check:commit-message && pnpm run check:ac-traceability && pnpm run check:prototype-baseline && pnpm run check:visual-baselines && pnpm run check:contrast && pnpm run check:visual-pages && node scripts/generate_signoff_sheet.mjs --check && pnpm run check:docs-layout && pnpm run check:audit-doc-refs && pnpm run check:eval-set && pnpm run check:module-mocks",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
     "test": "vitest run",
@@ -44,6 +44,7 @@
     "visual:sync": "node scripts/visual_sync.mjs",
     "test:visual:components": "pnpm --filter @agentstudio/web test:visual:components",
     "check:docs-layout": "node scripts/check_docs_layout.mjs",
+    "check:audit-doc-refs": "node scripts/check_audit_doc_refs.mjs",
     "check:eval-set": "node scripts/check_eval_golden_set.mjs",
     "eval:stage1": "mkdir -p tmp && GOLDEN_FIXTURE_PATH=tests/fixtures/eval/golden_set_stage1.json RAW_OUTPUT_PATH=tmp/m5_03_golden_stage1_raw.json node --env-file=.env.test tests/run_rag_golden_sample.mjs",
     "check:module-mocks": "node scripts/check_duplicate_module_mocks.mjs"
