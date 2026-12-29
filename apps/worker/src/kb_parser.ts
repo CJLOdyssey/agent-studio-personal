@@ -36,6 +36,7 @@ export const KB_PARSE_ERROR_MESSAGES: Record<string, string> = {
   EMBEDDING_MODEL_UNAVAILABLE: '嵌入模型当前不可用，请稍后重试或在知识库设置中更换模型',
   EMBEDDING_FAILED: '文本向量化失败，请稍后重试',
   VLM_FAILED: '图片理解失败，请稍后重试',
+  VLM_NOT_CONFIGURED: '请先在知识库设置中配置图片理解模型后重试',
   MALWARE_DETECTED: '文件未通过安全检测，已拒绝处理',
   CANCELED: '已取消',
 }

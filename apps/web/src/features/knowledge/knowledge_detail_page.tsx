@@ -16,6 +16,7 @@ import { SearchTestPanel } from './search_test_panel'
 import { SearchConfigModal } from './search_config_modal'
 import { KbEditDialog } from './kb_edit_dialog'
 import { EmbedConfirmDialog, PickModelDialog, QaPromptDialog, type ModelField } from './kb_dialogs'
+import { KbExportDialog } from './kb_dataset_export_dialogs'
 
 export function KnowledgeDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -37,6 +38,7 @@ export function KnowledgeDetailPage() {
     | { type: 'searchConfig' }
     | { type: 'pickModel'; field: ModelField }
     | { type: 'embedConfirm'; modelId: string }
+    | { type: 'exportKb' }
     | null
   >(null)
 
@@ -269,7 +271,16 @@ export function KnowledgeDetailPage() {
                 </button>
               )}
             </div>
-            <span />
+            <div className={styles.navRight}>
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => setModal({ type: 'exportKb' })}
+              >
+                <Icon name="download" size={ICON_SIZE.sm} />
+                <span>导出</span>
+              </button>
+            </div>
           </div>
           {kb.status === 'reindexing' && (
             <div className={styles.tplTip} role="status" style={{ margin: 12 }}>
@@ -338,6 +349,7 @@ export function KnowledgeDetailPage() {
           }}
         />
       )}
+      {modal?.type === 'exportKb' && <KbExportDialog kb={kb} onClose={() => setModal(null)} />}
       {modal?.type === 'qaPrompt' && (
         <QaPromptDialog kb={kb} onClose={() => setModal(null)} onSaved={invalidateKb} />
       )}

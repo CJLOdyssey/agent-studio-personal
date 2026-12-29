@@ -171,6 +171,40 @@ export class KnowledgeBasesController {
     return this.kbs.createBlankDocument(userId, id, body, requestContext(req))
   }
 
+  @Post('knowledge-bases/:id/image-datasets')
+  @HttpCode(202)
+  async createImageDataset(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.createImageDataset(
+      userId,
+      id,
+      body,
+      getHeader(req, 'idempotency-key'),
+      requestContext(req),
+    )
+  }
+
+  @Post('knowledge-bases/:id/export')
+  @HttpCode(202)
+  async exportKnowledgeBase(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.exportKnowledgeBase(
+      userId,
+      id,
+      body,
+      getHeader(req, 'idempotency-key'),
+      requestContext(req),
+    )
+  }
+
   @Get('knowledge-bases/:id/doc-folders')
   async listDocumentFolders(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

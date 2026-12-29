@@ -54,7 +54,13 @@ import {
   recordQaExtractionUsage,
   summarizeChunks,
 } from './kb_qa_extract.js'
-import { captionDocumentPages, loadVisionModelConnection } from './kb_vision_caption.js'
+import {
+  VISION_IMAGE_PROMPT,
+  VisionCaptionError,
+  captionDocumentPages,
+  captionPageImage,
+  loadVisionModelConnection,
+} from './kb_vision_caption.js'
 import { connectionFromUrl } from './worker.js'
 
 const DEFAULT_PARSE_TIMEOUT_MS = 30 * 60 * 1000
@@ -342,6 +348,107 @@ interface ParsedOutput {
   text: string
   metadata: Record<string, unknown>
   pages?: Array<{ page: number; file: string }>
+}
+
+/** 图片数据集支持的单图扩展名 → VLM 请求的 data URL MIME。 */
+const KB_IMAGE_MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  bmp: 'image/bmp',
+}
+
+export function isImageKbExtension(ext: string): boolean {
+  return Object.hasOwn(KB_IMAGE_MIME, ext.replace(/^\./, '').toLowerCase())
+}
+
+/**
+ * 图片数据集解析：读取知识库既有 vlm_model_id 绑定（不新建第二套模型配置），
+ * 调用图片理解模型转写/描述后产出文本，交由后续分块与向量化链路。
+ * 未配置模型 → VLM_NOT_CONFIGURED；模型不可用或调用失败 → VLM_FAILED（均终态失败，可由用户手动重试）。
+ */
+async function captionImageDocument(input: {
+  pool: Pool
+  userId: string
+  kbId: string
+  documentId: string
+  jobId: string
+  inputPath: string
+  extension: string
+  kmsConfig?: KmsConfig
+  logger?: KbIngestLogger
+}): Promise<ParsedOutput> {
+  const { pool, userId, kbId, documentId, jobId, inputPath, extension, logger } = input
+  const vlmModelId = await withUserContext(pool, userId, async (client) => {
+    const res = await client.query<{ vlm_model_id: string | null }>(
+      'SELECT vlm_model_id FROM knowledge_bases WHERE id = $1 AND user_id = $2',
+      [kbId, userId],
+    )
+    return res.rows[0]?.vlm_model_id ?? null
+  })
+  if (!vlmModelId) {
+    throw new IngestFailure('VLM_NOT_CONFIGURED', '请先在知识库设置中配置图片理解模型后重试', true)
+  }
+  let connection: Awaited<ReturnType<typeof loadVisionModelConnection>>
+  try {
+    connection = await loadVisionModelConnection({
+      pool,
+      userId,
+      modelId: vlmModelId,
+      kmsConfig: resolveKmsConfig(input.kmsConfig),
+    })
+  } catch (err) {
+    logger?.warn(
+      { job_id: jobId, document_id: documentId, error: errorName(err) },
+      'vision model unavailable for image dataset',
+    )
+    throw new IngestFailure(
+      'VLM_FAILED',
+      err instanceof VisionCaptionError
+        ? err.message
+        : '图片理解模型当前不可用，请检查模型配置后重试',
+      true,
+    )
+  }
+  const buffer = await readFile(inputPath).catch(() => null)
+  if (!buffer || buffer.length === 0) {
+    throw new IngestFailure('STORAGE_ERROR', '图片读取失败，请稍后重试', false)
+  }
+  let caption: Awaited<ReturnType<typeof captionPageImage>>
+  try {
+    caption = await captionPageImage({
+      connection,
+      pngBase64: buffer.toString('base64'),
+      mime: KB_IMAGE_MIME[extension] ?? 'image/png',
+      prompt: VISION_IMAGE_PROMPT,
+    })
+  } catch (err) {
+    logger?.warn(
+      { job_id: jobId, document_id: documentId, error: errorName(err) },
+      'image caption failed',
+    )
+    throw new IngestFailure(
+      'VLM_FAILED',
+      err instanceof VisionCaptionError ? err.message : '图片理解失败，请稍后重试',
+      true,
+    )
+  }
+  await recordQaExtractionUsage({
+    pool,
+    userId,
+    connection,
+    requestId: jobId,
+    inputTokens: caption.inputTokens,
+    outputTokens: caption.outputTokens,
+    usageEstimated: caption.usageEstimated,
+  }).catch(() => undefined)
+  await updateProgress({ pool, userId, jobId, documentId, progress: 35 })
+  return {
+    text: caption.text,
+    metadata: { parser: 'image-vlm', parser_version: '1.0.0', image_ext: extension },
+  }
 }
 
 function runParseChild(input: {
@@ -857,7 +964,7 @@ export async function processKbIngestJob(input: {
       extension = (file.ext || extensionFromFileName(file.original_name))
         .replace(/^\./, '')
         .toLowerCase()
-      if (!isSupportedKbExtension(extension)) {
+      if (!isSupportedKbExtension(extension) && !isImageKbExtension(extension)) {
         throw new IngestFailure('UNSUPPORTED_FILE_TYPE', undefined, true)
       }
       tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-kb-parse-'))
@@ -869,18 +976,32 @@ export async function processKbIngestJob(input: {
         throw new IngestFailure('STORAGE_ERROR', '文件读取失败，请稍后重试', false)
       }
       await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 20 })
-      const childPath =
-        input.childPath ?? fileURLToPath(new URL('./kb_parse_child.js', import.meta.url))
-      parsed = await runParseChild({
-        childPath,
-        inputPath,
-        outputPath,
-        extension,
-        workDir: tempDir,
-        timeoutMs,
-        memoryMb,
-      })
-      await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
+      if (isImageKbExtension(extension)) {
+        parsed = await captionImageDocument({
+          pool,
+          userId,
+          kbId,
+          documentId: doc.id,
+          jobId: job.id,
+          inputPath,
+          extension,
+          kmsConfig: input.kmsConfig,
+          logger,
+        })
+      } else {
+        const childPath =
+          input.childPath ?? fileURLToPath(new URL('./kb_parse_child.js', import.meta.url))
+        parsed = await runParseChild({
+          childPath,
+          inputPath,
+          outputPath,
+          extension,
+          workDir: tempDir,
+          timeoutMs,
+          memoryMb,
+        })
+        await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
+      }
     }
     const charCount = parsed.text.length
     const parserName =

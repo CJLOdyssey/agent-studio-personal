@@ -2130,6 +2130,98 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/image-datasets:
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 用已上传图片创建图片数据集文档（异步调用图片理解模型解析）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - file_ids
+              properties:
+                file_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: string
+                    format: uuid
+                  description: 已通过 POST /files（purpose=kb_document，png/jpg/jpeg/webp/gif/bmp，单图 ≤10MB）上传且未关联文档的图片文件
+                folder_id:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+                  description: 目标资料文件夹；省略或 null 为根目录
+      responses:
+        '202':
+          description: 已创建图片数据集文档并进入解析队列
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/export:
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 创建知识库内容导出任务（分块与原文，异步生成 XLSX 并落审计；分块表列=文档名称/分块序号/内容/启用，原文表列=文档名称/段落/原文/字数）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                contents:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                      - chunks
+                      - original
+                  default:
+                    - chunks
+                    - original
+                  description: chunks=分块明细工作表；original=原文工作表；省略时两者都导出
+      responses:
+        '202':
+          description: 已接受，返回导出任务（Job.type=kb_export）
+          $ref: '#/components/responses/AcceptedJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
   /knowledge-bases/{id}/doc-folders:
     get:
       tags:

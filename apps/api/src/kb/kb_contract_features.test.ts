@@ -8,8 +8,11 @@ import { KnowledgeBasesController } from './knowledge_bases_controller.js'
 import {
   BLANK_DOCUMENT_MAX_CHARS,
   blankDocumentSchema,
+  imageDatasetSchema,
+  kbExportSchema,
   normalizeBlankDocumentName,
   normalizeDocFolderName,
+  normalizeKbExportContents,
   templateImportFileError,
 } from './knowledge_bases_service.js'
 
@@ -39,6 +42,33 @@ describe('document folder names', () => {
     expect(() => normalizeDocFolderName('   ')).toThrowError()
     expect(() => normalizeDocFolderName('名'.repeat(31))).toThrowError()
     expect(() => normalizeDocFolderName('bad\u0007')).toThrowError()
+  })
+})
+
+describe('image dataset and kb export contracts', () => {
+  it('validates image dataset payloads (1..20 unique file ids, optional folder)', () => {
+    const id = '0193c2f0-1111-7000-8000-111111111111'
+    const id2 = '0193c2f0-2222-7000-8000-222222222222'
+    expect(imageDatasetSchema.safeParse({ file_ids: [id] }).success).toBe(true)
+    expect(imageDatasetSchema.safeParse({ file_ids: [id, id2], folder_id: null }).success).toBe(
+      true,
+    )
+    expect(imageDatasetSchema.safeParse({ file_ids: [] }).success).toBe(false)
+    expect(
+      imageDatasetSchema.safeParse({ file_ids: Array.from({ length: 21 }, () => id) }).success,
+    ).toBe(false)
+    expect(imageDatasetSchema.safeParse({ file_ids: [id], extra: 1 }).success).toBe(false)
+  })
+
+  it('normalizes kb export contents with default both sheets', () => {
+    expect(normalizeKbExportContents(undefined)).toEqual(['chunks', 'original'])
+    expect(normalizeKbExportContents(['original'])).toEqual(['original'])
+    expect(normalizeKbExportContents(['original', 'chunks'])).toEqual(['chunks', 'original'])
+    expect(kbExportSchema.safeParse({}).success).toBe(true)
+    expect(kbExportSchema.safeParse({ contents: ['chunks'] }).success).toBe(true)
+    expect(kbExportSchema.safeParse({ contents: [] }).success).toBe(false)
+    expect(kbExportSchema.safeParse({ contents: ['raw'] }).success).toBe(false)
+    expect(kbExportSchema.safeParse({ extra: true }).success).toBe(false)
   })
 })
 
@@ -104,6 +134,8 @@ describe('knowledge base contract ↔ route bidirectional guard', () => {
     )
     for (const path of [
       '/knowledge-bases/{id}/documents/bulk-import',
+      '/knowledge-bases/{id}/image-datasets',
+      '/knowledge-bases/{id}/export',
       '/knowledge-bases/{id}/doc-folders',
       '/doc-folders/{id}',
     ]) {

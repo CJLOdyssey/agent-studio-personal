@@ -733,6 +733,479 @@
           }
         ]
       }
+    },
+    {
+      "name": "knowledge_image_dataset_dialog",
+      "label": "知识库 · 图片数据集导入弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1": {
+            "id": "kb1",
+            "name": "产品手册",
+            "description": "对外发布的产品说明与常见问题",
+            "embedding_model_id": "m2",
+            "vlm_model_id": "m1",
+            "status": "ready",
+            "document_count": 3,
+            "chunk_count": 60,
+            "agent_count": 0,
+            "created_at": "2026-12-01T00:00:00.000Z",
+            "updated_at": "2026-12-05T00:00:00.000Z"
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "新建/导入"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "图片数据集"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          }
+        ],
+        "ready": "[role=\"dialog\"]"
+      }
+    },
+    {
+      "name": "knowledge_image_docs_parsing",
+      "label": "知识库 · 图片数据集解析中与失败",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1": {
+            "id": "kb1",
+            "name": "产品手册",
+            "description": "对外发布的产品说明与常见问题",
+            "embedding_model_id": "m2",
+            "vlm_model_id": "m1",
+            "status": "ready",
+            "document_count": 3,
+            "chunk_count": 60,
+            "agent_count": 0,
+            "created_at": "2026-12-01T00:00:00.000Z",
+            "updated_at": "2026-12-05T00:00:00.000Z"
+          },
+          "/v1/knowledge-bases/kb1/documents": {
+            "items": [
+              {
+                "id": "d1",
+                "kb_id": "kb1",
+                "name": "产品介绍.pdf",
+                "size_bytes": 182340,
+                "source_type": "upload",
+                "status": "indexed",
+                "enabled": true,
+                "chunk_count": 42,
+                "created_at": "2026-12-02T00:00:00.000Z",
+                "updated_at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "id": "d-img-1",
+                "kb_id": "kb1",
+                "name": "门店陈列.png",
+                "file_id": "f-img-1",
+                "size_bytes": 524288,
+                "source_type": "upload",
+                "status": "processing",
+                "progress": 35,
+                "enabled": true,
+                "chunk_count": 0,
+                "created_at": "2026-12-05T09:00:00.000Z",
+                "updated_at": "2026-12-05T09:01:00.000Z"
+              },
+              {
+                "id": "d-img-2",
+                "kb_id": "kb1",
+                "name": "导购话术.png",
+                "file_id": "f-img-2",
+                "size_bytes": 412000,
+                "source_type": "upload",
+                "status": "failed",
+                "error_code": "VLM_FAILED",
+                "error_message": "图片理解失败，请稍后重试",
+                "enabled": true,
+                "chunk_count": 0,
+                "created_at": "2026-12-05T09:02:00.000Z",
+                "updated_at": "2026-12-05T09:03:00.000Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        },
+        "ready": "text=门店陈列.png"
+      }
+    },
+    {
+      "name": "knowledge_image_doc_failed_retry",
+      "label": "知识库 · 图片解析失败可重试",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1": {
+            "id": "kb1",
+            "name": "产品手册",
+            "description": "对外发布的产品说明与常见问题",
+            "embedding_model_id": "m2",
+            "vlm_model_id": "m1",
+            "status": "ready",
+            "document_count": 3,
+            "chunk_count": 60,
+            "agent_count": 0,
+            "created_at": "2026-12-01T00:00:00.000Z",
+            "updated_at": "2026-12-05T00:00:00.000Z"
+          },
+          "/v1/knowledge-bases/kb1/documents": {
+            "items": [
+              {
+                "id": "d1",
+                "kb_id": "kb1",
+                "name": "产品介绍.pdf",
+                "size_bytes": 182340,
+                "source_type": "upload",
+                "status": "indexed",
+                "enabled": true,
+                "chunk_count": 42,
+                "created_at": "2026-12-02T00:00:00.000Z",
+                "updated_at": "2026-12-02T00:00:00.000Z"
+              },
+              {
+                "id": "d-img-1",
+                "kb_id": "kb1",
+                "name": "门店陈列.png",
+                "file_id": "f-img-1",
+                "size_bytes": 524288,
+                "source_type": "upload",
+                "status": "processing",
+                "progress": 35,
+                "enabled": true,
+                "chunk_count": 0,
+                "created_at": "2026-12-05T09:00:00.000Z",
+                "updated_at": "2026-12-05T09:01:00.000Z"
+              },
+              {
+                "id": "d-img-2",
+                "kb_id": "kb1",
+                "name": "导购话术.png",
+                "file_id": "f-img-2",
+                "size_bytes": 412000,
+                "source_type": "upload",
+                "status": "failed",
+                "error_code": "VLM_FAILED",
+                "error_message": "图片理解失败，请稍后重试",
+                "enabled": true,
+                "chunk_count": 0,
+                "created_at": "2026-12-05T09:02:00.000Z",
+                "updated_at": "2026-12-05T09:03:00.000Z"
+              }
+            ],
+            "next_cursor": null
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "训练异常"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          }
+        ],
+        "ready": "[role=\"dialog\"]"
+      }
+    },
+    {
+      "name": "knowledge_export_dialog",
+      "label": "知识库 · 导出选项弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "更多操作 产品手册"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          }
+        ],
+        "ready": "[role=\"dialog\"]"
+      }
+    },
+    {
+      "name": "knowledge_export_generating",
+      "label": "知识库 · 导出生成中",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/export": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "status": "queued",
+            "progress": 0,
+            "attempt": 0,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:00.000Z"
+          },
+          "/v1/jobs/job-kb-export-1": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "attempt": 1,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:05.000Z",
+            "status": "running",
+            "progress": 42
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "更多操作 产品手册"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"progressbar\"]"
+          }
+        ],
+        "ready": "[role=\"progressbar\"]"
+      }
+    },
+    {
+      "name": "knowledge_export_succeeded",
+      "label": "知识库 · 导出完成可下载",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/export": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "status": "queued",
+            "progress": 0,
+            "attempt": 0,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:00.000Z"
+          },
+          "/v1/jobs/job-kb-export-1": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "attempt": 1,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:05.000Z",
+            "status": "succeeded",
+            "progress": 100,
+            "result": {
+              "file_id": "export-file-1",
+              "kb_id": "kb1",
+              "kb_name": "产品手册",
+              "contents": [
+                "chunks",
+                "original"
+              ],
+              "doc_count": 2,
+              "chunk_count": 60,
+              "expired": false,
+              "download_url": "https://files.example.invalid/kb-export.xlsx",
+              "download_url_expires_at": "2026-12-06T09:40:05.000Z"
+            }
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "更多操作 产品手册"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始导出"
+            }
+          },
+          {
+            "wait_for": "a:has-text(\"下载文件\")"
+          }
+        ],
+        "ready": "a:has-text(\"下载文件\")"
+      }
+    },
+    {
+      "name": "knowledge_export_failed",
+      "label": "知识库 · 导出失败可重试",
+      "screen": "knowledge",
+      "route": "/knowledge",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "stub": {
+          "/v1/knowledge-bases/kb1/export": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "status": "queued",
+            "progress": 0,
+            "attempt": 0,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:00.000Z"
+          },
+          "/v1/jobs/job-kb-export-1": {
+            "id": "job-kb-export-1",
+            "type": "kb_export",
+            "attempt": 1,
+            "max_attempts": 3,
+            "created_at": "2026-12-06T09:30:00.000Z",
+            "updated_at": "2026-12-06T09:30:05.000Z",
+            "status": "failed",
+            "progress": 30,
+            "error_code": "KB_EXPORT_EMPTY",
+            "error_message": "知识库暂无可导出的资料，请先完成文档解析与索引"
+          }
+        },
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "更多操作 产品手册"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "开始导出"
+            }
+          },
+          {
+            "wait_for": "text=导出失败"
+          }
+        ],
+        "ready": "text=导出失败"
+      }
+    },
+    {
+      "name": "knowledge_detail_export_dialog",
+      "label": "知识库详情 · 导出入口弹窗",
+      "screen": "knowledge",
+      "route": "/knowledge/kb1",
+      "widths": [
+        1440,
+        1024,
+        390
+      ],
+      "entry": {
+        "fixture": "knowledge_detail",
+        "steps": [
+          {
+            "click": {
+              "role": "button",
+              "name": "导出"
+            }
+          },
+          {
+            "wait_for": "[role=\"dialog\"]"
+          }
+        ],
+        "ready": "[role=\"dialog\"]"
+      }
     }
   ]
 }

@@ -16,6 +16,7 @@ import { KbEditDialog } from './kb_edit_dialog'
 import { FolderDialog } from './folder_dialog'
 import { KbMoveDialog } from './kb_move_dialog'
 import { BatchDeleteKbDialog, DeleteFolderDialog, DeleteKbDialog } from './kb_dialogs'
+import { KbExportDialog } from './kb_dataset_export_dialogs'
 
 type SortKey =
   'updated_desc' | 'updated_asc' | 'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'
@@ -51,6 +52,7 @@ export function KnowledgeListPage() {
     | { type: 'deleteKb'; kb: KnowledgeBase }
     | { type: 'deleteFolder'; folder: KBFolder }
     | { type: 'batchDelete'; targets: KnowledgeBase[] }
+    | { type: 'exportKb'; kb: KnowledgeBase }
     | null
   >(searchParams.get('create') === '1' ? { type: 'create' } : null)
 
@@ -154,7 +156,7 @@ export function KnowledgeListPage() {
       key: 'export',
       label: '导出',
       icon: <Icon name="download" size={ICON_SIZE.sm} />,
-      onSelect: () => toast('知识库导出暂未开放，可进入知识库后导出单份资料的分块'),
+      onSelect: () => setModal({ type: 'exportKb', kb }),
     },
     { key: 'div', label: '', onSelect: () => undefined },
     {
@@ -459,6 +461,9 @@ export function KnowledgeListPage() {
             refresh()
           }}
         />
+      )}
+      {modal?.type === 'exportKb' && (
+        <KbExportDialog kb={modal.kb} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'deleteFolder' && (
         <DeleteFolderDialog

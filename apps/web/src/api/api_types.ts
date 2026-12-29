@@ -1609,6 +1609,31 @@ export interface operations {
     response: Job
     responses: { '202': Job; '400': Error; default: Error }
   }
+  'POST /knowledge-bases/{id}/image-datasets': {
+    path: { id: string }
+    query: {}
+    headers: { 'Idempotency-Key': string }
+    body: {
+  file_ids: Array<string>
+  folder_id?: string | null
+}
+    response: {
+  items: Array<Document>
+}
+    responses: { '202': {
+  items: Array<Document>
+}; '400': Error; '409': Error; default: Error }
+  }
+  'POST /knowledge-bases/{id}/export': {
+    path: { id: string }
+    query: {}
+    headers: { 'Idempotency-Key': string }
+    body: {
+  contents?: Array<"chunks" | "original">
+}
+    response: Job
+    responses: { '202': Job; '400': Error; '409': Error; default: Error }
+  }
   'GET /knowledge-bases/{id}/doc-folders': {
     path: { id: string }
     query: {}

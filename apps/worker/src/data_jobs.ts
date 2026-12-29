@@ -26,6 +26,11 @@ import {
   clearBusinessData,
   collectExportSnapshot,
 } from './data_archive_ops.js'
+import {
+  KbExportInputError,
+  buildKbExportWorkbook,
+  parseKbExportPayload,
+} from './kb_export_file.js'
 import { connectionFromUrl } from './worker.js'
 
 const STALE_RUNNING_SECONDS = 10 * 60
@@ -495,6 +500,120 @@ async function processUserExport(input: {
   return { fileId }
 }
 
+async function processKnowledgeBaseExport(input: {
+  pool: Pool
+  storage: ObjectStorage
+  userId: string
+  job: ClaimedJobRow
+  logger?: DataJobLogger
+}): Promise<{ fileId: string }> {
+  const { pool, storage, userId, job, logger } = input
+  let params: ReturnType<typeof parseKbExportPayload>
+  try {
+    params = parseKbExportPayload(job.payload)
+  } catch (err) {
+    if (err instanceof KbExportInputError) throw new PermanentJobError(err.code, err.message)
+    throw err
+  }
+  let built: Awaited<ReturnType<typeof buildKbExportWorkbook>>
+  try {
+    built = await buildKbExportWorkbook({
+      pool,
+      userId,
+      kbId: params.kbId,
+      contents: params.contents,
+      onProgress: async (progress) => {
+        await withUserContext(pool, userId, async (client) => {
+          await client.query(
+            `UPDATE async_jobs SET progress = $3, updated_at = now()
+             WHERE id = $1 AND user_id = $2 AND status = 'running'`,
+            [job.id, userId, Math.max(0, Math.min(99, Math.round(progress)))],
+          )
+        })
+      },
+    })
+  } catch (err) {
+    if (err instanceof KbExportInputError) throw new PermanentJobError(err.code, err.message)
+    throw err
+  }
+  const fileId = randomUUID()
+  const objectKey = `${userId}/export/${fileId}`
+  const expiresAt = new Date(Date.now() + EXPORT_FILE_TTL_HOURS * 3600 * 1000)
+  const safeName =
+    built.kbName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 60) || 'knowledge-base'
+  const originalName = `${safeName}-导出.xlsx`
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  const sha256 = createHash('sha256').update(built.buffer).digest('hex')
+  await storage.putBytes(objectKey, built.buffer, mime)
+  try {
+    await finalizeFileJob({
+      pool,
+      storage,
+      userId,
+      job,
+      file: {
+        id: fileId,
+        objectKey,
+        originalName,
+        ext: 'xlsx',
+        mime,
+        buffer: built.buffer,
+        sha256,
+        expiresAt,
+      },
+      resultExtra: {
+        surface: 'knowledge_base_export',
+        job_type: job.type,
+        kb_id: params.kbId,
+        kb_name: built.kbName,
+        contents: params.contents,
+        doc_count: built.docCount,
+        chunk_count: built.chunkCount,
+      },
+      metadata: {
+        surface: 'knowledge_base_export',
+        kb_id: params.kbId,
+        contents: params.contents,
+        doc_count: built.docCount,
+        chunk_count: built.chunkCount,
+      },
+      logger,
+    })
+  } catch (err) {
+    await storage.deleteObject(objectKey).catch(() => undefined)
+    throw err
+  }
+  await withUserContext(pool, userId, async (client) => {
+    await client.query(
+      `INSERT INTO audit_logs (user_id, category, action, target, result, request_id, metadata)
+       VALUES ($1, '知识库与资源', 'kb.export_completed', $2, 'success', $3, $4::jsonb)`,
+      [
+        userId,
+        built.kbName,
+        `job:${job.id}`.slice(0, 64),
+        JSON.stringify({
+          job_id: job.id,
+          kb_id: params.kbId,
+          contents: params.contents,
+          doc_count: built.docCount,
+          chunk_count: built.chunkCount,
+          size_bytes: built.buffer.length,
+        }),
+      ],
+    )
+  })
+  logger?.info(
+    {
+      job_id: job.id,
+      kb_id: params.kbId,
+      doc_count: built.docCount,
+      chunk_count: built.chunkCount,
+    },
+    'knowledge base export completed',
+  )
+  return { fileId }
+}
+
 async function processAuditExport(input: {
   pool: Pool
   storage: ObjectStorage
@@ -759,6 +878,10 @@ export async function processDataJob(input: {
   const job = await claimJob({ pool, jobId, userId })
   if (!job) return { processed: false, jobId, reason: 'not_due_or_claimed' }
   try {
+    if (job.type === 'kb_export' && job.payload.surface === 'knowledge_base_export') {
+      const { fileId } = await processKnowledgeBaseExport({ pool, storage, userId, job, logger })
+      return { processed: true, jobId, type: job.type, fileId }
+    }
     if (job.type === 'user_export' || job.type === 'kb_export') {
       const { fileId } = await processUserExport({ pool, storage, userId, job, logger })
       return { processed: true, jobId, type: job.type, fileId }

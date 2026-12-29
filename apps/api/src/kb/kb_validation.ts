@@ -4,6 +4,14 @@ import { fileExtension, sanitizeFileName } from '../files/files_validation.js'
 export const KB_DOCUMENT_MAX_BYTES_HARD = 524_288_000
 export const KB_DOCUMENT_NAME_MAX_CHARS = 80
 
+/** 图片数据集支持的单图格式与体积上限（与 docs/api_contract.md 的 POST /files 说明一致）。 */
+export const KB_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'])
+export const KB_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+
+export function isKbImageExtension(ext: string): boolean {
+  return KB_IMAGE_EXTENSIONS.has(ext.replace(/^\./, '').toLowerCase())
+}
+
 export const KB_DOCUMENT_EXTENSIONS = new Set([
   'txt',
   'md',
@@ -15,6 +23,12 @@ export const KB_DOCUMENT_EXTENSIONS = new Set([
   'html',
   'htm',
   'pptx',
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'gif',
+  'bmp',
 ])
 
 const OOXML_MIMES = new Set([
@@ -54,6 +68,12 @@ const KB_DOCUMENT_MIMES: Record<string, Set<string>> = {
   md: new Set(['text/markdown', 'text/x-markdown', 'text/plain', 'application/octet-stream']),
   markdown: new Set(['text/markdown', 'text/x-markdown', 'text/plain', 'application/octet-stream']),
   txt: new Set(['text/plain', 'application/octet-stream']),
+  png: new Set(['image/png', 'application/octet-stream']),
+  jpg: new Set(['image/jpeg', 'image/jpg', 'application/octet-stream']),
+  jpeg: new Set(['image/jpeg', 'image/jpg', 'application/octet-stream']),
+  webp: new Set(['image/webp', 'application/octet-stream']),
+  gif: new Set(['image/gif', 'application/octet-stream']),
+  bmp: new Set(['image/bmp', 'image/x-ms-bmp', 'application/octet-stream']),
 }
 
 export type KbUploadErrorCode = 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'VALIDATION_ERROR'
@@ -80,6 +100,51 @@ function isZipMagic(head: Uint8Array): boolean {
     head[2] === 0x03 &&
     head[3] === 0x04
   )
+}
+
+function isPngMagic(head: Uint8Array): boolean {
+  return (
+    head.byteLength >= 8 &&
+    head[0] === 0x89 &&
+    head[1] === 0x50 &&
+    head[2] === 0x4e &&
+    head[3] === 0x47 &&
+    head[4] === 0x0d &&
+    head[5] === 0x0a &&
+    head[6] === 0x1a &&
+    head[7] === 0x0a
+  )
+}
+
+function isJpegMagic(head: Uint8Array): boolean {
+  return head.byteLength >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
+}
+
+function isGifMagic(head: Uint8Array): boolean {
+  if (head.byteLength < 6) return false
+  const sig = Buffer.from(head.subarray(0, 6)).toString('latin1')
+  return sig === 'GIF87a' || sig === 'GIF89a'
+}
+
+function isWebpMagic(head: Uint8Array): boolean {
+  return (
+    head.byteLength >= 12 &&
+    Buffer.from(head.subarray(0, 4)).toString('latin1') === 'RIFF' &&
+    Buffer.from(head.subarray(8, 12)).toString('latin1') === 'WEBP'
+  )
+}
+
+function isBmpMagic(head: Uint8Array): boolean {
+  return head.byteLength >= 2 && head[0] === 0x42 && head[1] === 0x4d
+}
+
+function hasImageMagic(ext: string, head: Uint8Array): boolean {
+  if (ext === 'png') return isPngMagic(head)
+  if (ext === 'jpg' || ext === 'jpeg') return isJpegMagic(head)
+  if (ext === 'gif') return isGifMagic(head)
+  if (ext === 'webp') return isWebpMagic(head)
+  if (ext === 'bmp') return isBmpMagic(head)
+  return false
 }
 
 function looksLikeBinary(head: Uint8Array): boolean {
@@ -118,14 +183,20 @@ export function validateKbDocumentUpload(input: {
   if (!KB_DOCUMENT_EXTENSIONS.has(ext)) {
     return {
       code: 'UNSUPPORTED_FILE_TYPE',
-      message: '不支持该文件类型，仅支持 txt/md/markdown/docx/csv/xlsx/pdf/html/htm/pptx。',
+      message:
+        '不支持该文件类型，仅支持 txt/md/markdown/docx/csv/xlsx/pdf/html/htm/pptx 以及图片 png/jpg/jpeg/webp/gif/bmp。',
     }
   }
-  if (input.sizeBytes > input.maxBytes) {
-    const mb = Math.max(1, Math.round(input.maxBytes / (1024 * 1024)))
+  const maxBytes = KB_IMAGE_EXTENSIONS.has(ext)
+    ? Math.min(input.maxBytes, KB_IMAGE_MAX_BYTES)
+    : input.maxBytes
+  if (input.sizeBytes > maxBytes) {
+    const mb = Math.max(1, Math.round(maxBytes / (1024 * 1024)))
     return {
       code: 'FILE_TOO_LARGE',
-      message: `单个知识库文档不能超过当前上限（${mb} MB）。`,
+      message: KB_IMAGE_EXTENSIONS.has(ext)
+        ? `单张图片不能超过 ${mb} MB。`
+        : `单个知识库文档不能超过当前上限（${mb} MB）。`,
     }
   }
   if (input.sizeBytes === 0) {
@@ -148,6 +219,12 @@ export function validateKbDocumentUpload(input: {
   if (ext === 'docx' || ext === 'xlsx' || ext === 'pptx') {
     if (!isZipMagic(input.head) || !OOXML_MIMES.has(mime)) {
       return { code: 'UNSUPPORTED_FILE_TYPE', message: 'Office 文档文件头校验失败。' }
+    }
+    return null
+  }
+  if (KB_IMAGE_EXTENSIONS.has(ext)) {
+    if (!hasImageMagic(ext, input.head)) {
+      return { code: 'UNSUPPORTED_FILE_TYPE', message: '图片文件头校验失败。' }
     }
     return null
   }

@@ -70,6 +70,8 @@ interface EndpointsDouble {
     | 'searchTest'
     | 'listDocuments'
     | 'createDocument'
+    | 'createImageDataset'
+    | 'exportKnowledgeBase'
     | 'getDocument'
     | 'retryDocument'
     | 'documentErrorReport'
@@ -220,6 +222,8 @@ export const endpointsMock: EndpointsDouble = {
     'searchTest',
     'listDocuments',
     'createDocument',
+    'createImageDataset',
+    'exportKnowledgeBase',
     'getDocument',
     'retryDocument',
     'documentErrorReport',

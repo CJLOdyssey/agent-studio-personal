@@ -18,6 +18,7 @@ import { KbRerankService } from './kb_rerank.js'
 import { QueryRewriteService } from './query_rewrite.js'
 import { KbRetrievalService, vectorLiteral, type SearchTestRerankStatus } from './kb_retrieval.js'
 import {
+  isKbImageExtension,
   isUuid,
   nextDocumentName,
   normalizeDocumentName,
@@ -119,6 +120,30 @@ const reindexSchema = z
     confirm: z.boolean().optional(),
   })
   .strict()
+
+export const KB_IMAGE_DATASET_MAX_FILES = 20
+export const KB_EXPORT_CONTENTS = ['chunks', 'original'] as const
+export type KbExportContent = (typeof KB_EXPORT_CONTENTS)[number]
+
+export const imageDatasetSchema = z
+  .object({
+    file_ids: z.array(z.string().uuid()).min(1).max(KB_IMAGE_DATASET_MAX_FILES),
+    folder_id: z.string().uuid().nullable().optional(),
+  })
+  .strict()
+
+export const kbExportSchema = z
+  .object({
+    contents: z.array(z.enum(KB_EXPORT_CONTENTS)).min(1).max(KB_EXPORT_CONTENTS.length).optional(),
+  })
+  .strict()
+
+export function normalizeKbExportContents(
+  input: readonly KbExportContent[] | undefined,
+): KbExportContent[] {
+  const wanted = new Set(input ?? KB_EXPORT_CONTENTS)
+  return KB_EXPORT_CONTENTS.filter((item) => wanted.has(item))
+}
 
 const chunkContentSchema = z.object({ content: z.string() }).strict()
 
@@ -1517,6 +1542,7 @@ export class KnowledgeBasesService {
          FROM async_jobs
          WHERE user_id = $1 AND type = 'kb_ingest'
            AND payload->>'idempotency_key' = $2
+           AND COALESCE(payload->>'idempotency_scope', 'document') = 'document'
            AND created_at > now() - interval '24 hours'
          ORDER BY created_at DESC
          LIMIT 1`,
@@ -1690,6 +1716,323 @@ export class KnowledgeBasesService {
       })
     }
     return { document: result.document, job: result.job }
+  }
+
+  /**
+   * 图片数据集建库（POST /knowledge-bases/{id}/image-datasets）。
+   * 每张已上传图片建档为一份 source_type=upload 的文档并逐份入队 kb_ingest；
+   * 解析阶段由 worker 复用知识库既有 vlm_model_id 绑定（不新建模型配置）。
+   * 同一 Idempotency-Key + 相同请求体 24 小时内返回首次创建的文档集合。
+   */
+  async createImageDataset(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    rawIdempotencyKey: string | undefined,
+    context: RequestContext,
+  ): Promise<{ items: DocumentView[] }> {
+    const idempotencyKey = parseIdempotencyKey(rawIdempotencyKey)
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = imageDatasetSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const input = parsed.data
+    const uniqueFileIds = new Set(input.file_ids)
+    if (uniqueFileIds.size !== input.file_ids.length) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'file_ids 不能包含重复文件', [
+        { field: 'file_ids', reason: 'duplicate' },
+      ])
+    }
+    const normalized = {
+      file_ids: input.file_ids,
+      folder_id: input.folder_id ?? null,
+    }
+    const requestHash = sha256({ image_dataset: normalized })
+
+    const result = await this.withUserContext(userId, async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `${userId}:kb-image-datasets:${idempotencyKey}`,
+      ])
+      const existingJobs = await client.query<{ id: string; payload: Record<string, unknown> }>(
+        `SELECT id, payload
+         FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_ingest'
+           AND payload->>'idempotency_scope' = 'image_dataset'
+           AND payload->>'idempotency_key' = $2
+           AND created_at > now() - interval '24 hours'
+         ORDER BY created_at DESC, id DESC`,
+        [userId, idempotencyKey],
+      )
+      if (existingJobs.rows.length > 0) {
+        const firstPayload = existingJobs.rows[existingJobs.rows.length - 1]!.payload
+        if (firstPayload.request_hash !== requestHash) {
+          throw new AppError(409, 'CONFLICT', '幂等键已用于不同请求')
+        }
+        const orderedIds = [...existingJobs.rows]
+          .sort((a, b) => Number(a.payload.ordinal ?? 0) - Number(b.payload.ordinal ?? 0))
+          .map((row) => String(row.payload.document_id ?? ''))
+        const docsRes = await client.query<DocumentRow>(
+          `SELECT ${DOCUMENT_SELECT_COLUMNS}
+           FROM kb_documents d
+           WHERE d.user_id = $1 AND d.id = ANY($2::uuid[])`,
+          [userId, orderedIds],
+        )
+        const byId = new Map(docsRes.rows.map((row) => [row.id, row]))
+        const docs = orderedIds.map((id) => byId.get(id)).filter((row): row is DocumentRow => !!row)
+        if (docs.length !== orderedIds.length || docs.length === 0) {
+          throw new AppError(
+            409,
+            'CONFLICT',
+            '幂等请求对应的文档已不存在，请使用新的 Idempotency-Key',
+          )
+        }
+        return { docs, created: false as const, kbName: null as string | null }
+      }
+
+      const kb = await client.query<{ id: string; name: string; vlm_model_id: string | null }>(
+        'SELECT id, name, vlm_model_id FROM knowledge_bases WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [kbId, userId],
+      )
+      const kbRow = kb.rows[0]
+      if (!kbRow) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      if (!kbRow.vlm_model_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', '请先在知识库设置中配置图片理解模型', [
+          { field: 'vlm_model_id', reason: 'not_configured' },
+        ])
+      }
+      if (input.folder_id) {
+        const folder = await client.query(
+          'SELECT id FROM kb_doc_folders WHERE id = $1 AND kb_id = $2 AND user_id = $3',
+          [input.folder_id, kbId, userId],
+        )
+        if (!folder.rowCount) {
+          throw new AppError(400, 'VALIDATION_ERROR', '资料文件夹不存在', [
+            { field: 'folder_id', reason: 'not_found' },
+          ])
+        }
+      }
+      const filesRes = await client.query<{
+        id: string
+        original_name: string
+        size_bytes: string | number
+        status: string
+        purpose: string
+        ext: string | null
+        linked: boolean
+      }>(
+        `SELECT f.id, f.original_name, f.size_bytes, f.status, f.purpose, f.ext,
+                EXISTS(
+                  SELECT 1 FROM kb_documents d
+                  WHERE d.file_id = f.id AND d.user_id = f.user_id
+                ) AS linked
+         FROM files f
+         WHERE f.id = ANY($1::uuid[]) AND f.user_id = $2`,
+        [input.file_ids, userId],
+      )
+      const fileById = new Map(filesRes.rows.map((row) => [row.id, row]))
+      const existingNamesRes = await client.query<{ normalized: string }>(
+        'SELECT lower(btrim(name)) AS normalized FROM kb_documents WHERE kb_id = $1 AND user_id = $2',
+        [kbId, userId],
+      )
+      const existingNames = new Set(existingNamesRes.rows.map((row) => row.normalized))
+
+      const createdDocIds: string[] = []
+      for (const [index, fileId] of input.file_ids.entries()) {
+        const file = fileById.get(fileId)
+        if (!file || file.purpose !== 'kb_document' || file.status !== 'ready') {
+          throw new AppError(400, 'VALIDATION_ERROR', '图片文件不存在、已失效或不可用', [
+            { field: 'file_ids', reason: 'unavailable' },
+          ])
+        }
+        const ext = (file.ext ?? file.original_name.slice(file.original_name.lastIndexOf('.') + 1))
+          .replace(/^\./, '')
+          .toLowerCase()
+        if (!isKbImageExtension(ext)) {
+          throw new AppError(
+            400,
+            'VALIDATION_ERROR',
+            '图片数据集仅支持 png/jpg/jpeg/webp/gif/bmp 图片文件',
+            [{ field: 'file_ids', reason: 'unsupported_type' }],
+          )
+        }
+        if (file.linked) {
+          throw new AppError(409, 'CONFLICT', '该图片文件已关联到其他文档', [
+            { field: 'file_ids', reason: 'already_linked' },
+          ])
+        }
+        const normalizedName = normalizeDocumentName(undefined, file.original_name)
+        const finalName = nextDocumentName(normalizedName.name ?? file.original_name, existingNames)
+        existingNames.add(finalName.toLowerCase())
+        const inserted = await client.query<DocumentRow>(
+          `INSERT INTO kb_documents
+             (user_id, kb_id, folder_id, file_id, name, source_type, size_bytes, status, enabled,
+              chunk_mode)
+           VALUES ($1, $2, $3, $4, $5, 'upload', $6, 'pending', true, 'auto')
+           RETURNING ${DOCUMENT_COLUMNS}`,
+          [userId, kbId, input.folder_id ?? null, file.id, finalName, Number(file.size_bytes)],
+        )
+        const doc = inserted.rows[0]!
+        createdDocIds.push(doc.id)
+        const job = await client.query<{ id: string }>(
+          `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+           VALUES ($1, 'kb_ingest', 'queued', $2::jsonb, 3)
+           RETURNING id`,
+          [
+            userId,
+            JSON.stringify({
+              document_id: doc.id,
+              kb_id: kbId,
+              idempotency_key: idempotencyKey,
+              idempotency_scope: 'image_dataset',
+              request_hash: requestHash,
+              ordinal: index,
+            }),
+          ],
+        )
+        await client.query(
+          `INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
+           VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
+          [doc.id, JSON.stringify({ job_id: job.rows[0]!.id, document_id: doc.id, kb_id: kbId })],
+        )
+      }
+      const docsRes = await client.query<DocumentRow>(
+        `SELECT ${DOCUMENT_SELECT_COLUMNS}
+         FROM kb_documents d
+         WHERE d.user_id = $1 AND d.id = ANY($2::uuid[])`,
+        [userId, createdDocIds],
+      )
+      const byId = new Map(docsRes.rows.map((row) => [row.id, row]))
+      const docs = createdDocIds
+        .map((id) => byId.get(id))
+        .filter((row): row is DocumentRow => !!row)
+      return { docs, created: true as const, kbName: kbRow.name }
+    })
+
+    if (result.created) {
+      await this.audit.log({
+        userId,
+        category: '知识库与资源',
+        action: 'kb.image_dataset.create',
+        result: 'success',
+        requestId: context.requestId,
+        target: result.kbName ?? undefined,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: {
+          kb_id: kbId,
+          document_ids: result.docs.map((doc) => doc.id),
+          file_count: result.docs.length,
+        },
+      })
+    }
+    return { items: result.docs.map(mapDocument) }
+  }
+
+  /**
+   * 知识库内容导出（POST /knowledge-bases/{id}/export）。
+   * 只创建异步任务（type=kb_export，payload.surface=knowledge_base_export）并落审计；
+   * 文件生成、真实进度与产物登记由 data worker 完成，大库不阻塞请求。
+   */
+  async exportKnowledgeBase(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    rawIdempotencyKey: string | undefined,
+    context: RequestContext,
+  ): Promise<JobView> {
+    const idempotencyKey = parseIdempotencyKey(rawIdempotencyKey)
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = kbExportSchema.safeParse(rawBody ?? {})
+    if (!parsed.success) throw zodError(parsed.error)
+    const contents = normalizeKbExportContents(parsed.data.contents)
+    const requestHash = sha256({ kb_export: { contents } })
+
+    const result = await this.withUserContext(userId, async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `${userId}:kb-export:${idempotencyKey}`,
+      ])
+      const existing = await client.query<JobRow & { payload: Record<string, unknown> }>(
+        `SELECT id, type::text AS type, status::text AS status, progress, attempt, max_attempts,
+                run_after, started_at, finished_at, error_code, error_message, result,
+                created_at, updated_at, payload
+         FROM async_jobs
+         WHERE user_id = $1 AND type = 'kb_export'
+           AND payload->>'surface' = 'knowledge_base_export'
+           AND payload->>'idempotency_key' = $2
+           AND created_at > now() - interval '24 hours'
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [userId, idempotencyKey],
+      )
+      const prior = existing.rows[0]
+      if (prior) {
+        if (prior.payload.request_hash !== requestHash) {
+          throw new AppError(409, 'CONFLICT', '幂等键已用于不同请求')
+        }
+        const { payload: _payload, ...jobRow } = prior
+        return {
+          job: mapJob(jobRow as JobRow),
+          created: false as const,
+          kbName: null as string | null,
+        }
+      }
+      const kb = await client.query<{ id: string; name: string }>(
+        'SELECT id, name FROM knowledge_bases WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [kbId, userId],
+      )
+      const kbRow = kb.rows[0]
+      if (!kbRow) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const docCount = await client.query<{ count: number }>(
+        `SELECT count(*)::int AS count
+         FROM kb_documents
+         WHERE kb_id = $1 AND user_id = $2 AND status = 'indexed'`,
+        [kbId, userId],
+      )
+      if ((docCount.rows[0]?.count ?? 0) === 0) {
+        throw new AppError(409, 'CONFLICT', '知识库暂无可导出的资料，请先完成文档解析与索引')
+      }
+      const inserted = await client.query<JobRow>(
+        `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+         VALUES ($1, 'kb_export', 'queued', $2::jsonb, 3)
+         RETURNING id, type::text AS type, status::text AS status, progress, attempt, max_attempts,
+                   run_after, started_at, finished_at, error_code, error_message, result,
+                   created_at, updated_at`,
+        [
+          userId,
+          JSON.stringify({
+            surface: 'knowledge_base_export',
+            kb_id: kbId,
+            contents,
+            idempotency_key: idempotencyKey,
+            request_hash: requestHash,
+          }),
+        ],
+      )
+      return {
+        job: mapJob(inserted.rows[0]!),
+        created: true as const,
+        kbName: kbRow.name,
+        jobId: inserted.rows[0]!.id,
+      }
+    })
+
+    if (result.created) {
+      await this.audit.log({
+        userId,
+        category: '知识库与资源',
+        action: 'kb.export',
+        result: 'success',
+        requestId: context.requestId,
+        target: result.kbName ?? undefined,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        metadata: {
+          kb_id: kbId,
+          job_id: result.jobId,
+          contents,
+        },
+      })
+    }
+    return result.job
   }
 
   async listDocuments(

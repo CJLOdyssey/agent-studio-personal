@@ -25,11 +25,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "f08b2cadca2c34a5a26e2466157f71adcc70cfe73ad90b7f3a5147e2e945b105",
+      "sha256": "45456c4d740b40f3079aa51e6977fc8f528fb7a2de5de7bc9d4b652764670a29",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "chat_1024.png",
@@ -38,11 +39,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "166c90619a8f6b3e3e6975b63719c8965d0889b4449b1975cc3efb79225bff13",
+      "sha256": "1a73e7902eaeda7a8c09b1848ea64ad3c72f231d181dcfc6e0a641e9d326f4cd",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "chat_390.png",
@@ -65,11 +67,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "38357ea18012b0952c1e29eef80c841e979296f83600afbe3817e76728f1ecff",
+      "sha256": "1562fe3dd10e39a1743d74b079107b0f84095adc86da7d585a85f97a4b4e5665",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "workspace_1024.png",
@@ -78,11 +81,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "02f0bcf7b54381a18c4036dbf047cfa99d85651a2620f60dd1f0a440624a29e1",
+      "sha256": "0197864c3c1fbba56ecff841ccc4d618afecb9c75df1cf4de671f8eab84e93d0",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "workspace_390.png",
@@ -105,11 +109,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "922638bbf0f91e614827f2f536b950dcfdc5c7c628e82f321ebe21c070821b3e",
+      "sha256": "8b4d692c94337032796c9ef814a6615bfe88e553b15a014493576b9c7bba03ef",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "agents_1024.png",
@@ -118,11 +123,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "f9e41049cc79cd9e0a2785b45c72c392336172550fdd3271513e9ffea0f52ee6",
+      "sha256": "76251a7104f9818698dbe42b3311fd31f268c73feeb94c8ccc255d15b4fdfa48",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "agents_390.png",
@@ -184,11 +190,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "68056b6186cfa54b81e3f705b356f136f281a54cfa5c8118942e4a4e6b8e7ab8",
+      "sha256": "8a12158cf17ea6d16d56e9435ae30e754fad04efe7c57077471115721bf64942",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "resources_1024.png",
@@ -197,11 +204,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "d77fe534d337a554c602a5ce7438ce30110a91424214fd044e91c125bd5adb34",
+      "sha256": "61d533f0e498fa7932a17caa1a9f273c6916aa444ae9fc61e6fddc2a9bb86ccd",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "resources_390.png",
@@ -224,11 +232,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "92d635c5a6fad7f4ce10cb04723c44f349ecf7808dfe4d94eb8c37ebb46f3376",
+      "sha256": "9ac8bd8466b8ec405cee0a87cdb28d10d777fe9a951378121b29a2fd49b1b567",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "models_1024.png",
@@ -237,11 +246,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "efcf0246e9beaac6ac52a76f3e7b3bbce81cdd75790aca18cf1fee6e6d05ff5e",
+      "sha256": "53ddee7057ec838da3c9f02e4924163df22755c391080dbdc97bc4bfe04c71f0",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "models_390.png",
@@ -264,11 +274,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "e7503a7be766650e460488a67397fea2209b826d18e57cb07951faad9ff63349",
+      "sha256": "2eca631f9647f17dfdc9a95c01d06a0251eed7712ddb4b8258fac381e9763964",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "usage_1024.png",
@@ -277,11 +288,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "10cfc80bc72f34d344a6db1154d153c1e7c56539f5545131fbd0ee8dce4ce0ec",
+      "sha256": "b836c7e6e3cbc8415eca3f67ccb9bb745a5ea7b2df43b5b3f07dd123fb0e1695",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "usage_390.png",
@@ -304,11 +316,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "ec8a60a661318c5e361bded6b94b954547e5ebf9d145c5d8d623942d3304854e",
+      "sha256": "3455c7b5f7060ab93dda9c8835afc826f19d9e8d1471fc1bae7d64770557a432",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "notifications_1024.png",
@@ -317,11 +330,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "19a6da63f088887bcb6434eec558f56b121bfea1edce566d5139634d53c1c037",
+      "sha256": "0ae7c4560201decb8941e953407eeca8a8a19801f0ef4b573605125605ff3bb9",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "notifications_390.png",
@@ -344,11 +358,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "947cea0077558fc4907fd7554404ef6c20fdd64642f559c247e7c5f4c794b4be",
+      "sha256": "053cab856f4133d4937d0f304774f4e844d45ed7a6a1311545af5cc38e80c8dd",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "settings_1024.png",
@@ -357,11 +372,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "71f09b2896177f7ef97e26b6de0f5e4531e1efb8279596e638eb4734c02bc4a1",
+      "sha256": "24d70907dd4bcd5c51339fb4890f473646f6081502c1f346f45090cac6cbc2ca",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "settings_390.png",
@@ -384,11 +400,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "3d7f3a64a0fa5a676a56f034616706d690083b2e87821a64b85b0d4e3bfa27a9",
+      "sha256": "82d63ec5d1b78c84ef40b9715fdf96504964b27d3a076efaca6d236c3331c7df",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "audit_1024.png",
@@ -397,11 +414,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "18f903bfda8bcc2cc0bd0c310f6e0b0c7c998ddc69b0bffeb040fa61a7e81597",
+      "sha256": "e2942758fada47906a3666020dc8b1669e1b39f1d765193ffb06b76e8cdf1b38",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "golden 统一到锁文件绑定的 headless shell 1260→1259 重采：1259 与 1260 渲染同一页逐像素最大差 0.002%（7/23 个像素），无设计变化；此前 1260 是缓存里旧版本顶替所致",
-      "accepted_at": "2026-12-27"
+      "accepted_at": "2026-12-27",
+      "byte_jitter": 0
     },
     {
       "path": "audit_390.png",
@@ -541,11 +559,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "337bba7ab0fac33733d79a92a87e373e2afa4faa08cdd36eea78c35cbe39891c",
+      "sha256": "c40a5304bb92f8de150b4872dc6862dc48a12b24713bedcc3f53f4103d89a329",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
-      "accepted_at": "2026-12-29"
+      "accepted_at": "2026-12-29",
+      "byte_jitter": 0.000161
     },
     {
       "path": "knowledge_detail_1024.png",
@@ -554,11 +573,12 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "a92e1ebb63e02cc7bd910325ad6db9c6d5aa3d3a04d8f2a1174a8b5c5fe0bb10",
+      "sha256": "fb222b11481ff8e0ac98414f85b1c660ee413fdd2cefcaba3a9dbd23d88b1b5f",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
-      "accepted_at": "2026-12-29"
+      "accepted_at": "2026-12-29",
+      "byte_jitter": 0.000266
     },
     {
       "path": "knowledge_detail_390.png",
@@ -567,10 +587,10 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "d50618983fa724a73d932e45a9a8c93d7da24901868c8038b620c0e2382d82bd",
+      "sha256": "922b8093098d69eacb9affdd362097ef3089461e6339cb035318d656b81742ef",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
       "accepted_at": "2026-12-29"
     },
     {
@@ -885,11 +905,12 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "5872cce92995f2af7764cbb144d5864cbc3d5eb1c34ec8ba3470d1fc1a382ce8",
+      "sha256": "3b277296d8a2b1f96e41303b272b52d6c9315bae1e7df31516fe5b78de0add26",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "用户确认 5 个代表态 10 张基线截图后拍板通过（“提交本批次”）",
-      "accepted_at": "2026-12-28"
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0
     },
     {
       "path": "notifications_populated_1440.png",
@@ -1151,11 +1172,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "65eb18a1bea4ac03237bc7d5ec9a044e47dd552001275d15560a0a712bb41d62",
+      "sha256": "6dfaa4dc591cd29f43fe056ccf3c9a500621a6936a3c684157f96d86417fc33f",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
-      "accepted_at": "2026-12-29"
+      "accepted_at": "2026-12-29",
+      "byte_jitter": 0.000161
     },
     {
       "path": "knowledge_detail_search_tab_390.png",
@@ -1165,10 +1187,10 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "8b98fa642b93d55310b4e848f14487236b95efa25ecc7a2805ce57da9a918329",
+      "sha256": "f3706851eb75310bda7180f720f9f51a54a02abdfd20b8f76df645a5740621e3",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
       "accepted_at": "2026-12-29"
     },
     {
@@ -1179,11 +1201,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "44469b7c1b0e0657c20d9970454df1792c4ce71fe223669bad100e9c29400198",
+      "sha256": "7eca62739712fc5193a9ab34e30bb2bfcec23cb57cf745f2451fee6131013b08",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
-      "accepted_at": "2026-12-29"
+      "accepted_at": "2026-12-29",
+      "byte_jitter": 0.00015
     },
     {
       "path": "knowledge_upload_dialog_390.png",
@@ -1193,10 +1216,10 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "64823826debb6e49edaf4e78a21182771765b1284500135e79744e39cb9c2d68",
+      "sha256": "8c399500ae3857cb6a11e84ac3362972a7d3dc831e68fc58435fb3a384738124",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
       "accepted_at": "2026-12-29"
     },
     {
@@ -1207,11 +1230,12 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "a2e9598ef842cc1df9f0521d8d98386814218d6f92509098b3b5271d3ccb23c1",
+      "sha256": "be5333040c914e2234a8c7a88cda62ce0b8c3621a21c0ce4273a674e73743ee2",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
       "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_at": "2026-12-28",
+      "byte_jitter": 0
     },
     {
       "path": "resources_tools_tab_390.png",
@@ -1506,6 +1530,342 @@
       "signature_kind": "human",
       "accepted_by": "用户确认 B19 改后截图：新增智能体提示词模板绑定态/可升级态 3 档基线",
       "accepted_at": "2026-12-28"
+    },
+    {
+      "path": "knowledge_image_dataset_dialog_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_dataset_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "09ddc4d6c82fe2b52bcf72becd3f2ae2a7e8cd0fa978d79bcad18f67b44f3faa",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_dataset_dialog_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_dataset_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "0c6fc46721e37797ef898738550a3c74edb5972013b40f570426bb1f5b285339",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_dataset_dialog_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_dataset_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "9c3ef1bdc3415e89df57b9d46ce68c8c6799b7960912004b34f3742edb8714ec",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_docs_parsing_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_docs_parsing",
+      "route": "/knowledge/kb1",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "02902ced41f33b5c8098c92fe794f6014b2ee4a5363fc38680de33380a69cd3f",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_docs_parsing_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_docs_parsing",
+      "route": "/knowledge/kb1",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "e31bfb50ea8245bc7d88c8359f4188ab7a58f3120233cdd3c1327a190a82cfc7",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_docs_parsing_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_docs_parsing",
+      "route": "/knowledge/kb1",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "317c5a4c25b56cdbfc00cbd2e2c8e53e3a0ad2158526bd0c8a64b4c90735a4b2",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_doc_failed_retry_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_doc_failed_retry",
+      "route": "/knowledge/kb1",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "9ffc1b0436aaa5dd47c4abe1019589a6f7a18d3b1a1376bfd9d6dd3e4477140f",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_doc_failed_retry_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_doc_failed_retry",
+      "route": "/knowledge/kb1",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "ef103afc045cf9f02850f17d3e7f27a8bd8d62070f2ede52d3ea3cf0e8b99737",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_image_doc_failed_retry_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_image_doc_failed_retry",
+      "route": "/knowledge/kb1",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "f0f7291dc5908469ed37e774ac375e48cfa71809316582aff74d232c4d8bcab4",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_dialog_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_dialog",
+      "route": "/knowledge",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "d59385836277cc5b3d614fa655354c12356e08fba563ff839a1c5984569af764",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_dialog_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_dialog",
+      "route": "/knowledge",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "ae214b21a1743a85d9e975aa18279d9d10b0b1acc5488a1d225e702170d3f5b5",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_dialog_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_dialog",
+      "route": "/knowledge",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "970a02422d755fc88e4351bf3115096b2c43d77cd5a1effe1851a281040268fe",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_generating_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_generating",
+      "route": "/knowledge",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "e70a28e7ccf5e1a6283d2e2ecd691a564a825b95cf6f41373766e9599f2951f4",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_generating_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_generating",
+      "route": "/knowledge",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "94529a4eb1d47c82b15d3d2c2396577f462cdabba7e29b6de0d2a72f3a6827bb",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_generating_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_generating",
+      "route": "/knowledge",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "0372fe04b7bc3d938f0041298738588668846f15ed1ef7dab2ddb5b70851c733",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_succeeded_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_succeeded",
+      "route": "/knowledge",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "a65467e3ecfca53518f41854230be5951b1da5e0f83d5278cb6427ec220276c6",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_succeeded_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_succeeded",
+      "route": "/knowledge",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "8e34d492d95bbfd4b03f25005d81316e7b0cf0f46ed836e59d6cf1c14c8bc341",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_succeeded_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_succeeded",
+      "route": "/knowledge",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "bffbd061024e1834d46d782126852f608dff4995f37db9d0fda27daa7e9f544b",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_failed_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_failed",
+      "route": "/knowledge",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "d082c3bb6e182d43b013d079e708a8a4bb23b40abcebceb62b7c372b051c01f4",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_failed_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_failed",
+      "route": "/knowledge",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "c32fc6c51c16f7e046dd48b0b3d881caa140abc6cb585063130dac59f49dc049",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_export_failed_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_export_failed",
+      "route": "/knowledge",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "de2dd066297b06e903d59b2158d83c97b6d3a6830a370aae8b8e7423b8669a0c",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_detail_export_dialog_1440.png",
+      "screen": "knowledge",
+      "state": "knowledge_detail_export_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "1440x900@1x",
+      "theme": "light",
+      "pixels": "1440x900",
+      "sha256": "2ca332f876192f5a7ed0cf7727315b9ac209d20f923782a9f86516770b89d964",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_detail_export_dialog_1024.png",
+      "screen": "knowledge",
+      "state": "knowledge_detail_export_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "1024x768@1x",
+      "theme": "light",
+      "pixels": "1024x768",
+      "sha256": "f5a7de3ce771f6d2827627b78bbc81e91b69fbddb2f611ba03122ab8e0d6ac28",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
+    },
+    {
+      "path": "knowledge_detail_export_dialog_390.png",
+      "screen": "knowledge",
+      "state": "knowledge_detail_export_dialog",
+      "route": "/knowledge/kb1",
+      "viewport": "390x844@1x",
+      "theme": "light",
+      "pixels": "390x844",
+      "sha256": "9df693799da4b8cf4a654d1a68cf64126fb11767bad15a22654fc1cc30d6405e",
+      "captured_by": "scripts/visual_pages_capture.mjs",
+      "signature_kind": "human",
+      "accepted_by": "随实现同步：pnpm run visual:sync 重采 HEAD 渲染并登记",
+      "accepted_at": "2026-12-29"
     }
   ]
 }

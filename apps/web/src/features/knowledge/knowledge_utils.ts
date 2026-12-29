@@ -23,6 +23,19 @@ export const KB_ACCEPTED_EXTENSIONS = [
 export const KB_ACCEPT_ATTR = KB_ACCEPTED_EXTENSIONS.join(',')
 export const KB_MAX_FILE_BYTES = 500 * 1024 * 1024
 
+/** 图片数据集：单图格式、单张上限与批量上限（与 docs/api_contract.md 一致）。 */
+export const KB_IMAGE_ACCEPTED_EXTENSIONS = [
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.bmp',
+] as const
+export const KB_IMAGE_ACCEPT_ATTR = KB_IMAGE_ACCEPTED_EXTENSIONS.join(',')
+export const KB_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+export const KB_IMAGE_DATASET_MAX_FILES = 20
+
 export interface KbCreateDraft {
   name: string
   description: string
@@ -90,6 +103,20 @@ export function validateKbFile(file: { name: string; size: number }): string | n
   return null
 }
 
+export function validateKbImageFile(file: { name: string; size: number }): string | null {
+  const ext = fileExtension(file.name)
+  if (
+    !KB_IMAGE_ACCEPTED_EXTENSIONS.includes(ext as (typeof KB_IMAGE_ACCEPTED_EXTENSIONS)[number])
+  ) {
+    return `「${file.name}」不是支持的图片格式：仅支持 ${KB_IMAGE_ACCEPTED_EXTENSIONS.join('、')}`
+  }
+  if (file.size <= 0) return `「${file.name}」内容为空，无法上传`
+  if (file.size > KB_IMAGE_MAX_BYTES) {
+    return `「${file.name}」超过单张图片 ${formatBytes(KB_IMAGE_MAX_BYTES)} 上限`
+  }
+  return null
+}
+
 export function kbStatusLabel(status: KnowledgeBase['status']): string {
   return status === 'reindexing' ? '重建中' : '可用'
 }
@@ -139,6 +166,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   PAYLOAD_TOO_LARGE: '文件超过当前大小上限',
   PARSE_EMPTY_TEXT: '未读取到可用文本（可能是扫描件，当前版本不支持 OCR）',
   PARSE_CORRUPTED: '文件已损坏或受密码保护，无法解析',
+  VLM_FAILED: '图片理解失败，请检查图片理解模型后重试',
+  VLM_NOT_CONFIGURED: '请先在知识库设置中配置图片理解模型后重试',
+  KB_EXPORT_EMPTY: '知识库暂无可导出的资料，请先完成文档解析与索引',
+  KB_EXPORT_NOT_FOUND: '知识库不存在或无权访问',
+  KB_EXPORT_INVALID_PAYLOAD: '导出参数无效，请重新发起导出',
 }
 
 export function kbErrorText(error: unknown, fallback = '操作失败，请稍后重试'): string {
@@ -148,6 +180,12 @@ export function kbErrorText(error: unknown, fallback = '操作失败，请稍后
     return errorMessage(error, fallback)
   }
   return fallback
+}
+
+/** 把任务/文档上的错误码翻译为面向用户的文案（未知错误码保留原始说明）。 */
+export function kbCodeText(code: string | null | undefined, fallback: string): string {
+  if (!code) return fallback
+  return ERROR_MESSAGES[code] ?? fallback
 }
 
 export function kbFieldError(error: unknown, field: string): string | undefined {

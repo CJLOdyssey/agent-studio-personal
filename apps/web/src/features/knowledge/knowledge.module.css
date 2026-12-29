@@ -71,6 +71,7 @@
 .rightCol { flex: 0 0 278px; width: 278px; min-height: 0; background: var(--as-color-surface); border: 1px solid var(--as-color-border-subtle); border-radius: var(--as-radius-md); overflow-y: auto; padding: var(--as-space-24); box-sizing: border-box; box-shadow: var(--as-shadow-sm); }
 .nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--as-space-12); padding: var(--as-space-12) var(--as-space-16) var(--as-space-8); border-bottom: 1px solid var(--as-color-border-subtle); flex-shrink: 0; min-height: 54px; box-sizing: border-box; }
 .navLeft { display: flex; align-items: center; min-width: 0; padding: 0 var(--as-space-6); overflow: hidden; }
+.navRight { display: flex; align-items: center; justify-content: flex-end; padding: 0 var(--as-space-6); }
 .tabs { display: flex; align-items: center; gap: var(--as-space-8); justify-content: center; }
 .tab { height: 34px; padding: 0 var(--as-space-16); border-radius: var(--as-radius-sm); border: 0; background: transparent; font-size: var(--as-font-size-lg); font-weight: 500; color: var(--as-color-text-secondary); display: inline-flex; align-items: center; cursor: pointer; }
 .tab:hover { background: var(--as-color-surface-hover); }
@@ -357,3 +358,32 @@
   .trainActions { justify-content: flex-end; }
 }
 }
+
+/* 图片数据集导入与知识库导出（语义令牌，禁止字面色值） */
+.imgHint { font-size: var(--as-font-size-sm); line-height: 1.7; color: var(--as-color-text-muted); margin: 0 0 var(--as-space-12); }
+.imgWarn { font-size: var(--as-font-size-sm); line-height: 1.6; color: var(--as-color-danger-text); background: var(--as-color-danger-soft); border: 1px solid var(--as-color-danger-border); border-radius: var(--as-radius-sm); padding: var(--as-space-8) var(--as-space-12); margin: 0 0 var(--as-space-12); }
+.imgDrop { width: 100%; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--as-space-6); border: 1px solid var(--as-color-border); border-radius: var(--as-radius-sm); background: var(--as-color-surface-raised); color: var(--as-color-text-secondary); font-size: var(--as-font-size-sm); cursor: pointer; }
+.imgDrop:hover { border-color: var(--as-color-accent-border); background: var(--as-color-accent-soft); color: var(--as-color-accent); }
+.imgDrop:disabled { opacity: 0.5; cursor: not-allowed; }
+.imgErr { margin-top: var(--as-space-12); padding: var(--as-space-8) var(--as-space-12); border-radius: var(--as-radius-sm); background: var(--as-color-danger-soft); border: 1px solid var(--as-color-danger-border); color: var(--as-color-danger-text); font-size: var(--as-font-size-sm); line-height: 1.6; }
+.imgList { list-style: none; margin: var(--as-space-12) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--as-space-8); max-height: 260px; overflow-y: auto; }
+.imgRow { display: flex; align-items: center; justify-content: space-between; gap: var(--as-space-12); padding: var(--as-space-8) var(--as-space-12); border: 1px solid var(--as-color-border-subtle); border-radius: var(--as-radius-sm); background: var(--as-color-surface); }
+.imgMeta { display: flex; flex-direction: column; gap: var(--as-space-2); min-width: 0; flex: 1; }
+.imgName { font-size: var(--as-font-size-sm); font-weight: 500; color: var(--as-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imgSize { font-size: var(--as-font-size-sm); color: var(--as-color-text-muted); }
+.imgState { display: flex; align-items: center; gap: var(--as-space-6); flex-shrink: 0; }
+.imgStateText { font-size: var(--as-font-size-sm); color: var(--as-color-text-secondary); white-space: nowrap; }
+.imgErrText { display: inline-flex; align-items: center; gap: var(--as-space-4); font-size: var(--as-font-size-sm); color: var(--as-color-danger-text); max-width: 240px; }
+.imgOkText { display: inline-flex; align-items: center; gap: var(--as-space-4); font-size: var(--as-font-size-sm); color: var(--as-color-success-text); }
+.exportOptions { display: flex; flex-direction: column; gap: var(--as-space-8); }
+.exportOption { display: flex; align-items: flex-start; gap: var(--as-space-8); padding: var(--as-space-12); border: 1px solid var(--as-color-border); border-radius: var(--as-radius-sm); background: var(--as-color-surface); cursor: pointer; }
+.exportOption input { margin-top: var(--as-space-2); accent-color: var(--as-color-accent); }
+.exportOption span { display: flex; flex-direction: column; gap: var(--as-space-2); }
+.exportOption b { font-size: var(--as-font-size-sm); font-weight: 500; color: var(--as-color-text-primary); }
+.exportOption em { font-style: normal; font-size: var(--as-font-size-sm); color: var(--as-color-text-muted); }
+.exportSummary { display: flex; flex-direction: column; gap: var(--as-space-8); }
+.exportStateRow { display: flex; align-items: center; gap: var(--as-space-8); font-size: var(--as-font-size-base); font-weight: 500; color: var(--as-color-text-primary); }
+.exportFileName { margin: 0; font-size: var(--as-font-size-sm); color: var(--as-color-text-secondary); word-break: break-all; }
+.exportDownload { align-self: flex-start; text-decoration: none; margin-top: var(--as-space-4); }
+.progressBar { width: 100%; height: 8px; border-radius: var(--as-radius-full); background: var(--as-color-accent-soft); overflow: hidden; }
+.progressFill { height: 100%; border-radius: var(--as-radius-full); background: var(--as-color-accent-solid); transition: width var(--as-duration-fast); }

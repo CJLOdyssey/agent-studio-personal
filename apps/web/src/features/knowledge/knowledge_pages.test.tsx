@@ -7,6 +7,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ToastProvider } from '../../components/ui/toast'
 import {
+  filesApi,
+  jobsApi,
   kbApi,
   modelsApi,
   type KbDocFolder,
@@ -405,4 +407,149 @@ describe('KnowledgeDetailPage', () => {
       expect(updateDocument).toHaveBeenCalledWith('doc-1', { name: '新退款政策.md' }),
     )
   })
+})
+
+describe('Knowledge base image dataset & export flows', () => {
+  it('opens export dialog from list card menu and reflects real progress then download', async () => {
+    const user = userEvent.setup()
+    vi.mocked(kbApi.exportKnowledgeBase).mockResolvedValue({
+      id: 'job-exp-1',
+      type: 'kb_export',
+      status: 'queued',
+      progress: 0,
+    })
+    let polls = 0
+    vi.mocked(jobsApi.get).mockImplementation(async () => {
+      polls += 1
+      if (polls === 1) {
+        return { id: 'job-exp-1', type: 'kb_export', status: 'running', progress: 42 }
+      }
+      return {
+        id: 'job-exp-1',
+        type: 'kb_export',
+        status: 'succeeded',
+        progress: 100,
+        result: {
+          download_url: 'https://files.example/exp.xlsx',
+          file_name: '产品手册-导出.xlsx',
+          doc_count: 1,
+          chunk_count: 3,
+          expired: false,
+        },
+      }
+    })
+    renderAt('/knowledge')
+    await screen.findByText('产品手册')
+    await user.click(screen.getByRole('button', { name: '更多操作 产品手册' }))
+    await user.click(screen.getByRole('menuitem', { name: /导出/ }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '开始导出' }))
+    await waitFor(() =>
+      expect(kbApi.exportKnowledgeBase).toHaveBeenCalledWith(
+        'kb-1',
+        { contents: ['chunks', 'original'] },
+        'idem-key',
+      ),
+    )
+    expect(await screen.findByText(/导出生成中… 42%/)).toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: /下载文件/ }, { timeout: 6000 })
+    expect(link).toHaveAttribute('href', 'https://files.example/exp.xlsx')
+  }, 12_000)
+
+  it('shows export failure with reason and retries with a fresh request', async () => {
+    const user = userEvent.setup()
+    vi.mocked(kbApi.exportKnowledgeBase).mockResolvedValue({
+      id: 'job-exp-2',
+      type: 'kb_export',
+      status: 'queued',
+      progress: 0,
+    })
+    vi.mocked(jobsApi.get).mockResolvedValue({
+      id: 'job-exp-2',
+      type: 'kb_export',
+      status: 'failed',
+      progress: 30,
+      error_code: 'KB_EXPORT_INVALID_PAYLOAD',
+      error_message: '导出失败：知识库内容暂时不可读',
+    })
+    renderAt('/knowledge')
+    await screen.findByText('产品手册')
+    await user.click(screen.getByRole('button', { name: '更多操作 产品手册' }))
+    await user.click(screen.getByRole('menuitem', { name: /导出/ }))
+    await user.click(await screen.findByRole('button', { name: '开始导出' }))
+    expect(await screen.findByText('导出失败：知识库内容暂时不可读')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '重试' }))
+    await waitFor(() => expect(kbApi.exportKnowledgeBase).toHaveBeenCalledTimes(2))
+  }, 12_000)
+
+  it('opens export dialog from detail header', async () => {
+    const user = userEvent.setup()
+    renderAt('/knowledge/kb-1')
+    await screen.findByText('退款政策.md')
+    await user.click(screen.getByRole('button', { name: '导出' }))
+    expect(await screen.findByText('导出知识库')).toBeInTheDocument()
+    expect(screen.getByText(/分块数据/)).toBeInTheDocument()
+  })
+
+  it('uploads images, shows parsing then failure and supports retry', async () => {
+    const user = userEvent.setup()
+    const png = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+      '门店陈列.png',
+      { type: 'image/png' },
+    )
+    vi.mocked(filesApi.uploadKbDocument).mockResolvedValue({
+      id: 'file-img-1',
+      purpose: 'kb_document',
+      name: '门店陈列.png',
+      mime: 'image/png',
+      size: png.size,
+    })
+    const imageDoc: KbDocument = {
+      ...indexedDoc,
+      id: 'doc-img-1',
+      name: '门店陈列.png',
+      file_id: 'file-img-1',
+      status: 'pending',
+      progress: 0,
+      error_code: null,
+      error_message: null,
+    }
+    vi.mocked(kbApi.createImageDataset).mockResolvedValue({ items: [imageDoc] })
+    vi.mocked(kbApi.getDocument)
+      .mockResolvedValueOnce({ ...imageDoc, status: 'processing', progress: 35 })
+      .mockResolvedValue({
+        ...imageDoc,
+        status: 'failed',
+        error_code: 'VLM_FAILED',
+        error_message: '图片理解失败，请稍后重试',
+      })
+    vi.mocked(kbApi.retryDocument).mockResolvedValue({
+      ...imageDoc,
+      status: 'processing',
+      progress: 0,
+    })
+    renderAt('/knowledge/kb-1')
+    await screen.findByText('退款政策.md')
+    await user.click(screen.getByRole('button', { name: '新建/导入' }))
+    await user.click(await screen.findByRole('menuitem', { name: /图片数据集/ }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText(/当前知识库尚未配置图片理解模型/)).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('选择图片文件'), png)
+    await user.click(screen.getByRole('button', { name: '开始导入' }))
+    await waitFor(() => expect(filesApi.uploadKbDocument).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(kbApi.createImageDataset).toHaveBeenCalledWith(
+        'kb-1',
+        { file_ids: ['file-img-1'] },
+        'idem-key',
+      ),
+    )
+    expect(await screen.findByText(/解析中 35%/, undefined, { timeout: 6000 })).toBeInTheDocument()
+    expect(
+      await screen.findByText('图片理解失败，请稍后重试', undefined, { timeout: 8000 }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '重试' }))
+    await waitFor(() => expect(kbApi.retryDocument).toHaveBeenCalledWith('doc-img-1'))
+  }, 20_000)
 })

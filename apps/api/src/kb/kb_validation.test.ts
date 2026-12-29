@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   KB_DOCUMENT_MAX_BYTES_HARD,
+  KB_IMAGE_MAX_BYTES,
+  isKbImageExtension,
   nextDocumentName,
   normalizeDocumentName,
   validateKbDocumentUpload,
@@ -146,6 +148,67 @@ describe('M3-01 kb upload validation', () => {
     expect(Array.from(suffixed).length).toBeLessThanOrEqual(80)
     expect(suffixed.endsWith('.pdf')).toBe(true)
     expect(suffixed).toContain(' (2)')
+  })
+
+  it('accepts image files for image datasets with strict magic and 10MB cap', () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01])
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+    const gif = Buffer.from('GIF89a....', 'latin1')
+    const webp = Buffer.concat([
+      Buffer.from('RIFF', 'latin1'),
+      Buffer.from([0x10, 0x00, 0x00, 0x00]),
+      Buffer.from('WEBP', 'latin1'),
+    ])
+    const bmp = Buffer.from('BM....', 'latin1')
+    const cases: Array<[string, string, Buffer]> = [
+      ['photo.png', 'image/png', png],
+      ['photo.jpg', 'image/jpeg', jpeg],
+      ['photo.jpeg', 'image/jpg', jpeg],
+      ['anim.gif', 'image/gif', gif],
+      ['pic.webp', 'image/webp', webp],
+      ['old.bmp', 'image/bmp', bmp],
+    ]
+    for (const [name, mime, bytes] of cases) {
+      expect(isKbImageExtension(name.slice(name.lastIndexOf('.'))), name).toBe(true)
+      const result = validateKbDocumentUpload({
+        name,
+        mime,
+        sizeBytes: bytes.byteLength,
+        head: bytes,
+        maxBytes: KB_DOCUMENT_MAX_BYTES_HARD,
+      })
+      expect(result, name).toBeNull()
+    }
+
+    expect(
+      validateKbDocumentUpload({
+        name: 'fake.png',
+        mime: 'image/png',
+        sizeBytes: 10,
+        head: Buffer.from('not-a-png!'),
+        maxBytes: KB_DOCUMENT_MAX_BYTES_HARD,
+      })?.code,
+    ).toBe('UNSUPPORTED_FILE_TYPE')
+
+    expect(
+      validateKbDocumentUpload({
+        name: 'photo.png',
+        mime: 'image/jpeg',
+        sizeBytes: 10,
+        head: png,
+        maxBytes: KB_DOCUMENT_MAX_BYTES_HARD,
+      })?.code,
+    ).toBe('UNSUPPORTED_FILE_TYPE')
+
+    const oversize = validateKbDocumentUpload({
+      name: 'huge.png',
+      mime: 'image/png',
+      sizeBytes: KB_IMAGE_MAX_BYTES + 1,
+      head: png,
+      maxBytes: KB_DOCUMENT_MAX_BYTES_HARD,
+    })
+    expect(oversize?.code).toBe('FILE_TOO_LARGE')
+    expect(oversize?.message).toContain('10 MB')
   })
 
   it('validates knowledge base names with control-char and length rules', () => {

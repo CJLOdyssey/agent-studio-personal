@@ -47,6 +47,10 @@ export type KbReindexResponse = KnowledgeBase | KbJob
 export type KbBlankDocumentBody = operations['POST /knowledge-bases/{id}/documents/blank']['body']
 export type KbBulkImportBody =
   operations['POST /knowledge-bases/{id}/documents/bulk-import']['body']
+export type KbImageDatasetBody = operations['POST /knowledge-bases/{id}/image-datasets']['body']
+export type KbImageDatasetResponse =
+  operations['POST /knowledge-bases/{id}/image-datasets']['response']
+export type KbExportBody = operations['POST /knowledge-bases/{id}/export']['body']
 export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/documents']['body']
 export type SearchConfig = components['schemas']['SearchConfig']
 export type SearchConfigUpdate = components['schemas']['SearchConfigUpdate']
@@ -437,6 +441,18 @@ export const kbApi = {
       'POST /knowledge-bases/{id}/documents/blank',
       `/v1/knowledge-bases/${encodeURIComponent(id)}/documents/blank`,
       { body },
+    ),
+  createImageDataset: (id: string, body: KbImageDatasetBody, idempotencyKey: string) =>
+    call<'POST /knowledge-bases/{id}/image-datasets'>(
+      'POST /knowledge-bases/{id}/image-datasets',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/image-datasets`,
+      { body, idempotencyKey },
+    ),
+  exportKnowledgeBase: (id: string, body: KbExportBody, idempotencyKey: string) =>
+    call<'POST /knowledge-bases/{id}/export'>(
+      'POST /knowledge-bases/{id}/export',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/export`,
+      { body, idempotencyKey },
     ),
   listDocFolders: (id: string) =>
     call<'GET /knowledge-bases/{id}/doc-folders'>(

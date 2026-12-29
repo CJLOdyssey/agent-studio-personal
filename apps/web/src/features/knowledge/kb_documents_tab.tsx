@@ -39,6 +39,7 @@ import {
   WebsiteConfigDialog,
   WebsiteSyncDialog,
 } from './kb_dialogs'
+import { ImageDatasetDialog } from './kb_dataset_export_dialogs'
 
 type Row =
   | { kind: 'folder'; key: string; folder: KbDocFolder }
@@ -66,6 +67,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
     | { type: 'newFolder' }
     | { type: 'blank' }
     | { type: 'custom' }
+    | { type: 'images' }
     | { type: 'template'; mode: 'template' | 'backup' }
     | { type: 'rename'; row: Row }
     | { type: 'delete'; row: Row }
@@ -190,7 +192,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
       key: 'images',
       label: '图片数据集',
       icon: <Icon name="file-image" size={ICON_SIZE.md} />,
-      onSelect: () => toast('图片数据集导入暂未开放，请先将图片整理为文档或自定义文本后导入'),
+      onSelect: () => setModal({ type: 'images' }),
     },
     {
       key: 'blank',
@@ -662,6 +664,17 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
       )}
       {modal?.type === 'custom' && (
         <CustomTextDialog kbId={kb.id} onClose={() => setModal(null)} onDone={invalidate} />
+      )}
+      {modal?.type === 'images' && (
+        <ImageDatasetDialog
+          kb={kb}
+          folderId={folderId}
+          onClose={() => {
+            setModal(null)
+            invalidate()
+          }}
+          onDone={invalidate}
+        />
       )}
       {modal?.type === 'template' && (
         <TemplateImportDialog

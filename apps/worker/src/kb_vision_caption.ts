@@ -26,6 +26,12 @@ export const VISION_PROMPT = `这是一页文档的扫描图。请完成两件�
 - 如果图中还有图表或照片，用一句话说明它是什么。
 只输出转写与说明，不要复述本段要求，不要编造图中不存在的内容。`
 
+/** 图片数据集解析用提示词：面向独立图片，产出可直接入索引的文字描述。 */
+export const VISION_IMAGE_PROMPT = `请准确描述这张图片的内容，用于知识库检索：
+- 完整转写图中可见的文字，保留原有语言与段落顺序。
+- 说明画面主体、场景、图表或关键元素。
+只输出描述与转写，不要复述本段要求，不要编造图中不存在的内容。`
+
 export type VisionErrorCode =
   | 'VISION_MODEL_TIMEOUT'
   | 'VISION_MODEL_UNAVAILABLE'
@@ -145,13 +151,14 @@ type VisionContentPart =
 export function buildVisionMessages(
   pngBase64: string,
   prompt: string = VISION_PROMPT,
+  mime: string = 'image/png',
 ): Array<{ role: 'user'; content: VisionContentPart[] }> {
   return [
     {
       role: 'user',
       content: [
         { type: 'text', text: prompt },
-        { type: 'image_url', image_url: { url: `data:image/png;base64,${pngBase64}` } },
+        { type: 'image_url', image_url: { url: `data:${mime};base64,${pngBase64}` } },
       ],
     },
   ]
@@ -167,6 +174,8 @@ export interface VisionCaptionResult {
 export async function captionPageImage(input: {
   connection: ChatModelConnection
   pngBase64: string
+  mime?: string
+  prompt?: string
   timeoutMs?: number
   fetchImpl?: typeof fetch
 }): Promise<VisionCaptionResult> {
@@ -187,7 +196,11 @@ export async function captionPageImage(input: {
           },
           body: JSON.stringify({
             model: input.connection.modelKey,
-            messages: buildVisionMessages(input.pngBase64),
+            messages: buildVisionMessages(
+              input.pngBase64,
+              input.prompt ?? VISION_PROMPT,
+              input.mime ?? 'image/png',
+            ),
             stream: false,
             temperature: 0,
           }),
