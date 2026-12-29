@@ -1,0 +1,1982 @@
+{
+  "captured_at": "2026-12-29T03:13:12.568Z",
+  "timezone": "Asia/Shanghai",
+  "method": "无头 Chromium 1440×900 DPR1 截图 → PNG 逐像素取样（取色器）；元素 getComputedStyle 仅作交叉校验",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "device_scale_factor": 1
+  },
+  "playwright": "1.66.0 / Chromium headless",
+  "screens": [
+    {
+      "id": "doubao_chat_input",
+      "vendor": "豆包",
+      "kind": "对话输入区",
+      "url": "https://www.doubao.com/chat/",
+      "ui_version": "豆包网页版（www.doubao.com/chat，未登录态，2026-12-29 实测）",
+      "note": "首屏空态；欢迎区推荐问题随 A/B 变化，仅作为画面说明",
+      "screenshot": "doubao_chat_input.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "主内容区背景",
+          "element": "point",
+          "rect": [
+            719,
+            199,
+            3,
+            3
+          ],
+          "sample": "point(720,200)",
+          "point": [
+            720,
+            200
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)"
+        },
+        {
+          "key": "sidebar_bg",
+          "slot": "背景",
+          "label": "侧栏背景",
+          "element": "point",
+          "rect": [
+            119,
+            399,
+            3,
+            3
+          ],
+          "sample": "point(120,400)",
+          "point": [
+            120,
+            400
+          ],
+          "hex": "#f9f9f9",
+          "oklch": "oklch(0.9821 0 0)"
+        },
+        {
+          "key": "composer_bg",
+          "slot": "背景",
+          "label": "输入区容器背景",
+          "element": "composer shell（含 contenteditable 的圆角容器）",
+          "rect": [
+            360,
+            784,
+            1000,
+            100
+          ],
+          "sample": "dominant",
+          "point": [
+            375,
+            787
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.934,
+          "distinct": 338,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "composer_border",
+          "slot": "描边",
+          "label": "输入区容器描边",
+          "element": "composer shell 上边缘",
+          "rect": [
+            360,
+            784,
+            1000,
+            100
+          ],
+          "sample": "topborder",
+          "point": [
+            384,
+            784
+          ],
+          "hex": "#99c2ff",
+          "oklch": "oklch(0.8072 0.0975 258.1)"
+        },
+        {
+          "key": "placeholder",
+          "slot": "次级文字",
+          "label": "输入框占位（发消息...）",
+          "element": "DIV [data-placeholder]",
+          "rect": [
+            380,
+            800,
+            953,
+            24
+          ],
+          "sample": "ink",
+          "point": [
+            418,
+            805
+          ],
+          "hex": "#a6a6a6",
+          "oklch": "oklch(0.7252 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 2.43,
+          "apca": 47.9,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "title",
+          "slot": "主文字",
+          "label": "空态欢迎标题",
+          "element": "DIV（28px/600）",
+          "rect": [
+            720,
+            319,
+            280,
+            40
+          ],
+          "sample": "ink",
+          "point": [
+            732,
+            326
+          ],
+          "hex": "#000000",
+          "oklch": "oklch(0 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 21,
+          "apca": 106,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "recommend",
+          "slot": "次级文字",
+          "label": "推荐区标签（为你推荐）",
+          "element": "SPAN",
+          "rect": [
+            360,
+            540,
+            1000,
+            18
+          ],
+          "sample": "ink",
+          "point": [
+            378,
+            547
+          ],
+          "hex": "#a6a6a6",
+          "oklch": "oklch(0.7252 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 2.43,
+          "apca": 47.9,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.35)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.35)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "chip_bg",
+          "slot": "背景",
+          "label": "推荐问题胶囊背景",
+          "element": "BUTTON 推荐问题",
+          "rect": [
+            360,
+            570,
+            166,
+            42
+          ],
+          "sample": "dominant",
+          "point": [
+            366,
+            573
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.845,
+          "distinct": 225,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.07)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "chip_border",
+          "slot": "描边",
+          "label": "推荐问题胶囊描边",
+          "element": "BUTTON 推荐问题上边缘",
+          "rect": [
+            360,
+            570,
+            166,
+            42
+          ],
+          "sample": "topborder",
+          "point": [
+            376,
+            570
+          ],
+          "hex": "#ededed",
+          "oklch": "oklch(0.9461 0 0)"
+        },
+        {
+          "key": "primary_button",
+          "slot": "强调色",
+          "label": "登录按钮（实底主操作）",
+          "element": "BUTTON 登录",
+          "rect": [
+            1372,
+            6,
+            52,
+            36
+          ],
+          "sample": "dominant",
+          "point": [
+            1377,
+            9
+          ],
+          "hex": "#000000",
+          "oklch": "oklch(0 0 0)",
+          "share": 0.842,
+          "distinct": 128,
+          "computed": {
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(0, 0, 0)",
+            "borderColor": "rgb(255, 255, 255)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "mode_button",
+          "slot": "次级文字",
+          "label": "输入区模式按钮（快速）",
+          "element": "BUTTON 快速",
+          "rect": [
+            1256,
+            840,
+            52,
+            32
+          ],
+          "sample": "ink",
+          "point": [
+            1272,
+            856
+          ],
+          "hex": "#0a0a0a",
+          "oklch": "oklch(0.1448 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 19.8,
+          "apca": 105.8,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "doubao_model_menu",
+      "vendor": "豆包",
+      "kind": "模型 / 模式选择",
+      "url": "https://www.doubao.com/chat/",
+      "ui_version": "豆包网页版（www.doubao.com/chat，未登录态，2026-12-29 实测）",
+      "note": "点击输入区右下「快速」展开的模式选择浮层（快速 / 专家）",
+      "screenshot": "doubao_model_menu.png",
+      "targets": [
+        {
+          "key": "menu_bg",
+          "slot": "背景",
+          "label": "浮层背景",
+          "element": "DIV[role=menu]",
+          "rect": [
+            1066,
+            751,
+            242,
+            85
+          ],
+          "sample": "dominant",
+          "point": [
+            1071,
+            754
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.911,
+          "distinct": 226,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "menu_border",
+          "slot": "描边",
+          "label": "浮层描边",
+          "element": "DIV[role=menu] 上边缘",
+          "rect": [
+            1066,
+            751,
+            242,
+            85
+          ],
+          "sample": "topborder",
+          "point": [
+            1082,
+            751
+          ],
+          "hex": "#e5e5e5",
+          "oklch": "oklch(0.9219 0 0)"
+        },
+        {
+          "key": "menu_item_selected",
+          "slot": "主文字",
+          "label": "浮层选中项文字（快速）",
+          "element": "SPAN 快速",
+          "rect": [
+            1103,
+            760,
+            28,
+            30
+          ],
+          "sample": "ink",
+          "point": [
+            1124,
+            774
+          ],
+          "hex": "#040404",
+          "oklch": "oklch(0.1067 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 20.5,
+          "apca": 106,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "menu_item",
+          "slot": "主文字",
+          "label": "浮层未选项文字（专家）",
+          "element": "SPAN 专家",
+          "rect": [
+            1103,
+            798,
+            28,
+            30
+          ],
+          "sample": "ink",
+          "point": [
+            1122,
+            810
+          ],
+          "hex": "#000000",
+          "oklch": "oklch(0 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 21,
+          "apca": 106,
+          "computed": {
+            "color": "rgb(0, 0, 0)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(0, 0, 0)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "menu_badge_bg",
+          "slot": "背景",
+          "label": "浮层标签底（即将升级到工作模式）",
+          "element": "SPAN 即将升级到工作模式 自身",
+          "rect": [
+            1137,
+            803,
+            110,
+            20
+          ],
+          "sample": "dominant",
+          "point": [
+            1140,
+            806
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.581,
+          "distinct": 83,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.35)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "menu_badge_text",
+          "slot": "次级文字",
+          "label": "浮层标签文字（即将升级到工作模式）",
+          "element": "SPAN 即将升级到工作模式",
+          "rect": [
+            1137,
+            803,
+            110,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            1220,
+            812
+          ],
+          "hex": "#a6a6a6",
+          "oklch": "oklch(0.7252 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 2.43,
+          "apca": 47.9,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.35)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kimi_chat_input",
+      "vendor": "Kimi",
+      "kind": "对话输入区",
+      "url": "https://www.kimi.com/",
+      "ui_version": "Kimi 网页版（www.kimi.com，未登录态，2026-12-29 实测）",
+      "note": "首屏空态，输入框默认收起在全宽圆角卡片内",
+      "screenshot": "kimi_chat_input.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "主内容区背景",
+          "element": "point",
+          "rect": [
+            719,
+            149,
+            3,
+            3
+          ],
+          "sample": "point(720,150)",
+          "point": [
+            720,
+            150
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)"
+        },
+        {
+          "key": "sidebar_bg",
+          "slot": "背景",
+          "label": "侧栏背景",
+          "element": "point",
+          "rect": [
+            119,
+            399,
+            3,
+            3
+          ],
+          "sample": "point(120,400)",
+          "point": [
+            120,
+            400
+          ],
+          "hex": "#fbfaf9",
+          "oklch": "oklch(0.9856 0.0017 67.8)"
+        },
+        {
+          "key": "composer_bg",
+          "slot": "背景",
+          "label": "输入区容器背景",
+          "element": "composer shell",
+          "rect": [
+            449,
+            359,
+            768,
+            114
+          ],
+          "sample": "dominant",
+          "point": [
+            452,
+            362
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.961,
+          "distinct": 187,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "borderColor": "rgba(0, 0, 0, 0.09)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "composer_border",
+          "slot": "描边",
+          "label": "输入区容器描边",
+          "element": "composer shell 上边缘",
+          "rect": [
+            449,
+            359,
+            768,
+            114
+          ],
+          "sample": "topborder",
+          "point": [
+            473,
+            359
+          ],
+          "hex": "#e8e8e8",
+          "oklch": "oklch(0.931 0 0)"
+        },
+        {
+          "key": "placeholder",
+          "slot": "次级文字",
+          "label": "输入框占位（尽管问，或做个 Agent 任务...）",
+          "element": "SPAN 占位",
+          "rect": [
+            466,
+            372,
+            207,
+            26
+          ],
+          "sample": "ink",
+          "point": [
+            469,
+            378
+          ],
+          "hex": "#8c8c8c",
+          "oklch": "oklch(0.6401 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 3.36,
+          "apca": 61.1,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.45)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.45)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "primary_text",
+          "slot": "主文字",
+          "label": "顶部操作文字（下载 Kimi 客户端）",
+          "element": "SPAN 下载 Kimi 客户端",
+          "rect": [
+            1260,
+            13,
+            90,
+            18
+          ],
+          "sample": "ink",
+          "point": [
+            1321,
+            19
+          ],
+          "hex": "#212121",
+          "oklch": "oklch(0.2478 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 16.1,
+          "apca": 103.1,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "secondary_text",
+          "slot": "次级文字",
+          "label": "侧栏提示（登录以同步历史会话）",
+          "element": "SPAN 登录以同步历史会话",
+          "rect": [
+            8,
+            512,
+            223,
+            36
+          ],
+          "sample": "ink",
+          "point": [
+            102,
+            528
+          ],
+          "hex": "#646464",
+          "oklch": "oklch(0.5032 0 0)",
+          "contrastAgainst": "#fbfaf9",
+          "wcag": 5.68,
+          "apca": 76.7,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.6)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.6)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "primary_button",
+          "slot": "强调色",
+          "label": "登录按钮（品牌实底）",
+          "element": "BUTTON 登录",
+          "rect": [
+            1363,
+            9,
+            52,
+            26
+          ],
+          "sample": "dominant",
+          "point": [
+            1366,
+            12
+          ],
+          "hex": "#191919",
+          "oklch": "oklch(0.2134 0 0)",
+          "share": 0.815,
+          "distinct": 90,
+          "computed": {
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgba(0, 0, 0, 0.9)",
+            "borderColor": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "send_disabled_bg",
+          "slot": "禁用态",
+          "label": "发送按钮（空输入禁用态圆钮底，class 含 disabled）",
+          "element": "DIV.send-button-container.disabled",
+          "rect": [
+            1172,
+            428,
+            36,
+            36
+          ],
+          "sample": "dominant",
+          "point": [
+            1180,
+            431
+          ],
+          "hex": "#d9d9d9",
+          "oklch": "oklch(0.8853 0 0)",
+          "share": 0.816,
+          "distinct": 26,
+          "computed": {
+            "color": "rgba(255, 255, 255, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0.15)",
+            "borderColor": "rgba(255, 255, 255, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "send_disabled_icon",
+          "slot": "禁用态",
+          "label": "发送按钮图标（箭头，取圆钮内区）",
+          "element": "DIV.send-button-container svg 箭头",
+          "rect": [
+            1172,
+            428,
+            36,
+            36
+          ],
+          "sample": "ink",
+          "point": [
+            1189,
+            440
+          ],
+          "hex": "#fcfcfc",
+          "oklch": "oklch(0.9911 0 0)",
+          "contrastAgainst": "#d9d9d9",
+          "wcag": 1.38,
+          "apca": -20.7
+        },
+        {
+          "key": "send_disabled_border",
+          "slot": "描边",
+          "label": "发送按钮圆钮轮廓",
+          "element": "DIV.send-button-container 上边缘",
+          "rect": [
+            1172,
+            428,
+            36,
+            36
+          ],
+          "sample": "topborder",
+          "point": [
+            1184,
+            429
+          ],
+          "hex": "#d9d9d9",
+          "oklch": "oklch(0.8853 0 0)"
+        }
+      ]
+    },
+    {
+      "id": "kimi_model_menu",
+      "vendor": "Kimi",
+      "kind": "模型选择",
+      "url": "https://www.kimi.com/",
+      "ui_version": "Kimi 网页版（www.kimi.com，未登录态，2026-12-29 实测）",
+      "note": "点击输入区「进阶」展开的模型选择浮层（K3.1 Pro / K3.2 Flash / 快速 / 更多模型 / 思考强度）",
+      "screenshot": "kimi_model_menu.png",
+      "targets": [
+        {
+          "key": "menu_bg",
+          "slot": "背景",
+          "label": "浮层背景",
+          "element": "DIV[role=menu]",
+          "rect": [
+            868,
+            468,
+            260,
+            294
+          ],
+          "sample": "dominant",
+          "point": [
+            876,
+            471
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.923,
+          "distinct": 367,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "menu_border",
+          "slot": "描边",
+          "label": "浮层描边",
+          "element": "DIV 上边缘",
+          "rect": [
+            868,
+            468,
+            260,
+            294
+          ],
+          "sample": "topborder",
+          "point": [
+            1112,
+            468
+          ],
+          "hex": "#eeeeee",
+          "oklch": "oklch(0.9491 0 0)"
+        },
+        {
+          "key": "model_title",
+          "slot": "主文字",
+          "label": "模型名（K3.1 Pro）",
+          "element": "SPAN K3.1 Pro",
+          "rect": [
+            884,
+            484,
+            54,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            919,
+            493
+          ],
+          "hex": "#191919",
+          "oklch": "oklch(0.2134 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 17.58,
+          "apca": 104.4,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "model_desc",
+          "slot": "次级文字",
+          "label": "模型说明（复杂任务与专业工作兼备，全能旗舰）",
+          "element": "SPAN 模型说明",
+          "rect": [
+            884,
+            509,
+            192,
+            16
+          ],
+          "sample": "ink",
+          "point": [
+            935,
+            513
+          ],
+          "hex": "#8c8c8c",
+          "oklch": "oklch(0.6401 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 3.36,
+          "apca": 61.1,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.45)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.45)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "model_item_selected",
+          "slot": "主文字",
+          "label": "选中项文字（快速）",
+          "element": "SPAN 快速",
+          "rect": [
+            884,
+            600,
+            28,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            905,
+            609
+          ],
+          "hex": "#1d1d1d",
+          "oklch": "oklch(0.2308 0 0)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 16.86,
+          "apca": 103.8,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kimi_library",
+      "vendor": "Kimi",
+      "kind": "知识库 / 文件列表",
+      "url": "https://www.kimi.com/library",
+      "ui_version": "Kimi 网页版（www.kimi.com/library，未登录态，2026-12-29 实测）",
+      "note": "登录弹窗按 Esc 关闭后可见的「资料库」页（产物 / 与我共享 / 上传的文件）",
+      "screenshot": "kimi_library.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "主内容区背景",
+          "element": "point",
+          "rect": [
+            719,
+            159,
+            3,
+            3
+          ],
+          "sample": "point(720,160)",
+          "point": [
+            720,
+            160
+          ],
+          "hex": "#666666",
+          "oklch": "oklch(0.5103 0 0)"
+        },
+        {
+          "key": "sidebar_bg",
+          "slot": "背景",
+          "label": "侧栏背景",
+          "element": "point",
+          "rect": [
+            119,
+            499,
+            3,
+            3
+          ],
+          "sample": "point(120,500)",
+          "point": [
+            120,
+            500
+          ],
+          "hex": "#646464",
+          "oklch": "oklch(0.5032 0 0)"
+        },
+        {
+          "key": "title",
+          "slot": "主文字",
+          "label": "页面标题（资料库）",
+          "element": "SPAN 资料库",
+          "rect": [
+            40,
+            167,
+            42,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            57,
+            175
+          ],
+          "hex": "#090909",
+          "oklch": "oklch(0.1398 0 0)",
+          "contrastAgainst": "#666666",
+          "wcag": 3.47,
+          "apca": 25.2,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "desc",
+          "slot": "次级文字",
+          "label": "页面说明文字",
+          "element": "SPAN 说明",
+          "rect": [
+            440,
+            140,
+            800,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            551,
+            143
+          ],
+          "hex": "#292929",
+          "oklch": "oklch(0.2809 0 0)",
+          "contrastAgainst": "#666666",
+          "wcag": 2.53,
+          "apca": 20.6,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.6)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.6)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "tab_active_bg",
+          "slot": "背景",
+          "label": "页签选中底（产物）",
+          "element": "选中页签容器",
+          "rect": [
+            440,
+            184,
+            62,
+            36
+          ],
+          "sample": "dominant",
+          "point": [
+            443,
+            196
+          ],
+          "hex": "#fbfaf9",
+          "oklch": "oklch(0.9856 0.0017 67.8)",
+          "share": 0.71,
+          "distinct": 18,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0.03)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "tab_active_text",
+          "slot": "主文字",
+          "label": "页签选中文字（产物）",
+          "element": "SPAN 产物",
+          "rect": [
+            440,
+            184,
+            62,
+            36
+          ],
+          "sample": "ink",
+          "point": [
+            463,
+            195
+          ],
+          "hex": "#1c1c1c",
+          "oklch": "oklch(0.2264 0 0)",
+          "contrastAgainst": "#fbfaf9",
+          "wcag": 16.35,
+          "apca": 101,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0.03)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "tab_inactive_text",
+          "slot": "次级文字",
+          "label": "页签未选文字（上传的文件）",
+          "element": "SPAN 上传的文件",
+          "rect": [
+            590,
+            184,
+            94,
+            36
+          ],
+          "sample": "ink",
+          "point": [
+            591,
+            196
+          ],
+          "hex": "#fbfaf9",
+          "oklch": "oklch(0.9856 0.0017 67.8)",
+          "contrastAgainst": "#666666",
+          "wcag": 5.51,
+          "apca": -80.8,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.6)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.6)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "card_border",
+          "slot": "描边",
+          "label": "列表卡片描边（骨架态卡片）",
+          "element": "DIV 卡片容器上边缘",
+          "rect": [
+            440,
+            236,
+            256,
+            249
+          ],
+          "sample": "topborder",
+          "point": [
+            458,
+            234
+          ],
+          "hex": "#fbfaf9",
+          "oklch": "oklch(0.9856 0.0017 67.8)"
+        },
+        {
+          "key": "card_bg",
+          "slot": "背景",
+          "label": "列表卡片骨架块背景",
+          "element": "DIV 卡片骨架块",
+          "rect": [
+            440,
+            236,
+            256,
+            171
+          ],
+          "sample": "dominant",
+          "point": [
+            443,
+            268
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.669,
+          "distinct": 216,
+          "computed": {
+            "color": "rgba(0, 0, 0, 0.9)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.9)",
+            "borderWidth": "0px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek_home_composer",
+      "vendor": "DeepSeek",
+      "kind": "对话输入区",
+      "url": "https://www.deepseek.com/",
+      "ui_version": "DeepSeek 官网（www.deepseek.com，未登录态，2026-12-29 实测）",
+      "note": "官网首页的公开提问框（含「深度思考 / 智能搜索」模式开关与发送按钮）；登录后的 chat.deepseek.com 直达 /sign_in 不可达",
+      "screenshot": "deepseek_home_composer.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "页面背景（渐变区空白点）",
+          "element": "point",
+          "rect": [
+            1299,
+            799,
+            3,
+            3
+          ],
+          "sample": "point(1300,800)",
+          "point": [
+            1300,
+            800
+          ],
+          "hex": "#eff3f7",
+          "oklch": "oklch(0.9623 0.0069 247.9)"
+        },
+        {
+          "key": "composer_bg",
+          "slot": "背景",
+          "label": "输入区容器背景（容器众数）",
+          "element": "composer shell",
+          "rect": [
+            280,
+            451,
+            880,
+            138
+          ],
+          "sample": "dominant",
+          "point": [
+            824,
+            454
+          ],
+          "hex": "#eef3fa",
+          "oklch": "oklch(0.9624 0.0108 256.7)",
+          "share": 0.241,
+          "distinct": 1351,
+          "computed": {
+            "color": "rgb(30, 35, 44)",
+            "backgroundColor": "rgba(255, 255, 255, 0.36)",
+            "borderColor": "rgba(255, 255, 255, 0.25)",
+            "borderWidth": "2px"
+          }
+        },
+        {
+          "key": "composer_fill",
+          "slot": "背景",
+          "label": "输入区容器底色（空白内区单点）",
+          "element": "composer shell 内空白点",
+          "rect": [
+            819,
+            499,
+            3,
+            3
+          ],
+          "sample": "point(820,500)",
+          "point": [
+            820,
+            500
+          ],
+          "hex": "#eef3fa",
+          "oklch": "oklch(0.9624 0.0108 256.7)"
+        },
+        {
+          "key": "composer_border",
+          "slot": "描边",
+          "label": "输入区容器描边/发光边",
+          "element": "composer shell 上边缘",
+          "rect": [
+            280,
+            451,
+            880,
+            138
+          ],
+          "sample": "topborder",
+          "point": [
+            296,
+            450
+          ],
+          "hex": "#c0d1eb",
+          "oklch": "oklch(0.8561 0.0407 258.8)"
+        },
+        {
+          "key": "placeholder",
+          "slot": "次级文字",
+          "label": "输入框占位（问点什么，一起探索）",
+          "element": "TEXTAREA[placeholder]",
+          "rect": [
+            292,
+            457,
+            856,
+            80
+          ],
+          "sample": "ink",
+          "point": [
+            427,
+            475
+          ],
+          "hex": "#616b7c",
+          "oklch": "oklch(0.5255 0.0295 261.1)",
+          "contrastAgainst": "#eef3fa",
+          "wcag": 4.83,
+          "apca": 69.4,
+          "computed": {
+            "color": "rgb(30, 35, 44)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "title",
+          "slot": "主文字",
+          "label": "主标题（探索未至之境）",
+          "element": "H1/SPAN 探索未至之境",
+          "rect": [
+            527,
+            345,
+            386,
+            58
+          ],
+          "sample": "ink",
+          "point": [
+            804,
+            351
+          ],
+          "hex": "#243350",
+          "oklch": "oklch(0.3225 0.0558 262.8)",
+          "contrastAgainst": "#eff3f7",
+          "wcag": 11.32,
+          "apca": 91.1,
+          "computed": {
+            "color": "rgb(21, 36, 67)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "toggle_off_bg",
+          "slot": "背景",
+          "label": "模式开关底（未选：深度思考，单点空白处）",
+          "element": "BUTTON 深度思考 内空白点",
+          "rect": [
+            299,
+            559,
+            3,
+            3
+          ],
+          "sample": "point(300,560)",
+          "point": [
+            300,
+            560
+          ],
+          "hex": "#e7eef7",
+          "oklch": "oklch(0.9464 0.0143 254.6)"
+        },
+        {
+          "key": "toggle_off_bg_dominant",
+          "slot": "背景",
+          "label": "模式开关底（未选：深度思考，容器众数）",
+          "element": "BUTTON 深度思考",
+          "rect": [
+            292,
+            542,
+            96,
+            34
+          ],
+          "sample": "dominant",
+          "point": [
+            311,
+            545
+          ],
+          "hex": "#e7eef7",
+          "oklch": "oklch(0.9464 0.0143 254.6)",
+          "share": 0.305,
+          "distinct": 362,
+          "computed": {
+            "color": "rgb(30, 35, 44)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "toggle_off_border",
+          "slot": "描边",
+          "label": "模式开关描边（未选：深度思考）",
+          "element": "BUTTON 深度思考 上边缘",
+          "rect": [
+            292,
+            542,
+            96,
+            34
+          ],
+          "sample": "topborder",
+          "point": [
+            376,
+            543
+          ],
+          "hex": "#cad2dc",
+          "oklch": "oklch(0.8606 0.0164 253.9)",
+          "computed": {
+            "color": "rgb(30, 35, 44)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "toggle_off_text",
+          "slot": "主文字",
+          "label": "模式开关文字（未选：深度思考）",
+          "element": "SPAN 深度思考",
+          "rect": [
+            323,
+            549,
+            52,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            330,
+            559
+          ],
+          "hex": "#1e232c",
+          "oklch": "oklch(0.2552 0.0186 262.2)",
+          "contrastAgainst": "#e7eef7",
+          "wcag": 13.49,
+          "apca": 92.2,
+          "computed": {
+            "color": "rgb(30, 35, 44)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "toggle_on_bg",
+          "slot": "背景",
+          "label": "模式开关底（已选：智能搜索，单点空白处）",
+          "element": "BUTTON 智能搜索 内空白点",
+          "rect": [
+            405,
+            559,
+            3,
+            3
+          ],
+          "sample": "point(406,560)",
+          "point": [
+            406,
+            560
+          ],
+          "hex": "#cad8f2",
+          "oklch": "oklch(0.8798 0.039 262.9)"
+        },
+        {
+          "key": "toggle_on_bg_dominant",
+          "slot": "背景",
+          "label": "模式开关底（已选：智能搜索，容器众数）",
+          "element": "BUTTON 智能搜索",
+          "rect": [
+            396,
+            542,
+            96,
+            34
+          ],
+          "sample": "dominant",
+          "point": [
+            437,
+            545
+          ],
+          "hex": "#c8d6f1",
+          "oklch": "oklch(0.874 0.0404 263.6)",
+          "share": 0.203,
+          "distinct": 313,
+          "computed": {
+            "color": "rgb(65, 118, 230)",
+            "backgroundColor": "rgba(65, 118, 230, 0.12)",
+            "borderColor": "rgba(65, 118, 230, 0.3)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "toggle_on_border",
+          "slot": "描边",
+          "label": "模式开关描边（已选：智能搜索）",
+          "element": "BUTTON 智能搜索 上边缘",
+          "rect": [
+            396,
+            542,
+            96,
+            34
+          ],
+          "sample": "topborder",
+          "point": [
+            436,
+            542
+          ],
+          "hex": "#9fb9ee",
+          "oklch": "oklch(0.7853 0.0812 264.3)",
+          "computed": {
+            "color": "rgb(65, 118, 230)",
+            "backgroundColor": "rgba(65, 118, 230, 0.12)",
+            "borderColor": "rgba(65, 118, 230, 0.3)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "toggle_on_text",
+          "slot": "强调色",
+          "label": "模式开关文字（已选：智能搜索）",
+          "element": "SPAN 智能搜索",
+          "rect": [
+            427,
+            549,
+            52,
+            20
+          ],
+          "sample": "ink",
+          "point": [
+            469,
+            560
+          ],
+          "hex": "#4176e6",
+          "oklch": "oklch(0.5896 0.1793 263)",
+          "contrastAgainst": "#cad8f2",
+          "wcag": 2.95,
+          "apca": 45.6,
+          "computed": {
+            "color": "rgb(65, 118, 230)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "send_bg",
+          "slot": "强调色",
+          "label": "发送按钮底（品牌实底）",
+          "element": "BUTTON 发送（圆形）",
+          "rect": [
+            1112,
+            541,
+            36,
+            36
+          ],
+          "sample": "dominant",
+          "point": [
+            1120,
+            544
+          ],
+          "hex": "#4176e6",
+          "oklch": "oklch(0.5896 0.1793 263)",
+          "share": 0.832,
+          "distinct": 58,
+          "computed": {
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(65, 118, 230)",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek_pricing",
+      "vendor": "DeepSeek",
+      "kind": "模型服务（模型列表与价格）",
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "ui_version": "DeepSeek API 文档（api-docs.deepseek.com，未登录可见，2026-12-29 实测）",
+      "note": "DeepSeek 公开的模型服务页面：模型 & 价格表（deepseek-flash / deepseek-v4-pro 等）",
+      "screenshot": "deepseek_pricing.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "文档主区背景",
+          "element": "point",
+          "rect": [
+            899,
+            199,
+            3,
+            3
+          ],
+          "sample": "point(900,200)",
+          "point": [
+            900,
+            200
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)"
+        },
+        {
+          "key": "sidebar_bg",
+          "slot": "背景",
+          "label": "文档左侧导航背景",
+          "element": "point",
+          "rect": [
+            99,
+            399,
+            3,
+            3
+          ],
+          "sample": "point(100,400)",
+          "point": [
+            100,
+            400
+          ],
+          "hex": "#f9fafb",
+          "oklch": "oklch(0.9846 0.0017 247.8)"
+        },
+        {
+          "key": "title",
+          "slot": "主文字",
+          "label": "页面标题（模型 & 价格）",
+          "element": "H1 模型 & 价格",
+          "rect": [
+            316,
+            157,
+            599,
+            39
+          ],
+          "sample": "ink",
+          "point": [
+            321,
+            162
+          ],
+          "hex": "#0f1115",
+          "oklch": "oklch(0.1773 0.0089 264.3)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 18.9,
+          "apca": 105.4,
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(15, 17, 21)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "nav_text",
+          "slot": "次级文字",
+          "label": "侧栏导航文字（首次调用 API）",
+          "element": "A 首次调用 API",
+          "rect": [
+            20,
+            161,
+            262,
+            34
+          ],
+          "sample": "ink",
+          "point": [
+            66,
+            171
+          ],
+          "hex": "#43454a",
+          "oklch": "oklch(0.3904 0.0088 268.4)",
+          "contrastAgainst": "#f9fafb",
+          "wcag": 9.18,
+          "apca": 89.2,
+          "computed": {
+            "color": "rgb(67, 69, 74)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(67, 69, 74)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "table_head_bg",
+          "slot": "背景",
+          "label": "表格表头背景（deepseek-flash 单元格）",
+          "element": "TD",
+          "rect": [
+            629,
+            384,
+            223,
+            46
+          ],
+          "sample": "dominant",
+          "point": [
+            632,
+            387
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)",
+          "share": 0.906,
+          "distinct": 199,
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(225, 229, 238)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "table_head_text",
+          "slot": "主文字",
+          "label": "表格表头文字（deepseek-flash）",
+          "element": "TD",
+          "rect": [
+            629,
+            384,
+            223,
+            46
+          ],
+          "sample": "ink",
+          "point": [
+            795,
+            398
+          ],
+          "hex": "#0f1115",
+          "oklch": "oklch(0.1773 0.0089 264.3)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 18.9,
+          "apca": 105.4,
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(225, 229, 238)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "table_cell_text",
+          "slot": "主文字",
+          "label": "表格正文文字",
+          "element": "TD",
+          "rect": [
+            317,
+            384,
+            313,
+            46
+          ],
+          "sample": "ink",
+          "point": [
+            460,
+            398
+          ],
+          "hex": "#0f1115",
+          "oklch": "oklch(0.1773 0.0089 264.3)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 18.9,
+          "apca": 105.4,
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(225, 229, 238)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "link",
+          "slot": "强调色",
+          "label": "正文链接文字（思考模式）",
+          "element": "A 思考模式",
+          "rect": [
+            854,
+            593,
+            60,
+            17
+          ],
+          "sample": "ink",
+          "point": [
+            875,
+            594
+          ],
+          "hex": "#3964fe",
+          "oklch": "oklch(0.5703 0.2334 266.6)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 4.74,
+          "apca": 72.2,
+          "computed": {
+            "color": "rgb(57, 100, 254)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(57, 100, 254)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "active_nav",
+          "slot": "强调色",
+          "label": "当前页导航文字（快速开始）",
+          "element": "A 快速开始",
+          "rect": [
+            16,
+            96,
+            80,
+            44
+          ],
+          "sample": "ink",
+          "point": [
+            36,
+            111
+          ],
+          "hex": "#3964fe",
+          "oklch": "oklch(0.5703 0.2334 266.6)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 4.74,
+          "apca": 72.2,
+          "computed": {
+            "color": "rgb(57, 100, 254)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(57, 100, 254)",
+            "borderWidth": "0px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek_sign_in",
+      "vendor": "DeepSeek",
+      "kind": "登录门槛（chat.deepseek.com 未登录直达页）",
+      "url": "https://chat.deepseek.com/sign_in",
+      "ui_version": "DeepSeek 网页版登录页（chat.deepseek.com/sign_in，2026-12-29 实测）",
+      "note": "访问 chat.deepseek.com 未登录被重定向到本页；用于采强调色（登录按钮）、描边、次级文字与卡片底",
+      "screenshot": "deepseek_sign_in.png",
+      "targets": [
+        {
+          "key": "page_bg",
+          "slot": "背景",
+          "label": "页面背景",
+          "element": "point",
+          "rect": [
+            199,
+            199,
+            3,
+            3
+          ],
+          "sample": "point(200,200)",
+          "point": [
+            200,
+            200
+          ],
+          "hex": "#ffffff",
+          "oklch": "oklch(1 0 0)"
+        },
+        {
+          "key": "input_border",
+          "slot": "描边",
+          "label": "输入框描边（聚焦态 手机号）",
+          "element": "INPUT 手机号 外层描边容器",
+          "rect": [
+            416,
+            306,
+            336,
+            48
+          ],
+          "sample": "topborder",
+          "point": [
+            440,
+            306
+          ],
+          "hex": "#3964fe",
+          "oklch": "oklch(0.5703 0.2334 266.6)",
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgb(249, 250, 251)",
+            "borderColor": "rgb(57, 100, 254)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "input_bg",
+          "slot": "背景",
+          "label": "输入框背景",
+          "element": "INPUT 手机号 外层描边容器",
+          "rect": [
+            416,
+            306,
+            336,
+            48
+          ],
+          "sample": "dominant",
+          "point": [
+            431,
+            309
+          ],
+          "hex": "#f9fafb",
+          "oklch": "oklch(0.9846 0.0017 247.8)",
+          "share": 0.927,
+          "distinct": 305,
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgb(249, 250, 251)",
+            "borderColor": "rgb(57, 100, 254)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "input_border_rest",
+          "slot": "描边",
+          "label": "输入框描边（非聚焦 验证码）",
+          "element": "INPUT 验证码 外层描边容器",
+          "rect": [
+            416,
+            376,
+            336,
+            48
+          ],
+          "sample": "topborder",
+          "point": [
+            440,
+            376
+          ],
+          "hex": "#dfe0e1",
+          "oklch": "oklch(0.9062 0.0017 247.8)",
+          "computed": {
+            "color": "rgb(15, 17, 21)",
+            "backgroundColor": "rgb(249, 250, 251)",
+            "borderColor": "rgba(0, 0, 0, 0.1)",
+            "borderWidth": "1px"
+          }
+        },
+        {
+          "key": "link_text",
+          "slot": "强调色",
+          "label": "文字链接（发送验证码）",
+          "element": "SPAN 发送验证码",
+          "rect": [
+            661,
+            389,
+            70,
+            22
+          ],
+          "sample": "ink",
+          "point": [
+            728,
+            394
+          ],
+          "hex": "#3964fe",
+          "oklch": "oklch(0.5703 0.2334 266.6)",
+          "contrastAgainst": "#f9fafb",
+          "wcag": 4.54,
+          "apca": 69.1,
+          "computed": {
+            "color": "rgb(57, 100, 254)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(57, 100, 254)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "primary_button",
+          "slot": "强调色",
+          "label": "主按钮实底（登录）",
+          "element": "DIV.ds-button--primary 登录",
+          "rect": [
+            416,
+            532,
+            336,
+            42
+          ],
+          "sample": "dominant",
+          "point": [
+            427,
+            535
+          ],
+          "hex": "#3964fe",
+          "oklch": "oklch(0.5703 0.2334 266.6)",
+          "share": 0.97,
+          "distinct": 135,
+          "computed": {
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(255, 255, 255)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "secondary_text",
+          "slot": "次级文字",
+          "label": "次要操作文字（密码登录）",
+          "element": "SPAN 密码登录",
+          "rect": [
+            496,
+            590,
+            48,
+            18
+          ],
+          "sample": "ink",
+          "point": [
+            497,
+            605
+          ],
+          "hex": "#81858c",
+          "oklch": "oklch(0.6156 0.0115 261.8)",
+          "contrastAgainst": "#ffffff",
+          "wcag": 3.71,
+          "apca": 64.7,
+          "computed": {
+            "color": "rgb(129, 133, 140)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(129, 133, 140)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "qr_card_bg",
+          "slot": "背景",
+          "label": "扫码登录卡片底",
+          "element": "DIV 扫码卡片",
+          "rect": [
+            784,
+            306,
+            240,
+            302
+          ],
+          "sample": "dominant",
+          "point": [
+            789,
+            309
+          ],
+          "hex": "#f9fafb",
+          "oklch": "oklch(0.9846 0.0017 247.8)",
+          "share": 0.621,
+          "distinct": 486,
+          "computed": {
+            "color": "rgb(128, 0, 128)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderColor": "rgb(128, 0, 128)",
+            "borderWidth": "0px"
+          }
+        },
+        {
+          "key": "qr_card_border",
+          "slot": "描边",
+          "label": "扫码登录卡片描边",
+          "element": "DIV 扫码卡片 上边缘",
+          "rect": [
+            784,
+            306,
+            240,
+            302
+          ],
+          "sample": "topborder",
+          "point": [
+            800,
+            306
+          ],
+          "hex": "#dfe0e1",
+          "oklch": "oklch(0.9062 0.0017 247.8)"
+        }
+      ]
+    }
+  ],
+  "unavailable": [
+    {
+      "vendor": "豆包",
+      "kind": "知识库 / 文件列表",
+      "url": "https://www.doubao.com/chat/（左侧「更多」→「项目」）",
+      "reason": "未登录态点击「项目」不展开任何列表；云盘/知识库类页面需登录后才可见（/drive、/cloud、/project 等路径返回「未找到页面」）",
+      "evidence": "doubao_chat_input.png 左侧导航只有「新工作任务 / 新对话 / 更多（项目）」"
+    },
+    {
+      "vendor": "DeepSeek",
+      "kind": "对话输入区（登录后）/ 历史对话列表",
+      "url": "https://chat.deepseek.com/",
+      "reason": "未登录访问 chat.deepseek.com 直接 302 到 /sign_in，对话界面与历史列表不可达；公开可见的输入区只有官网首页的提问框（deepseek_home_composer）",
+      "evidence": "deepseek_sign_in.png"
+    }
+  ]
+}

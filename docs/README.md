@@ -2,7 +2,7 @@
 
 > 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
-> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（47 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（62 份 Markdown + 9 份 JSON + 8 份截图与数据），见第 7 节
+> 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（47 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（63 份 Markdown + 10 份 JSON + 17 份截图与数据），见第 7 节
 > 事实来源：`docs/prototype/prototype_baseline.html`（21,152 行 / 1,487,513 字节，单文件 HTML/CSS/JS，sha256 前缀 `d47a278b4a3cc036`，已发布 release `7721546572681464762`）
 
 ## 0. 维护规则（长期维护入口）
@@ -185,6 +185,7 @@
 | 一次性体系复查       | `systemic_defect_review_2026_12_25`、`external_standards_review_2026_12_25`、`color_system_review_round2_2026_12_25`、`layout_scale_review_2026_12_26`                                                                                                                                                                                                                                                                                                                                             | 4    |
 | 一次性用例集         | `test_cases_color_system_2026_12_25`、`test_cases_color_surfaces_2026_12_26`、`test_cases_external_standards_2026_12_25`、`test_cases_feedback_ui_2026_12_25`、`test_cases_floating_overlay_2026_12_26`、`test_cases_layout_scale_2026_12_26`、`test_cases_positioning_2026_12_26`、`test_cases_state_expression_2026_12_26`、`test_cases_typography_2026_12_25`、`test_quality_retrospective`                                                                                                     | 10   |
 | 一次性评测与门禁数据 | `m3_11_golden_sample_{raw,gate_raw,rescore}.json`、`m5_03_{golden_dataset_readiness,performance_baseline}.json`、`m5_04_{image_scan,release_gate_scan,restore_drill_local}.json`                                                                                                                                                                                                                                                                                                                   | 8    |
+| 竞品取色证据 | `competitor_color_evidence_2026_12_29`（豆包 / Kimi / DeepSeek 真实界面取色实测报告，含 8 张截图、`samples.json` 与采集脚本目录） | 1 |
 
 归档使用规则：
 
