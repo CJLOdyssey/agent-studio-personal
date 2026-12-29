@@ -58,7 +58,7 @@
 | Storybook `test-runner`                                 | 不采用       | 官方支持 2026-09 已终止                                                                                 |
 | Playwright 组件测试                                     | 不采用       | 1.62 刚重建、1.63 刚冻结旧包，生态未稳；本项目 Playwright 只用于页面级采集                              |
 | Meticulous（录制回放 + 确定性 patch）                   | 不采用       | 需前端 SDK 与真实会话录制，引入第三方运行时依赖；其"确定性回放"思路可借（已用固定桩数据实现同类确定性） |
-| SaaS 视觉服务（Chromatic / Percy / Argos / Applitools） | 不采用（暂） | 截图含产品界面，私有仓库不外传；如未来需要区域契约，用 `Regions Only` 思路自建 mask                     |
+| SaaS 视觉服务（Chromatic / Percy / Argos / Applitools） | 不采用（暂） | 截图含产品界面，私有仓库不外传；区域契约已按 `Regions Only` 思路自建（B09，见 §8 第 2 条）              |
 | VLM 当最终判定                                          | 不采用       | §2 第 10 行：假阳 42%–89%，会把噪声变成结论                                                             |
 | LLM 做差异描述/排序                                     | 可选用       | 只改 triage 效率，不改判定权，风险可控                                                                  |
 
@@ -97,5 +97,5 @@
 ## 8. 未决
 
 1. L1 组件层是否引入 Playwright 组件测试（等 1.63 生态稳定后再评，届时对标 §2 第 4 行）。
-2. 高动态页（对话流、用量图表）是否改用"区域契约"而非全页断言。
+2. **已采纳：高动态页改用区域契约，不做全页断言**（2026-12-29 拍板，B09 执行）。适用范围锁 `chat`（对话流）与 `usage`（用量图表）两屏及其归属关键态，契约登记在 `docs/visual_baselines/pages/screens.json` 的 `regions`（区域名、归一化 box `[x0,y0,x1,y1]`、逐区域 tolerance）与 `ignore`（区域内不参与判定的遮罩区：对话流/时段问候语、最近对话元信息、用量趋势绘图区）。判定规则：登记了 `regions` 的屏（含归属关键态）全部走区域判定，失败输出直接给出「哪个区域、偏移多少」（bbox 相对区域原点的偏移 px 与尺寸、区域 ratio/maxΔ）；未登记 `regions` 的屏仍走全页判定；两种模式按注册表二选一、禁止混用（`ignore` 不得脱离 `regions`，关键态不得单独声明）。后补高动态屏按同一结构在 `screens.json` 登记即可。
 3. 体积压缩两步走，现已落地（2026-12-29 拍板，B05 执行）。第一步按批次打包：除 `pages`（104 张）与 `components`（10 张）外的 36 个历史批次目录打成 34 个 `<batch>.tar.zst`，每包内附 `index.json`（批次、屏或态清单、sha256）；第二步包体出库：包体不入 Git，统一存于仓库外归档目录 `/home/user/Doubao/visual_baselines_archive/`，库内只留 `docs/visual_baselines/archive/index.json` 汇总（每包文件名、字节、sha256、批次、张数）。现行基线库 66.24MB → 10.6MB，工作树文件数 155 → 128。守卫断言：`archive/` 只许 `index.json`，索引登记的包一旦回库即判红；像素 diff 与签名清单均不扫归档。追溯流程：按索引核 `sha256` → 解包到 `tmp/` → 比对，不回写基线路径。冗余现状：包体仅本机一份，机器重建会丢；需要远端副本时上传 GitHub release 并把 tag 回填索引的 `remote_copy`。Git LFS 不采用：个人版无大仓协作与配额需求，引入 LFS 只增加远端依赖。

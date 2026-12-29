@@ -195,3 +195,116 @@ export function diffPixels(expected, actual, { tolerance = 12, diffImage = false
     image: overlay ? { width, height, data: overlay } : null,
   }
 }
+
+/** 归一化 box（[x0,y0,x1,y1]，0~1）→ 像素矩形（x1/y1 为开区间）。 */
+export function normalizedBoxToRect(box, width, height) {
+  return [
+    Math.round(box[0] * width),
+    Math.round(box[1] * height),
+    Math.round(box[2] * width),
+    Math.round(box[3] * height),
+  ]
+}
+
+/**
+ * 区域契约判定：只比 regions 覆盖的矩形，每个区域用自己的容差，ignore 遮罩区内的像素跳过。
+ *
+ * 与 diffPixels 分开而不是加开关：区域判定没有「全页 ratio」这种产物，防止两套口径被混用。
+ * 每个区域单独累计 changed/ratio/maxDelta/bbox，bbox 换算成相对区域原点的偏移，失败时能直接
+ * 说出「哪个区域、偏移多少」。
+ */
+export function diffPixelsByRegions(
+  expected,
+  actual,
+  { regions, ignore = [], threshold = 0.001, diffImage = false } = {},
+) {
+  if (expected.width !== actual.width || expected.height !== actual.height) {
+    return {
+      sizeMismatch: true,
+      expected: `${expected.width}x${expected.height}`,
+      actual: `${actual.width}x${actual.height}`,
+      regions: regions.map((region) => ({
+        name: region.name,
+        box: region.box,
+        tolerance: region.tolerance,
+        judged_pixels: 0,
+        changed_pixels: 0,
+        ratio: 1,
+        max_delta: 255,
+        bbox: null,
+        offset: null,
+        status: 'changed',
+      })),
+      failed: regions.map((region) => region.name),
+      image: null,
+    }
+  }
+  const { width, height } = expected
+  const ignoreRects = ignore.map((area) => normalizedBoxToRect(area.box, width, height))
+  const overlay = diffImage ? Buffer.from(actual.data) : null
+  const stats = []
+  for (const region of regions) {
+    const [rx0, ry0, rx1, ry1] = normalizedBoxToRect(region.box, width, height)
+    const tolerance = region.tolerance
+    let judged = 0
+    let changed = 0
+    let maxDelta = 0
+    let minX = rx1
+    let minY = ry1
+    let maxX = -1
+    let maxY = -1
+    for (let y = ry0; y < ry1; y += 1) {
+      for (let x = rx0; x < rx1; x += 1) {
+        let ignored = false
+        for (const [ix0, iy0, ix1, iy1] of ignoreRects) {
+          if (x >= ix0 && x < ix1 && y >= iy0 && y < iy1) {
+            ignored = true
+            break
+          }
+        }
+        if (ignored) continue
+        judged += 1
+        const o = (y * width + x) * 4
+        const dr = Math.abs(expected.data[o] - actual.data[o])
+        const dg = Math.abs(expected.data[o + 1] - actual.data[o + 1])
+        const db = Math.abs(expected.data[o + 2] - actual.data[o + 2])
+        const delta = Math.max(dr, dg, db)
+        if (delta > maxDelta) maxDelta = delta
+        if (delta > tolerance) {
+          changed += 1
+          if (x < minX) minX = x
+          if (y < minY) minY = y
+          if (x > maxX) maxX = x
+          if (y > maxY) maxY = y
+          if (overlay) {
+            overlay[o] = 255
+            overlay[o + 1] = 0
+            overlay[o + 2] = 0
+            overlay[o + 3] = 255
+          }
+        }
+      }
+    }
+    const ratio = judged === 0 ? 0 : changed / judged
+    const bbox =
+      maxX < 0 ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 }
+    stats.push({
+      name: region.name,
+      box: region.box,
+      tolerance,
+      judged_pixels: judged,
+      changed_pixels: changed,
+      ratio,
+      max_delta: maxDelta,
+      bbox,
+      offset: bbox ? { x: bbox.x - rx0, y: bbox.y - ry0 } : null,
+      status: ratio > threshold ? 'changed' : 'same',
+    })
+  }
+  return {
+    sizeMismatch: false,
+    regions: stats,
+    failed: stats.filter((item) => item.status === 'changed').map((item) => item.name),
+    image: overlay ? { width, height, data: overlay } : null,
+  }
+}

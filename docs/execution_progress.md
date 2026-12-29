@@ -2,13 +2,13 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-29（B19 完成：#131d 补录 GET /resources/{id}/versions、GET /resources/{id}/versions/{version}、POST /agents/{id}/prompt-upgrade 及 Agent.prompt_version / prompt_latest_version 字段并重生成 api_types.ts；#131c 智能体详情新增提示词模板绑定、版本历史只读正文与显式升级确认，接口全走上述三条，绑定/升级后回读真实状态；web build、受影响单测/守卫、真实后端 e2e 通过；用户确认 1440/1024/390 绑定态/升级态截图，新增 6 张 golden 并登记 manifest（110 条）；CI 视觉差分基线段放行本次新增关键态在旧实现上的目标元素缺失；体积收窄第二步：34 个归档包体出库到仓库外目录，库内只留 archive/index.json，基线库 66.24MB→10.6MB、工作树 155→128 文件，守卫改断言「归档包回库即红」）
-- 前次更新：2026-12-29（B05 历史组按批次打包归档完成：除 pages 104 张 7.9M 与 components 10 张 2.4M 外的 36 个历史目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（每包内附 `index.json`：批次、屏/态清单、sha256），工作树文件数 654→155、体积 73.15MB→66.24MB（归档 55.83MB，历史文件压缩比 89.3%）；manifest 收窄到 components 10 条、机检与确认清单重生成、`visual_baseline_guard` 补顶层防回潮断言并把认证页断言改认页面锚层清单；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual`；口径写回 V01 §8.3）
-- 再前次更新：2026-12-28（组件层 L1 Showcase 落地：Vitest 浏览器模式 + `toMatchScreenshot`（端口 5298，与页面采集共用 headless shell、DPR 2，阈值 threshold 0.1 / 允许差异像素 0），`apps/web/src/showcase/` 10 个测试覆盖按钮 / 图标按钮 / 输入框（单行与多行、选择、表单级错误）/ 列表项 / 知识库卡片 / 弹窗外壳 / 知识库文件行 / 暗色主题，每张 ≥9 组合态且 hover / focus-visible / active / disabled / 选中 / 长内容均有断言；10 张 2880×1800 基线写入 `docs/visual_baselines/components/` 并登记 manifest（`components` 进 scope，总 105 条）与确认清单，机检 105/105，用户看过改前/改后截图拍板后 10 条以 human 签署；`apps/web/src/lib` 守卫与单测 437 例、`check:visual-baselines`、确认清单 `--check`、`check:docs-layout`、apps/web tsc / oxlint / vite build、Prettier 格式检查全绿；同日较早：页面锚层关键态采集机制与代表态落地：`screens.json` 新增 `states` 与 `entry`（`state_widths` 1440/390，单态可声明自身档位），新增 `scripts/visual_states.mjs` 负责 local_storage / fixture / stub / steps / ready 触发并把失败记入 `errors`，提供 `--validate` 供守卫复用；采集、指纹清单、同步与差异脚本统一走 `captureTargets`/`targetsForScreens`，工具或注册表改动按全屏（含归属关键态）复验，采集阶段 `errors` 非空直接判红；首批入册 5 个代表态（对话侧栏折叠、设置深色主题、智能体新建弹窗、消息中心有消息、工作台看板视图）共 10 张，页面锚层 30→40 张，用户看过截图拍板后 10 条以 human 接受；默认 30 张重采逐像素一致、原字节与既有 human 元数据未动；守卫 14 例、`check:visual-pages`、`check:process-references`、`check:docs-layout`、改动文件 prettier/oxlint 通过；剩余 17 态归 B02，详情路由与认证/法务页未入屏注册表的缺口登记 VQ-06 排入 B17；同日早些时候：全局壳折叠入口双向化与视觉测试策略落地：`a2e049d` 实现侧栏开关按状态镜像并常驻导轨（桌面 panel-left/panel-right 镜像、窄屏两处实例、导轨内居中且不放品牌），采集判据重写后 nav_toggle 13/13、state_expression 9/9，pages 390 档 10 张重采并登记理由、1440/1024 两档字节未变；`6e5e685` 新增 V01 `visual_testing_strategy.md`（五层防线、张数预算、2026 选型依据、三批落地与四个量化指标），并在测试分层、产物留档、U-16、执行提示词、索引维护规则各补一处指向；清理三个采集脚本的死常量与死导入；本地 tsc/oxlint 0 警告/定向单测 21 例/`check:conventions` 全绿；远程 CI run `52303623275` 含 visual-diff 在内全 job success；工作区干净）
+- 最近更新时间：2026-12-29（B09 完成：高动态屏区域契约落地——`screens.json` 只给 `chat` 与 `usage` 登记 `regions`（topbar/sidebar/main 与 topbar/header/panels，归一化 box + 逐区域容差 12）与 `ignore` 遮罩区（对话流、时段问候语、最近对话元信息、用量趋势绘图区）；`png_pixels.mjs` 新增按区域判定并输出区域名+相对区域原点偏移，`visual_regions.mjs` 统一注册表校验与判定入口，`visual_diff_changed.mjs` 两条比对路径改走 `evaluateImages`，登记屏全走区域判定、未登记屏仍走全页、禁混用；triage 对比同一处卡片标题改色：区域 1 步 / 1583ms 直接点名「区域 panels 偏移 x=+33px y=+440px」，全页 4 步 / 1162ms 且 1440/1024 因 0.084%/0.069% 低于 0.1% 阈值漏报；18 个 chat/usage 目标对 golden 区域判定 0.000% 不变，pages 104 张 golden 与 manifest 110 条未动；守卫+定向单测 18 例通过；§8 未决第 2 条结掉并改记为已采纳及适用范围）
+- 前次更新：2026-12-29（B19 完成：#131d 补录 GET /resources/{id}/versions、GET /resources/{id}/versions/{version}、POST /agents/{id}/prompt-upgrade 及 Agent.prompt_version / prompt_latest_version 字段并重生成 api_types.ts；#131c 智能体详情新增提示词模板绑定、版本历史只读正文与显式升级确认，接口全走上述三条，绑定/升级后回读真实状态；web build、受影响单测/守卫、真实后端 e2e 通过；用户确认 1440/1024/390 绑定态/升级态截图，新增 6 张 golden 并登记 manifest（110 条）；CI 视觉差分基线段放行本次新增关键态在旧实现上的目标元素缺失；体积收窄第二步：34 个归档包体出库到仓库外目录，库内只留 archive/index.json，基线库 66.24MB→10.6MB、工作树 155→128 文件，守卫改断言「归档包回库即红」）
+- 再前次更新：2026-12-29（B05 历史组按批次打包归档完成：除 pages 104 张 7.9M 与 components 10 张 2.4M 外的 36 个历史目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（每包内附 `index.json`：批次、屏/态清单、sha256），工作树文件数 654→155、体积 73.15MB→66.24MB（归档 55.83MB，历史文件压缩比 89.3%）；manifest 收窄到 components 10 条、机检与确认清单重生成、`visual_baseline_guard` 补顶层防回潮断言并把认证页断言改认页面锚层清单；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual`；口径写回 V01 §8.3）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**无**（B19 已完成；B09 可选，B10 起等人类动作/凭据/环境或连带阻塞）。
+- 下一可领取任务：**无**（B09 与 B19 已完成；B10 起等人类动作/凭据/环境或连带阻塞）。
 
 ## 待执行队列（未完成项与批次）
 
@@ -18,7 +18,6 @@
 
 | 路径                                      | ID       | 状态    | 真实卡点                                  | 依赖       |
 | ----------------------------------------- | -------- | ------- | ----------------------------------------- | ---------- |
-| 09 视觉基线 > 可选 > AI triage 与区域契约 | VQ-04    | queued  | 不改判定，只提 triage 效率                | VQ-02b     |
 | 10 发布 > 评测 > D14 黄金集与双人复核     | M5-03    | blocked | 人工标注 40–60 篇、≥80 题 + 每轮 20% 盲评 | 人类动作   |
 | 10 发布 > 灾备 > 预发 PITR 与镜像构建推送 | M5-04    | blocked | 需可写 cgroup 环境与预发库                | 人类环境   |
 | 10 发布 > 验收补充 > M5-05～M5-06 共 2 项 | M5-05~06 | blocked | 连带依赖灾备演练                          | M5-04      |
@@ -31,16 +30,15 @@
 
 > 一个批次 = 一个对话窗口的执行单元；同一批次内验证方式一致，一个 ID 只属一个批次。批次按依赖链排序，`状态` 说明它现在能不能开。逻辑序按批次登记先后编号，执行先后以状态列的依赖为准。
 
-| 批次 | ID       | 逻辑序 | 验证方式             | 状态             |
-| ---- | -------- | ------ | -------------------- | ---------------- |
-| B09  | VQ-04    | L9     | 人工 triage 时长对比 | 可选，需要时开   |
-| B10  | M5-03    | L10    | 人工标注 + 双人复核  | 等人类动作       |
-| B11  | M5-04    | L11    | 预发演练与镜像扫描   | 等人类环境       |
-| B12  | M5-05~06 | L12    | 各自 AC 验收         | 等 B11           |
-| B13  | M5-07~12 | L13    | 发布准备门禁         | 等 B12           |
-| B14  | M5-13~16 | L14    | 发布演练与上线批准   | 等 B13、人类批准 |
-| B15  | OQ-01    | L15    | 真实发信冒烟         | 等人类凭据       |
-| B16  | #120     | L16    | 取色证据落盘         | 条件触发         |
+| 批次 | ID       | 逻辑序 | 验证方式            | 状态             |
+| ---- | -------- | ------ | ------------------- | ---------------- |
+| B10  | M5-03    | L10    | 人工标注 + 双人复核 | 等人类动作       |
+| B11  | M5-04    | L11    | 预发演练与镜像扫描  | 等人类环境       |
+| B12  | M5-05~06 | L12    | 各自 AC 验收        | 等 B11           |
+| B13  | M5-07~12 | L13    | 发布准备门禁        | 等 B12           |
+| B14  | M5-13~16 | L14    | 发布演练与上线批准  | 等 B13、人类批准 |
+| B15  | OQ-01    | L15    | 真实发信冒烟        | 等人类凭据       |
+| B16  | #120     | L16    | 取色证据落盘        | 条件触发         |
 
 ### 卡点归并
 
@@ -48,7 +46,6 @@
 | ---------- | ---- | ------------- | ------------------------------ |
 | 等人类动作 | 3    | B10、B11、B15 | 黄金集标注、预发环境、邮件凭据 |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准          |
-| 可选       | 1    | B09           | 需要时单开窗口                 |
 | 条件触发   | 1    | B16           | 首次触发时执行                 |
 
 ## 里程碑看板
@@ -863,3 +860,15 @@
 - **防回潮**：`visual_baseline_guard` 新增断言——顶层目录只允许 `archive`/`components`/`pages`、清单 scope 只含 `components`、归档目录只收 `.tar.zst`；认证页断言改认 `pages/manifest.json` 三档覆盖；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual/<group>`；像素 diff 只读 `pages`，不扫归档。
 - **体积对照**：整体 73,151,444B（72M）/ 654 文件 → 66,235,791B（64M）/ 155 文件（-6,915,653B，-9.5%）；历史文件 62,512,925B → 34 包 55,825,892B（89.3%，-10.7%）；在用基准 `pages` 7,964,032B（104 png）与 `components` 2,428,292B（10 png）不变。
 - **验证**：`vitest run src/lib/visual_baseline_guard.test.ts src/lib/visual_pages_guard.test.ts --isolate=false` 25/25 通过（guard 10、pages 15）；`pnpm run check:conventions` 全链通过；api 单测定向 `errors` / `files_validation` / `chat/sse` / `kb/search_config` 4 文件 28/28 通过；改动文件 prettier / oxlint 通过。
+
+## B09 高动态屏区域契约与 triage 收敛（2026-12-29）
+
+- **范围**：VQ-04（09 视觉基线 > 可选 > AI triage 与区域契约），按 `docs/visual_testing_strategy.md` §8 未决第 2 条落地：高动态页改用区域契约、不做全页断言；范围锁 `chat`（对话流）与 `usage`（用量图表）两屏及其归属关键态，不重采基线、不动 `components`、不碰其它批次、不新增文档。
+- **契约登记**：`docs/visual_baselines/pages/screens.json` 仅 `chat` 与 `usage` 增加 `regions` 与 `ignore`。`chat`：区域 `topbar` [0,0,1,0.08]、`sidebar` [0,0.08,0.28,1]、`main` [0.28,0.08,1,1]，容差均 12；遮罩 `conversation_list_meta` [0.005,0.36,0.28,0.67]、`message_stream` [0.02,0.08,0.98,0.57]、`greeting_text` [0.15,0.37,0.9,0.475]。`usage`：区域 `topbar` [0,0,1,0.075]、`header` [0,0.075,1,0.36]、`panels` [0,0.36,1,1]，容差均 12；遮罩 `conversation_list_meta` [0.005,0.36,0.28,0.67]、`trend_chart_plot` [0.23,0.51,0.96,0.87]。其余 18 屏不写 `regions`/`ignore`。
+- **判定实现**：`scripts/png_pixels.mjs` 新增 `diffPixelsByRegions`（按归一化 box 取像素矩形、逐区域各自容差、跳过 ignore 遮罩，输出每区域 judged/changed/ratio/maxΔ/bbox 与相对区域原点的偏移 offset）；新增 `scripts/visual_regions.mjs` 作为唯一入口：`validateRegistryRegions` 校验结构/重叠/被遮罩吃空/关键态不得单独声明，`comparisonContract` 按屏解析模式（有 regions 返区域契约，无则全页；只有 ignore 或结构非法直接抛错不静默退回），`evaluateImages` 输出两种互斥行结构（区域行只有 `regions/failed_regions/failures`、无整页 ratio/bbox；全页行只有整页字段、无 regions），`summarizeEvaluation` 在控制台直接打印「区域 <name> 偏移 x=+Npx y=+Mpx（bbox WxH，ratio，changed/judged，maxΔ，容差）」。`scripts/visual_diff_changed.mjs` 的 `--compare-only` 与默认/`--against`/`--actual` 路径统一改走 `evaluateImages`，不再直接调用全页 `diffPixels`；报告行带 `comparison: 'regions' | 'full_page'`。
+- **守卫与单测**：`apps/web/src/lib/visual_pages_guard.test.ts` 新增 3 例（只有 chat/usage 登记且结构校验全绿、其它屏无 regions/ignore；登记屏含归属关键态全部 `regions`、未登记屏全部 `full_page`；关键态不得单独声明且差分脚本不直接调全页 `diffPixels`）；新增 `apps/web/src/lib/visual_regions.test.ts` 1 例驱动 `visual_regions.mjs --self-test` 9 项探针（区域内命中报区域名+偏移、区域外不比、ignore 跳过、逐区域容差、未登记走全页、产物字段互斥、混用/非法契约被拒、相邻边界合法）。合计 18 例通过。
+- **triage 时长对比**：同一处临时改动（`usage_page.module.css` 的 `.cardTitle` 文字色改 `#c00000`，采集后已还原源码并重建 dist）用同一批 7 张 usage 截图分别按两种模式比对一次：
+  - 区域模式：命令耗时 **1583ms**，**1 步**定位——控制台直接输出 `usage_390` / `usage_export_succeeded_390` 的 `✗ 区域 panels 偏移 x=+33px y=+440px（bbox 56x15，ratio=0.547%，changed=541/98902，maxΔ=161，容差 12/255）`（另一张 y=+514px）。
+  - 全页模式（临时移除 `screens.json` 的 regions/ignore 后比对，验证未登记即走全页）：命令耗时 **1162ms**，**4 步**定位——控制台只报 `ratio/changed`，还需打开 `compare_report.json` 取整页 `bbox`（usage_390 为 x=33 y=744 56x15）、打开差异图核对、再对照界面映射到区块；且 `usage_1440`/`usage_1024` 整页 ratio 0.084%/0.069% 低于 0.1% 阈值被判 `same`（实际各有 1093/541 个变化像素），区域模式在对应区域 ratio 0.547% 判出 `changed`。
+  - 结论：定位步骤 4→1，同改动不降判定力且区域分母更小反而抓出整页阈值漏报；一次比对耗时差 +421ms（1583 vs 1162ms，可忽略）。
+- **验证**：`node scripts/visual_regions.mjs --validate` 通过（0 problems，chat/usage 全部目标含关键态为 regions，其余屏 full_page）；`node scripts/visual_regions.mjs --self-test` 9/9；`pnpm exec vitest run apps/web/src/lib/visual_pages_guard.test.ts apps/web/src/lib/visual_regions.test.ts` 18/18 通过；18 个 chat/usage 目标重新采集到 `tmp/` 后与 `docs/visual_baselines/pages` golden 做区域判定全部 0.000% same（0 失败、0 溢出、0 控制台错误）；`docs/visual_baselines/pages` 104 张 golden 与 manifest 110 条未改；`docs/visual_testing_strategy.md` §8 未决第 2 条改为已采纳区域契约及其适用范围（§4 SaaS 行同步改指）。

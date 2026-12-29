@@ -27,7 +27,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { decodePng, diffPixels, encodePng } from './png_pixels.mjs'
+import { decodePng, encodePng } from './png_pixels.mjs'
+import { comparisonModeForScreen, evaluateImages, summarizeEvaluation } from './visual_regions.mjs'
 import {
   PAGES_DIR,
   REPO,
@@ -105,9 +106,9 @@ if (compareOnly) {
       screen: target.screen,
       ...(target.state ? { state: target.state } : {}),
       width: target.width,
+      comparison: comparisonModeForScreen(registry, target.screen),
       expected,
       actual,
-      ratio: null,
     }
     if (!existsSync(expected) || !existsSync(actual)) {
       row.status = 'missing'
@@ -117,25 +118,18 @@ if (compareOnly) {
       )
       continue
     }
-    const diff = diffPixels(decodePng(readFileSync(expected)), decodePng(readFileSync(actual)), {
-      tolerance,
-      diffImage: true,
-    })
-    row.ratio = Number(diff.ratio.toFixed(6))
-    row.changed_pixels = diff.changed
-    row.total_pixels = diff.total
-    row.max_delta = diff.maxDelta
-    row.bbox = diff.bbox
-    row.size_mismatch = diff.sizeMismatch
-    row.status = diff.ratio > threshold ? 'changed' : 'same'
-    if (diff.image) {
-      mkdirSync(diffDir, { recursive: true })
-      writeFileSync(join(diffDir, target.file), encodePng(diff.image))
-    }
-    console.log(
-      `  ${target.name.padEnd(32)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
-        `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${row.status}`,
+    const evaluated = evaluateImages(
+      decodePng(readFileSync(expected)),
+      decodePng(readFileSync(actual)),
+      { registry, screenName: target.screen, tolerance, threshold, diffImage: true },
     )
+    const { image, ...fields } = evaluated
+    Object.assign(row, fields)
+    if (image) {
+      mkdirSync(diffDir, { recursive: true })
+      writeFileSync(join(diffDir, target.file), encodePng(image))
+    }
+    for (const line of summarizeEvaluation(target.name, evaluated)) console.log(line)
     rows.push(row)
   }
   const bad = rows.filter((row) => row.status !== 'same')
@@ -324,6 +318,7 @@ try {
       screen: target.screen,
       ...(target.state ? { state: target.state } : {}),
       width: target.width,
+      comparison: comparisonModeForScreen(registry, target.screen),
       golden: againstDir
         ? `${againstDir}/${target.file}`
         : `docs/visual_baselines/pages/${target.file}`,
@@ -333,30 +328,22 @@ try {
     }
     if (!existsSync(golden)) {
       result.status = 'missing-golden'
-      result.ratio = null
       results.push(result)
       console.log(`  ${target.name.padEnd(32)} 缺 golden，按失败处理`)
       continue
     }
-    const diff = diffPixels(decodePng(readFileSync(golden)), decodePng(readFileSync(file)), {
-      tolerance,
-      diffImage: true,
-    })
-    result.ratio = Number(diff.ratio.toFixed(6))
-    result.changed_pixels = diff.changed
-    result.total_pixels = diff.total
-    result.max_delta = diff.maxDelta
-    result.bbox = diff.bbox
-    result.size_mismatch = diff.sizeMismatch
-    result.status = diff.ratio > threshold ? 'changed' : 'same'
-    if (diff.image) {
-      mkdirSync(diffDir, { recursive: true })
-      writeFileSync(join(diffDir, target.file), encodePng(diff.image))
-    }
-    console.log(
-      `  ${target.name.padEnd(32)} ratio=${(diff.ratio * 100).toFixed(3)}% ` +
-        `changed=${diff.changed} maxΔ=${diff.maxDelta} → ${result.status}`,
+    const evaluated = evaluateImages(
+      decodePng(readFileSync(golden)),
+      decodePng(readFileSync(file)),
+      { registry, screenName: target.screen, tolerance, threshold, diffImage: true },
     )
+    const { image, ...fields } = evaluated
+    Object.assign(result, fields)
+    if (image) {
+      mkdirSync(diffDir, { recursive: true })
+      writeFileSync(join(diffDir, target.file), encodePng(image))
+    }
+    for (const line of summarizeEvaluation(target.name, evaluated)) console.log(line)
     results.push(result)
   }
 } finally {

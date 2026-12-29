@@ -21,7 +21,19 @@ const REPO = new URL('../../../../', import.meta.url).pathname
 const WEB_SRC = join(REPO, 'apps/web/src')
 const PAGES_DIR = join(REPO, 'docs/visual_baselines/pages')
 
-type Screen = { name: string; route: string; path?: string; sources: string[] }
+type RegionContract = {
+  name: string
+  box: number[]
+  tolerance?: number
+}
+type Screen = {
+  name: string
+  route: string
+  path?: string
+  sources: string[]
+  regions?: RegionContract[]
+  ignore?: RegionContract[]
+}
 type ScreenState = {
   name: string
   label?: string
@@ -218,6 +230,70 @@ describe('visual pages registry', () => {
     const detail = map('apps/web/src/features/agents/agent_detail_page.tsx')
     expect(detail.screens).toContain('agent_detail')
     expect(detail.screens).toContain('agents')
+  })
+
+  it('区域契约只登记 chat 与 usage，结构校验全绿且其它屏不出现 regions/ignore', () => {
+    const output = execFileSync(process.execPath, ['scripts/visual_regions.mjs', '--validate'], {
+      cwd: REPO,
+      encoding: 'utf8',
+    })
+    const validated = JSON.parse(output) as {
+      ok: boolean
+      problems: string[]
+      screens: Array<{ name: string; regions: string[]; ignore: string[] }>
+      modes: Array<{ name: string; screen: string; kind: string; mode: string }>
+    }
+    expect(validated.problems).toEqual([])
+    expect(validated.ok).toBe(true)
+    expect(validated.screens.map((screen) => screen.name)).toEqual(['chat', 'usage'])
+    for (const screen of registry.screens) {
+      if (screen.name === 'chat' || screen.name === 'usage') {
+        expect(screen.regions?.length ?? 0, `${screen.name} 至少登记一个区域`).toBeGreaterThan(0)
+        for (const region of screen.regions ?? []) {
+          expect(typeof region.name).toBe('string')
+          expect(region.box).toHaveLength(4)
+          expect(region.tolerance).toBeGreaterThan(0)
+        }
+      } else {
+        expect(screen.regions, `${screen.name} 不在本批范围，不得登记 regions`).toBeUndefined()
+        expect(screen.ignore, `${screen.name} 不在本批范围，不得登记 ignore`).toBeUndefined()
+      }
+    }
+  })
+
+  it('登记 regions 的屏（含归属关键态）全部走区域判定，未登记的走全页，禁止混用', () => {
+    const validated = JSON.parse(
+      execFileSync(process.execPath, ['scripts/visual_regions.mjs', '--validate'], {
+        cwd: REPO,
+        encoding: 'utf8',
+      }),
+    ) as { modes: Array<{ name: string; screen: string; kind: string; mode: string }> }
+    const regionScreens = new Set(['chat', 'usage'])
+    for (const mode of validated.modes) {
+      expect(mode.mode, `${mode.name} 的判定模式`).toBe(
+        regionScreens.has(mode.screen) ? 'regions' : 'full_page',
+      )
+    }
+    const chatStates = validated.modes.filter(
+      (item) => item.screen === 'chat' && item.kind === 'state',
+    )
+    const usageStates = validated.modes.filter(
+      (item) => item.screen === 'usage' && item.kind === 'state',
+    )
+    expect(chatStates.length).toBeGreaterThan(0)
+    expect(usageStates.length).toBeGreaterThan(0)
+    expect(chatStates.every((item) => item.mode === 'regions')).toBe(true)
+    expect(usageStates.every((item) => item.mode === 'regions')).toBe(true)
+    // 关键态不允许单独声明区域契约，避免同一屏里区域/全页两套口径混用
+    for (const state of states) {
+      expect(Object.hasOwn(state, 'regions'), `${state.name} 不得单独声明 regions`).toBe(false)
+      expect(Object.hasOwn(state, 'ignore'), `${state.name} 不得单独声明 ignore`).toBe(false)
+    }
+    // 差分脚本只通过统一入口判定：两条比对路径都走 evaluateImages，不直接调全页 diffPixels
+    const diffSource = readFileSync(join(REPO, 'scripts/visual_diff_changed.mjs'), 'utf8')
+    expect(diffSource).not.toMatch(/\bdiffPixels\b/)
+    expect(diffSource).toContain('evaluateImages')
+    expect(diffSource).toContain('comparisonModeForScreen')
   })
 
   it('浏览器二进制按版本推导，不写死缓存绝对路径', () => {

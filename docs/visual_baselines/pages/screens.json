@@ -1,5 +1,5 @@
 {
-  "$description": "像素基线覆盖的屏、关键态与「改动文件 → 受影响屏」映射源。CI 只对命中的屏（含其关键态）跑像素 diff，避免每次推送都把全站截一遍。新增页面必须在 screens 登记，新增关键态必须在 states 登记（entry 由 scripts/visual_states.mjs 解释），否则 visual_pages_guard 会红。",
+  "$description": "像素基线覆盖的屏、关键态与「改动文件 → 受影响屏」映射源。CI 只对命中的屏（含其关键态）跑像素 diff，避免每次推送都把全站截一遍。新增页面必须在 screens 登记，新增关键态必须在 states 登记（entry 由 scripts/visual_states.mjs 解释），否则 visual_pages_guard 会红。screens[i].regions 非空即该屏（含归属关键态）走区域契约判定：只比较 regions 覆盖的归一化 box（[x0,y0,x1,y1] 相对视口，互不重叠），逐区域按各自 tolerance（单通道/255）与全局阈值判定，ignore 为区域内不参与判定的遮罩区（数据驱动内容）；未登记 regions 的屏走全页判定，两种模式按注册表二选一、禁止混用。",
   "version": 2,
   "widths": [
     1440,
@@ -33,6 +33,67 @@
       "route": "/chat",
       "sources": [
         "features/chat/"
+      ],
+      "regions": [
+        {
+          "name": "topbar",
+          "box": [
+            0,
+            0,
+            1,
+            0.08
+          ],
+          "tolerance": 12
+        },
+        {
+          "name": "sidebar",
+          "box": [
+            0,
+            0.08,
+            0.28,
+            1
+          ],
+          "tolerance": 12
+        },
+        {
+          "name": "main",
+          "box": [
+            0.28,
+            0.08,
+            1,
+            1
+          ],
+          "tolerance": 12
+        }
+      ],
+      "ignore": [
+        {
+          "name": "conversation_list_meta",
+          "box": [
+            0.005,
+            0.36,
+            0.28,
+            0.67
+          ]
+        },
+        {
+          "name": "message_stream",
+          "box": [
+            0.02,
+            0.08,
+            0.98,
+            0.57
+          ]
+        },
+        {
+          "name": "greeting_text",
+          "box": [
+            0.15,
+            0.37,
+            0.9,
+            0.475
+          ]
+        }
       ]
     },
     {
@@ -81,6 +142,58 @@
       "route": "/usage",
       "sources": [
         "features/usage/"
+      ],
+      "regions": [
+        {
+          "name": "topbar",
+          "box": [
+            0,
+            0,
+            1,
+            0.075
+          ],
+          "tolerance": 12
+        },
+        {
+          "name": "header",
+          "box": [
+            0,
+            0.075,
+            1,
+            0.36
+          ],
+          "tolerance": 12
+        },
+        {
+          "name": "panels",
+          "box": [
+            0,
+            0.36,
+            1,
+            1
+          ],
+          "tolerance": 12
+        }
+      ],
+      "ignore": [
+        {
+          "name": "conversation_list_meta",
+          "box": [
+            0.005,
+            0.36,
+            0.28,
+            0.67
+          ]
+        },
+        {
+          "name": "trend_chart_plot",
+          "box": [
+            0.23,
+            0.51,
+            0.96,
+            0.87
+          ]
+        }
       ]
     },
     {
