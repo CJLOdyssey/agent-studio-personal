@@ -38,3 +38,11 @@ node scripts/check_prototype_baseline.mjs --accept \
 
 `apps/web/src/lib/prototype_baseline_guard.test.ts` 用子进程调用同一脚本并做负向探针
 （篡改指纹、清空回流清单、重复登记、空清单各应报红），确认判据不是空跑。
+
+## 模块切片 `slices/`
+
+`slices/` 放**导出物**：把原型里某一模块单独摘出来形成的可独立打开的文件，用于讨论、评审与对照，**不是判据**。
+
+- 判据永远只有 `prototype_baseline.html` 一份；切片与原型不一致时以原型为准。
+- 切片可以比原型新（先在对切片里讨论，再回流原型），但回流完成后同名切片要重新导出，避免长期漂移。
+- 现有切片：`knowledge_base_only.html`（知识库模块，2026-12-29 讨论版）。
