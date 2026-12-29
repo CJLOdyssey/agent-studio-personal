@@ -8,6 +8,8 @@ import {
   type KnowledgeBase,
 } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
+import { SkeletonList } from '../../components/ui/skeleton'
+import { formatLocale } from '../../i18n'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import { useToast } from '../../components/ui/toast'
@@ -101,7 +103,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
     docRows.sort((a, b) => {
       if (a.kind !== 'doc' || b.kind !== 'doc') return 0
       let cmp = 0
-      if (sortKey === 'name') cmp = a.doc.name.localeCompare(b.doc.name, 'zh-CN')
+      if (sortKey === 'name') cmp = a.doc.name.localeCompare(b.doc.name, formatLocale())
       else if (sortKey === 'createdAt')
         cmp = (a.doc.created_at ?? '').localeCompare(b.doc.created_at ?? '')
       else cmp = (a.doc.updated_at ?? '').localeCompare(b.doc.updated_at ?? '')
@@ -352,12 +354,14 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
         </div>
       </div>
 
-      <div className={styles.tableWrap}>
+      <div
+        className={styles.tableScroll}
+        tabIndex={0}
+        role="region"
+        aria-label="知识库文件列表，可横向滚动"
+      >
         {loading ? (
-          <div className={styles.stateBox} aria-busy="true">
-            <span className={styles.spinner} />
-            <span>正在加载资料…</span>
-          </div>
+          <SkeletonList rows={6} variant="table" label="正在加载资料…" />
         ) : error ? (
           <div className={cn(styles.stateBox, styles.errorBox)} role="alert">
             <Icon name="warning" size={ICON_SIZE.xl} />
@@ -368,7 +372,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
             </button>
           </div>
         ) : (
-          <table className={styles.table}>
+          <table className={styles.table} aria-label="知识库资料列表">
             <colgroup>
               <col className={styles.colCheck} />
               <col />
@@ -381,7 +385,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
             </colgroup>
             <thead>
               <tr>
-                <th className={styles.colCheck}>
+                <th scope="col" className={styles.colCheck}>
                   <KbCheck
                     checked={allSelected}
                     label="全选当前资料"
@@ -392,7 +396,7 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
                     }}
                   />
                 </th>
-                <th>
+                <th scope="col">
                   <KbMenu
                     label="按名称排序"
                     align="start"
@@ -406,9 +410,9 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
                     }
                   />
                 </th>
-                <th>处理模式</th>
-                <th>数据量</th>
-                <th>
+                <th scope="col">处理模式</th>
+                <th scope="col">数据量</th>
+                <th scope="col">
                   <KbMenu
                     label="按时间排序"
                     align="start"
@@ -425,9 +429,11 @@ export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: 
                     }
                   />
                 </th>
-                <th>状态</th>
-                <th>启用</th>
-                <th className={styles.colMore} />
+                <th scope="col">状态</th>
+                <th scope="col">启用</th>
+                <th scope="col" className={styles.colMore}>
+                  <span className="sr-only">操作</span>
+                </th>
               </tr>
             </thead>
             <tbody>

@@ -64,7 +64,7 @@ export function KbMenu({
         className={cn(triggerClassName, className)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label}
+        aria-label={trigger ? undefined : label}
         title={label}
         onClick={(event) => {
           if (stopPropagation) event.stopPropagation()

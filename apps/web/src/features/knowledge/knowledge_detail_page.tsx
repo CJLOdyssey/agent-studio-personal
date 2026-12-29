@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { kbApi, modelsApi, type KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
+import { SkeletonList } from '../../components/ui/skeleton'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import { useToast } from '../../components/ui/toast'
@@ -129,10 +130,7 @@ export function KnowledgeDetailPage() {
   if (kbQuery.isLoading) {
     return (
       <div className={styles.page}>
-        <div className={styles.stateBox} aria-busy="true">
-          <span className={styles.spinner} />
-          <span>正在加载知识库…</span>
-        </div>
+        <SkeletonList rows={4} variant="detail" label="正在加载知识库…" />
       </div>
     )
   }

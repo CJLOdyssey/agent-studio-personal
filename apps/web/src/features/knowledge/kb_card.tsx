@@ -25,19 +25,13 @@ export function KbCard({
   onToggleSelect,
 }: KbCardProps) {
   return (
-    <article
-      className={cn(styles.card, selected && styles.selected)}
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          if (selecting) onToggleSelect()
-          else onOpen()
-        }
-      }}
-    >
+    <article className={cn(styles.card, selected && styles.selected)}>
+      <button
+        type="button"
+        className={styles.cardOpen}
+        aria-label={`打开知识库 ${kb.name}`}
+        onClick={onOpen}
+      />
       <span className={styles.typeTag}>
         <Icon name="book-open" size={ICON_SIZE.xs} />
         <span>数据集</span>
@@ -90,18 +84,13 @@ interface FolderCardProps {
 
 export function FolderCard({ folder, kbCount, menuItems, selecting, onOpen }: FolderCardProps) {
   return (
-    <article
-      className={styles.card}
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onOpen()
-        }
-      }}
-    >
+    <article className={styles.card}>
+      <button
+        type="button"
+        className={styles.cardOpen}
+        aria-label={`打开文件夹 ${folder.name}`}
+        onClick={onOpen}
+      />
       <span className={styles.typeTag}>
         <Icon name="folder" size={ICON_SIZE.xs} />
         <span>文件夹</span>

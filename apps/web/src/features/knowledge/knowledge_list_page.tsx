@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { kbApi, type KBFolder, type KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
+import { SkeletonList } from '../../components/ui/skeleton'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import { useToast } from '../../components/ui/toast'
@@ -275,10 +276,7 @@ export function KnowledgeListPage() {
 
       <div className={styles.content}>
         {loading ? (
-          <div className={styles.stateBox} aria-busy="true">
-            <span className={styles.spinner} />
-            <span>正在加载知识库…</span>
-          </div>
+          <SkeletonList rows={6} variant="grid" label="正在加载知识库…" />
         ) : loadError ? (
           <div className={cn(styles.stateBox, styles.errorBox)} role="alert">
             <Icon name="warning" size={ICON_SIZE.xl} />

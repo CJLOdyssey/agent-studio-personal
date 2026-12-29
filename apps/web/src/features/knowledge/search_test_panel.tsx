@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { kbApi, type KnowledgeBase, type SearchConfig } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
+import { SkeletonList } from '../../components/ui/skeleton'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
 import { kbErrorText } from './knowledge_utils'
@@ -125,7 +126,7 @@ export function SearchTestPanel({
         <div className={styles.testHistoryTitle}>测试历史</div>
         <div className={styles.testHistory}>
           {historyQuery.isLoading ? (
-            <div className={styles.stateText}>加载中…</div>
+            <SkeletonList rows={3} label="正在加载测试历史…" />
           ) : historyQuery.isError ? (
             <div className={cn(styles.stateText, styles.errorBox)}>测试历史加载失败</div>
           ) : history.length === 0 ? (
@@ -189,11 +190,11 @@ export function SearchTestPanel({
               <table className={styles.paramsTable} aria-label="本次搜索使用的参数">
                 <thead>
                   <tr>
-                    <th>搜索模式</th>
-                    <th>最低相关度</th>
-                    <th>引用上限</th>
-                    <th>结果重排</th>
-                    <th>测试查询</th>
+                    <th scope="col">搜索模式</th>
+                    <th scope="col">最低相关度</th>
+                    <th scope="col">引用上限</th>
+                    <th scope="col">结果重排</th>
+                    <th scope="col">测试查询</th>
                   </tr>
                 </thead>
                 <tbody>
