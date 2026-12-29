@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -114,5 +114,38 @@ describe('the judgement itself is not a no-op', () => {
     const result = runCheck(path)
     expect(result.ok).toBe(false)
     expect(result.output).toContain('anchor')
+  })
+})
+
+describe('单模块预览收在原型 ?preview= 参数里，不再另存切片文件', () => {
+  const SLICES_DIR = join(REPO, 'docs/prototype/slices')
+  const SLICE_MODULES = [
+    'chat',
+    'knowledge',
+    'models',
+    'workspace',
+    'agents',
+    'resources',
+    'notifications',
+    'usage',
+    'settings',
+  ]
+  const prototype = readFileSync(BASELINE, 'utf8')
+
+  it('原型内置 preview 参数表、入口裁剪与 showView 拦截', () => {
+    expect(prototype).toContain('const PREVIEW_MODULES')
+    expect(prototype).toContain('function readPreviewLock()')
+    expect(prototype).toContain('function applyPreviewChrome()')
+    expect(prototype).toMatch(
+      /function showView\(id\) \{\s*\n\s*if \(previewLock && previewLock\.views\.indexOf\(id\) < 0\) id = previewLock\.fallback;/,
+    )
+    for (const key of SLICE_MODULES) {
+      expect(prototype).toMatch(new RegExp(`\\b${key}:\\s*\\{\\s*views:`))
+    }
+  })
+
+  it('不再存在切片目录与薄壳文件，导出脚本已移除', () => {
+    expect(existsSync(SLICES_DIR)).toBe(false)
+    expect(existsSync(join(REPO, 'scripts/export_prototype_module_slices.mjs'))).toBe(false)
   })
 })

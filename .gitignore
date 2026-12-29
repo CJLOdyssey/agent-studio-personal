@@ -18,7 +18,3 @@ tmp/
 *.tsbuildinfo
 # 历史视觉基线包体不入库（库内只留 archive/index.json；包体见 index 的 off_repo_dir）
 docs/visual_baselines/archive/*.tar.zst
-
-# 派生切片可由脚本重生，不入库；讨论稿 knowledge_base_only.html 例外保留
-docs/prototype/slices/*_only.html
-!docs/prototype/slices/knowledge_base_only.html

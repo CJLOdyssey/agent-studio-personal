@@ -462,6 +462,25 @@
           "lib/knowledge_pages.test.tsx"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "94e530e35e177cc0397f68839eab432f92c3feffe7b79343c61ea9e695b3501a",
+      "bytes": 1460788,
+      "at": "2026-12-29",
+      "summary": "原型内置单模块预览：?preview=<module> 锁定本模块视图并裁剪其它入口，slices 改为只传参数的薄壳",
+      "backflow": {
+        "pages": [
+          "全站/单模块预览（?preview=）"
+        ],
+        "docs": [
+          "docs/prototype/README.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "lib/prototype_baseline_guard.test.ts"
+        ]
+      }
     }
   ]
 }

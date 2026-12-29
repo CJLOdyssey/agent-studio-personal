@@ -3,7 +3,7 @@
 > 文档版本：v1.4　|　日期：2026-12-27　|　状态：生产规格与现行规范集（v1.3 之后补充颜色、布局刻度、长列表、国际化、体积预算、UI 体系六份体系规范，并把过程证据归档）
 > 适用范围：AgentStudio 个人版正式上线（直连真实模型 API、真实知识库检索、**真实工具执行与 MCP**、单用户个人工作台）
 > 文档存放：`/home/user/Doubao/chats/38460788384334850/docs/`。根目录只放**现行规范与治理材料**（47 份 Markdown + `openapi.yaml` + `design_tokens.json` + 2 份对比度数据 + `human_action_checklist.html`）；`docs/prototype/` 放原型基线单文件，`docs/visual_baselines/` 放视觉证据截图；里程碑报告、一次性复查与用例集等**过程证据**归档在 `docs/archive/`（63 份 Markdown + 10 份 JSON + 17 份截图与数据），见第 7 节
-> 事实来源：`docs/prototype/prototype_baseline.html`（20,930 行 / 1,458,258 字节，单文件 HTML/CSS/JS，sha256 前缀 `d9cc6dd1307d48d8`，已发布 release `7721546572681464762`）
+> 事实来源：`docs/prototype/prototype_baseline.html`（20,977 行 / 1,460,788 字节，单文件 HTML/CSS/JS，sha256 前缀 `94e530e35e177cc0`，已发布 release `7721546572681464762`）
 
 ## 0. 维护规则（长期维护入口）
 
@@ -172,8 +172,8 @@
 | 项           | 值                                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
 | 文件         | `docs/prototype/prototype_baseline.html`                                                                              |
-| 规模         | 20,930 行 / 1,458,258 字节，单文件 HTML + CSS + JS，无外部依赖                                                        |
-| 完整性       | sha256 前缀 `d9cc6dd1307d48d8`；换版本须同时更新本行与 G01                                                            |
+| 规模         | 20,977 行 / 1,460,788 字节，单文件 HTML + CSS + JS，无外部依赖                                                        |
+| 完整性       | sha256 前缀 `94e530e35e177cc0`；换版本须同时更新本行与 G01                                                            |
 | 用途         | G01 与 D02 的原型事实来源；截图对比采集脚本默认读取此路径，可用对应环境变量覆盖                                       |
 | 与生产的边界 | 原型里的模型回复、检索、定时任务、工具调用、登录与部分导入导出为演示或硬编码，生产按 D01–D24 替换，禁止带演示逻辑上线 |
 
@@ -185,7 +185,7 @@
 | 一次性体系复查       | `systemic_defect_review_2026_12_25`、`external_standards_review_2026_12_25`、`color_system_review_round2_2026_12_25`、`layout_scale_review_2026_12_26`                                                                                                                                                                                                                                                                                                                                             | 4    |
 | 一次性用例集         | `test_cases_color_system_2026_12_25`、`test_cases_color_surfaces_2026_12_26`、`test_cases_external_standards_2026_12_25`、`test_cases_feedback_ui_2026_12_25`、`test_cases_floating_overlay_2026_12_26`、`test_cases_layout_scale_2026_12_26`、`test_cases_positioning_2026_12_26`、`test_cases_state_expression_2026_12_26`、`test_cases_typography_2026_12_25`、`test_quality_retrospective`                                                                                                     | 10   |
 | 一次性评测与门禁数据 | `m3_11_golden_sample_{raw,gate_raw,rescore}.json`、`m5_03_{golden_dataset_readiness,performance_baseline}.json`、`m5_04_{image_scan,release_gate_scan,restore_drill_local}.json`                                                                                                                                                                                                                                                                                                                   | 8    |
-| 竞品取色证据 | `competitor_color_evidence_2026_12_29`（豆包 / Kimi / DeepSeek 真实界面取色实测报告，含 8 张截图、`samples.json` 与采集脚本目录） | 1 |
+| 竞品取色证据         | `competitor_color_evidence_2026_12_29`（豆包 / Kimi / DeepSeek 真实界面取色实测报告，含 8 张截图、`samples.json` 与采集脚本目录）                                                                                                                                                                                                                                                                                                                                                                  | 1    |
 
 归档使用规则：
 

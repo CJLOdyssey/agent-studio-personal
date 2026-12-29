@@ -5043,6 +5043,51 @@
     agents: '我的智能体', 'agent-detail': '我的智能体', settings: '系统设置'
   };
 
+  /* ===== 单模块预览：?preview=<module> 锁定视图并收起其它入口 =====
+     切片壳与评审只负责传参，锁定逻辑收在这里；不带参数时行为与既有原型完全一致。 */
+  const PREVIEW_MODULES = {
+    chat: { views: ['chat'], fallback: 'chat' },
+    knowledge: { views: ['kb', 'kb-detail'], fallback: 'kb' },
+    models: { views: ['models'], fallback: 'models' },
+    workspace: { views: ['workspace'], fallback: 'workspace' },
+    agents: { views: ['agents', 'agent-detail'], fallback: 'agents' },
+    resources: { views: ['resources'], fallback: 'resources' },
+    notifications: { views: ['notifications'], fallback: 'notifications' },
+    usage: { views: ['quota'], fallback: 'quota' },
+    settings: { views: ['settings', 'audit'], fallback: 'settings' }
+  };
+  function readPreviewLock() {
+    var key = '';
+    try {
+      key = new URLSearchParams(location.search || '').get('preview') || '';
+      if (!key) {
+        var hash = (location.hash || '').replace(/^#\/?/, '');
+        var mark = hash.indexOf('preview=');
+        if (mark >= 0) key = decodeURIComponent(hash.slice(mark + 'preview='.length).split('&')[0]);
+      }
+    } catch (e) {
+      key = '';
+    }
+    if (!key || !PREVIEW_MODULES[key]) return null;
+    return { key: key, views: PREVIEW_MODULES[key].views, fallback: PREVIEW_MODULES[key].fallback };
+  }
+  const previewLock = readPreviewLock();
+  if (previewLock) document.documentElement.setAttribute('data-preview', previewLock.key);
+  function applyPreviewChrome() {
+    if (!previewLock) return;
+    /* 主导航 / 用户菜单只留本模块入口；非对话模块同时收起「新建对话」与最近对话区 */
+    [].forEach.call(document.querySelectorAll('.nav-item[data-view], .pop-item[data-view]'), function (node) {
+      if (previewLock.views.indexOf(node.getAttribute('data-view')) < 0 && node.parentNode) node.parentNode.removeChild(node);
+    });
+    if (previewLock.views.indexOf('chat') < 0) {
+      [].forEach.call(document.querySelectorAll('.new-chat-wrap, .conv-search-wrap, .conv-list, .side-scroll .scroll-title'), function (node) {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      });
+    }
+    var nav = document.querySelector('nav[aria-label="主导航"]');
+    if (nav && !nav.querySelector('.nav-item') && nav.parentNode) nav.parentNode.removeChild(nav);
+  }
+
   const MSG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c5.25 0 9.5 3.36 9.5 7.5s-4.25 7.5-9.5 7.5c-1.45 0-2.82-.26-4.04-.72L4 21l.8-4.45C3.38 15.1 2.5 13.14 2.5 11c0-4.14 4.25-7.5 9.5-7.5Z"/><circle cx="8" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="11" r="1" fill="currentColor" stroke="none"/></svg>';
   const AVATAR_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="as-logo-msg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf1ff"/><stop offset="0.55" stop-color="#eaf1ff"/><stop offset="1" stop-color="#b3ccff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#as-logo-msg)"/><rect width="32" height="32" rx="9" fill="#2156d0" opacity="0.08"/><ellipse cx="16" cy="16.5" rx="12" ry="4.8" fill="none" stroke="#2156d0" stroke-opacity="0.22" stroke-width="1.1" transform="rotate(-28 16 16.5)"/><circle cx="25.5" cy="9.5" r="2" fill="#2156d0"/><circle cx="6.5" cy="22.5" r="1.4" fill="#2156d0" opacity="0.65"/><circle cx="20.5" cy="24" r="1.1" fill="#2156d0" opacity="0.4"/><path d="M16 11.5 C16.5 14.5 17.3 16.5 20.5 16.5 C17.3 16.5 16.5 18.5 16 21.5 C15.5 18.5 14.7 16.5 11.5 16.5 C14.7 16.5 15.5 14.5 16 11.5 Z" fill="#2156d0"/></svg>';
 
@@ -5419,6 +5464,7 @@
   }
 
   function showView(id) {
+    if (previewLock && previewLock.views.indexOf(id) < 0) id = previewLock.fallback;
     state.view = id;
     if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
     var hideTopHeader = false; // 生产实现始终显示 56px 顶栏（面包屑标题）
@@ -18269,7 +18315,8 @@ function kbCommercialTypeNotice(type) {
   renderEmbedModels();
   renderKbCards();
   refreshUsageUI();
-  showView('chat');
+  applyPreviewChrome();
+  showView(previewLock ? previewLock.fallback : 'chat');
   applyHomeGreeting(true);
   bindAgentAutoSave();
 </script>

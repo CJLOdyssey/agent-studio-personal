@@ -39,27 +39,24 @@ node scripts/check_prototype_baseline.mjs --accept \
 `apps/web/src/lib/prototype_baseline_guard.test.ts` 用子进程调用同一脚本并做负向探针
 （篡改指纹、清空回流清单、重复登记、空清单各应报红），确认判据不是空跑。
 
-## 模块切片 `slices/`
+## 单模块预览（原型自带 `?preview=<module>`）
 
-`slices/` 放**导出物**：把原型里某一模块单独摘出来形成的可独立打开的文件，用于讨论、评审与对照，**不是判据**。
+原目录下 `slices/`（9 个 `*_only.html` 薄壳与 `knowledge_base_only.html` 讨论稿）已于 2026-12-29 按用户拍板全部删除，仓库内**只维护 `prototype_baseline.html` 这一份 HTML**；不再有切片目录、导出脚本。
 
-- 判据永远只有 `prototype_baseline.html` 一份；切片与原型不一致时以原型为准。
-- 切片可以比原型新（先在对切片里讨论，再回流原型），但回流完成后同名切片要重新导出，避免长期漂移。
-- **切片配色不采纳**：切片自带的 `--color-accent:#1c4fc2` 与其多套 `:root` 只作结构参照，原型颜色一律用自家令牌（`--color-accent:#2156d0`，暗色 `#7da4ff`）。2026-12-29 拍板。
+单模块查看不靠另存副本或额外文件：锁定逻辑收在 `prototype_baseline.html` 里（`PREVIEW_MODULES` 参数表、`readPreviewLock()`、`applyPreviewChrome()`，以及 `showView` 入口把非本模块视图弹回默认视图），由 URL 的 `preview` 参数触发。不带参数时行为与既有原型完全一致。
 
-### 现有切片
+| `preview` 值    | 模块                  | 锁定视图                 | 入口保留             |
+| --------------- | --------------------- | ------------------------ | -------------------- |
+| `chat`          | 对话（首页 + 对话页） | `chat`                   | 新建对话、最近对话   |
+| `knowledge`     | 知识库                | `kb`、`kb-detail`        | 主导航「知识库」     |
+| `models`        | 模型服务              | `models`                 | 主导航「模型服务」   |
+| `workspace`     | 我的工作              | `workspace`              | 主导航「我的工作」   |
+| `agents`        | 我的智能体            | `agents`、`agent-detail` | 主导航「我的智能体」 |
+| `resources`     | 资源库                | `resources`              | 主导航「资源库」     |
+| `notifications` | 消息中心              | `notifications`          | 侧栏「消息中心」     |
+| `usage`         | 用量统计              | `quota`                  | 用户菜单「用量统计」 |
+| `settings`      | 系统设置              | `settings`、`audit`      | 用户菜单「系统设置」 |
 
-| 模块                  | 文件                       | 来源                                                 |
-| --------------------- | -------------------------- | ---------------------------------------------------- |
-| 对话（首页 + 对话页） | `chat_only.html`           | 由原型派生，保留新建对话、最近对话与全部交互         |
-| 我的工作              | `workspace_only.html`      | 由原型派生，只留「我的工作」入口                     |
-| 我的智能体            | `agents_only.html`         | 由原型派生，含智能体详情视图                         |
-| 资源库                | `resources_only.html`      | 由原型派生，只留「资源库」入口                       |
-| 消息中心              | `notifications_only.html`  | 由原型派生，只留「消息中心」入口                     |
-| 用量统计              | `usage_only.html`          | 由原型派生，只留用户菜单「用量统计」                 |
-| 系统设置              | `settings_only.html`       | 由原型派生，含操作记录视图，只留用户菜单「系统设置」 |
-| 知识库                | `knowledge_base_only.html` | 2026-12-29 知识库讨论版切片                          |
-
-以上 7 份由 `node scripts/export_prototype_module_slices.mjs` 从 `prototype_baseline.html` 派生：锁定目标视图（其它模块视图一律弹回）、主导航与用户菜单只留目标模块入口，非对话切片同时隐藏「新建对话」与最近对话区；不改任何视图代码。原型基线改动后重跑该脚本刷新切片。
-
-**入库口径**：`knowledge_base_only.html` 是不可重生的讨论稿，入库保留；其余 7 份派生切片由脚本本地生成、不入库（`.gitignore` 已排除），需要时跑 `node scripts/export_prototype_module_slices.mjs` 就地生成，避免把约 10MB 可再生导出物堆进仓库。
+- 直接带参数打开：`docs/prototype/prototype_baseline.html?preview=knowledge`（`file://` 亦可）；`preview` 值无法识别时按不带参数处理。
+- 预览模式下初始化即裁剪入口：其它模块的导航项与用户菜单项不渲染（从 DOM 移除），非对话模块同时不渲染「新建对话」、搜索框与最近对话区；任何对其它模块视图的 `showView` 调用一律弹回本模块默认视图。
+- 新增 / 改名模块时只需同步原型内的 `PREVIEW_MODULES` 与上方表格，不再生成任何切片文件。
