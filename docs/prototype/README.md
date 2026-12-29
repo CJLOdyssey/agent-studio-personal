@@ -45,4 +45,5 @@ node scripts/check_prototype_baseline.mjs --accept \
 
 - 判据永远只有 `prototype_baseline.html` 一份；切片与原型不一致时以原型为准。
 - 切片可以比原型新（先在对切片里讨论，再回流原型），但回流完成后同名切片要重新导出，避免长期漂移。
+- **切片配色不采纳**：切片自带的 `--color-accent:#1c4fc2` 与其多套 `:root` 只作结构参照，原型颜色一律用自家令牌（`--color-accent:#2156d0`，暗色 `#7da4ff`）。2026-12-29 拍板。
 - 现有切片：`knowledge_base_only.html`（知识库模块，2026-12-29 讨论版）。
