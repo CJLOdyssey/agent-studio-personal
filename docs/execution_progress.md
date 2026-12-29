@@ -2,7 +2,7 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-29（B16 完成：竞品取色证据落盘——按「11 成本 > 竞品取色落盘证据 #120」采集豆包 / Kimi / DeepSeek 未登录态真实界面 8 张截图（豆包对话输入区 + 模式选择浮层、Kimi 对话输入区 + 模型选择浮层 + 资料库、DeepSeek 官网输入区 + 模型 & 价格文档 + 登录页），PNG 逐像素取色写 `docs/archive/competitor_color_evidence_2026_12_29/samples.json` 与报告 `docs/archive/competitor_color_evidence_2026_12_29.md`（背景 / 主文字 / 次级文字 / 描边 / 强调色 / 禁用态各取实测 Hex + OKLCH + 位置 + 截图 + 日期 + 版本，B 级第三方实测）；三家横向对照已列项目现行 light 令牌差异点（accent 更暗更低彩、占位/次级文字更深、侧栏纯白、聚焦描边更淡、禁用态形态不同）；未改任何令牌与界面，等用户定色后再写令牌；docs/README archive 构成同步为 63 Markdown + 10 JSON + 17 截图与数据；知识库讨论版切片入库：新增 `docs/prototype/slices/knowledge_base_only.html` 与 `slices` 目录说明，登记 `#140`/B20 回流批次）
+- 最近更新时间：2026-12-29（B16 完成（用户已确认标记完成、#120 与 B16 移出未完成项/批次表）：竞品取色证据落盘——按「11 成本 > 竞品取色落盘证据 #120」采集豆包 / Kimi / DeepSeek 未登录态真实界面 8 张截图（豆包对话输入区 + 模式选择浮层、Kimi 对话输入区 + 模型选择浮层 + 资料库、DeepSeek 官网输入区 + 模型 & 价格文档 + 登录页），PNG 逐像素取色写 `docs/archive/competitor_color_evidence_2026_12_29/samples.json` 与报告 `docs/archive/competitor_color_evidence_2026_12_29.md`（背景 / 主文字 / 次级文字 / 描边 / 强调色 / 禁用态各取实测 Hex + OKLCH + 位置 + 截图 + 日期 + 版本，B 级第三方实测）；三家横向对照已列项目现行 light 令牌差异点（accent 更暗更低彩、占位/次级文字更深、侧栏纯白、聚焦描边更淡、禁用态形态不同）；未改任何令牌与界面，等用户定色后再写令牌；docs/README archive 构成同步为 63 Markdown + 10 JSON + 17 截图与数据；知识库讨论版切片入库：新增 `docs/prototype/slices/knowledge_base_only.html` 与 `slices` 目录说明，登记 `#140`/B20 回流批次；证据暂存项目文档 `docs/archive/competitor_color_evidence_2026_12_29.md` 与同目录证据包，定色另行开批写令牌）
 - 前次更新：2026-12-29（B19 完成：#131d 补录 GET /resources/{id}/versions、GET /resources/{id}/versions/{version}、POST /agents/{id}/prompt-upgrade 及 Agent.prompt_version / prompt_latest_version 字段并重生成 api_types.ts；#131c 智能体详情新增提示词模板绑定、版本历史只读正文与显式升级确认，接口全走上述三条，绑定/升级后回读真实状态；web build、受影响单测/守卫、真实后端 e2e 通过；用户确认 1440/1024/390 绑定态/升级态截图，新增 6 张 golden 并登记 manifest（110 条）；CI 视觉差分基线段放行本次新增关键态在旧实现上的目标元素缺失；体积收窄第二步：34 个归档包体出库到仓库外目录，库内只留 archive/index.json，基线库 66.24MB→10.6MB、工作树 155→128 文件，守卫改断言「归档包回库即红」）
 - 再前次更新：2026-12-29（B05 历史组按批次打包归档完成：除 pages 104 张 7.9M 与 components 10 张 2.4M 外的 36 个历史目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（每包内附 `index.json`：批次、屏/态清单、sha256），工作树文件数 654→155、体积 73.15MB→66.24MB（归档 55.83MB，历史文件压缩比 89.3%）；manifest 收窄到 components 10 条、机检与确认清单重生成、`visual_baseline_guard` 补顶层防回潮断言并把认证页断言改认页面锚层清单；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual`；口径写回 V01 §8.3）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
@@ -24,7 +24,6 @@
 | 10 发布 > 发布准备 > M5-07～M5-12 共 6 项  | M5-07~12 | blocked | 连带依赖灾备演练与发布批准                                                                                                                                                                                                                                                                     | M5-04    |
 | 10 发布 > 发布演练 > M5-13～M5-16 共 4 项  | M5-13~16 | blocked | 连带依赖发布准备与人类发布批准                                                                                                                                                                                                                                                                 | M5-07~12 |
 | 10 发布 > 通知 > 首封邮件发信凭据          | OQ-01    | pending | 缺 SMTP 密码/密钥与测试收件箱                                                                                                                                                                                                                                                                  | 人类提供 |
-| 11 成本 > 竞品取色落盘证据                 | #120     | blocked | 证据已落盘：`docs/archive/competitor_color_evidence_2026_12_29.md`（8 张截图 + samples.json）；待用户定色后再写令牌                                                                                                                                                                            | 人类定色 |
 | 01 知识库 > 原型 > 全模块 > 按切片回流     | #140     | pending | 切片 docs/prototype/slices/knowledge_base_only.html 为讨论版（列表/详情/23 个弹窗态，实测导出）；需逐态比对回流至 prototype_baseline.html：模版导入、协作、空集合等原型尚无；两套实现均为 JS 渲染但函数与数据不同，须逐段改不整块粘贴                                                          | 无       |
 | 01 知识库 > 实现 > 全模块 > 按定稿原型落地 | #142     | blocked | 前序 B20 定稿原型；现状 apps/web/src/features/knowledge 18 个组件与 knowledge.module.css、apps/api/src/kb 控制器与服务齐；切片新增的模版导入、协作、空集合在后端无对应能力（collab/empty_collection/bulk_import 命中 0），须连 docs/api_contract.md 一起补；落地后 12 张知识库视觉基线同源重采 | 等 B20   |
 
@@ -40,7 +39,6 @@
 | B13  | M5-07~12 | L13    | 发布准备门禁                       | 等 B12             |
 | B14  | M5-13~16 | L14    | 发布演练与上线批准                 | 等 B13、人类批准   |
 | B15  | OQ-01    | L15    | 真实发信冒烟                       | 等人类凭据         |
-| B16  | #120     | L16    | 取色证据落盘                       | 证据已落盘、待定色 |
 | B20  | #140     | L20    | 切片比对 + 截图拍板 + 指纹登记     | 待开工             |
 | B21  | #142     | L21    | 逐态截图拍板 + 定向测试 + 契约守卫 | 等 B20             |
 
@@ -50,7 +48,6 @@
 | ---------- | ---- | ------------- | ------------------------------ |
 | 等人类动作 | 3    | B10、B11、B15 | 黄金集标注、预发环境、邮件凭据 |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准          |
-| 等人类定色 | 1    | B16           | 用户定色后写令牌               |
 | 无阻塞     | 1    | B20           | 按开场提示词直接开窗           |
 | 等前序批次 | 1    | B21           | B20 定稿后开窗                 |
 
@@ -888,4 +885,4 @@
 - **落盘**：报告 `docs/archive/competitor_color_evidence_2026_12_29.md`；证据目录 `docs/archive/competitor_color_evidence_2026_12_29/`（8 PNG + `samples.json` + `capture_competitor_colors.mjs`）；`docs/README.md` archive 构成同步为 63 Markdown + 10 JSON + 17 截图与数据，`docs/archive/README.md` 增加「竞品取色证据」类别。
 - **横向对照与差异点（供用户定色）**：强调色仅 DeepSeek 用蓝 `#3964fe`（oklch 0.5703 0.2334 266.6，对白 4.74:1），豆包 `#000000`/Kimi `#191919`；项目 accent `#2156d0`（0.4972 0.1969 263.3，6.35:1）更暗更低彩；占位/次级文字三家均比项目浅（豆包 `#a6a6a6` 2.43:1、Kimi `#8c8c8c` 3.36:1、DeepSeek `#616b7c` 5.38:1 vs 项目 `#5b6777` 5.75:1）；侧栏三家均近白次级面（`#f9f9f9`/`#fbfaf9`/`#f9fafb`）而项目侧栏纯白；`border` `#e5e6eb` 落在豆包/Kimi 区间、比 DeepSeek `#dfe0e1` 浅；聚焦描边豆包 `#99c2ff`、DeepSeek `#3964fe` 实色，项目 `accent_border` alpha 合成 `#cedaf5` 更淡；禁用态 Kimi 灰底白图标（`#d9d9d9` + `#fcfcfc`）vs 项目浅灰文字/图标 `#b5bdca`。
 - **验证**：`pnpm run check:docs-layout` 通过；未安装/未改动令牌生成物与视觉基线；本批无前端改动，无需视觉基线重采；CI 跳过无影响。
-- **待用户**：定色（accent 是否提亮提彩、侧栏近白面、占位对比档位、聚焦描边形态、禁用态形态、是否补采登录后画面）；定色后另开批次写令牌与生成产物。
+- **状态**：用户 2026-12-29 确认标记 **B16 已完成**（证据已落盘项目文档）；#120 移出未完成项、B16 移出批次表；定色（accent 是否提亮提彩、侧栏近白面、占位对比档位、聚焦描边形态、禁用态形态、是否补采登录后画面）后另行开批写令牌与生成产物。
