@@ -33,3 +33,14 @@ node scripts/check_eval_golden_set.mjs tests/fixtures/eval/golden_set_stage1.jso
 - 工具调用类（`tool_call`）留待第二阶段随工具环境补。
 - 门槛与评分方法见 `docs/model_evaluation_spec.md`，本文件不重复。
 - 标注结果不由开发代填；正式门禁需要第二位复核人盲评 20%。
+
+## 跑阶段一
+
+```bash
+pnpm eval:stage1
+```
+
+等价于带上 `GOLDEN_FIXTURE_PATH=tests/fixtures/eval/golden_set_stage1.json` 与
+`RAW_OUTPUT_PATH=tmp/m5_03_golden_stage1_raw.json` 跑 `tests/run_rag_golden_sample.mjs`。
+
+前置：`.env.test` 齐备（两家 provider Key、Vault、KMS、S3、JWT/EMAIL HMAC）、API 在 `API_BASE_URL`（默认 18082）、KB worker 在线、PostgreSQL/Redis/MinIO 可达。原始结果写 `tmp/`，不入库；结论按 `docs/model_evaluation_spec.md` §3 门槛逐项对照后写账本。
