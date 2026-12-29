@@ -439,6 +439,29 @@
           "scripts/check_prototype_baseline.mjs"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "d9cc6dd1307d48d8acf4d9403e89f846457360689a1b0a3ac028193a9547600e",
+      "bytes": 1458258,
+      "at": "2026-12-29",
+      "summary": "知识库手机端详情（≤440）改为数据集/搜索测试/配置三页签居中并内嵌信息卡，桌面仍两页签+右侧信息卡；移除信息卡协作者与协作管理区；同步页签导航、信息卡与弹窗规范",
+      "backflow": {
+        "pages": [
+          "knowledge/详情-数据集",
+          "knowledge/详情-搜索测试",
+          "knowledge/详情-配置"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/component_spec.md",
+          "docs/ui_system_spec.md"
+        ],
+        "guards": [
+          "lib/prototype_baseline_guard.test.ts",
+          "lib/knowledge_pages.test.tsx"
+        ]
+      }
     }
   ]
 }

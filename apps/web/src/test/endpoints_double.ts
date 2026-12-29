@@ -56,7 +56,14 @@ interface EndpointsDouble {
     | 'remove'
     | 'reindex'
     | 'listFolders'
+    | 'createFolder'
     | 'updateFolder'
+    | 'bulkImport'
+    | 'createBlankDocument'
+    | 'listDocFolders'
+    | 'createDocFolder'
+    | 'updateDocFolder'
+    | 'deleteDocFolder'
     | 'deleteFolder'
     | 'getSearchConfig'
     | 'updateSearchConfig'
@@ -199,7 +206,14 @@ export const endpointsMock: EndpointsDouble = {
     'remove',
     'reindex',
     'listFolders',
+    'createFolder',
     'updateFolder',
+    'bulkImport',
+    'createBlankDocument',
+    'listDocFolders',
+    'createDocFolder',
+    'updateDocFolder',
+    'deleteDocFolder',
     'deleteFolder',
     'getSearchConfig',
     'updateSearchConfig',

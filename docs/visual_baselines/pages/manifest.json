@@ -145,11 +145,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "e773ab7f3c225ce603a00c5f390ff28c6303d1cc926dce5fdac78830f576829b",
+      "sha256": "fe4f7dfd68477fab58f7f7f2f7042607b3a927e596f8df309e9b3ed0623ca4c8",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_1024.png",
@@ -158,11 +158,11 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "1fce67a518e3d8dfec5ed54af7b034ad52923cbaff6638306596ac60b6c34bd1",
+      "sha256": "8cde37020c31e6a7b173cd33fb2e8ac39edcef86dd35435402646b0d13be6688",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "golden 同源化：knowledge 三档原图取自 12-27 的 CI artifact，由未装 CJK 字体的 runner 绘制；改回云主机同源采集（本机装 CJK），三档差异 1.39%/2.29%/2.98% 全部落在文字渲染，无设计变化",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_390.png",
@@ -171,12 +171,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "f943c6d9de868bf88b13025a8b31438c5c38e717f8883961cd533d60fb397cba",
+      "sha256": "abf444e72499192c4fecffe4c85239d84f941bbc63281f930d6e144089eb6224",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "窄屏折叠开关图标由 panel-left 改为 panel-right（打开导航），390 档 10 屏顶栏像素随之变化；1440/1024 两档字节未变，改前改后对照图已确认",
-      "accepted_at": "2026-12-28",
-      "byte_jitter": 0.000267
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "resources_1440.png",
@@ -542,11 +541,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "47ec6c334c821d56cbdbb7c6eef387ea4837ab8791d36b1df6ee9f46950c8fca",
+      "sha256": "337bba7ab0fac33733d79a92a87e373e2afa4faa08cdd36eea78c35cbe39891c",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户确认 B19 改后截图：新增智能体提示词模板绑定态/可升级态 3 档基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_detail_1024.png",
@@ -555,11 +554,11 @@
       "viewport": "1024x768@1x",
       "theme": "light",
       "pixels": "1024x768",
-      "sha256": "a1d52b7603e245ad0d17a19a5410e2c6301b945da0f543b6559671869469a457",
+      "sha256": "a92e1ebb63e02cc7bd910325ad6db9c6d5aa3d3a04d8f2a1174a8b5c5fe0bb10",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户确认 B19 改后截图：新增智能体提示词模板绑定态/可升级态 3 档基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_detail_390.png",
@@ -568,11 +567,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "a46aef617730d2dfdada9c9f0c713c9590de4ec3872a665eb282bbca1f4912fd",
+      "sha256": "d50618983fa724a73d932e45a9a8c93d7da24901868c8038b620c0e2382d82bd",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户确认 B19 改后截图：新增智能体提示词模板绑定态/可升级态 3 档基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "login_1440.png",
@@ -1124,11 +1123,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "0ab72d275a933097f209db6973ed5241009c9fd2bfa61eb18ef1af77f62479f4",
+      "sha256": "6197fc2e4563127add0cec58f4670983cd43ac829b948c99847337b7c2558b55",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_create_dialog_390.png",
@@ -1138,11 +1137,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "2bec515fa5bbb8f721e6f84ea45026173cfaca944d7b2e682e48ff22466030c3",
+      "sha256": "b56df51e985f6a1670e71ec623eed79a4b233d3be2fdb07188cc497c3d995bc6",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_detail_search_tab_1440.png",
@@ -1152,11 +1151,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "1deb69848ed8d65b6ab5fa1625d73366275768aaaddb356ef8ab03e8b62279e4",
+      "sha256": "65eb18a1bea4ac03237bc7d5ec9a044e47dd552001275d15560a0a712bb41d62",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_detail_search_tab_390.png",
@@ -1166,11 +1165,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "292a9afefb2a6af883c406347b39517495256eb51c5d1e568aee6e1dbc893c59",
+      "sha256": "8b98fa642b93d55310b4e848f14487236b95efa25ecc7a2805ce57da9a918329",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_upload_dialog_1440.png",
@@ -1180,11 +1179,11 @@
       "viewport": "1440x900@1x",
       "theme": "light",
       "pixels": "1440x900",
-      "sha256": "f052ed3e1e4bd32ae5a124148230a6e13d27e1b863fff0639410efd53bb97301",
+      "sha256": "44469b7c1b0e0657c20d9970454df1792c4ce71fe223669bad100e9c29400198",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "knowledge_upload_dialog_390.png",
@@ -1194,11 +1193,11 @@
       "viewport": "390x844@1x",
       "theme": "light",
       "pixels": "390x844",
-      "sha256": "649c5f6495aa3328297ed775f30483257692b602d54d42835027346794911395",
+      "sha256": "64823826debb6e49edaf4e78a21182771765b1284500135e79744e39cb9c2d68",
       "captured_by": "scripts/visual_pages_capture.mjs",
       "signature_kind": "human",
-      "accepted_by": "用户回复「接受」拍板通过 17 态 34 张基线",
-      "accepted_at": "2026-12-28"
+      "accepted_by": "知识库按定稿原型落地：重采列表/详情/弹窗 12 张基线（手机端配置页签、弹窗居中、信息卡移除协作者）",
+      "accepted_at": "2026-12-29"
     },
     {
       "path": "resources_tools_tab_1440.png",

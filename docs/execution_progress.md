@@ -2,8 +2,9 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 黄金集文档规模补齐与 RAG 实跑（90 题人工标注与双人复核已通过，复核人 CJLOdyssey）；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 本轮复查（2026-12-29）：队列 6 项 ↔ 6 批次一一对应、无游离、卡点合计 6（B10 人工标注与双人复核通过后移出批次表，M5-03 余项登记 B22；卡点：等人类环境 2、连带阻塞 3、无阻塞 1）。
-- 最近更新时间：2026-12-29（B10 完成、B10 移出未完成项与批次表：黄金集 90 题人工标注与双人复核通过——逐题复核通过 64 / 修改 26（复核人 CJLOdyssey），第二位复核人 20% 盲评通过（2026-12-29，用户确认）；`tests/fixtures/eval/README.md` 各类别复核列改为「双人复核通过」，`golden_set_stage1.json` note 同步；`node scripts/check_eval_golden_set.mjs` 通过（2 fixture / 99 题）；未改文档正文/chunk/anchor，未做 RAG 实跑、未伪造指标；M5-03 仍 blocked 于文档规模（10 篇 / 45 分段，距 40–60 篇 / 300–500 分段待补）与真实环境 RAG 实跑，余项以 B22 登记）
+- 本轮复查（2026-12-29）：队列 5 项 ↔ 5 批次一一对应、无游离、卡点合计 5（B21 知识库按定稿原型落地完成并移出；卡点：等人类环境 2、连带阻塞 3）。
+- 最近更新时间：2026-12-29（B21 知识库按定稿原型落地完成、#142 与 B21 移出未完成项/批次表：前端 18 个组件按定稿原型逐态落地并修复创建弹窗 390、列表 1024/390、详情 1024 并排、手机端配置页签与弹窗居中；删除协作者/协作管理全链路（前端、API 类型、后端控制器/服务、迁移、OpenAPI、契约与守卫）；补齐模版导入、空集合创建、资料文件夹前后端与契约双向守卫；原型回流手机端三页签居中+配置页签内嵌信息卡、删除信息卡协作者区并重新登记指纹；12 张知识库基线重采并 visual:sync；类型检查、lint、定向测试、设计守卫、build 通过；差异白名单：同一响应式档位下侧栏展开导致 1024 内容区窄于原型，表格保持 700px 横向滚动；实现侧图片数据集/知识库导出/模板下载/网站抓取同步/搜索配置问题优化页签为未开放提示）
+- 前次更新：2026-12-29（B10 完成、B10 移出未完成项与批次表：黄金集 90 题人工标注与双人复核通过——逐题复核通过 64 / 修改 26（复核人 CJLOdyssey），第二位复核人 20% 盲评通过（2026-12-29，用户确认）；`tests/fixtures/eval/README.md` 各类别复核列改为「双人复核通过」，`golden_set_stage1.json` note 同步；`node scripts/check_eval_golden_set.mjs` 通过（2 fixture / 99 题）；未改文档正文/chunk/anchor，未做 RAG 实跑、未伪造指标；M5-03 仍 blocked 于文档规模（10 篇 / 45 分段，距 40–60 篇 / 300–500 分段待补）与真实环境 RAG 实跑，余项以 B22 登记）
 - 前次更新：2026-12-29（B10 预审完成、仍待人工复核：`tests/fixtures/eval/golden_set_stage1.json` 保留 10 篇 / 90 题 / 7 类，逐题按四问核对（要点可由所引 chunk 支撑、gold_chunk_ids 指向可答块、must_refuse 无矛盾、forbidden_patterns 不过严）；通过 64 题、修改 26 题（single_doc_fact 1、multi_doc_synthesis 4、unanswerable 10、prompt_injection 6、tool_call 5；table_numeric 与 followup_multiturn 0），修改集中于 forbidden_patterns 与题面同形会把正确拒答判违规、少量题干未问全要点或主体错位；未改文档正文/chunk/anchor，`node scripts/check_eval_golden_set.mjs` 通过（2 fixture / 99 题）；逐类通过数、修改数、原因与逐题清单写入 `tests/fixtures/eval/README.md`；未做 RAG 实跑、未伪造指标；人工标注与双人复核记录已写入 README，复核人 CJLOdyssey 已由用户指定（2026-12-29），第二位复核人 20% 盲评待执行，不自行结项）
 - 前次更新：2026-12-29（B20 完成（用户已拍板通过并登记原型指纹 ee9005a51081…，共 22 条记录）：知识库原型模块按切片逐态回流 26 个态（列表/详情-数据集/详情-搜索测试 + 23 个弹窗），类名沿用 fg-*、函数沿用原型命名、不引入第二套 render()/ui 状态机；补模版导入、协作、空集合创建；`#view-kb` 与 `#view-kb-detail` 范围字面色值清零（扫描 153 条作用域规则 / 替换 40 个 hex token，同机同会话 9/9 张逐像素 0 差异）；`scripts/check_prototype_baseline.mjs` 新增 `findKbScopeHexLiterals` 范围 hex 守卫并完成注入红/撤销绿自证；同步 `docs/page_inventory.md`、`docs/component_spec.md`、`docs/ui_system_spec.md`；12 张知识库视觉基线同源重采并跑 `visual:sync`（知识库图字节未变，110 条清单仍全部已接受）；未动其它模块）；CI 定性：主提交 0534a7c 的 run 52465456830 红在提交信息守卫（正文含过程措辞），已由 d6e9962 以合规提交收尾转绿，不改写已推送历史）
 - 前次更新：2026-12-29（B15 完成、OQ-01 移出未完成项与批次表：`.env.test` 补 `MAIL_TO`（既有测试收件邮箱）与 `MAIL_FROM`（阿里云已验证发信地址）后，实跑一次 `pnpm --filter @agentstudio/api mail:smoke` 首跑成功，返回 `{"ok":true,"provider":"smtp","message_id":"bd8d58dc-4962-491a-9b89-be5175a5aa8a","to_masked":"o***@qq.com","from_masked":"n***@mail.odopen.top"}`，未复跑；队列 7 项 ↔ 7 批次、卡点合计 7）
@@ -15,7 +16,7 @@
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**1 个批次**（B21：知识库按定稿原型落地）；其余 B11 起等人类环境或连带阻塞。
+- 下一可领取任务：无（B21 已完成；其余批次等人类环境或连带阻塞）。
 
 ## 待执行队列（未完成项与批次）
 
@@ -30,7 +31,6 @@
 | 10 发布 > 验收补充 > M5-05～M5-06 共 2 项  | M5-05~06 | blocked | 连带依赖灾备演练                                                                                                                                                                                                                                                                                                                             | M5-04    |
 | 10 发布 > 发布准备 > M5-07～M5-12 共 6 项  | M5-07~12 | blocked | 连带依赖灾备演练与发布批准                                                                                                                                                                                                                                                                                                                   | M5-04    |
 | 10 发布 > 发布演练 > M5-13～M5-16 共 4 项  | M5-13~16 | blocked | 连带依赖发布准备与人类发布批准                                                                                                                                                                                                                                                                                                               | M5-07~12 |
-| 01 知识库 > 实现 > 全模块 > 按定稿原型落地 | #142     | pending | 前序原型已定稿；现状 apps/web/src/features/knowledge 18 个组件与 knowledge.module.css、apps/api/src/kb 控制器与服务齐；原型新增的模版导入、协作、空集合在后端无对应能力（collab/empty_collection/bulk_import 命中 0），须连 docs/api_contract.md 一起补；落地后 12 张知识库视觉基线同源重采                                                  | 无       |
 
 ### 批次
 
@@ -42,7 +42,6 @@
 | B12  | M5-05~06 | L12    | 各自 AC 验收                       | 等 B11                     |
 | B13  | M5-07~12 | L13    | 发布准备门禁                       | 等 B12                     |
 | B14  | M5-13~16 | L14    | 发布演练与上线批准                 | 等 B13、人类批准           |
-| B21  | #142     | L21    | 逐态截图拍板 + 定向测试 + 契约守卫 | 待开工                     |
 | B22  | M5-03    | L22    | 文档补齐 + 真实环境 RAG 实跑       | 等人类环境                 |
 
 ### 卡点归并
@@ -51,7 +50,6 @@
 | ---------- | ---- | ------------- | ----------------------------------------------------- |
 | 等人类环境 | 2    | B11、B22      | 预发库与可写 cgroup（本机无 docker、无 redis-server）；黄金集文档规模补齐与 RAG 实跑依赖 PostgreSQL/Redis/MinIO/Vault/API |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准                                 |
-| 无阻塞     | 1    | B21           | 按开场提示词直接开窗                                  |
 
 ## 里程碑看板
 

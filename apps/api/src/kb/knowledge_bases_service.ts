@@ -37,6 +37,23 @@ const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,64}$/
 /** 模板 CSV 导入的体积上限（契约：≤10MB，行数上限由解析阶段按 10000 行校验）。 */
 const CSV_IMPORT_MAX_BYTES = 10 * 1024 * 1024
 
+export type TemplateImportVariant = 'csv' | 'bulk'
+
+/** 校验模板导入文件（仅扩展名与体积）；返回错误消息或 null。 */
+export function templateImportFileError(
+  originalName: string,
+  sizeBytes: number,
+  variant: TemplateImportVariant,
+): string | null {
+  const lowerName = originalName.toLowerCase()
+  const allowed = variant === 'csv' ? ['.csv'] : ['.csv', '.xlsx']
+  if (!allowed.some((ext) => lowerName.endsWith(ext))) {
+    return variant === 'csv' ? '模板导入仅支持 CSV 文件' : '模版导入仅支持 CSV 或 XLSX 文件'
+  }
+  if (sizeBytes > CSV_IMPORT_MAX_BYTES) return '模板文件不得超过 10MB'
+  return null
+}
+
 const createKbSchema = z
   .object({
     name: z.string().max(200),
@@ -70,6 +87,7 @@ const updateKbSchema = z
     name: z.string().max(200).optional(),
     description: z.string().max(400).nullable().optional(),
     folder_id: z.string().uuid().nullable().optional(),
+    qa_prompt: z.string().max(2000).nullable().optional(),
     agent_model_id: z.string().uuid().nullable().optional(),
     vlm_model_id: z.string().uuid().nullable().optional(),
   })
@@ -79,6 +97,7 @@ const updateKbSchema = z
       value.name !== undefined ||
       value.description !== undefined ||
       value.folder_id !== undefined ||
+      value.qa_prompt !== undefined ||
       value.agent_model_id !== undefined ||
       value.vlm_model_id !== undefined,
     { message: '至少提供一个可更新字段' },
@@ -122,11 +141,74 @@ const updateDocumentSchema = z
   .object({
     name: z.string().max(400).optional(),
     enabled: z.boolean().optional(),
+    folder_id: z.string().uuid().nullable().optional(),
   })
   .strict()
-  .refine((value) => value.name !== undefined || value.enabled !== undefined, {
-    message: '至少提供一个可更新字段',
+  .refine(
+    (value) => value.name !== undefined || value.enabled !== undefined || value.folder_id !== undefined,
+    { message: '至少提供一个可更新字段' },
+  )
+
+export const BLANK_DOCUMENT_MAX_CHARS = 200_000
+export const DOC_FOLDER_NAME_MAX_CHARS = 30
+
+export const blankDocumentSchema = z
+  .object({
+    name: z.string().max(400).optional(),
+    content: z.string().min(1).max(BLANK_DOCUMENT_MAX_CHARS),
   })
+  .strict()
+
+export function normalizeBlankDocumentName(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim()
+  if (!trimmed) return '空白文档'
+  if (hasControlChars(trimmed)) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文档名称不能包含控制字符', [
+      { field: 'name', reason: 'invalid' },
+    ])
+  }
+  if (Array.from(trimmed).length > 80) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文档名称不能超过 80 个字符', [
+      { field: 'name', reason: 'too_long' },
+    ])
+  }
+  return trimmed
+}
+
+export const createDocFolderSchema = z.object({ name: z.string().max(400) }).strict()
+export const updateDocFolderSchema = z.object({ name: z.string().max(400) }).strict()
+
+export function normalizeDocFolderName(raw: string): string {
+  const trimmed = raw.trim()
+  if (hasControlChars(trimmed)) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文件夹名称不能包含控制字符', [
+      { field: 'name', reason: 'invalid' },
+    ])
+  }
+  if (trimmed.length === 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', '文件夹名称不能为空', [
+      { field: 'name', reason: 'blank' },
+    ])
+  }
+  if (Array.from(trimmed).length > DOC_FOLDER_NAME_MAX_CHARS) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      `文件夹名称不能超过 ${DOC_FOLDER_NAME_MAX_CHARS} 个字符`,
+      [{ field: 'name', reason: 'too_long' }],
+    )
+  }
+  return trimmed
+}
+
+function mapDocFolder(row: KbDocFolderRow): KbDocFolderView {
+  return {
+    id: row.id,
+    name: row.name,
+    doc_count: Number(row.doc_count),
+    created_at: iso(row.created_at),
+  }
+}
 
 export interface RequestContext {
   requestId: string
@@ -157,11 +239,26 @@ interface KBFolderRow {
   created_at: Date | string
 }
 
+export interface KbDocFolderView {
+  id: string
+  name: string
+  doc_count: number
+  created_at: string
+}
+
+interface KbDocFolderRow {
+  id: string
+  name: string
+  doc_count: number | string
+  created_at: Date | string
+}
+
 export interface KnowledgeBaseView {
   id: string
   name: string
   description: string | null
   folder_id: string | null
+  qa_prompt: string | null
   embedding_model_id: string
   agent_model_id: string | null
   vlm_model_id: string | null
@@ -178,6 +275,7 @@ export interface KnowledgeBaseView {
 export interface DocumentView {
   id: string
   kb_id: string
+  folder_id: string | null
   name: string
   file_id: string | null
   size_bytes: number
@@ -290,6 +388,7 @@ interface KnowledgeBaseRow {
   name: string
   description: string | null
   folder_id: string | null
+  qa_prompt: string | null
   embedding_model_id: string
   agent_model_id: string | null
   vlm_model_id: string | null
@@ -306,6 +405,7 @@ interface KnowledgeBaseRow {
 interface DocumentRow {
   id: string
   kb_id: string
+  folder_id?: string | null
   name: string
   file_id: string | null
   size_bytes: string | number
@@ -339,7 +439,7 @@ interface KnowledgeBasesServiceDeps {
 }
 
 const KB_COLUMNS = `
-  kb.id, kb.name, kb.description, kb.folder_id, kb.embedding_model_id,
+  kb.id, kb.name, kb.description, kb.folder_id, kb.qa_prompt, kb.embedding_model_id,
   kb.agent_model_id, kb.vlm_model_id, kb.status, kb.reindex_from_model_id,
   kb.reindex_job_id,
   (SELECT count(*)::int FROM kb_documents d
@@ -356,7 +456,7 @@ const DOCUMENT_COLUMNS = `
   error_code, error_message, generation, created_at, updated_at`
 
 const DOCUMENT_SELECT_COLUMNS = `
-  d.id, d.kb_id, d.name, d.file_id, d.size_bytes, d.source_type, d.status, d.enabled,
+  d.id, d.kb_id, d.folder_id, d.name, d.file_id, d.size_bytes, d.source_type, d.status, d.enabled,
   d.chunk_mode, d.chunk_size, d.chunk_overlap, d.pdf_parse_mode, d.title_in_index,
   d.chunk_count, d.char_count,
   d.error_code, d.error_message, d.generation, d.created_at, d.updated_at,
@@ -446,6 +546,7 @@ function mapKnowledgeBase(row: KnowledgeBaseRow): KnowledgeBaseView {
     name: row.name,
     description: row.description,
     folder_id: row.folder_id,
+    qa_prompt: row.qa_prompt ?? null,
     embedding_model_id: row.embedding_model_id,
     agent_model_id: row.agent_model_id,
     vlm_model_id: row.vlm_model_id,
@@ -498,6 +599,7 @@ function mapDocument(row: DocumentRow): DocumentView {
   return {
     id: row.id,
     kb_id: row.kb_id,
+    folder_id: row.folder_id ?? null,
     name: row.name,
     file_id: row.file_id,
     size_bytes: Number(row.size_bytes),
@@ -1081,6 +1183,16 @@ export class KnowledgeBasesService {
       }
       nextDescription = trimmed === '' ? null : trimmed
     }
+    let nextQaPrompt: string | null | undefined
+    if (input.qa_prompt !== undefined) {
+      const trimmed = input.qa_prompt === null ? null : input.qa_prompt.trim()
+      if (trimmed !== null && Array.from(trimmed).length > 2000) {
+        throw new AppError(400, 'VALIDATION_ERROR', '自定义提示词不能超过 2000 个字符', [
+          { field: 'qa_prompt', reason: 'too_long' },
+        ])
+      }
+      nextQaPrompt = trimmed === '' ? null : trimmed
+    }
 
     const updated = await this.withUserContext(userId, async (client) => {
       if (input.folder_id) {
@@ -1113,6 +1225,10 @@ export class KnowledgeBasesService {
       if (input.folder_id !== undefined) {
         values.push(input.folder_id)
         sets.push(`folder_id = $${values.length}`)
+      }
+      if (nextQaPrompt !== undefined) {
+        values.push(nextQaPrompt)
+        sets.push(`qa_prompt = $${values.length}`)
       }
       if (input.agent_model_id !== undefined) {
         values.push(input.agent_model_id)
@@ -1320,13 +1436,35 @@ export class KnowledgeBasesService {
     return job
   }
 
+  /**
+   * 模版批量导入（POST /knowledge-bases/{id}/documents/bulk-import）。
+   * 支持 .csv 与 .xlsx 问答对模板，与 import-csv 共用建档与入队链路。
+   */
+  async importBulkDocuments(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    rawIdempotencyKey: string | undefined,
+    context: RequestContext,
+  ): Promise<JobView> {
+    const { job } = await this.createDocumentInternal(
+      userId,
+      kbId,
+      rawBody,
+      rawIdempotencyKey,
+      context,
+      'bulk_import',
+    )
+    return job
+  }
+
   private async createDocumentInternal(
     userId: string,
     kbId: string,
     rawBody: unknown,
     rawIdempotencyKey: string | undefined,
     context: RequestContext,
-    variant: 'upload' | 'csv_import',
+    variant: 'upload' | 'csv_import' | 'bulk_import',
   ): Promise<{ document: DocumentView; job: JobView }> {
     const idempotencyKey = parseIdempotencyKey(rawIdempotencyKey)
     if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
@@ -1433,15 +1571,21 @@ export class KnowledgeBasesService {
           { field: 'file_id', reason: 'unavailable' },
         ])
       }
-      if (variant === 'csv_import') {
-        if (!file.original_name.toLowerCase().endsWith('.csv')) {
-          throw new AppError(400, 'VALIDATION_ERROR', '模板导入仅支持 CSV 文件', [
-            { field: 'file_id', reason: 'unsupported_type' },
-          ])
-        }
-        if (Number(file.size_bytes) > CSV_IMPORT_MAX_BYTES) {
-          throw new AppError(400, 'VALIDATION_ERROR', '模板文件不得超过 10MB', [
-            { field: 'file_id', reason: 'file_too_large' },
+      if (variant === 'csv_import' || variant === 'bulk_import') {
+        const fileError = templateImportFileError(
+          file.original_name,
+          Number(file.size_bytes),
+          variant === 'csv_import' ? 'csv' : 'bulk',
+        )
+        if (fileError) {
+          throw new AppError(400, 'VALIDATION_ERROR', fileError, [
+            {
+              field: 'file_id',
+              reason:
+                Number(file.size_bytes) > CSV_IMPORT_MAX_BYTES
+                  ? 'file_too_large'
+                  : 'unsupported_type',
+            },
           ])
         }
       }
@@ -1479,7 +1623,7 @@ export class KnowledgeBasesService {
             kbId,
             file.id,
             finalName,
-            variant,
+            variant === 'upload' ? 'upload' : 'csv_import',
             Number(file.size_bytes),
             chunkMode,
             chunkSize,
@@ -1530,7 +1674,12 @@ export class KnowledgeBasesService {
       await this.audit.log({
         userId,
         category: '知识库与资源',
-        action: variant === 'csv_import' ? 'kb.document.import_csv' : 'kb.document.create',
+        action:
+        variant === 'bulk_import'
+          ? 'kb.document.bulk_import'
+          : variant === 'csv_import'
+            ? 'kb.document.import_csv'
+            : 'kb.document.create',
         result: 'success',
         requestId: context.requestId,
         target: result.document.name,
@@ -2040,11 +2189,33 @@ export class KnowledgeBasesService {
         }
         nextEnabled = input.enabled
       }
+      let nextFolderId: string | null | undefined
+      if (input.folder_id !== undefined) {
+        if (input.folder_id !== null) {
+          const folder = await client.query(
+            'SELECT id FROM kb_doc_folders WHERE id = $1 AND kb_id = $2 AND user_id = $3 FOR SHARE',
+            [input.folder_id, current.kb_id, userId],
+          )
+          if (!folder.rowCount) {
+            throw new AppError(400, 'VALIDATION_ERROR', '资料文件夹不存在或无权访问', [
+              { field: 'folder_id', reason: 'invalid' },
+            ])
+          }
+        }
+        nextFolderId = input.folder_id
+      }
+      const sets: string[] = ['name = $3', 'enabled = $4']
+      const values: unknown[] = [documentId, userId, nextName, nextEnabled]
+      if (nextFolderId !== undefined) {
+        values.push(nextFolderId)
+        sets.push(`folder_id = $${values.length}`)
+      }
+      sets.push('updated_at = now()')
       await client.query(
         `UPDATE kb_documents
-         SET name = $3, enabled = $4, updated_at = now()
+         SET ${sets.join(', ')}
          WHERE id = $1 AND user_id = $2`,
-        [documentId, userId, nextName, nextEnabled],
+        values,
       )
       const updated = await client.query<DocumentRow>(
         `SELECT ${DOCUMENT_SELECT_COLUMNS}
@@ -3021,6 +3192,249 @@ export class KnowledgeBasesService {
           Math.max(0, Math.round(durationMs)),
         ],
       )
+    })
+  }
+
+  /** 新建空白文档（POST /knowledge-bases/{id}/documents/blank）。 */
+  async createBlankDocument(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<DocumentView> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = blankDocumentSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const content = parsed.data.content
+    if (content.trim().length === 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', '空白文档内容不能为空', [
+        { field: 'content', reason: 'blank' },
+      ])
+    }
+    const baseName = normalizeBlankDocumentName(parsed.data.name)
+    const charCount = Array.from(content).length
+    const sizeBytes = Buffer.byteLength(content, 'utf8')
+
+    const row = await this.withUserContext(userId, async (client) => {
+      const kb = await client.query<{ id: string }>(
+        'SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [kbId, userId],
+      )
+      if (!kb.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const existingNamesRes = await client.query<{ normalized: string }>(
+        'SELECT lower(btrim(name)) AS normalized FROM kb_documents WHERE kb_id = $1 AND user_id = $2',
+        [kbId, userId],
+      )
+      const existingNames = new Set(existingNamesRes.rows.map((item) => item.normalized))
+      const finalName = nextDocumentName(baseName, existingNames)
+      const inserted = await client.query<DocumentRow>(
+        `INSERT INTO kb_documents
+           (user_id, kb_id, name, source_type, size_bytes, status, enabled, chunk_mode)
+         VALUES ($1, $2, $3, 'blank', $4, 'pending', true, 'auto')
+         RETURNING ${DOCUMENT_COLUMNS}`,
+        [userId, kbId, finalName, sizeBytes],
+      )
+      const doc = inserted.rows[0]!
+      await client.query(
+        `INSERT INTO kb_document_staging
+           (document_id, user_id, kb_id, generation, extracted_text, char_count, metadata, parser, parser_version)
+         VALUES ($1, $2, $3, $4, $5, $6, '{}'::jsonb, 'blank', '1.0.0')`,
+        [doc.id, userId, kbId, doc.generation, content, charCount],
+      )
+      const job = await client.query<{ id: string }>(
+        `INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)
+         VALUES ($1, 'kb_ingest', 'queued', $2::jsonb, 3)
+         RETURNING id`,
+        [
+          userId,
+          JSON.stringify({
+            document_id: doc.id,
+            kb_id: kbId,
+            idempotency_key: `blank:${doc.id}`,
+            request_hash: sha256({ blank: doc.id }),
+          }),
+        ],
+      )
+      const jobId = job.rows[0]!.id
+      await client.query(
+        `INSERT INTO outbox (aggregate_type, aggregate_id, event_type, payload)
+         VALUES ('kb_document', $1, 'kb.document.ingest', $2::jsonb)`,
+        [doc.id, JSON.stringify({ job_id: jobId, document_id: doc.id, kb_id: kbId })],
+      )
+      return doc
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.document.create',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { kb_id: kbId, document_id: row.id, source_type: 'blank' },
+    })
+    return mapDocument(row)
+  }
+
+  async listDocumentFolders(
+    userId: string,
+    kbId: string,
+  ): Promise<{ items: KbDocFolderView[] }> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const rows = await this.withUserContext(userId, async (client) => {
+      const kb = await client.query(
+        'SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2',
+        [kbId, userId],
+      )
+      if (!kb.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+      const res = await client.query<KbDocFolderRow>(
+        `SELECT f.id, f.name, f.created_at,
+                (SELECT count(*)::int FROM kb_documents d
+                   WHERE d.folder_id = f.id AND d.kb_id = f.kb_id AND d.user_id = f.user_id) AS doc_count
+         FROM kb_doc_folders f
+         WHERE f.kb_id = $1 AND f.user_id = $2
+         ORDER BY f.created_at ASC, f.id ASC`,
+        [kbId, userId],
+      )
+      return res.rows
+    })
+    return { items: rows.map(mapDocFolder) }
+  }
+
+  async createDocumentFolder(
+    userId: string,
+    kbId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<KbDocFolderView> {
+    if (!isUuid(kbId)) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+    const parsed = createDocFolderSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const name = normalizeDocFolderName(parsed.data.name)
+    let row: KbDocFolderRow
+    try {
+      row = await this.withUserContext(userId, async (client) => {
+        const kb = await client.query(
+          'SELECT id FROM knowledge_bases WHERE id = $1 AND user_id = $2',
+          [kbId, userId],
+        )
+        if (!kb.rowCount) throw new AppError(404, 'NOT_FOUND', '知识库不存在或无权访问')
+        const inserted = await client.query<Omit<KbDocFolderRow, 'doc_count'>>(
+          `INSERT INTO kb_doc_folders (user_id, kb_id, name)
+           VALUES ($1, $2, $3)
+           RETURNING id, name, created_at`,
+          [userId, kbId, name],
+        )
+        return { ...inserted.rows[0]!, doc_count: 0 }
+      })
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        throw new AppError(409, 'CONFLICT', '文件夹名称已存在', [
+          { field: 'name', reason: 'duplicate' },
+        ])
+      }
+      throw err
+    }
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.doc_folder.create',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { kb_id: kbId, folder_id: row.id },
+    })
+    return mapDocFolder(row)
+  }
+
+  async updateDocumentFolder(
+    userId: string,
+    folderId: string,
+    rawBody: unknown,
+    context: RequestContext,
+  ): Promise<KbDocFolderView> {
+    if (!isUuid(folderId)) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+    const parsed = updateDocFolderSchema.safeParse(rawBody)
+    if (!parsed.success) throw zodError(parsed.error)
+    const name = normalizeDocFolderName(parsed.data.name)
+    let row: KbDocFolderRow
+    try {
+      row = await this.withUserContext(userId, async (client) => {
+        const updated = await client.query<Omit<KbDocFolderRow, 'doc_count'>>(
+          `UPDATE kb_doc_folders
+           SET name = $3, updated_at = now()
+           WHERE id = $1 AND user_id = $2
+           RETURNING id, name, created_at`,
+          [folderId, userId, name],
+        )
+        if (!updated.rowCount) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+        const count = await client.query<{ count: number }>(
+          `SELECT count(*)::int AS count FROM kb_documents
+           WHERE folder_id = $1 AND user_id = $2`,
+          [folderId, userId],
+        )
+        return { ...updated.rows[0]!, doc_count: count.rows[0]?.count ?? 0 }
+      })
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        throw new AppError(409, 'CONFLICT', '文件夹名称已存在', [
+          { field: 'name', reason: 'duplicate' },
+        ])
+      }
+      throw err
+    }
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.doc_folder.update',
+      result: 'success',
+      requestId: context.requestId,
+      target: row.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { folder_id: row.id },
+    })
+    return mapDocFolder(row)
+  }
+
+  async deleteDocumentFolder(
+    userId: string,
+    folderId: string,
+    context: RequestContext,
+  ): Promise<void> {
+    if (!isUuid(folderId)) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+    const deleted = await this.withUserContext(userId, async (client) => {
+      const existing = await client.query<{ id: string; name: string; kb_id: string }>(
+        `SELECT id, name, kb_id FROM kb_doc_folders
+         WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [folderId, userId],
+      )
+      const current = existing.rows[0]
+      if (!current) throw new AppError(404, 'NOT_FOUND', '文件夹不存在或无权访问')
+      const moved = await client.query(
+        `UPDATE kb_documents SET folder_id = NULL, updated_at = now()
+         WHERE user_id = $1 AND folder_id = $2`,
+        [userId, folderId],
+      )
+      await client.query('DELETE FROM kb_doc_folders WHERE id = $1 AND user_id = $2', [
+        folderId,
+        userId,
+      ])
+      return { name: current.name, kbId: current.kb_id, movedDocCount: moved.rowCount ?? 0 }
+    })
+    await this.audit.log({
+      userId,
+      category: '知识库与资源',
+      action: 'kb.doc_folder.delete',
+      result: 'success',
+      requestId: context.requestId,
+      target: deleted.name,
+      ip: context.ip,
+      userAgent: context.userAgent,
+      metadata: { folder_id: folderId, kb_id: deleted.kbId, moved_doc_count: deleted.movedDocCount },
     })
   }
 }

@@ -19,6 +19,8 @@ interface ModalProps {
   busy?: boolean
   /** 是否显示头/脚分隔线。原型对无分组需求的弹窗要求不画线时传 false。 */
   dividers?: boolean
+  /** 窄屏形态：默认底部抽屉 sheet；需要与原型一致的居中弹窗时传 dialog。 */
+  mobileStyle?: 'sheet' | 'dialog'
 }
 
 const FOCUSABLE =
@@ -35,6 +37,7 @@ export function Modal({
   width,
   busy = false,
   dividers = true,
+  mobileStyle = 'sheet',
 }: ModalProps) {
   const titleId = useId()
   const descId = useId()
@@ -101,14 +104,18 @@ export function Modal({
 
   return createPortal(
     <div
-      className={modalStyles.overlay}
+      className={cn(modalStyles.overlay, mobileStyle === 'dialog' && modalStyles.overlayDialog)}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose()
       }}
     >
       <div
         ref={dialogRef}
-        className={cn(modalStyles.modal, modalStyles[size])}
+        className={cn(
+          modalStyles.modal,
+          modalStyles[size],
+          mobileStyle === 'dialog' && modalStyles.dialog,
+        )}
         style={width ? { width } : undefined}
         role="dialog"
         aria-modal="true"

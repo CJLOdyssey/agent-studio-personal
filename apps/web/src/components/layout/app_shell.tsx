@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../auth_context'
-import { chatApi, settingsApi, todosApi } from '../../api/endpoints'
+import { chatApi, kbApi, settingsApi, todosApi } from '../../api/endpoints'
 import { SidebarConversations } from '../../features/chat/sidebar_conversations'
 import { applyTheme } from '../../lib/theme'
 import { useLogoutFlow } from '../../lib/logout'
@@ -131,10 +131,24 @@ export function AppShell() {
     retry: false,
     staleTime: 10_000,
   })
+  const kbId = location.pathname.startsWith('/knowledge/')
+    ? decodeURIComponent(location.pathname.slice('/knowledge/'.length).split('/')[0] || '')
+    : null
+  const kbTitleQuery = useQuery({
+    queryKey: ['kb', 'detail', kbId],
+    queryFn: () => kbApi.get(kbId!),
+    enabled: Boolean(user && kbId),
+    retry: false,
+    staleTime: 10_000,
+  })
   const meta = useMemo<RouteTitle>(() => {
     if (chatId) return { title: conversationTitleQuery.data?.title || '对话' }
+    if (kbId) {
+      const name = kbTitleQuery.data?.name
+      return name ? { parent: '知识库', title: name } : { title: '知识库' }
+    }
     return routeTitle(location.pathname)
-  }, [chatId, conversationTitleQuery.data?.title, location.pathname])
+  }, [chatId, conversationTitleQuery.data?.title, kbId, kbTitleQuery.data?.name, location.pathname])
 
   useEffect(() => {
     document.title = `${meta.title} · AgentStudio`

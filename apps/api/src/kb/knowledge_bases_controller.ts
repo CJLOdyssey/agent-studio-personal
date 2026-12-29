@@ -143,6 +143,67 @@ export class KnowledgeBasesController {
     )
   }
 
+  @Post('knowledge-bases/:id/documents/bulk-import')
+  @HttpCode(202)
+  async importBulkDocuments(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.importBulkDocuments(
+      userId,
+      id,
+      body,
+      getHeader(req, 'idempotency-key'),
+      requestContext(req),
+    )
+  }
+
+  @Post('knowledge-bases/:id/documents/blank')
+  @HttpCode(202)
+  async createBlankDocument(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.createBlankDocument(userId, id, body, requestContext(req))
+  }
+
+  @Get('knowledge-bases/:id/doc-folders')
+  async listDocumentFolders(@Param('id') id: string, @Req() req: FastifyRequest) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.listDocumentFolders(userId, id)
+  }
+
+  @Post('knowledge-bases/:id/doc-folders')
+  async createDocumentFolder(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.createDocumentFolder(userId, id, body, requestContext(req))
+  }
+
+  @Patch('doc-folders/:id')
+  async updateDocumentFolder(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    return this.kbs.updateDocumentFolder(userId, id, body, requestContext(req))
+  }
+
+  @Delete('doc-folders/:id')
+  @HttpCode(204)
+  async deleteDocumentFolder(@Param('id') id: string, @Req() req: FastifyRequest): Promise<void> {
+    const { userId } = await this.auth.authenticate(extractBearer(req))
+    await this.kbs.deleteDocumentFolder(userId, id, requestContext(req))
+  }
+
   @Get('knowledge-bases/:id/agents')
   async listKnowledgeBaseAgents(@Param('id') id: string, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))

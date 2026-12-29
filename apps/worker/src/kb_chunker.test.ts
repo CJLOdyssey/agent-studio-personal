@@ -4,6 +4,7 @@ import {
   MAX_CHUNK_CHARS,
   applyDocumentTitle,
   chunkCsvQaRows,
+  chunkXlsxQaRows,
   chunkDocument,
 } from './kb_chunker.js'
 
@@ -128,5 +129,28 @@ describe('applyDocumentTitle', () => {
     const chunks = chunkDocument('只有一段。', { mode: 'auto' })
     expect(applyDocumentTitle(chunks, '   ')).toBe(chunks)
     expect(applyDocumentTitle([], '标题')).toEqual([])
+  })
+})
+
+describe('chunkXlsxQaRows', () => {
+  it('turns parsed xlsx rows into QA chunks using the same header rules as CSV templates', () => {
+    const text = [
+      '## Sheet: Sheet1',
+      'row 1: 问题 | 答案 | 来源',
+      'row 2: 如何退款? | 联系客服申请。 | 帮助中心',
+      'row 3: 多久到账? | 1-3 个工作日 | 政策页',
+      '',
+    ].join('\n')
+    const chunks = chunkXlsxQaRows(text)
+    expect(chunks).toHaveLength(2)
+    expect(chunks[0]?.content).toBe('如何退款?\n联系客服申请。')
+    expect(chunks[0]?.metadata).toMatchObject({ row: 2, qa_question: '如何退款?', source: '帮助中心' })
+    expect(chunks[1]?.content).toBe('多久到账?\n1-3 个工作日')
+  })
+
+  it('returns empty for a missing header or incomplete rows', () => {
+    expect(chunkXlsxQaRows('row 1: name | value\nrow 2: 苹果 | 3')).toEqual([])
+    expect(chunkXlsxQaRows('row 1: question | answer\nrow 2: 只有问题 |')).toEqual([])
+    expect(chunkXlsxQaRows('   ')).toEqual([])
   })
 })

@@ -453,6 +453,39 @@ export function chunkCsvQaRows(text: string): KbChunkDraft[] {
   return qaRowsToDrafts(rows.slice(1), questionIndex, answerIndex, sourceIndex, 2)
 }
 
+/**
+ * 模版 XLSX 导入专用切分：复用 xlsx 解析产物（`row N: 问题 | 答案 | 来源`）的行格式，
+ * 表头需含 question/answer（可含 source），与 CSV 模板同语义，缺列/无有效行返回空数组。
+ */
+export function chunkXlsxQaRows(text: string): KbChunkDraft[] {
+  const normalized = normalizeInput(text)
+  let questionIndex = -1
+  let answerIndex = -1
+  let sourceIndex = -1
+  let headerFound = false
+  const dataRows: string[][] = []
+  for (const rawLine of normalized.split('\n')) {
+    const match = /^row\s+\d+:\s*(.*)$/i.exec(rawLine.trim())
+    if (!match) continue
+    const cells = match[1]!.split(' | ').map((cell) => cell.trim())
+    if (!headerFound) {
+      const header = cells.map(normalizeHeader)
+      const q = matchHeader(header, CSV_QUESTION_HEADERS)
+      const a = matchHeader(header, CSV_ANSWER_HEADERS)
+      if (q >= 0 && a >= 0) {
+        questionIndex = q
+        answerIndex = a
+        sourceIndex = header.findIndex((cell) => CSV_SOURCE_HEADERS.includes(cell))
+        headerFound = true
+      }
+      continue
+    }
+    dataRows.push(cells)
+  }
+  if (!headerFound || dataRows.length === 0) return []
+  return qaRowsToDrafts(dataRows, questionIndex, answerIndex, sourceIndex, 2)
+}
+
 export function chunkDocument(text: string, options: ChunkDocumentOptions): KbChunkDraft[] {
   const normalized = normalizeInput(text).trim()
   if (!normalized) return []

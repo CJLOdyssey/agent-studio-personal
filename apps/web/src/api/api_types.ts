@@ -89,11 +89,19 @@ export interface KBFolder {
   created_at?: string
 }
 
+export interface KbDocFolder {
+  id: string
+  name: string
+  doc_count?: number
+  created_at?: string
+}
+
 export interface KnowledgeBase {
   id: string
   name: string
   description?: string | null
   folder_id?: string | null
+  qa_prompt?: string | null
   embedding_model_id: string
   agent_model_id?: string | null
   vlm_model_id?: string | null
@@ -139,6 +147,7 @@ export interface SearchConfigUpdate {
 export interface Document {
   id: string
   kb_id: string
+  folder_id?: string | null
   name: string
   file_id?: string | null
   size_bytes?: number
@@ -749,6 +758,7 @@ export interface components {
     Provider: Provider
     Model: Model
     KBFolder: KBFolder
+    KbDocFolder: KbDocFolder
     KnowledgeBase: KnowledgeBase
     SearchConfig: SearchConfig
     SearchConfigUpdate: SearchConfigUpdate
@@ -1433,7 +1443,8 @@ export interface operations {
     body: {
   name?: string
   description?: string
-  folder_id?: string
+  folder_id?: string | null
+  qa_prompt?: string | null
   agent_model_id?: string
   vlm_model_id?: string
 }
@@ -1588,6 +1599,56 @@ export interface operations {
     response: Job
     responses: { '202': Job; default: Error }
   }
+  'POST /knowledge-bases/{id}/documents/bulk-import': {
+    path: { id: string }
+    query: {}
+    headers: { 'Idempotency-Key': string }
+    body: {
+  file_id: string
+}
+    response: Job
+    responses: { '202': Job; '400': Error; default: Error }
+  }
+  'GET /knowledge-bases/{id}/doc-folders': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: {
+  items: Array<KbDocFolder>
+}
+    responses: { '200': {
+  items: Array<KbDocFolder>
+}; default: Error }
+  }
+  'POST /knowledge-bases/{id}/doc-folders': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: {
+  name: string
+}
+    response: KbDocFolder
+    responses: { '201': KbDocFolder; '400': Error; '409': Error; default: Error }
+  }
+  'PATCH /doc-folders/{id}': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: {
+  name: string
+}
+    response: KbDocFolder
+    responses: { '200': KbDocFolder; '404': Error; default: Error }
+  }
+  'DELETE /doc-folders/{id}': {
+    path: { id: string }
+    query: {}
+    headers: {}
+    body: undefined
+    response: void
+    responses: { '204': void; '404': Error; default: Error }
+  }
   'GET /knowledge-bases/{id}/agents': {
     path: { id: string }
     query: {}
@@ -1621,6 +1682,7 @@ export interface operations {
     body: {
   name?: string
   enabled?: boolean
+  folder_id?: string | null
   chunk_mode?: "auto" | "custom" | "qa"
   chunk_size?: number
   chunk_overlap?: number

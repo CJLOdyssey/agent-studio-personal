@@ -33,6 +33,8 @@ export type KnowledgeBase = components['schemas']['KnowledgeBase']
 export type KnowledgeBaseList = operations['GET /knowledge-bases']['response']
 export type KnowledgeBaseCreateBody = operations['POST /knowledge-bases']['body']
 export type KBFolder = components['schemas']['KBFolder']
+export type KbDocFolder = components['schemas']['KbDocFolder']
+export type KbDocFolderCreateBody = operations['POST /knowledge-bases/{id}/doc-folders']['body']
 export type KbFolderPatchBody = operations['PATCH /kb-folders/{id}']['body']
 export type KbDocument = components['schemas']['Document']
 export type KbDocumentList = operations['GET /knowledge-bases/{id}/documents']['response']
@@ -42,6 +44,8 @@ export type KbSearchTestResult = operations['POST /knowledge-bases/{id}/search-t
 export type KbJob = components['schemas']['Job']
 export type KbReindexBody = operations['POST /knowledge-bases/{id}/reindex']['body']
 export type KbReindexResponse = KnowledgeBase | KbJob
+export type KbBlankDocumentBody = operations['POST /knowledge-bases/{id}/documents/blank']['body']
+export type KbBulkImportBody = operations['POST /knowledge-bases/{id}/documents/bulk-import']['body']
 export type KbCreateDocumentBody = operations['POST /knowledge-bases/{id}/documents']['body']
 export type SearchConfig = components['schemas']['SearchConfig']
 export type SearchConfigUpdate = components['schemas']['SearchConfigUpdate']
@@ -281,6 +285,8 @@ export const filesApi = {
 
 export const kbApi = {
   listFolders: () => call<'GET /kb-folders'>('GET /kb-folders', '/v1/kb-folders'),
+  createFolder: (body: operations['POST /kb-folders']['body']) =>
+    call<'POST /kb-folders'>('POST /kb-folders', '/v1/kb-folders', { body }),
   updateFolder: (id: string, body: KbFolderPatchBody) =>
     call<'PATCH /kb-folders/{id}'>(
       'PATCH /kb-folders/{id}',
@@ -419,6 +425,40 @@ export const kbApi = {
     }),
   deleteChunk: (chunkId: string) =>
     call<'DELETE /chunks/{id}'>('DELETE /chunks/{id}', `/v1/chunks/${encodeURIComponent(chunkId)}`),
+  bulkImport: (id: string, body: KbBulkImportBody, idempotencyKey: string) =>
+    call<'POST /knowledge-bases/{id}/documents/bulk-import'>(
+      'POST /knowledge-bases/{id}/documents/bulk-import',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/documents/bulk-import`,
+      { body, idempotencyKey },
+    ),
+  createBlankDocument: (id: string, body: KbBlankDocumentBody) =>
+    call<'POST /knowledge-bases/{id}/documents/blank'>(
+      'POST /knowledge-bases/{id}/documents/blank',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/documents/blank`,
+      { body },
+    ),
+  listDocFolders: (id: string) =>
+    call<'GET /knowledge-bases/{id}/doc-folders'>(
+      'GET /knowledge-bases/{id}/doc-folders',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/doc-folders`,
+    ),
+  createDocFolder: (id: string, body: KbDocFolderCreateBody) =>
+    call<'POST /knowledge-bases/{id}/doc-folders'>(
+      'POST /knowledge-bases/{id}/doc-folders',
+      `/v1/knowledge-bases/${encodeURIComponent(id)}/doc-folders`,
+      { body },
+    ),
+  updateDocFolder: (folderId: string, body: KbDocFolderCreateBody) =>
+    call<'PATCH /doc-folders/{id}'>(
+      'PATCH /doc-folders/{id}',
+      `/v1/doc-folders/${encodeURIComponent(folderId)}`,
+      { body },
+    ),
+  deleteDocFolder: (folderId: string) =>
+    call<'DELETE /doc-folders/{id}'>(
+      'DELETE /doc-folders/{id}',
+      `/v1/doc-folders/${encodeURIComponent(folderId)}`,
+    ),
 }
 
 export const jobsApi = {

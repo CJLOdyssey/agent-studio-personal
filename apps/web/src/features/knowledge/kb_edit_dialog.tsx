@@ -1,119 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { kbApi, type KnowledgeBase } from '../../api/endpoints'
 import { Modal } from '../../components/ui/modal'
-import { useToast } from '../../components/ui/toast'
-import { cn } from '../../lib/cn'
-import { kbErrorText } from './knowledge_utils'
-import ui from '../../components/ui/ui.module.css'
+import { Icon } from '../../components/ui/icon'
+import { ICON_SIZE } from '../../lib/icon_size'
+import { kbErrorText, kbFieldError } from './knowledge_utils'
 import styles from './knowledge.module.css'
 
-function initialOf(value: string): string {
-  const trimmed = value.trim()
-  return trimmed ? Array.from(trimmed)[0]! : '知'
-}
-
 interface Props {
-  open: boolean
-  kb: Pick<KnowledgeBase, 'id' | 'name' | 'description'> | null
+  kb: KnowledgeBase | null
   onClose: () => void
-  onSaved?: () => void
+  onSaved: (kb: KnowledgeBase) => void
 }
 
-/** 编辑知识库信息：头像与名称、介绍；对齐基线原型 openEditKbInfoModal。 */
-export function KbEditDialog({ open, kb, onClose, onSaved }: Props) {
-  const { toast } = useToast()
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [busy, setBusy] = useState(false)
+/** 编辑知识库信息：仅名称与介绍（与定稿原型一致）。 */
+export function KbEditDialog({ kb, onClose, onSaved }: Props) {
+  const [name, setName] = useState(kb?.name ?? '')
+  const [description, setDescription] = useState(kb?.description ?? '')
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    setName(kb?.name ?? '')
-    setDescription(kb?.description ?? '')
-    setError(null)
-    setBusy(false)
-  }, [open, kb])
-
-  const save = async () => {
-    if (!kb) return
-    setBusy(true)
-    setError(null)
-    try {
-      await kbApi.update(kb.id, { name: name.trim(), description: description.trim() })
-      toast('知识库信息已更新', 'success')
-      onSaved?.()
-      onClose()
-    } catch (err) {
-      setError(kbErrorText(err, '保存失败，请重试'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
+  const mutation = useMutation({
+    mutationFn: () =>
+      kbApi.update(kb!.id, { name: name.trim(), description: description.trim() }),
+    onSuccess: (updated) => onSaved(updated as KnowledgeBase),
+    onError: (err) => setError(kbFieldError(err, 'name') ?? kbErrorText(err, '保存失败，请稍后重试')),
+  })
+  if (!kb) return null
   return (
     <Modal
-      open={open}
+      open
       title="编辑信息"
-      busy={busy}
-      onClose={busy ? () => undefined : onClose}
-      size="sm"
-      width={400}
+      onClose={onClose}
+      width={460}
+      dividers={false}
+      busy={mutation.isPending}
       footer={
         <>
-          <button
-            type="button"
-            className={cn(ui.btn, ui.btnOutline)}
-            disabled={busy}
-            onClick={onClose}
-          >
+          <button type="button" className={styles.btnDefault} onClick={onClose}>
             取消
           </button>
           <button
             type="button"
-            className={cn(ui.btn, ui.btnPrimary)}
-            disabled={busy || name.trim() === ''}
-            onClick={() => void save()}
+            className={styles.btnPrimary}
+            disabled={mutation.isPending}
+            onClick={() => {
+              if (!name.trim()) {
+                setError('请输入知识库名称')
+                return
+              }
+              setError(null)
+              mutation.mutate()
+            }}
           >
-            {busy ? '保存中…' : '确认'}
+            确认
           </button>
         </>
       }
     >
-      <div className={styles.editField}>
-        <label className={styles.editLabel} htmlFor="kb-edit-name">
-          头像 &amp; 名称
-        </label>
-        <div className={styles.editNameRow}>
-          <span className={styles.editAvatar} aria-hidden="true">
-            {initialOf(name)}
+      <div className={styles.field}>
+        <div className={styles.fieldLabel}>头像 &amp; 名称</div>
+        <div className={styles.nameRow}>
+          <span className={styles.avatarBtn}>
+            <Icon name="book-open" size={ICON_SIZE.lg} />
           </span>
           <input
-            id="kb-edit-name"
-            className={ui.input}
+            className={styles.input}
+            data-autofocus
             value={name}
-            maxLength={30}
+            placeholder="给知识库取一个名字"
+            aria-label="知识库名称"
             onChange={(event) => setName(event.target.value)}
           />
         </div>
       </div>
-      <div className={styles.editField}>
-        <label className={styles.editLabel} htmlFor="kb-edit-desc">
-          介绍
-        </label>
+      <div className={styles.field}>
+        <div className={styles.fieldLabel}>介绍</div>
         <textarea
-          id="kb-edit-desc"
-          className={cn(ui.textarea, styles.editDesc)}
+          className={styles.textarea}
           value={description}
-          maxLength={200}
+          placeholder="请输入介绍（选填）"
+          aria-label="知识库介绍"
           onChange={(event) => setDescription(event.target.value)}
         />
       </div>
-      {error && (
-        <p className={styles.fieldError} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <p className={styles.delWarn}>{error}</p>}
     </Modal>
   )
 }

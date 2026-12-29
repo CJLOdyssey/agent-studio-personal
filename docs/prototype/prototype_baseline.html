@@ -3492,6 +3492,8 @@
 .fg-kb-tab:hover { background: var(--color-surface-raised); }
 .fg-kb-tab.active { color: var(--color-accent); }
 .fg-kb-mainbody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.fg-kb-config { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; box-sizing: border-box; }
+.fg-kb-config > .fg-kb-right { width: auto; flex: none; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
 .fg-kb-info-head { display: flex; align-items: center; gap: 6px; }
 .fg-kb-info-head .fg-kb-avatar { width: 20px; height: 20px; border-radius: 5px; }
 .fg-kb-info-name { font-size: 13px; font-weight: 600; color: var(--color-text-primary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3742,7 +3744,7 @@
   .fg-kb-right { width: auto; flex: none; padding: 16px; }
   .fg-kb-nav { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px 6px; }
   .fg-kb-nav-left { padding: 0; }
-  .fg-kb-tabs { justify-content: flex-start; gap: 4px; }
+  .fg-kb-tabs { justify-content: center; gap: 4px; }
   .fg-kb-tab { height: 32px; padding: 0 12px; font-size: 14px; }
   .fg-test { flex-direction: column; overflow: auto; }
   .fg-test-left { width: auto; flex: none; border-right: 0; border-bottom: 1px solid var(--color-border-subtle); padding: 12px; }
@@ -18940,7 +18942,7 @@ var KBN_ICONS = {"menu": "<line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\
     if (typeof showView === 'function') showView('kb-detail'); else renderKbDetail();
   }
   function showKbDetailTab(tab) {
-    detailKbTab = tab === 'test' ? 'test' : 'datasets';
+    detailKbTab = tab === 'test' ? 'test' : tab === 'config' ? 'config' : 'datasets';
     renderKbDetail();
   }
   function renderKbDetail() {
@@ -18953,14 +18955,15 @@ var KBN_ICONS = {"menu": "<line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\
     }
     ensureKbFields(kb);
     var meta = kbTypeMeta(kb);
-    var tab = detailKbTab === 'test' ? 'test' : 'datasets';
+    var isMobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 440px)').matches;
+    var tab = detailKbTab === 'test' ? 'test' : (detailKbTab === 'config' && isMobile) ? 'config' : 'datasets';
     var html = '<div class="fg-kb-detail">';
     html += '<div class="fg-kb-main">';
     html += '<div class="fg-kb-nav"><div class="fg-kb-nav-left"><div class="fg-kb-crumb"><button class="fg-crumb-btn" onclick="showView(\'kb\')">知识库</button>' + (K.folderId ? '<span class="fg-crumb-sep">' + icon('chevron-right', 13) + '</span><button class="fg-crumb-btn" onclick="kbnDetailExitFolder()">' + esc((findFolderById(K.folderId) || {}).name || '文件夹') + '</button>' : '') + '<span class="fg-crumb-sep">' + icon('chevron-right', 13) + '</span><span class="fg-crumb-current" title="' + esc(kb.name) + '">' + esc(kb.name) + '</span></div></div>';
-    html += '<div class="fg-kb-tabs"><button class="fg-kb-tab' + (tab === 'datasets' ? ' active' : '') + '" onclick="showKbDetailTab(\'datasets\')">数据集</button><button class="fg-kb-tab' + (tab === 'test' ? ' active' : '') + '" onclick="showKbDetailTab(\'test\')">搜索测试</button></div></div>';
-    html += '<div class="fg-kb-mainbody">' + (tab === 'datasets' ? renderKbDatasetsHtml(kb) : renderKbTestHtml(kb)) + '</div>';
+    html += '<div class="fg-kb-tabs"><button class="fg-kb-tab' + (tab === 'datasets' ? ' active' : '') + '" onclick="showKbDetailTab(\'datasets\')">数据集</button><button class="fg-kb-tab' + (tab === 'test' ? ' active' : '') + '" onclick="showKbDetailTab(\'test\')">搜索测试</button>' + (isMobile ? '<button class="fg-kb-tab' + (tab === 'config' ? ' active' : '') + '" onclick="showKbDetailTab(\'config\')">配置</button>' : '') + '</div></div>';
+    html += '<div class="fg-kb-mainbody">' + (tab === 'datasets' ? renderKbDatasetsHtml(kb) : tab === 'test' ? renderKbTestHtml(kb) : '<div class="fg-kb-config">' + renderKbAsideHtml(kb, meta) + '</div>') + '</div>';
     html += '</div>';
-    html += renderKbAsideHtml(kb, meta);
+    if (!isMobile) html += renderKbAsideHtml(kb, meta);
     html += '</div>';
     root.innerHTML = html;
   }
@@ -19074,13 +19077,6 @@ var KBN_ICONS = {"menu": "<line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\
       html += '<div class="fg-kb-info-field"><div class="fg-kb-info-label">' + it.label + '</div>';
       html += '<button class="fg-model-select" title="' + (it.value ? '点击修改' : '未配置：模型服务中没有可用的' + it.label + '；点击修改') + '" onclick="kbnOpenPickModel(\'' + esc(kb.id) + '\',\'' + it.f + '\')"><span class="fg-brand-glyph">' + icon('sparkles', 15) + '</span><span class="m-name' + (it.value ? '' : ' unset') + '">' + esc(it.value || '未配置') + '</span><span class="chev">' + icon('chevron-down', 14) + '</span></button></div>';
     });
-    html += '<div class="fg-kb-info-divider"></div>';
-    var collabs = ensureCollab(kb);
-    html += '<div class="fg-kb-info-field"><div class="fg-kb-info-label">协作者</div><div class="fg-members">';
-    collabs.slice(0, 2).forEach(function (c) {
-      html += '<div class="fg-member-row"><span class="fg-member-ava">' + esc(String(c.name || c.phone || 'U').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.phone || c.name) + '</span><span class="role">' + esc(c.role || '成员') + '</span></div>';
-    });
-    html += '</div><button class="fg-info-more-btn" onclick="kbnOpenCollab(\'' + esc(kb.id) + '\')">' + icon('users', 13) + '<span>协作管理</span></button></div>';
     html += '</aside>';
     return html;
   }

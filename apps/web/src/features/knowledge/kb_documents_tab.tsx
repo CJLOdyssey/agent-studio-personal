@@ -1,565 +1,782 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { kbApi, type KbDocument } from '../../api/endpoints'
-import { ConfirmDialog } from '../../components/ui/confirm_dialog'
+import { filesApi, kbApi, type KbDocFolder, type KbDocument, type KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
-import { Modal } from '../../components/ui/modal'
-import { useToast } from '../../components/ui/toast'
-import { cn } from '../../lib/cn'
-import { formatDateTime, formatNumber, formatShortDateTime } from '../../lib/format'
 import { ICON_SIZE } from '../../lib/icon_size'
-import { SkeletonList } from '../../components/ui/skeleton'
-import ui from '../../components/ui/ui.module.css'
+import { cn } from '../../lib/cn'
+import { useToast } from '../../components/ui/toast'
+import {
+  DOC_STATUS_META,
+  docModeText,
+  docUiStatus,
+  fmtDate,
+  kbErrorText,
+  validateKbFile,
+} from './knowledge_utils'
 import styles from './knowledge.module.css'
-import { KbCheck, KbMenu, KbSwitch } from './kb_controls'
-import { docStatusLabel, docStatusTone, kbErrorText } from './knowledge_utils'
-import { downloadCsv } from '../../lib/download_csv'
-import { DocMoveDialog } from './doc_move_dialog'
+import { KbCheck, KbMenu, KbSwitch, type KbMenuItem } from './kb_controls'
+import {
+  BlankDocDialog,
+  CustomTextDialog,
+  DocFolderCreateDialog,
+  DocMoveDialog,
+  KbConfirmDialog,
+  KbRenameDialog,
+  QueueDialog,
+  RetrainDialog,
+  SourceDialog,
+  TemplateImportDialog,
+  TrainingErrorsDialog,
+  TrainingStateDialog,
+  WebsiteConfigDialog,
+  WebsiteSyncDialog,
+} from './kb_dialogs'
 
-const PAGE_SIZES = [20, 50, 100] as const
-
-type SortKey = 'name' | 'time'
-
-/** 处理模式列：与基线 html 的 kbDocModeLabel 一致，只区分分块存储与问答对提取。 */
-function modeLabel(mode: string | undefined): string {
-  return mode === 'qa' ? '问答对提取' : '分块存储'
-}
-
-function statusLabel(doc: KbDocument): string {
-  if (doc.status === 'failed') return '解析失败'
-  if (doc.status === 'indexed' && doc.enabled === false) return '已停用'
-  return docStatusLabel(doc.status)
-}
-
-function statusClass(doc: KbDocument): string | undefined {
-  if (doc.status === 'failed') return styles.statusBadgeFailed
-  const tone = docStatusTone(doc.status)
-  if (tone === 'green') return styles.statusBadgeReady
-  return styles.statusBadgePending
-}
+type Row =
+  | { kind: 'folder'; key: string; folder: KbDocFolder }
+  | { kind: 'doc'; key: string; doc: KbDocument }
 
 interface Props {
-  kbId: string
+  kb: KnowledgeBase
   docs: KbDocument[]
-  totalCount: number
-  isLoading: boolean
-  isError: boolean
-  error: unknown
-  reindexing: boolean
-  hasNextPage: boolean
-  isFetchingNextPage: boolean
-  query: string
-  onRetry: () => void
-  onLoadMore: () => void
-  onOpenData: (doc: KbDocument) => void
-  onChanged: () => void
+  folders: KbDocFolder[]
+  loading: boolean
+  error: string | null
+  onReload: () => void
 }
 
-/** 文件表格：勾选、名称、处理模式、分块数、创建/更新时间、状态、启用、行末菜单。 */
-export function KbDocumentsTab({
-  kbId,
-  docs,
-  isLoading,
-  isError,
-  error,
-  reindexing,
-  hasNextPage,
-  isFetchingNextPage,
-  query,
-  onRetry,
-  onLoadMore,
-  onOpenData,
-  onChanged,
-}: Props) {
+export function KbDocumentsTab({ kb, docs, folders, loading, error, onReload }: Props) {
   const { toast } = useToast()
-  const queryClient = useQueryClient()
-  const [pageSize, setPageSize] = useState<number>(20)
-  const [page, setPage] = useState(1)
-  const [sortKey, setSortKey] = useState<SortKey>('time')
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-  const [selected, setSelected] = useState<string[]>([])
-  const [deleteTarget, setDeleteTarget] = useState<KbDocument | null>(null)
-  const [moveTarget, setMoveTarget] = useState<KbDocument | null>(null)
-  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
-  const [renameTarget, setRenameTarget] = useState<KbDocument | null>(null)
-  const [renameValue, setRenameValue] = useState('')
-  const [actionError, setActionError] = useState<string | null>(null)
-
-  const filtered = useMemo(() => {
-    const keyword = query.trim().toLowerCase()
-    const list = keyword
-      ? docs.filter((doc) => doc.name.toLowerCase().includes(keyword))
-      : [...docs]
-    const factor = sortOrder === 'asc' ? 1 : -1
-    list.sort((a, b) => {
-      if (sortKey === 'name') return factor * a.name.localeCompare(b.name, 'zh-Hans-CN')
-      const left = a.updated_at ?? a.created_at ?? ''
-      const right = b.updated_at ?? b.created_at ?? ''
-      return factor * left.localeCompare(right)
-    })
-    return list
-  }, [docs, query, sortKey, sortOrder])
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, pageCount)
-  const visible = useMemo(
-    () => filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [filtered, currentPage, pageSize],
-  )
+  const qc = useQueryClient()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [folderId, setFolderId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [sortKey, setSortKey] = useState<'name' | 'createdAt' | 'updatedAt'>('updatedAt')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [selected, setSelected] = useState<Record<string, boolean>>({})
+  const [modal, setModal] = useState<
+    | { type: 'newFolder' }
+    | { type: 'blank' }
+    | { type: 'custom' }
+    | { type: 'template'; mode: 'template' | 'backup' }
+    | { type: 'rename'; row: Row }
+    | { type: 'delete'; row: Row }
+    | { type: 'deleteFolder'; folder: KbDocFolder }
+    | { type: 'move'; rows: Row[] }
+    | { type: 'batchDelete'; docs: KbDocument[] }
+    | { type: 'source' }
+    | { type: 'website' }
+    | { type: 'websiteSync' }
+    | { type: 'errors' }
+    | { type: 'queue' }
+    | { type: 'state'; doc: KbDocument }
+    | { type: 'retrain'; doc: KbDocument }
+    | null
+  >(null)
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['kb', kbId] })
-    void queryClient.invalidateQueries({ queryKey: ['kb', kbId, 'documents'] })
-    void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] })
-    onChanged()
+    void qc.invalidateQueries({ queryKey: ['kb', kb.id] })
+    onReload()
   }
 
-  const toggleMutation = useMutation({
-    mutationFn: (doc: KbDocument) =>
-      kbApi.updateDocument(doc.id, { enabled: doc.enabled === false }),
-    onMutate: () => setActionError(null),
-    onSuccess: (updated) => {
-      toast(
-        updated.enabled === false ? '文件已停用，不再参与检索' : '文件已启用，可被检索命中',
-        'success',
+  const currentFolder = folderId ? folders.find((f) => f.id === folderId) ?? null : null
+
+  const rows: Row[] = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const folderRows: Row[] = !folderId
+      ? folders
+          .filter((f) => !q || f.name.toLowerCase().includes(q))
+          .map((folder) => ({ kind: 'folder' as const, key: `f:${folder.id}`, folder }))
+      : []
+    const docRows: Row[] = docs
+      .filter((doc) => (folderId ? doc.folder_id === folderId : !doc.folder_id))
+      .filter((doc) => !q || doc.name.toLowerCase().includes(q))
+      .map((doc) => ({ kind: 'doc' as const, key: `d:${doc.id}`, doc }))
+    docRows.sort((a, b) => {
+      if (a.kind !== 'doc' || b.kind !== 'doc') return 0
+      let cmp = 0
+      if (sortKey === 'name') cmp = a.doc.name.localeCompare(b.doc.name, 'zh-CN')
+      else if (sortKey === 'createdAt') cmp = (a.doc.created_at ?? '').localeCompare(b.doc.created_at ?? '')
+      else cmp = (a.doc.updated_at ?? '').localeCompare(b.doc.updated_at ?? '')
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+    return [...folderRows, ...docRows]
+  }, [docs, folders, folderId, query, sortKey, sortDir])
+
+  const docKeys = rows.filter((r) => r.kind === 'doc').map((r) => r.key)
+  const selectedKeys = docKeys.filter((k) => selected[k])
+  const selectedDocs = docs.filter((d) => selected[`d:${d.id}`])
+  const allSelected = docKeys.length > 0 && selectedKeys.length === docKeys.length
+  const errorCount = docs.filter((d) => docUiStatus(d.status) === 'error').length
+  const queueCount = docs.filter((d) => ['waiting', 'running'].includes(docUiStatus(d.status))).length
+
+  const toggleDocEnabled = useMutation({
+    mutationFn: (doc: KbDocument) => kbApi.updateDocument(doc.id, { enabled: !(doc.enabled ?? true) }),
+    onSuccess: () => {
+      toast('已更新启用状态')
+      invalidate()
+    },
+    onError: (err) => toast(kbErrorText(err, '更新启用状态失败')),
+  })
+
+  const uploadLocal = async (file: File) => {
+    const fileErr = validateKbFile({ name: file.name, size: file.size })
+    if (fileErr) {
+      toast(fileErr, 'error')
+      return
+    }
+    try {
+      const uploaded = await filesApi.uploadKbDocument(file)
+      await kbApi.createDocument(
+        kb.id,
+        { file_id: uploaded.id, name: file.name, ...(folderId ? { folder_id: folderId } : {}) },
+        `kb-doc-${Date.now()}`,
       )
+      toast('已上传，开始解析与索引')
       invalidate()
-    },
-    onError: (err) => setActionError(kbErrorText(err, '更新文件状态失败，请稍后重试')),
-  })
-
-  const renameMutation = useMutation({
-    mutationFn: (input: { id: string; name: string }) =>
-      kbApi.updateDocument(input.id, { name: input.name }),
-    onMutate: () => setActionError(null),
-    onSuccess: () => {
-      toast('文件已重命名', 'success')
-      setRenameTarget(null)
-      invalidate()
-    },
-    onError: (err) => setActionError(kbErrorText(err, '重命名失败，请稍后重试')),
-  })
-
-  const removeMutation = useMutation({
-    mutationFn: (docId: string) => kbApi.deleteDocument(docId),
-    onMutate: () => setActionError(null),
-    onSuccess: () => {
-      toast('文件已删除', 'success')
-      setSelected((ids) => ids.filter((id) => id !== removeMutation.variables))
-      invalidate()
-    },
-    onError: (err) => setActionError(kbErrorText(err, '删除文件失败，请稍后重试')),
-  })
-
-  const exportMutation = useMutation({
-    mutationFn: async (doc: KbDocument) => {
-      const rows: Array<Array<string | number | null | undefined>> = [
-        ['序号', '内容', '字符数', 'Tokens'],
-      ]
-      let cursor: string | undefined
-      for (let guard = 0; guard < 1000; guard += 1) {
-        const page = await kbApi.listChunks(doc.id, { limit: 100, cursor })
-        for (const chunk of page.items) {
-          rows.push([chunk.seq, chunk.content, Array.from(chunk.content).length, chunk.token_count])
-        }
-        if (!page.next_cursor) break
-        cursor = page.next_cursor
-      }
-      return { filename: `${doc.name}-分块.csv`, rows }
-    },
-    onMutate: () => setActionError(null),
-    onSuccess: ({ filename, rows }) => {
-      downloadCsv(filename, rows)
-      toast('已导出分块 CSV', 'success')
-    },
-    onError: (err) => setActionError(kbErrorText(err, '导出分块失败，请稍后重试')),
-  })
-
-  const allVisibleSelected = visible.length > 0 && visible.every((doc) => selected.includes(doc.id))
-  const someVisibleSelected = visible.some((doc) => selected.includes(doc.id))
-
-  const toggleAllVisible = (next: boolean) => {
-    const ids = visible.map((doc) => doc.id)
-    setSelected((current) =>
-      next ? Array.from(new Set([...current, ...ids])) : current.filter((id) => !ids.includes(id)),
-    )
-  }
-
-  const toggleDoc = (doc: KbDocument, next: boolean) => {
-    setSelected((current) => (next ? [...current, doc.id] : current.filter((id) => id !== doc.id)))
-  }
-
-  const handleRowClick = (doc: KbDocument) => {
-    if (selected.length > 0) {
-      toggleDoc(doc, !selected.includes(doc.id))
-      return
+    } catch (err) {
+      toast(kbErrorText(err, '上传失败，请稍后重试'), 'error')
     }
-    onOpenData(doc)
   }
 
-  const toggleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortOrder((order) => (order === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortKey(key)
-      setSortOrder(key === 'name' ? 'asc' : 'desc')
+  const exportDoc = async (doc: KbDocument) => {
+    try {
+      const res = await kbApi.listChunks(doc.id, { limit: 100 })
+      const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${doc.name}_chunks.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast('已导出分块')
+    } catch (err) {
+      toast(kbErrorText(err, '导出失败，请稍后重试'), 'error')
     }
-    setPage(1)
   }
 
-  const batchDelete = async () => {
-    const targets = filtered.filter((doc) => selected.includes(doc.id))
-    for (const doc of targets) {
-      await removeMutation.mutateAsync(doc.id)
+  const importItems: KbMenuItem[] = [
+    {
+      key: 'local',
+      label: '本地文件',
+      icon: <Icon name="upload" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'source' }),
+    },
+    {
+      key: 'folder',
+      label: '文件夹',
+      icon: <Icon name="folder-plus" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'newFolder' }),
+    },
+    {
+      key: 'text',
+      label: '文本数据集',
+      icon: <Icon name="file-text" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'custom' }),
+    },
+    {
+      key: 'images',
+      label: '图片数据集',
+      icon: <Icon name="file-image" size={ICON_SIZE.md} />,
+      onSelect: () => toast('图片数据集导入暂未开放，请先将图片整理为文档或自定义文本后导入'),
+    },
+    {
+      key: 'blank',
+      label: '空白数据集',
+      icon: <Icon name="file-text" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'blank' }),
+    },
+    { key: 'div1', label: '', onSelect: () => undefined },
+    {
+      key: 'template',
+      label: '模版导入',
+      icon: <Icon name="upload" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'template', mode: 'template' }),
+    },
+    {
+      key: 'backup',
+      label: '备份导入',
+      icon: <Icon name="archive" size={ICON_SIZE.md} />,
+      onSelect: () => setModal({ type: 'template', mode: 'backup' }),
+    },
+  ]
+
+  const sortMenu = (kind: 'name' | 'time'): KbMenuItem[] =>
+    kind === 'name'
+      ? [
+          {
+            key: 'name-asc',
+            label: '按首字母升序',
+            onSelect: () => {
+              setSortKey('name')
+              setSortDir('asc')
+            },
+          },
+          {
+            key: 'name-desc',
+            label: '按首字母降序',
+            onSelect: () => {
+              setSortKey('name')
+              setSortDir('desc')
+            },
+          },
+        ]
+      : [
+          {
+            key: 'created-asc',
+            label: '创建时间正序',
+            onSelect: () => {
+              setSortKey('createdAt')
+              setSortDir('asc')
+            },
+          },
+          {
+            key: 'created-desc',
+            label: '创建时间倒序',
+            onSelect: () => {
+              setSortKey('createdAt')
+              setSortDir('desc')
+            },
+          },
+          {
+            key: 'updated-asc',
+            label: '更新时间正序',
+            onSelect: () => {
+              setSortKey('updatedAt')
+              setSortDir('asc')
+            },
+          },
+          {
+            key: 'updated-desc',
+            label: '更新时间倒序',
+            onSelect: () => {
+              setSortKey('updatedAt')
+              setSortDir('desc')
+            },
+          },
+        ]
+
+  const rowMenu = (row: Row): KbMenuItem[] => {
+    const items: KbMenuItem[] = [
+      {
+        key: 'rename',
+        label: '重命名',
+        icon: <Icon name="pencil" size={ICON_SIZE.sm} />,
+        onSelect: () => setModal({ type: 'rename', row }),
+      },
+    ]
+    if (row.kind === 'doc') {
+      items.push({
+        key: 'export',
+        label: '导出分块',
+        icon: <Icon name="download" size={ICON_SIZE.sm} />,
+        onSelect: () => void exportDoc(row.doc),
+      })
+      items.push({
+        key: 'move',
+        label: '移动',
+        icon: <Icon name="folder" size={ICON_SIZE.sm} />,
+        onSelect: () => setModal({ type: 'move', rows: [row] }),
+      })
     }
-    setSelected([])
-    setBatchDeleteOpen(false)
-    toast(`已删除 ${formatNumber(targets.length)} 个文件`, 'success')
-  }
-
-  const goNextPage = () => {
-    if (currentPage < pageCount) {
-      setPage(currentPage + 1)
-      return
-    }
-    if (hasNextPage) onLoadMore()
-  }
-
-  const sortArrow = (key: SortKey) => (sortKey === key ? (sortOrder === 'asc' ? ' ↑' : ' ↓') : '')
-
-  const needsPager = filtered.length > pageSize || pageCount > 1
-
-  if (isLoading) {
-    return <SkeletonList rows={6} variant="table" label="正在加载文件列表…" />
-  }
-
-  if (isError) {
-    return (
-      <div className={styles.bannerError} role="alert">
-        <Icon name="alert" size={ICON_SIZE.md} />
-        <div className={styles.bannerBody}>
-          <span>加载文件列表失败：{kbErrorText(error, '请稍后重试')}</span>
-          <div className={styles.bannerActions}>
-            <button type="button" className={cn(ui.btn, ui.btnSm, ui.btnOutline)} onClick={onRetry}>
-              重试
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (docs.length === 0) {
-    return <div className={styles.emptyDocs}>还没有文件，点击右上角「导入文件」开始上传</div>
-  }
-
-  if (filtered.length === 0) {
-    return <div className={styles.emptyDocs}>没有找到匹配的文件</div>
+    items.push({ key: 'div', label: '', onSelect: () => undefined })
+    items.push({
+      key: 'delete',
+      label: '删除',
+      danger: true,
+      icon: <Icon name="trash" size={ICON_SIZE.sm} />,
+      onSelect: () =>
+        row.kind === 'folder'
+          ? setModal({ type: 'deleteFolder', folder: row.folder })
+          : setModal({ type: 'delete', row }),
+    })
+    return items
   }
 
   return (
-    <>
-      {actionError && (
-        <div className={styles.bannerError} role="alert">
-          <Icon name="alert" size={ICON_SIZE.md} />
-          <span>{actionError}</span>
-        </div>
-      )}
-
-      <div
-        className={styles.tableScroll}
-        role="region"
-        aria-label="知识库文件列表，可横向滚动"
-        tabIndex={0}
-      >
-        <table className={styles.docTable} aria-label="知识库文件列表">
-          <thead>
-            <tr>
-              <th scope="col" className={styles.docCheck}>
-                <KbCheck
-                  checked={allVisibleSelected}
-                  indeterminate={someVisibleSelected && !allVisibleSelected}
-                  label="全选当前页文件"
-                  onChange={toggleAllVisible}
-                />
-              </th>
-              <th scope="col">
-                <button type="button" className={styles.colSort} onClick={() => toggleSort('name')}>
-                  名称{sortArrow('name')}
-                </button>
-              </th>
-              <th scope="col">处理模式</th>
-              <th scope="col">分块数</th>
-              <th scope="col">
-                <button type="button" className={styles.colSort} onClick={() => toggleSort('time')}>
-                  创建/更新时间{sortArrow('time')}
-                </button>
-              </th>
-              <th scope="col">状态</th>
-              <th scope="col">启用</th>
-              <th scope="col" aria-label="操作" />
-            </tr>
-          </thead>
-          <tbody data-long-list="table">
-            {visible.map((doc) => {
-              const checked = selected.includes(doc.id)
-              const ready = doc.status === 'indexed'
-              return (
-                <tr
-                  key={doc.id}
-                  data-selected={checked ? 'true' : undefined}
-                  onClick={() => handleRowClick(doc)}
-                >
-                  <td className={styles.docCheck}>
-                    <KbCheck
-                      checked={checked}
-                      label={`选择文件 ${doc.name}`}
-                      onChange={(next) => toggleDoc(doc, next)}
-                    />
-                  </td>
-                  <td>
-                    <div className={styles.docNameCell}>
-                      <span className={styles.docIcon} aria-hidden="true">
-                        <Icon name="file" size={ICON_SIZE.md} />
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.docNameBtn}
-                        title={doc.name}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onOpenData(doc)
-                        }}
-                      >
-                        {doc.name}
-                      </button>
-                    </div>
-                  </td>
-                  <td>{modeLabel(doc.chunk_mode)}</td>
-                  <td>{ready ? formatNumber(doc.chunk_count) : '-'}</td>
-                  <td>
-                    <div className={styles.docTime}>
-                      <span title={formatDateTime(doc.created_at)}>
-                        {formatShortDateTime(doc.created_at)}
-                      </span>
-                      <span title={formatDateTime(doc.updated_at)}>
-                        {formatShortDateTime(doc.updated_at ?? doc.created_at)}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={cn(styles.statusBadge, statusClass(doc))}>
-                      <i className={styles.statusBadgeDot} aria-hidden="true" />
-                      {statusLabel(doc)}
-                    </span>
-                  </td>
-                  <td onClick={(event) => event.stopPropagation()}>
-                    <KbSwitch
-                      checked={doc.enabled !== false}
-                      label={`${doc.enabled === false ? '启用' : '停用'}文件 ${doc.name}`}
-                      disabled={!ready || reindexing || toggleMutation.isPending}
-                      onChange={() => toggleMutation.mutate(doc)}
-                    />
-                  </td>
-                  <td className={styles.docMore} onClick={(event) => event.stopPropagation()}>
-                    <KbMenu
-                      label={`文件操作 ${doc.name}`}
-                      items={[
-                        {
-                          key: 'rename',
-                          label: '重命名',
-                          onSelect: () => {
-                            setRenameTarget(doc)
-                            setRenameValue(doc.name)
-                          },
-                        },
-                        {
-                          key: 'export',
-                          label: '导出分块',
-                          onSelect: () => exportMutation.mutate(doc),
-                        },
-                        {
-                          key: 'move',
-                          label: '移动',
-                          onSelect: () => setMoveTarget(doc),
-                        },
-                        {
-                          key: 'delete',
-                          label: '删除',
-                          danger: true,
-                          onSelect: () => setDeleteTarget(doc),
-                        },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {(selected.length > 0 || needsPager) && (
-        <div className={styles.docFooter}>
-          {selected.length > 0 && (
-            <span className={styles.docSelection}>
-              已选 <b>{formatNumber(selected.length)}</b> 项
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnSm, ui.btnDanger)}
-                disabled={removeMutation.isPending}
-                onClick={() => setBatchDeleteOpen(true)}
-              >
-                批量删除
-              </button>
+    <div className={styles.collPane}>
+      <div className={styles.collHead}>
+        <div className={styles.collHeadLeft}>
+          <div className={styles.collTitle}>
+            <Icon name={currentFolder ? 'folder' : 'file-text'} size={ICON_SIZE.md} />
+            <span>
+              {currentFolder ? currentFolder.name : '全部文件'}({rows.length})
             </span>
-          )}
-          {needsPager && (
-            <div className={styles.docPager}>
-              <span>总数: {formatNumber(filtered.length)}</span>
+            {currentFolder && (
               <button
                 type="button"
-                className={styles.pagerBtn}
-                title="首页"
-                disabled={currentPage <= 1}
-                onClick={() => setPage(1)}
-              >
-                |&lt;
-              </button>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                title="上一页"
-                disabled={currentPage <= 1}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                ‹
-              </button>
-              <span>
-                {currentPage} / {pageCount}
-              </span>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                title="下一页"
-                disabled={currentPage >= pageCount && !hasNextPage}
-                onClick={goNextPage}
-              >
-                {isFetchingNextPage ? '…' : '›'}
-              </button>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                title="末页"
-                disabled={currentPage >= pageCount}
-                onClick={() => setPage(pageCount)}
-              >
-                ›|
-              </button>
-              <select
-                className={styles.pagerSize}
-                value={pageSize}
-                aria-label="每页数量"
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value))
-                  setPage(1)
+                className={styles.link}
+                onClick={() => {
+                  setFolderId(null)
+                  setSelected({})
                 }}
               >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size} / 页
-                  </option>
-                ))}
-              </select>
-            </div>
+                返回全部
+              </button>
+            )}
+          </div>
+        </div>
+        <div className={styles.collHeadRight}>
+          <div className={cn(styles.search, styles.collSearch)}>
+            <Icon name="search" size={ICON_SIZE.md} />
+            <input
+              value={query}
+              placeholder="搜索"
+              aria-label="搜索资料"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <KbMenu
+            label="新建/导入"
+            items={importItems}
+            wide
+            align="end"
+            triggerClassName={styles.btnPrimary}
+            trigger={
+              <>
+                <span>新建/导入</span>
+                <Icon name="chevron-down" size={ICON_SIZE.sm} />
+              </>
+            }
+          />
+        </div>
+      </div>
+
+      <div className={styles.tableWrap}>
+        {loading ? (
+          <div className={styles.stateBox} aria-busy="true">
+            <span className={styles.spinner} />
+            <span>正在加载资料…</span>
+          </div>
+        ) : error ? (
+          <div className={cn(styles.stateBox, styles.errorBox)} role="alert">
+            <Icon name="warning" size={ICON_SIZE.xl} />
+            <b>资料加载失败</b>
+            <span>{error}</span>
+            <button type="button" className={styles.btnDefault} onClick={onReload}>
+              重新加载
+            </button>
+          </div>
+        ) : (
+          <table className={styles.table}>
+            <colgroup>
+              <col className={styles.colCheck} />
+              <col />
+              <col className={styles.colMode} />
+              <col className={styles.colAmount} />
+              <col className={styles.colTime} />
+              <col className={styles.colStatus} />
+              <col className={styles.colEnable} />
+              <col className={styles.colMore} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th className={styles.colCheck}>
+                  <KbCheck
+                    checked={allSelected}
+                    label="全选当前资料"
+                    onChange={(next) => {
+                      const map: Record<string, boolean> = {}
+                      if (next) docKeys.forEach((k) => (map[k] = true))
+                      setSelected(map)
+                    }}
+                  />
+                </th>
+                <th>
+                  <KbMenu
+                    label="按名称排序"
+                    align="start"
+                    items={sortMenu('name')}
+                    triggerClassName={cn(styles.sortBtn, sortKey === 'name' && styles.active)}
+                    trigger={
+                      <>
+                        <span>名称</span>
+                        <Icon name="chevron-down" size={ICON_SIZE.xs} />
+                      </>
+                    }
+                  />
+                </th>
+                <th>处理模式</th>
+                <th>数据量</th>
+                <th>
+                  <KbMenu
+                    label="按时间排序"
+                    align="start"
+                    items={sortMenu('time')}
+                    triggerClassName={cn(
+                      styles.sortBtn,
+                      (sortKey === 'createdAt' || sortKey === 'updatedAt') && styles.active,
+                    )}
+                    trigger={
+                      <>
+                        <span>创建/更新时间</span>
+                        <Icon name="chevron-down" size={ICON_SIZE.xs} />
+                      </>
+                    }
+                  />
+                </th>
+                <th>状态</th>
+                <th>启用</th>
+                <th className={styles.colMore} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={8}>
+                    <div className={styles.collEmpty}>
+                      <Icon name="inbox" size={ICON_SIZE.xl} />
+                      <b>{query ? '没有匹配的资料' : '暂无资料'}</b>
+                      <span>{query ? '换个关键词试试' : '点击右上角「新建/导入」添加资料'}</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => {
+                  const isSel = row.kind === 'doc' && Boolean(selected[row.key])
+                  if (row.kind === 'folder') {
+                    return (
+                      <tr
+                        key={row.key}
+                        className={styles.clickable}
+                        onClick={() => {
+                          setFolderId(row.folder.id)
+                          setSelected({})
+                          setQuery('')
+                        }}
+                      >
+                        <td className={styles.colCheck}>
+                          <KbCheck
+                            checked={false}
+                            label={`选择 ${row.folder.name}`}
+                            onChange={() => toast('文件夹不支持勾选，请进入文件夹选择资料')}
+                          />
+                        </td>
+                        <td>
+                          <div className={styles.collName}>
+                            <span className={cn(styles.fileIco, styles.folderIco)}>
+                              <Icon name="folder" size={ICON_SIZE.md} />
+                            </span>
+                            <span className={styles.docName} title={row.folder.name}>
+                              {row.folder.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>
+                          <div className={styles.collTime}>{fmtDate(row.folder.created_at)}</div>
+                        </td>
+                        <td>
+                          <span className={cn(styles.status, styles.waiting)}>
+                            <span className={styles.statusDot} />
+                            <span>文件夹</span>
+                          </span>
+                        </td>
+                        <td />
+                        <td className={styles.colMore}>
+                          <KbMenu
+                            label={`更多操作 ${row.folder.name}`}
+                            items={rowMenu(row)}
+                            className={styles.rowMore}
+                            stopPropagation
+                          />
+                        </td>
+                      </tr>
+                    )
+                  }
+                  const doc = row.doc
+                  const st = DOC_STATUS_META[docUiStatus(doc.status)]
+                  return (
+                    <tr key={row.key} className={styles.clickable}>
+                      <td className={styles.colCheck}>
+                        <KbCheck
+                          checked={isSel}
+                          label={`选择 ${doc.name}`}
+                          onChange={(next) => setSelected((prev) => ({ ...prev, [row.key]: next }))}
+                        />
+                      </td>
+                      <td>
+                        <div className={styles.collName}>
+                          <span className={styles.fileIco}>
+                            <Icon name="file-text" size={ICON_SIZE.md} />
+                          </span>
+                          <span className={styles.docName} title={doc.name}>
+                            {doc.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td>{docModeText(doc)}</td>
+                      <td>{doc.chunk_count == null ? '—' : doc.chunk_count}</td>
+                      <td>
+                        <div className={styles.collTime}>
+                          {fmtDate(doc.created_at)}
+                          <br />
+                          {fmtDate(doc.updated_at ?? doc.created_at)}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={cn(styles.status, styles[st.cls], st.cls !== 'ready' && styles.expandable)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            if (st.cls === 'error') setModal({ type: 'errors' })
+                            else if (st.cls !== 'ready') setModal({ type: 'state', doc })
+                          }}
+                        >
+                          <span className={styles.statusDot} />
+                          <span>{st.label}</span>
+                        </button>
+                      </td>
+                      <td>
+                        <KbSwitch
+                          checked={doc.enabled ?? true}
+                          label={doc.enabled === false ? `启用 ${doc.name}` : `禁用 ${doc.name}`}
+                          disabled={toggleDocEnabled.isPending}
+                          onChange={() => toggleDocEnabled.mutate(doc)}
+                        />
+                      </td>
+                      <td className={styles.colMore}>
+                        <KbMenu
+                          label={`更多操作 ${doc.name}`}
+                          items={rowMenu(row)}
+                          className={styles.rowMore}
+                          stopPropagation
+                        />
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {(errorCount > 0 || queueCount > 0) && (
+        <div className={styles.collFoot}>
+          {errorCount > 0 && (
+            <button type="button" className={styles.collErrBtn} onClick={() => setModal({ type: 'errors' })}>
+              训练异常（{errorCount}）
+            </button>
+          )}
+          {queueCount > 0 && (
+            <button type="button" className={styles.btnDefault} onClick={() => setModal({ type: 'queue' })}>
+              排队情况（{queueCount}）
+            </button>
           )}
         </div>
       )}
 
-      {renameTarget && (
-        <Modal
-          open
-          title="重命名"
-          busy={renameMutation.isPending}
-          onClose={() => setRenameTarget(null)}
-          footer={
-            <>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnOutline)}
-                onClick={() => setRenameTarget(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className={cn(ui.btn, ui.btnPrimary)}
-                disabled={renameMutation.isPending || renameValue.trim() === ''}
-                onClick={() =>
-                  void renameMutation.mutateAsync({
-                    id: renameTarget.id,
-                    name: renameValue.trim(),
-                  })
-                }
-              >
-                确认
-              </button>
-            </>
-          }
-        >
-          <label className={ui.label} htmlFor="kb-doc-rename">
-            文件名称
-          </label>
-          <input
-            id="kb-doc-rename"
-            className={ui.input}
-            value={renameValue}
-            onChange={(event) => setRenameValue(event.target.value)}
-          />
-        </Modal>
+      {selectedKeys.length > 0 && (
+        <div className={styles.floatBar}>
+          <span>
+            已选择 <span className={styles.selectedN}>{selectedKeys.length}</span> 项
+          </span>
+          <span className={styles.sep} />
+          <button type="button" className={styles.link} onClick={() => setSelected({})}>
+            取消选择
+          </button>
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() =>
+              setModal({
+                type: 'move',
+                rows: docs
+                  .filter((d) => selected[`d:${d.id}`])
+                  .map((d) => ({ kind: 'doc', key: `d:${d.id}`, doc: d })),
+              })
+            }
+          >
+            <Icon name="folder" size={ICON_SIZE.sm} />
+            <span>批量移动</span>
+          </button>
+          <button
+            type="button"
+            className={cn(styles.link, styles.linkDanger)}
+            onClick={() => setModal({ type: 'batchDelete', docs: selectedDocs })}
+          >
+            <Icon name="trash" size={ICON_SIZE.sm} />
+            <span>批量删除</span>
+          </button>
+        </div>
       )}
 
-      <DocMoveDialog
-        open={moveTarget !== null}
-        document={moveTarget}
-        onClose={() => setMoveTarget(null)}
-        onMoved={() => {
-          toast('文件已移动', 'success')
-          invalidate()
+      <input
+        ref={fileInputRef}
+        type="file"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void uploadLocal(file)
         }}
       />
 
-      {deleteTarget && (
-        <ConfirmDialog
-          open
-          title="删除文件"
-          confirmLabel="确认删除"
+      {modal?.type === 'source' && (
+        <SourceDialog
+          onClose={() => setModal(null)}
+          onPick={(source) => {
+            setModal(null)
+            if (source === 'fileLocal') fileInputRef.current?.click()
+            else if (source === 'fileLink') setModal({ type: 'website' })
+            else setModal({ type: 'custom' })
+          }}
+        />
+      )}
+      {modal?.type === 'newFolder' && (
+        <DocFolderCreateDialog kbId={kb.id} onClose={() => setModal(null)} onDone={invalidate} />
+      )}
+      {modal?.type === 'blank' && (
+        <BlankDocDialog kbId={kb.id} onClose={() => setModal(null)} onDone={invalidate} />
+      )}
+      {modal?.type === 'custom' && (
+        <CustomTextDialog kbId={kb.id} onClose={() => setModal(null)} onDone={invalidate} />
+      )}
+      {modal?.type === 'template' && (
+        <TemplateImportDialog kbId={kb.id} mode={modal.mode} onClose={() => setModal(null)} onDone={invalidate} />
+      )}
+      {modal?.type === 'rename' && modal.row.kind === 'doc' && (
+        <KbRenameDialog
+          title="重命名"
+          label="名称"
+          initial={modal.row.doc.name}
+          confirmLabel="保存"
+          onClose={() => setModal(null)}
+          onSubmit={async (name) => {
+            await kbApi.updateDocument(modal.row.kind === 'doc' ? modal.row.doc.id : '', { name })
+            invalidate()
+          }}
+        />
+      )}
+      {modal?.type === 'rename' && modal.row.kind === 'folder' && (
+        <KbRenameDialog
+          title="重命名"
+          label="名称"
+          initial={modal.row.folder.name}
+          confirmLabel="保存"
+          onClose={() => setModal(null)}
+          onSubmit={async (name) => {
+            if (modal.row.kind !== 'folder') return
+            await kbApi.updateDocFolder(modal.row.folder.id, { name })
+            invalidate()
+          }}
+        />
+      )}
+      {modal?.type === 'delete' && modal.row.kind === 'doc' && (
+        <KbConfirmDialog
+          title="删除资料"
           danger
-          onClose={() => setDeleteTarget(null)}
+          confirmLabel="删除"
+          onClose={() => setModal(null)}
           onConfirm={async () => {
-            await removeMutation.mutateAsync(deleteTarget.id)
-            setDeleteTarget(null)
+            if (modal.row.kind !== 'doc') return
+            await kbApi.deleteDocument(modal.row.doc.id)
+            toast('已删除资料')
+            invalidate()
           }}
         >
-          <p>
-            确定删除文件「{deleteTarget.name}」吗？该文件的 {formatNumber(deleteTarget.chunk_count)}{' '}
-            个分块与索引将一并清除，且不可恢复。
-          </p>
-        </ConfirmDialog>
+          <p className={styles.confirmText}>{`确定要删除「${modal.row.doc.name}」吗？`}</p>
+          <p className={styles.delWarn}>该资料及其分块、向量索引将一并删除，且无法恢复。</p>
+        </KbConfirmDialog>
       )}
-
-      {batchDeleteOpen && (
-        <ConfirmDialog
-          open
-          title={`删除已选 ${formatNumber(selected.length)} 个文件`}
-          confirmLabel="确认删除"
+      {modal?.type === 'deleteFolder' && (
+        <KbConfirmDialog
+          title="删除文件夹"
           danger
-          onClose={() => setBatchDeleteOpen(false)}
-          onConfirm={batchDelete}
+          confirmLabel="删除"
+          onClose={() => setModal(null)}
+          onConfirm={async () => {
+            await kbApi.deleteDocFolder(modal.folder.id)
+            if (folderId === modal.folder.id) setFolderId(null)
+            toast('已删除文件夹')
+            invalidate()
+          }}
         >
-          <p>已选文件的全部内容与索引会一并清除，且不可恢复。</p>
-        </ConfirmDialog>
+          <p className={styles.confirmText}>{`确定要删除文件夹「${modal.folder.name}」吗？`}</p>
+          <p className={styles.delWarn}>文件夹内的资料将移动到根目录，且不会删除资料本身。</p>
+        </KbConfirmDialog>
       )}
-    </>
+      {modal?.type === 'move' &&
+        (() => {
+          const rowsToMove = modal.rows
+          const targets =
+            rowsToMove.length === 1 && rowsToMove[0]?.kind === 'doc'
+              ? [rowsToMove[0].doc]
+              : docs.filter((d) => rowsToMove.some((r) => r.kind === 'doc' && r.doc.id === d.id))
+          return (
+            <DocMoveDialog
+              kbId={kb.id}
+              targets={targets}
+              folders={folders}
+              currentFolderId={folderId}
+              onClose={() => setModal(null)}
+              onMoved={() => {
+                setSelected({})
+                invalidate()
+              }}
+            />
+          )
+        })()}
+      {modal?.type === 'batchDelete' && (
+        <KbConfirmDialog
+          title="批量删除"
+          danger
+          confirmLabel="删除"
+          onClose={() => setModal(null)}
+          onConfirm={async () => {
+            for (const doc of modal.docs) await kbApi.deleteDocument(doc.id)
+            setSelected({})
+            toast('已批量删除')
+            invalidate()
+          }}
+        >
+          <p className={styles.confirmText}>{`确定要删除选中的 ${modal.docs.length} 份资料吗？`}</p>
+          <p className={styles.delWarn}>其中的资料与索引将一并删除，且无法恢复。</p>
+        </KbConfirmDialog>
+      )}
+      {modal?.type === 'website' && (
+        <WebsiteConfigDialog
+          kb={kb}
+          onClose={() => setModal(null)}
+          onSyncRequest={() => setModal({ type: 'websiteSync' })}
+        />
+      )}
+      {modal?.type === 'websiteSync' && (
+        <WebsiteSyncDialog kb={kb} onClose={() => setModal(null)} />
+      )}
+      {modal?.type === 'errors' && (
+        <TrainingErrorsDialog
+          docs={docs}
+          onClose={() => setModal(null)}
+          onView={(doc) => setModal({ type: 'state', doc })}
+          onRetry={(doc) => setModal({ type: 'retrain', doc })}
+        />
+      )}
+      {modal?.type === 'queue' && (
+        <QueueDialog kbName={kb.name} docs={docs} onClose={() => setModal(null)} />
+      )}
+      {modal?.type === 'state' && (
+        <TrainingStateDialog
+          doc={modal.doc}
+          onClose={() => setModal(null)}
+          onRetrain={() => setModal({ type: 'retrain', doc: modal.doc })}
+        />
+      )}
+      {modal?.type === 'retrain' && (
+        <div>
+          <RetrainDialog
+            doc={modal.doc}
+            onClose={() => setModal(null)}
+            onRetried={() => {
+              toast('已重新提交训练')
+              invalidate()
+            }}
+          />
+        </div>
+      )}
+    </div>
   )
 }

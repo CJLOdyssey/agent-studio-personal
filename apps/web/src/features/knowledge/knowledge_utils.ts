@@ -174,3 +174,63 @@ export function searchModeShortLabel(mode: string | undefined): string {
   if (mode === 'full_text') return '全文'
   return '混合'
 }
+
+
+export function relTime(iso: string | null | undefined): string {
+  if (!iso) return '刚刚'
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return '刚刚'
+  const diff = Date.now() - t
+  if (diff < 60_000) return '刚刚'
+  if (diff < 3_600_000) return `${Math.max(1, Math.floor(diff / 60_000))} 分钟前`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
+  if (diff < 86_400_000 * 30) return `${Math.floor(diff / 86_400_000)} 天前`
+  const d = new Date(t)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+export function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return '—'
+  const d = new Date(t)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+export function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return '—'
+  const d = new Date(t)
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mi = String(d.getMinutes()).padStart(2, '0')
+  return `${fmtDate(iso)} ${hh}:${mi}`
+}
+
+export type DocUiStatus = 'ready' | 'waiting' | 'running' | 'error'
+
+export const DOC_STATUS_META: Record<DocUiStatus, { label: string; cls: DocUiStatus }> = {
+  ready: { label: '已就绪', cls: 'ready' },
+  waiting: { label: '排队中', cls: 'waiting' },
+  running: { label: '索引向量化', cls: 'running' },
+  error: { label: '训练异常', cls: 'error' },
+}
+
+export function docUiStatus(status: KbDocument['status']): DocUiStatus {
+  if (status === 'indexed') return 'ready'
+  if (status === 'processing') return 'running'
+  if (status === 'failed') return 'error'
+  return 'waiting'
+}
+
+export function docModeText(doc: KbDocument): string {
+  return doc.chunk_mode === 'qa' ? '问答对提取' : '分块存储'
+}
+
+export const KB_QA_PROMPT_DEFAULT =
+  '请按以下格式整理学习成果:\n<Context>\n文本\n</Context>\nQ1: 问题。\nA1: 答案。\nQ2:\nA2:\n'
+export const KB_QA_PROMPT_FIXED = '\n------\n\n我们开始吧!\n\n<Context>\n{{text}}\n</Context>'

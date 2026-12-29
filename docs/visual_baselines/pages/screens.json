@@ -269,23 +269,18 @@
       "sources": [
         "features/knowledge/knowledge_detail_page.tsx",
         "features/knowledge/kb_documents_tab.tsx",
-        "features/knowledge/kb_data_card.tsx",
         "features/knowledge/kb_info_card.tsx",
-        "features/knowledge/kb_meta_card.tsx",
         "features/knowledge/kb_edit_dialog.tsx",
-        "features/knowledge/kb_batch_bar.tsx",
         "features/knowledge/kb_controls.tsx",
         "features/knowledge/kb_move_dialog.tsx",
-        "features/knowledge/doc_move_dialog.tsx",
-        "features/knowledge/doc_move_api.ts",
+        "features/knowledge/kb_dialogs.tsx",
         "features/knowledge/search_config_modal.tsx",
         "features/knowledge/search_test_panel.tsx",
-        "features/knowledge/upload_documents_modal.tsx",
         "features/knowledge/knowledge.module.css",
         "features/knowledge/knowledge_utils.ts"
       ],
       "fixture": "knowledge_detail",
-      "ready": "aside[aria-label=\"知识库信息\"]"
+      "ready": "[role=\"tablist\"][aria-label=\"知识库页签\"]"
     },
     {
       "name": "login",
@@ -533,7 +528,7 @@
         "fixture": "configured_models",
         "ready": {
           "role": "dialog",
-          "name": "创建知识库"
+          "name": "创建通用知识库"
         }
       }
     },
@@ -549,7 +544,7 @@
     },
     {
       "name": "knowledge_upload_dialog",
-      "label": "知识库 · 导入文件弹窗",
+      "label": "知识库 · 导入来源弹窗",
       "screen": "knowledge",
       "route": "/knowledge/kb1",
       "entry": {
@@ -558,13 +553,19 @@
           {
             "click": {
               "role": "button",
-              "name": "导入文件"
+              "name": "新建/导入"
+            }
+          },
+          {
+            "click": {
+              "role": "menuitem",
+              "name": "本地文件"
             }
           },
           {
             "wait_for": {
               "role": "dialog",
-              "name": "导入文件"
+              "name": "选择来源"
             }
           }
         ]

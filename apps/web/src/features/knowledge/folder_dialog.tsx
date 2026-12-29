@@ -1,164 +1,85 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { kbApi, type KBFolder } from '../../api/endpoints'
-import { ApiError } from '../../auth_store'
 import { Modal } from '../../components/ui/modal'
-import { Icon } from '../../components/ui/icon'
-import { cn } from '../../lib/cn'
-import ui from '../../components/ui/ui.module.css'
-import styles from './knowledge.module.css'
 import { kbErrorText } from './knowledge_utils'
-import { ICON_SIZE } from '../../lib/icon_size'
+import styles from './knowledge.module.css'
 
-interface FolderDialogProps {
-  folder: KBFolder
+interface Props {
+  folder: KBFolder | null
+  open: boolean
   onClose: () => void
-  onSaved: (folder: KBFolder) => void
+  onSaved: () => void
 }
 
-type FolderFieldErrors = Partial<Record<'name' | 'description', string>>
-
-export function FolderDialog({ folder, onClose, onSaved }: FolderDialogProps) {
-  const ids = useId()
-  const nameRef = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState(folder.name)
-  const [description, setDescription] = useState(folder.description ?? '')
-  const [fieldErrors, setFieldErrors] = useState<FolderFieldErrors>({})
-  const [generalError, setGeneralError] = useState<string | null>(null)
-
+/** 知识库文件夹：新建/编辑（名称 + 介绍）。 */
+export function FolderDialog({ folder, open, onClose, onSaved }: Props) {
+  const [name, setName] = useState(folder?.name ?? '')
+  const [intro, setIntro] = useState(folder?.description ?? '')
+  const [error, setError] = useState<string | null>(null)
   const mutation = useMutation({
-    mutationFn: (body: { name: string; description: string | null }) =>
-      kbApi.updateFolder(folder.id, body),
-    onMutate: () => {
-      setFieldErrors({})
-      setGeneralError(null)
-    },
-    onSuccess: (saved) => {
-      onSaved(saved)
-    },
-    onError: (error) => {
-      if (error instanceof ApiError && error.code === 'CONFLICT') {
-        setFieldErrors({ name: '文件夹名称已存在，请更换后重试' })
-        nameRef.current?.focus()
-        return
-      }
-      setGeneralError(kbErrorText(error, '保存文件夹失败，请稍后重试'))
-    },
+    mutationFn: () =>
+      folder
+        ? kbApi.updateFolder(folder.id, { name: name.trim(), description: intro.trim() || null })
+        : kbApi.createFolder({ name: name.trim(), description: intro.trim() || null }),
+    onSuccess: () => onSaved(),
+    onError: (err) => setError(kbErrorText(err, '保存失败，请稍后重试')),
   })
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    if (mutation.isPending) return
-    const trimmedName = name.trim()
-    const errors: FolderFieldErrors = {}
-    if (!trimmedName) errors.name = '请输入文件夹名称'
-    else if (Array.from(trimmedName).length > 100) errors.name = '文件夹名称不能超过 100 个字符'
-    if (Array.from(description.trim()).length > 200) errors.description = '描述不能超过 200 个字符'
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors)
-      if (errors.name) nameRef.current?.focus()
-      return
-    }
-    mutation.mutate({
-      name: trimmedName,
-      description: description.trim() || null,
-    })
-  }
-
+  if (!open) return null
   return (
     <Modal
       open
-      title="编辑文件夹"
-      size="sm"
-      width={400}
+      title={folder ? '编辑文件夹' : '创建文件夹'}
       onClose={onClose}
+      width={460}
+      dividers={false}
       busy={mutation.isPending}
       footer={
         <>
-          <button
-            type="button"
-            className={cn(ui.btn, ui.btnGhost)}
-            onClick={onClose}
-            disabled={mutation.isPending}
-          >
+          <button type="button" className={styles.btnDefault} onClick={onClose}>
             取消
           </button>
           <button
-            type="submit"
-            form={`${ids}-form`}
-            className={cn(ui.btn, ui.btnPrimary)}
+            type="button"
+            className={styles.btnPrimary}
             disabled={mutation.isPending}
+            onClick={() => {
+              if (!name.trim()) {
+                setError('请输入文件夹名称')
+                return
+              }
+              setError(null)
+              mutation.mutate()
+            }}
           >
-            {mutation.isPending && <span className={ui.spinner} aria-hidden="true" />}
-            {mutation.isPending ? '保存中…' : '确认'}
+            确认
           </button>
         </>
       }
     >
-      <form id={`${ids}-form`} className={styles.folderForm} onSubmit={handleSubmit} noValidate>
-        <div className={ui.field}>
-          <label className={styles.folderLabel} htmlFor={`${ids}-name`}>
-            取个名字
-          </label>
-          <input
-            ref={nameRef}
-            id={`${ids}-name`}
-            className={cn(ui.input, fieldErrors.name && ui.inputError)}
-            value={name}
-            maxLength={100}
-            placeholder="请输入文件夹名"
-            autoComplete="off"
-            data-autofocus
-            aria-invalid={Boolean(fieldErrors.name)}
-            aria-describedby={fieldErrors.name ? `${ids}-name-error` : undefined}
-            onChange={(event) => {
-              setName(event.target.value)
-              if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }))
-            }}
-          />
-          {fieldErrors.name && (
-            <p id={`${ids}-name-error`} className={ui.error} role="alert">
-              {fieldErrors.name}
-            </p>
-          )}
-        </div>
-
-        <div className={ui.field}>
-          <label className={styles.folderLabel} htmlFor={`${ids}-description`}>
-            文件夹描述
-          </label>
+      <div className={styles.field}>
+        <input
+          className={styles.input}
+          data-autofocus
+          value={name}
+          placeholder="输入文件夹名称"
+          aria-label="文件夹名称"
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      {folder && (
+        <div className={styles.field}>
+          <div className={styles.fieldLabel}>介绍</div>
           <textarea
-            id={`${ids}-description`}
-            className={cn(ui.textarea, fieldErrors.description && ui.inputError)}
-            value={description}
-            maxLength={200}
-            rows={3}
-            placeholder="请输入文件夹描述"
-            aria-invalid={Boolean(fieldErrors.description)}
-            aria-describedby={
-              fieldErrors.description ? `${ids}-description-error` : `${ids}-description-hint`
-            }
-            onChange={(event) => {
-              setDescription(event.target.value)
-              if (fieldErrors.description) {
-                setFieldErrors((prev) => ({ ...prev, description: undefined }))
-              }
-            }}
+            className={styles.textarea}
+            value={intro}
+            placeholder="请输入介绍（选填）"
+            aria-label="文件夹介绍"
+            onChange={(event) => setIntro(event.target.value)}
           />
-          {fieldErrors.description && (
-            <p id={`${ids}-description-error`} className={ui.error} role="alert">
-              {fieldErrors.description}
-            </p>
-          )}
         </div>
-
-        {generalError && (
-          <div className={styles.modalError} role="alert">
-            <Icon name="alert" size={ICON_SIZE.md} />
-            <span>{generalError}</span>
-          </div>
-        )}
-      </form>
+      )}
+      {error && <p className={styles.delWarn}>{error}</p>}
     </Modal>
   )
 }

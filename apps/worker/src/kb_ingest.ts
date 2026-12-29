@@ -43,6 +43,7 @@ import {
   applyDocumentTitle,
   chunkCsvQaRows,
   chunkDocument,
+  chunkXlsxQaRows,
   type KbChunkDraft,
   type KbChunkMode,
 } from './kb_chunker.js'
@@ -103,6 +104,7 @@ interface DocumentRow {
   file_id: string | null
   name: string
   status: string
+  source_type: string
   generation: number
 }
 
@@ -295,7 +297,7 @@ async function claimKbJob(input: {
     const documentId = job.payload.document_id
     if (!isUuid(documentId)) return { job, doc: null }
     const docRes = await client.query<DocumentRow>(
-      `SELECT id, kb_id, user_id, file_id, name, status, generation
+      `SELECT id, kb_id, user_id, file_id, name, status, source_type::text AS source_type, generation
        FROM kb_documents
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
@@ -816,48 +818,67 @@ export async function processKbIngestJob(input: {
       }
     }
     const kbId = typeof job.payload.kb_id === 'string' ? job.payload.kb_id : doc.kb_id
-    if (!doc.file_id) {
-      throw new IngestFailure('STORAGE_ERROR', '文档缺少原始文件，无法解析', true)
+    let extension: string
+    let parsed: ParsedOutput
+    if (!doc.file_id && doc.source_type === 'blank') {
+      const staged = await withUserContext(pool, userId, async (client) => {
+        const res = await client.query<{ extracted_text: string }>(
+          `SELECT extracted_text FROM kb_document_staging
+           WHERE document_id = $1 AND user_id = $2 AND generation = $3`,
+          [doc.id, userId, doc.generation],
+        )
+        return res.rows[0] ?? null
+      })
+      if (!staged || staged.extracted_text.trim().length === 0) {
+        throw new IngestFailure('PARSE_EMPTY_TEXT', '空白文档内容为空', true)
+      }
+      extension = 'txt'
+      parsed = { text: staged.extracted_text, metadata: { parser: 'blank', parser_version: '1.0.0' } }
+      await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
+    } else {
+      if (!doc.file_id) {
+        throw new IngestFailure('STORAGE_ERROR', '文档缺少原始文件，无法解析', true)
+      }
+      const file = await withUserContext(pool, userId, async (client) => {
+        const res = await client.query<FileRow>(
+          `SELECT id, object_key, original_name, ext, size_bytes, status, purpose
+           FROM files
+           WHERE id = $1 AND user_id = $2`,
+          [doc.file_id, userId],
+        )
+        return res.rows[0] ?? null
+      })
+      if (!file || file.status !== 'ready' || file.purpose !== 'kb_document') {
+        throw new IngestFailure('STORAGE_ERROR', '原始文件不存在或已失效', true)
+      }
+      extension = (file.ext || extensionFromFileName(file.original_name))
+        .replace(/^\./, '')
+        .toLowerCase()
+      if (!isSupportedKbExtension(extension)) {
+        throw new IngestFailure('UNSUPPORTED_FILE_TYPE', undefined, true)
+      }
+      tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-kb-parse-'))
+      const inputPath = path.join(tempDir, `source.${extension}`)
+      const outputPath = path.join(tempDir, 'parsed.json')
+      try {
+        await storage.downloadToFile(file.object_key, inputPath)
+      } catch {
+        throw new IngestFailure('STORAGE_ERROR', '文件读取失败，请稍后重试', false)
+      }
+      await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 20 })
+      const childPath =
+        input.childPath ?? fileURLToPath(new URL('./kb_parse_child.js', import.meta.url))
+      parsed = await runParseChild({
+        childPath,
+        inputPath,
+        outputPath,
+        extension,
+        workDir: tempDir,
+        timeoutMs,
+        memoryMb,
+      })
+      await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
     }
-    const file = await withUserContext(pool, userId, async (client) => {
-      const res = await client.query<FileRow>(
-        `SELECT id, object_key, original_name, ext, size_bytes, status, purpose
-         FROM files
-         WHERE id = $1 AND user_id = $2`,
-        [doc.file_id, userId],
-      )
-      return res.rows[0] ?? null
-    })
-    if (!file || file.status !== 'ready' || file.purpose !== 'kb_document') {
-      throw new IngestFailure('STORAGE_ERROR', '原始文件不存在或已失效', true)
-    }
-    const extension = (file.ext || extensionFromFileName(file.original_name))
-      .replace(/^\./, '')
-      .toLowerCase()
-    if (!isSupportedKbExtension(extension)) {
-      throw new IngestFailure('UNSUPPORTED_FILE_TYPE', undefined, true)
-    }
-    tempDir = await mkdtemp(path.join(tmpdir(), 'agentstudio-kb-parse-'))
-    const inputPath = path.join(tempDir, `source.${extension}`)
-    const outputPath = path.join(tempDir, 'parsed.json')
-    try {
-      await storage.downloadToFile(file.object_key, inputPath)
-    } catch {
-      throw new IngestFailure('STORAGE_ERROR', '文件读取失败，请稍后重试', false)
-    }
-    await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 20 })
-    const childPath =
-      input.childPath ?? fileURLToPath(new URL('./kb_parse_child.js', import.meta.url))
-    const parsed = await runParseChild({
-      childPath,
-      inputPath,
-      outputPath,
-      extension,
-      workDir: tempDir,
-      timeoutMs,
-      memoryMb,
-    })
-    await updateProgress({ pool, userId, jobId: job.id, documentId: doc.id, progress: 30 })
     const charCount = parsed.text.length
     const parserName =
       typeof parsed.metadata.parser === 'string' ? parsed.metadata.parser : 'agentstudio-kb-parser'
@@ -896,7 +917,9 @@ export async function processKbIngestJob(input: {
     // qa 模式降级到普通分块时，把生效模式写回文档元数据（FastGPT 用 chunkMode 记录实际模式）。
     let qaDegradeReason: string | null = null
     let chunks: KbChunkDraft[] = await (async (): Promise<KbChunkDraft[]> => {
-      if (indexConfig.source_type === 'csv_import') return chunkCsvQaRows(parsed.text)
+      if (indexConfig.source_type === 'csv_import') {
+        return extension === 'xlsx' ? chunkXlsxQaRows(parsed.text) : chunkCsvQaRows(parsed.text)
+      }
       if (indexConfig.chunk_mode !== 'qa') {
         return chunkDocument(parsed.text, {
           mode: indexConfig.chunk_mode,

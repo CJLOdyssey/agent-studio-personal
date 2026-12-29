@@ -1712,7 +1712,7 @@ paths:
     patch:
       tags:
         - KnowledgeBase
-      summary: 更新知识库名称/描述/文件夹/默认模型
+      summary: 更新知识库名称/描述/文件夹/默认模型/自定义提示词
       parameters:
         - $ref: '#/components/parameters/Id'
       requestBody:
@@ -1730,8 +1730,15 @@ paths:
                   type: string
                   maxLength: 200
                 folder_id:
-                  type: string
+                  type:
+                    - string
+                    - 'null'
                   format: uuid
+                qa_prompt:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 2000
                 agent_model_id:
                   type: string
                   format: uuid
@@ -2094,6 +2101,134 @@ paths:
           $ref: '#/components/responses/AcceptedJob'
         default:
           $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/documents/bulk-import:
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 模版批量导入（.csv / .xlsx 问答对模板，≤10MB，≤10000 行）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - file_id
+              properties:
+                file_id:
+                  type: string
+                  format: uuid
+      responses:
+        '202':
+          description: 已接受
+          $ref: '#/components/responses/AcceptedJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Error'
+  /knowledge-bases/{id}/doc-folders:
+    get:
+      tags:
+        - KnowledgeBase
+      summary: 资料文件夹列表
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KbDocFolder'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+        - KnowledgeBase
+      summary: 新建资料文件夹
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbDocFolder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
+  /doc-folders/{id}:
+    patch:
+      tags:
+        - KnowledgeBase
+      summary: 重命名资料文件夹
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbDocFolder'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+        - KnowledgeBase
+      summary: 删除资料文件夹（内含资料移回根目录）
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
   /knowledge-bases/{id}/agents:
     get:
       tags:
@@ -2159,6 +2294,12 @@ paths:
                 enabled:
                   type: boolean
                   description: 仅 indexed 文档可启停
+                folder_id:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+                  description: 移动到资料文件夹（null 表示根目录）
                 chunk_mode:
                   type: string
                   enum:
@@ -5254,6 +5395,23 @@ components:
         created_at:
           type: string
           format: date-time
+    KbDocFolder:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        doc_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
     KnowledgeBase:
       type: object
       required:
@@ -5278,6 +5436,12 @@ components:
             - string
             - 'null'
           format: uuid
+        qa_prompt:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+          description: 知识库自定义问答提示词
         embedding_model_id:
           type: string
           format: uuid
@@ -5445,6 +5609,12 @@ components:
         kb_id:
           type: string
           format: uuid
+        folder_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: 所属资料文件夹
         name:
           type: string
           maxLength: 80

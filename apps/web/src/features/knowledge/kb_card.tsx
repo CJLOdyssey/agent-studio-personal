@@ -1,14 +1,10 @@
-import type { KnowledgeBase } from '../../api/endpoints'
+import type { KBFolder, KnowledgeBase } from '../../api/endpoints'
 import { Icon } from '../../components/ui/icon'
 import { ICON_SIZE } from '../../lib/icon_size'
 import { cn } from '../../lib/cn'
-import { formatDate, formatDateTime } from '../../lib/format'
+import { relTime } from './knowledge_utils'
 import styles from './knowledge.module.css'
 import { KbCheck, KbMenu, type KbMenuItem } from './kb_controls'
-
-export function initialOf(name: string): string {
-  return Array.from(name.trim())[0]?.toUpperCase() ?? '知'
-}
 
 interface KbCardProps {
   kb: KnowledgeBase
@@ -19,68 +15,58 @@ interface KbCardProps {
   onToggleSelect: () => void
 }
 
-/** 知识库卡片：整卡是打开入口；选中态右上角是勾选框，常态「更多」在页脚时间之后。 */
-export function KbCard({
-  kb,
-  selecting,
-  selected,
-  menuItems,
-  onOpen,
-  onToggleSelect,
-}: KbCardProps) {
+/** 知识库卡片：3 列网格，右上「数据集」角标，页脚为资料数与相对时间。 */
+export function KbCard({ kb, selecting, selected, menuItems, onOpen, onToggleSelect }: KbCardProps) {
   return (
     <article
-      className={cn(
-        styles.kbCardProto,
-        selecting && styles.kbCardSelecting,
-        selected && styles.kbCardSelected,
-      )}
+      className={cn(styles.card, selected && styles.selected)}
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          if (selecting) onToggleSelect()
+          else onOpen()
+        }
+      }}
     >
-      <button
-        type="button"
-        className={styles.kbCardHit}
-        aria-label={selecting ? `选择知识库 ${kb.name}` : `打开知识库 ${kb.name}`}
-        aria-pressed={selecting ? selected : undefined}
-        onClick={selecting ? onToggleSelect : onOpen}
-      />
-      <div className={styles.kbCardBody}>
-        <div className={styles.kbCardTop}>
-          <span className={styles.kbCardAvatar} aria-hidden="true">
-            {initialOf(kb.name)}
+      <span className={styles.typeTag}>
+        <Icon name="book-open" size={ICON_SIZE.xs} />
+        <span>数据集</span>
+      </span>
+      <div className={styles.cardHead}>
+        {selecting && (
+          <KbCheck checked={selected} label={`选择知识库 ${kb.name}`} onChange={onToggleSelect} />
+        )}
+        <span className={styles.avatar} aria-hidden="true">
+          <Icon name="book-open" size={ICON_SIZE.md} />
+        </span>
+        <span className={styles.kbName} title={kb.name}>
+          {kb.name}
+        </span>
+      </div>
+      <p className={styles.kbIntro}>{kb.description?.trim() || '暂无介绍'}</p>
+      <div className={styles.kbFoot}>
+        <div className={styles.kbFootLeft}>
+          <span className={styles.miniUser} title="资料数量">
+            <Icon name="file-text" size={ICON_SIZE.xs} />
+            <span>{kb.document_count ?? 0} 份资料</span>
           </span>
-          <span className={styles.kbCardName} title={kb.name}>
-            {kb.name}
-          </span>
-          {selecting && (
-            <span className={styles.kbCardTopRight}>
-              <KbCheck
-                checked={selected}
-                label={`选择知识库 ${kb.name}`}
-                onChange={onToggleSelect}
-              />
-            </span>
-          )}
         </div>
-        <p className={styles.kbCardIntro}>{kb.description?.trim() || '暂无描述'}</p>
-        <div className={styles.kbCardFoot}>
-          <span className={styles.kbCardApps} title="引用该知识库的智能体数量">
-            <Icon name="agents" size={ICON_SIZE.sm} />
-            应用 {kb.agent_count ?? 0}
+        <div className={styles.kbFootRight}>
+          <span className={styles.kbTime} title={kb.updated_at}>
+            <Icon name="clock" size={ICON_SIZE.xs} />
+            <span>{relTime(kb.updated_at)}</span>
           </span>
-          <span className={styles.kbCardFootRight}>
-            <span className={styles.kbCardTime} title={formatDateTime(kb.updated_at)}>
-              <Icon name="clock" size={ICON_SIZE.sm} />
-              {formatDate(kb.updated_at)}
-            </span>
-            {!selecting && (
-              <KbMenu
-                label={`更多操作 ${kb.name}`}
-                items={menuItems}
-                className={styles.kbCardMore}
-                stopPropagation
-              />
-            )}
-          </span>
+          {!selecting && (
+            <KbMenu
+              label={`更多操作 ${kb.name}`}
+              items={menuItems}
+              className={styles.kbMore}
+              stopPropagation
+            />
+          )}
         </div>
       </div>
     </article>
@@ -88,64 +74,60 @@ export function KbCard({
 }
 
 interface FolderCardProps {
-  name: string
-  description: string | null | undefined
-  updatedAt: string | null | undefined
+  folder: KBFolder
   kbCount: number
   menuItems: KbMenuItem[]
   selecting: boolean
   onOpen: () => void
 }
 
-/** 文件夹卡片：与知识库卡片同栅格同结构，点开后右侧出现文件夹信息面板。 */
-export function FolderCard({
-  name,
-  description,
-  updatedAt,
-  kbCount,
-  menuItems,
-  selecting,
-  onOpen,
-}: FolderCardProps) {
+export function FolderCard({ folder, kbCount, menuItems, selecting, onOpen }: FolderCardProps) {
   return (
     <article
-      className={cn(styles.kbCardProto, styles.folderCard, selecting && styles.kbCardSelecting)}
+      className={styles.card}
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpen()
+        }
+      }}
     >
-      <button
-        type="button"
-        className={styles.kbCardHit}
-        aria-label={`打开文件夹 ${name}`}
-        onClick={onOpen}
-      />
-      <div className={styles.kbCardBody}>
-        <div className={styles.kbCardTop}>
-          <span className={styles.kbCardAvatar} aria-hidden="true">
-            {initialOf(name)}
-          </span>
-          <span className={styles.kbCardName} title={name}>
-            {name}
+      <span className={styles.typeTag}>
+        <Icon name="folder" size={ICON_SIZE.xs} />
+        <span>文件夹</span>
+      </span>
+      <div className={styles.cardHead}>
+        <span className={cn(styles.avatar, styles.folder)} aria-hidden="true">
+          <Icon name="folder" size={ICON_SIZE.md} />
+        </span>
+        <span className={styles.kbName} title={folder.name}>
+          {folder.name}
+        </span>
+      </div>
+      <p className={styles.kbIntro}>{folder.description?.trim() || '暂无介绍'}</p>
+      <div className={styles.kbFoot}>
+        <div className={styles.kbFootLeft}>
+          <span className={styles.miniUser}>
+            <Icon name="folder" size={ICON_SIZE.xs} />
+            <span>{kbCount} 个知识库</span>
           </span>
         </div>
-        <p className={styles.kbCardIntro}>{description?.trim() || '这是一个目录'}</p>
-        <div className={styles.kbCardFoot}>
-          <span className={styles.kbCardApps} title="文件夹内知识库数量">
-            <Icon name="knowledge" size={ICON_SIZE.sm} />
-            {kbCount} 个
+        <div className={styles.kbFootRight}>
+          <span className={styles.kbTime}>
+            <Icon name="clock" size={ICON_SIZE.xs} />
+            <span>{relTime(folder.created_at)}</span>
           </span>
-          <span className={styles.kbCardFootRight}>
-            <span className={styles.kbCardTime} title={formatDateTime(updatedAt)}>
-              <Icon name="clock" size={ICON_SIZE.sm} />
-              {formatDate(updatedAt)}
-            </span>
-            {!selecting && (
-              <KbMenu
-                label={`更多操作 ${name}`}
-                items={menuItems}
-                className={styles.kbCardMore}
-                stopPropagation
-              />
-            )}
-          </span>
+          {!selecting && (
+            <KbMenu
+              label={`更多操作 ${folder.name}`}
+              items={menuItems}
+              className={styles.kbMore}
+              stopPropagation
+            />
+          )}
         </div>
       </div>
     </article>

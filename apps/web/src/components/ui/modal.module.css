@@ -114,6 +114,11 @@
       padding: 0;
     }
 
+    .overlayDialog {
+      align-items: center;
+      padding: var(--as-space-16);
+    }
+
     .modal,
     .sm,
     .lg {
@@ -121,6 +126,12 @@
       max-height: min(92dvh, 100%);
       border-radius: var(--as-radius-xl) var(--as-radius-xl) 0 0;
       border-bottom: 0;
+    }
+
+    .modal.dialog {
+      max-height: min(88dvh, 780px);
+      border-radius: var(--as-radius-xl);
+      border-bottom: 1px solid var(--as-color-border);
     }
 
     .header {
