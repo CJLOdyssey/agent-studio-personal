@@ -243,11 +243,7 @@ export class KnowledgeBasesController {
   }
 
   @Post('knowledge-bases/:id/websites/sync')
-  async syncWebsites(
-    @Param('id') id: string,
-    @Body() body: unknown,
-    @Req() req: FastifyRequest,
-  ) {
+  async syncWebsites(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
     const { userId } = await this.auth.authenticate(extractBearer(req))
     return this.kbs.syncWebsites(userId, id, body, requestContext(req))
   }

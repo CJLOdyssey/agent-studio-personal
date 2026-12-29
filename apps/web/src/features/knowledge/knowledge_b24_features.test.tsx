@@ -314,7 +314,9 @@ describe('B24 网站抓取同步真实入口', () => {
     const dialog = await openSyncDialog(user)
     await user.click(within(dialog).getByRole('button', { name: '确认同步' }))
     const alert = await within(dialog).findByRole('alert')
-    expect(alert).toHaveTextContent('站点 https://docs.example.com/guide 同步失败：抓取超时，请稍后重试（FETCH_TIMEOUT），可重试')
+    expect(alert).toHaveTextContent(
+      '站点 https://docs.example.com/guide 同步失败：抓取超时，请稍后重试（FETCH_TIMEOUT），可重试',
+    )
     await user.click(within(dialog).getByRole('button', { name: '重试' }))
     await waitFor(() => expect(kbApi.syncWebsites).toHaveBeenCalledTimes(2))
     expect(await within(dialog).findByTestId('sync-result')).toHaveTextContent(

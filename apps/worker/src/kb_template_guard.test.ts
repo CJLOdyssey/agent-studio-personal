@@ -12,14 +12,17 @@ describe('模板列与模版导入解析列一一对应', () => {
     expect([...KB_QA_TEMPLATE_COLUMNS]).toEqual(['问题', '答案', '来源'])
     expect([...KB_QA_TEMPLATE_REQUIRED_COLUMNS]).toEqual(['问题', '答案'])
 
-    const csv = [
-      KB_QA_TEMPLATE_COLUMNS.join(','),
-      '如何退款,在订单页提交退款申请,帮助中心',
-    ].join('\n')
+    const csv = [KB_QA_TEMPLATE_COLUMNS.join(','), '如何退款,在订单页提交退款申请,帮助中心'].join(
+      '\n',
+    )
     const csvChunks = chunkCsvQaRows(csv)
     expect(csvChunks).toHaveLength(1)
     expect(csvChunks[0]!.content).toBe('如何退款\n在订单页提交退款申请')
-    expect(csvChunks[0]!.metadata).toMatchObject({ row: 2, qa_question: '如何退款', source: '帮助中心' })
+    expect(csvChunks[0]!.metadata).toMatchObject({
+      row: 2,
+      qa_question: '如何退款',
+      source: '帮助中心',
+    })
 
     const xlsxText = [
       '## Sheet: 问答对',
@@ -44,7 +47,9 @@ describe('模板列与模版导入解析列一一对应', () => {
     const header = KB_QA_TEMPLATE_COLUMNS.join(',')
     expect(chunkCsvQaRows(`${header}\n问题一,答案一,来源一`)).toHaveLength(1)
     expect(
-      chunkXlsxQaRows(`row 1: ${KB_QA_TEMPLATE_COLUMNS.join(' | ')}\nrow 2: 问题一 | 答案一 | 来源一`),
+      chunkXlsxQaRows(
+        `row 1: ${KB_QA_TEMPLATE_COLUMNS.join(' | ')}\nrow 2: 问题一 | 答案一 | 来源一`,
+      ),
     ).toHaveLength(1)
   })
 })

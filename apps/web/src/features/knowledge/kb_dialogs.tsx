@@ -612,7 +612,11 @@ export function TemplateImportDialog({
             {!downloading && downloadState === 'error' && (
               <p className={cn(styles.tplDlState, styles.errorBox)} role="alert">
                 <span>模板下载失败：{downloadError}</span>
-                <button type="button" className={styles.link} onClick={() => void downloadTemplate()}>
+                <button
+                  type="button"
+                  className={styles.link}
+                  onClick={() => void downloadTemplate()}
+                >
                   重试
                 </button>
               </p>
@@ -803,9 +807,7 @@ export function WebsiteConfigDialog({
   )
 }
 
-type WebsiteSyncItemView = Awaited<
-  ReturnType<typeof kbApi.syncWebsites>
->['items'][number]
+type WebsiteSyncItemView = Awaited<ReturnType<typeof kbApi.syncWebsites>>['items'][number]
 
 export function WebsiteSyncDialog({
   kb,
@@ -850,7 +852,9 @@ export function WebsiteSyncDialog({
         setErrorCode(first.error_code ?? 'SYNC_FAILED')
       } else {
         setPhase('done')
-        toast(first.status === 'unchanged' ? '网站内容无变化，已跳过重新训练' : '已开始同步网站内容')
+        toast(
+          first.status === 'unchanged' ? '网站内容无变化，已跳过重新训练' : '已开始同步网站内容',
+        )
         onSynced?.()
       }
     } catch (err) {
@@ -873,12 +877,7 @@ export function WebsiteSyncDialog({
       busy={syncing}
       footer={
         <>
-          <button
-            type="button"
-            className={styles.btnDefault}
-            disabled={syncing}
-            onClick={onClose}
-          >
+          <button type="button" className={styles.btnDefault} disabled={syncing} onClick={onClose}>
             {phase === 'idle' ? '取消' : '关闭'}
           </button>
           {phase === 'idle' || phase === 'syncing' ? (

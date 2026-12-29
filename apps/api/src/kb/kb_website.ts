@@ -131,12 +131,18 @@ function decodeHtmlEntities(input: string): string {
 function stripNonContent(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|noscript|template|svg|canvas|iframe|object|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(
+      /<(script|style|noscript|template|svg|canvas|iframe|object|head)\b[\s\S]*?<\/\1\s*>/gi,
+      ' ',
+    )
 }
 
 export function htmlToText(html: string): string {
   const withoutNonContent = stripNonContent(html)
-  const withBreaks = withoutNonContent.replace(new RegExp(`</?(?:${BLOCK_TAGS})\\b[^>]*>`, 'gi'), '\n')
+  const withBreaks = withoutNonContent.replace(
+    new RegExp(`</?(?:${BLOCK_TAGS})\\b[^>]*>`, 'gi'),
+    '\n',
+  )
   const stripped = withBreaks.replace(/<[^>]+>/g, ' ')
   const decoded = decodeHtmlEntities(stripped)
   return decoded
@@ -244,7 +250,11 @@ function mapOutboundRequestError(err: OutboundRequestError): WebsiteFetchError {
     case 'TLS':
       return new WebsiteFetchError('FETCH_TLS', '目标站点 TLS 证书校验失败', false)
     case 'NETWORK':
-      return new WebsiteFetchError('FETCH_NETWORK', '无法连接目标站点，请检查地址是否可公开访问', true)
+      return new WebsiteFetchError(
+        'FETCH_NETWORK',
+        '无法连接目标站点，请检查地址是否可公开访问',
+        true,
+      )
     case 'ABORTED':
       return new WebsiteFetchError('FETCH_ABORTED', '抓取已中止', true)
     case 'REDIRECT':
@@ -258,10 +268,7 @@ function isTextContentType(contentType: string | undefined): boolean {
   if (!contentType) return true
   const mime = contentType.split(';')[0]!.trim().toLowerCase()
   return (
-    mime === '' ||
-    mime === 'text/html' ||
-    mime === 'application/xhtml+xml' ||
-    mime === 'text/plain'
+    mime === '' || mime === 'text/html' || mime === 'application/xhtml+xml' || mime === 'text/plain'
   )
 }
 
@@ -313,11 +320,7 @@ export async function fetchWebsitePage(
 
   if (response.status < 200 || response.status >= 300) {
     const retryable = response.status >= 500 || response.status === 429
-    throw new WebsiteFetchError(
-      'HTTP_ERROR',
-      `目标站点返回 HTTP ${response.status}`,
-      retryable,
-    )
+    throw new WebsiteFetchError('HTTP_ERROR', `目标站点返回 HTTP ${response.status}`, retryable)
   }
   const contentType = response.headers['content-type']
   const contentTypeValue = Array.isArray(contentType) ? contentType[0] : contentType

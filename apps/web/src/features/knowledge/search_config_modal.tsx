@@ -335,7 +335,9 @@ export function SearchConfigModal({
                         value={queryPrompt}
                         maxLength={2000}
                         aria-label="对话背景描述"
-                        placeholder={'例如：\n关于 Python 的介绍和使用等问题。\n当前对话与游戏《GTA5》有关。'}
+                        placeholder={
+                          '例如：\n关于 Python 的介绍和使用等问题。\n当前对话与游戏《GTA5》有关。'
+                        }
                         onChange={(event) => setQueryPrompt(event.target.value)}
                       />
                       <div className={styles.fieldHint}>

@@ -52,9 +52,9 @@ describe('kb qa template xlsx', () => {
     )
     expect(files.get('xl/workbook.xml')).toContain(`name="${KB_QA_TEMPLATE_SHEET_NAME}"`)
     const sheet = files.get('xl/worksheets/sheet1.xml')!
-    const headerCells = [...sheet.matchAll(/<c r="([A-Z]+)1"[^>]*><is><t>([^<]*)<\/t><\/is><\/c>/g)].map(
-      (match) => ({ ref: match[1], value: match[2] }),
-    )
+    const headerCells = [
+      ...sheet.matchAll(/<c r="([A-Z]+)1"[^>]*><is><t>([^<]*)<\/t><\/is><\/c>/g),
+    ].map((match) => ({ ref: match[1], value: match[2] }))
     expect(headerCells.map((cell) => cell.value)).toEqual([...KB_QA_TEMPLATE_COLUMNS])
     expect(headerCells.map((cell) => cell.ref)).toEqual(['A', 'B', 'C'])
     // 模版只带表头，不含示例数据行，用户直接导入空模版不会产生脏数据。

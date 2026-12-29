@@ -169,7 +169,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         '0022_kb_document_parse_meta.sql',
         '0023_resource_versions.sql',
         '0024_kb_doc_folders.sql',
-      '0025_kb_websites.sql',
+        '0025_kb_websites.sql',
       ],
     })
     const count = await testPool.query<{ total: string }>(
@@ -280,7 +280,7 @@ describe.skipIf(!enabled)('M1-05 migration integration', () => {
         if (file.endsWith('.sql')) await cp(path.join(sourceDir, file), path.join(driftedDir, file))
       }
       const initial = await runMigrations(driftPool, driftedDir)
-      expect(initial.applied).toHaveLength(24)
+      expect(initial.applied).toHaveLength(25)
 
       await appendFile(path.join(driftedDir, '0002_auth.sql'), '\n-- checksum drift\n')
       await expect(runMigrations(driftPool, driftedDir)).rejects.toThrow(

@@ -165,11 +165,7 @@ export const websiteSyncSchema = z
   .object({
     url: z.string().trim().min(1).max(2048).optional(),
     selector: z.string().trim().max(200).nullable().optional(),
-    sites: z
-      .array(websiteSiteInputSchema)
-      .min(1)
-      .max(WEBSITE_MAX_SITES_PER_REQUEST)
-      .optional(),
+    sites: z.array(websiteSiteInputSchema).min(1).max(WEBSITE_MAX_SITES_PER_REQUEST).optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -3719,7 +3715,11 @@ export class KnowledgeBasesService {
         items.push(await this.syncOneWebsite(userId, kbId, site))
       } catch (err) {
         this.logger?.warn(
-          { event: 'kb_website_sync_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+          {
+            event: 'kb_website_sync_failed',
+            kb_id: kbId,
+            error: err instanceof Error ? err.message : String(err),
+          },
           'website sync failed unexpectedly',
         )
         items.push({
@@ -3735,7 +3735,8 @@ export class KnowledgeBasesService {
         })
       }
     }
-    const count = (status: WebsiteSyncStatus) => items.filter((item) => item.status === status).length
+    const count = (status: WebsiteSyncStatus) =>
+      items.filter((item) => item.status === status).length
     await this.audit.log({
       userId,
       category: '知识库与资源',
@@ -3768,7 +3769,11 @@ export class KnowledgeBasesService {
   ): Promise<{ documentId: string | null; contentHash: string | null }> {
     try {
       return await this.withUserContext(userId, async (client) => {
-        const existing = await client.query<{ id: string; document_id: string | null; content_hash: string | null }>(
+        const existing = await client.query<{
+          id: string
+          document_id: string | null
+          content_hash: string | null
+        }>(
           `SELECT id, document_id, content_hash FROM kb_websites
            WHERE kb_id = $1 AND normalized_url = $2 AND user_id = $3
            FOR UPDATE`,
@@ -3817,7 +3822,11 @@ export class KnowledgeBasesService {
       })
     } catch (err) {
       this.logger?.warn(
-        { event: 'kb_website_failure_record_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+        {
+          event: 'kb_website_failure_record_failed',
+          kb_id: kbId,
+          error: err instanceof Error ? err.message : String(err),
+        },
         'failed to record website sync failure',
       )
       return { documentId: null, contentHash: null }
@@ -4041,7 +4050,11 @@ export class KnowledgeBasesService {
         message,
       )
       this.logger?.warn(
-        { event: 'kb_website_sync_db_failed', kb_id: kbId, error: err instanceof Error ? err.message : String(err) },
+        {
+          event: 'kb_website_sync_db_failed',
+          kb_id: kbId,
+          error: err instanceof Error ? err.message : String(err),
+        },
         'failed to persist website sync result',
       )
       return {

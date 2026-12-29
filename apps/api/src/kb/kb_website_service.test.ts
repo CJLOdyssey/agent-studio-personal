@@ -41,7 +41,8 @@ class FakeDb {
   docs = new Map<string, DocRow>()
   websites: WebsiteRow[] = []
   staging = new Map<string, { generation: number; extracted_text: string }>()
-  jobs: Array<{ id: string; user_id: string; status: string; payload: Record<string, unknown> }> = []
+  jobs: Array<{ id: string; user_id: string; status: string; payload: Record<string, unknown> }> =
+    []
   outbox: Array<Record<string, unknown>> = []
   private seq = 0
 
@@ -66,11 +67,21 @@ class FakeDb {
       const found = this.websites.find(
         (w) => w.kb_id === params[0] && w.normalized_url === params[1] && w.user_id === params[2],
       )
-      return ok(found ? [{ id: found.id, document_id: found.document_id, content_hash: found.content_hash }] : [])
+      return ok(
+        found
+          ? [{ id: found.id, document_id: found.document_id, content_hash: found.content_hash }]
+          : [],
+      )
     }
-    if (q.startsWith('SELECT id, generation FROM kb_documents WHERE id = $1 AND user_id = $2 FOR UPDATE')) {
+    if (
+      q.startsWith(
+        'SELECT id, generation FROM kb_documents WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      )
+    ) {
       const doc = this.docs.get(String(params[0]))
-      return ok(doc && doc.user_id === params[1] ? [{ id: doc.id, generation: doc.generation }] : [])
+      return ok(
+        doc && doc.user_id === params[1] ? [{ id: doc.id, generation: doc.generation }] : [],
+      )
     }
     if (q.startsWith("UPDATE kb_websites SET url = $3, selector = $4, last_status = 'unchanged'")) {
       const w = this.websites.find((row) => row.id === params[0])
@@ -85,7 +96,11 @@ class FakeDb {
     }
     if (q.startsWith("UPDATE async_jobs SET status = 'canceled'")) {
       for (const job of this.jobs) {
-        if (job.user_id === params[0] && job.payload['document_id'] === params[1] && job.status === 'queued') {
+        if (
+          job.user_id === params[0] &&
+          job.payload['document_id'] === params[1] &&
+          job.status === 'queued'
+        ) {
           job.status = 'canceled'
         }
       }
@@ -128,11 +143,11 @@ class FakeDb {
       })
       return ok([{ id }])
     }
-    if (q.startsWith("INSERT INTO kb_document_staging") && q.includes("'website'")) {
+    if (q.startsWith('INSERT INTO kb_document_staging') && q.includes("'website'")) {
       this.staging.set(String(params[0]), { generation: 1, extracted_text: String(params[3]) })
       return ok([])
     }
-    if (q.startsWith("INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)")) {
+    if (q.startsWith('INSERT INTO async_jobs (user_id, type, status, payload, max_attempts)')) {
       const id = this.nextId('job')
       this.jobs.push({
         id,
@@ -146,7 +161,11 @@ class FakeDb {
       this.outbox.push({ aggregate_id: params[0], payload: JSON.parse(String(params[1])) })
       return ok([])
     }
-    if (q.startsWith("UPDATE kb_websites SET url = $3, selector = $4, document_id = $5, content_hash = $6, last_status = 'synced'")) {
+    if (
+      q.startsWith(
+        "UPDATE kb_websites SET url = $3, selector = $4, document_id = $5, content_hash = $6, last_status = 'synced'",
+      )
+    ) {
       const w = this.websites.find((row) => row.id === params[0])
       if (w) {
         w.url = String(params[2])
@@ -159,7 +178,11 @@ class FakeDb {
       }
       return ok([])
     }
-    if (q.startsWith('INSERT INTO kb_websites (user_id, kb_id, url, normalized_url, selector, document_id, content_hash')) {
+    if (
+      q.startsWith(
+        'INSERT INTO kb_websites (user_id, kb_id, url, normalized_url, selector, document_id, content_hash',
+      )
+    ) {
       const row: WebsiteRow = {
         id: this.nextId('site'),
         user_id: String(params[0]),
@@ -180,7 +203,11 @@ class FakeDb {
       this.websites.push(row)
       return ok([])
     }
-    if (q.startsWith('UPDATE kb_websites SET url = $3, selector = $4, last_status = $5, last_error_code = $6')) {
+    if (
+      q.startsWith(
+        'UPDATE kb_websites SET url = $3, selector = $4, last_status = $5, last_error_code = $6',
+      )
+    ) {
       const w = this.websites.find((row) => row.id === params[0])
       if (w) {
         w.url = String(params[2])
@@ -191,7 +218,11 @@ class FakeDb {
       }
       return ok([])
     }
-    if (q.startsWith('INSERT INTO kb_websites (user_id, kb_id, url, normalized_url, selector, last_status')) {
+    if (
+      q.startsWith(
+        'INSERT INTO kb_websites (user_id, kb_id, url, normalized_url, selector, last_status',
+      )
+    ) {
       const row: WebsiteRow = {
         id: this.nextId('site'),
         user_id: String(params[0]),
@@ -240,7 +271,9 @@ function htmlResponse(body: string): SafeHttpResponse {
 
 function makeService(db: FakeDb, request: (url: string) => Promise<SafeHttpResponse>) {
   const service = new KnowledgeBasesService({
-    pool: { connect: async () => ({ query: db.query.bind(db), release: () => undefined }) } as never,
+    pool: {
+      connect: async () => ({ query: db.query.bind(db), release: () => undefined }),
+    } as never,
     storage: {} as ObjectStorage,
     audit: { log: vi.fn(async () => undefined) } as unknown as AuditService,
     config: {} as AppConfig,
@@ -259,7 +292,12 @@ describe('网站抓取同步服务：去重 / 增量 / 站点隔离 / 重试', (
     let body = '<html><body><h1>标题</h1><p>版本一</p></body></html>'
     const service = makeService(db, async () => htmlResponse(body))
 
-    const first = await service.syncWebsites('user1', KB, { url: 'https://docs.example.com/a#x' }, ctx)
+    const first = await service.syncWebsites(
+      'user1',
+      KB,
+      { url: 'https://docs.example.com/a#x' },
+      ctx,
+    )
     expect(first.items).toHaveLength(1)
     expect(first.items[0]).toMatchObject({
       status: 'synced',
@@ -272,13 +310,23 @@ describe('网站抓取同步服务：去重 / 增量 / 站点隔离 / 重试', (
     expect(db.outbox).toHaveLength(1)
     expect(db.websites[0]).toMatchObject({ last_status: 'synced', document_id: docId })
 
-    const second = await service.syncWebsites('user1', KB, { url: 'https://docs.example.com/a' }, ctx)
+    const second = await service.syncWebsites(
+      'user1',
+      KB,
+      { url: 'https://docs.example.com/a' },
+      ctx,
+    )
     expect(second.items[0]).toMatchObject({ status: 'unchanged', document_id: docId })
     expect(db.jobs).toHaveLength(1)
     expect(db.docs.get(docId)!.generation).toBe(1)
 
     body = '<html><body><h1>标题</h1><p>版本二</p></body></html>'
-    const third = await service.syncWebsites('user1', KB, { url: 'https://docs.example.com/a' }, ctx)
+    const third = await service.syncWebsites(
+      'user1',
+      KB,
+      { url: 'https://docs.example.com/a' },
+      ctx,
+    )
     expect(third.items[0]).toMatchObject({ status: 'synced', document_id: docId })
     expect(db.docs.get(docId)!.generation).toBe(2)
     expect(db.jobs).toHaveLength(2)
@@ -294,7 +342,12 @@ describe('网站抓取同步服务：去重 / 增量 / 站点隔离 / 重试', (
     const res = await service.syncWebsites(
       'user1',
       KB,
-      { sites: [{ url: 'https://docs.example.com/guide#one' }, { url: 'https://docs.example.com/guide/' }] },
+      {
+        sites: [
+          { url: 'https://docs.example.com/guide#one' },
+          { url: 'https://docs.example.com/guide/' },
+        ],
+      },
       ctx,
     )
     expect(res.items).toHaveLength(1)
@@ -337,17 +390,33 @@ describe('网站抓取同步服务：去重 / 增量 / 站点隔离 / 重试', (
     })
     expect(db.jobs).toHaveLength(1)
 
-    const retry = await service.syncWebsites('user1', KB, { url: 'https://flaky.example.com/page' }, ctx)
-    expect(retry.items[0]).toMatchObject({ status: 'synced', normalized_url: 'https://flaky.example.com/page' })
-    expect(db.websites.find((w) => w.url.includes('flaky'))).toMatchObject({ last_status: 'synced' })
+    const retry = await service.syncWebsites(
+      'user1',
+      KB,
+      { url: 'https://flaky.example.com/page' },
+      ctx,
+    )
+    expect(retry.items[0]).toMatchObject({
+      status: 'synced',
+      normalized_url: 'https://flaky.example.com/page',
+    })
+    expect(db.websites.find((w) => w.url.includes('flaky'))).toMatchObject({
+      last_status: 'synced',
+    })
     expect(db.jobs).toHaveLength(2)
   })
 
   it('提取为空记为 empty 且不建文档；站点列表返回状态映射', async () => {
     const db = new FakeDb()
-    const service = makeService(db, async () => htmlResponse('<body><script>only()</script></body>'))
+    const service = makeService(db, async () =>
+      htmlResponse('<body><script>only()</script></body>'),
+    )
     const res = await service.syncWebsites('user1', KB, { url: 'https://empty.example.com/' }, ctx)
-    expect(res.items[0]).toMatchObject({ status: 'empty', error_code: 'EMPTY_CONTENT', document_id: null })
+    expect(res.items[0]).toMatchObject({
+      status: 'empty',
+      error_code: 'EMPTY_CONTENT',
+      document_id: null,
+    })
     expect(db.docs.size).toBe(0)
 
     const list = await service.listWebsites('user1', KB)

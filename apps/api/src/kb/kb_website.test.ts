@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OutboundRequestError, type DnsLookupFn, type SafeHttpResponse } from '@agentstudio/platform'
+import {
+  OutboundRequestError,
+  type DnsLookupFn,
+  type SafeHttpResponse,
+} from '@agentstudio/platform'
 import {
   WebsiteFetchError,
   extractWebsiteContent,

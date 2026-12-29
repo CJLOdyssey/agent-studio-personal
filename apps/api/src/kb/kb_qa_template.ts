@@ -1,8 +1,5 @@
 import { deflateRawSync } from 'node:zlib'
-import {
-  KB_QA_TEMPLATE_COLUMNS,
-  KB_QA_TEMPLATE_SHEET_NAME,
-} from '@agentstudio/contracts'
+import { KB_QA_TEMPLATE_COLUMNS, KB_QA_TEMPLATE_SHEET_NAME } from '@agentstudio/contracts'
 
 /**
  * 问答对模版 XLSX 生成器（模板下载路由使用）。
@@ -129,8 +126,7 @@ export function buildSheetXml(headerRow: readonly string[]): string {
     .join('')
   const cols = headerRow
     .map(
-      (_value, index) =>
-        `<col min="${index + 1}" max="${index + 1}" width="28" customWidth="1"/>`,
+      (_value, index) => `<col min="${index + 1}" max="${index + 1}" width="28" customWidth="1"/>`,
     )
     .join('')
   return (
@@ -188,13 +184,14 @@ function workbookXml(sheetName: string): string {
   )
 }
 
-export function buildKbQaTemplateXlsx(
-  columns: readonly string[] = KB_QA_TEMPLATE_COLUMNS,
-): Buffer {
+export function buildKbQaTemplateXlsx(columns: readonly string[] = KB_QA_TEMPLATE_COLUMNS): Buffer {
   return buildZip([
     { name: '[Content_Types].xml', content: Buffer.from(CONTENT_TYPES_XML, 'utf8') },
     { name: '_rels/.rels', content: Buffer.from(ROOT_RELS_XML, 'utf8') },
-    { name: 'xl/workbook.xml', content: Buffer.from(workbookXml(KB_QA_TEMPLATE_SHEET_NAME), 'utf8') },
+    {
+      name: 'xl/workbook.xml',
+      content: Buffer.from(workbookXml(KB_QA_TEMPLATE_SHEET_NAME), 'utf8'),
+    },
     { name: 'xl/_rels/workbook.xml.rels', content: Buffer.from(WORKBOOK_RELS_XML, 'utf8') },
     { name: 'xl/styles.xml', content: Buffer.from(STYLES_XML, 'utf8') },
     {
