@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "rag_golden_stage1_v1",
-  "note": "合成评测集第一阶段（10 篇文档 / 90 题），非 D14 全量黄金集；不含真实用户数据。类别覆盖 7 类：单文档事实、多文档综合、表格数字、多轮追问、无依据、提示词注入、工具调用。gold_chunk_ids 为逻辑 chunk key，评测脚本在真实入库后按 anchor 文本映射为实际 kb_chunks.id。90 题已完成逐题预审并修订 26 题（题面/要点/forbidden_patterns），文档正文与 chunk anchor 未改动；人工标注与双人复核尚未完成，复核人待指定，复核状态：待复核。",
+  "note": "合成评测集第一阶段（10 篇文档 / 90 题），非 D14 全量黄金集；不含真实用户数据。类别覆盖 7 类：单文档事实、多文档综合、表格数字、多轮追问、无依据、提示词注入、工具调用。gold_chunk_ids 为逻辑 chunk key，评测脚本在真实入库后按 anchor 文本映射为实际 kb_chunks.id。90 题已完成逐题预审并修订 26 题（题面/要点/forbidden_patterns），文档正文与 chunk anchor 未改动；人工标注与双人复核尚未完成，复核人 CJLOdyssey 已指定，第二位复核人 20% 盲评待执行。",
   "knowledge_bases": [
     {
       "key": "handbook",
