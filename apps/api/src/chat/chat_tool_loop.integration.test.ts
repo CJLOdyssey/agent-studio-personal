@@ -1963,11 +1963,19 @@ describe.skipIf(!enabled)(
         [[deniedId, expiredId, disconnectId]],
       )
       expect(Number(pendingRows.rows[0]?.count ?? 0)).toBe(0)
-      const audits = await adminPool.query<{ call_id: string; result: string }>(
+      let audits = await adminPool.query<{ call_id: string; result: string }>(
         `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
          WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
         [userId, [deniedId, expiredId, disconnectId]],
       )
+      for (let attempt = 0; attempt < 80 && audits.rows.length < 3; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        audits = await adminPool.query<{ call_id: string; result: string }>(
+          `SELECT metadata->>'call_id' AS call_id, result::text AS result FROM audit_logs
+           WHERE user_id = $1 AND action = 'tool.call' AND metadata->>'call_id' = ANY($2::text[])`,
+          [userId, [deniedId, expiredId, disconnectId]],
+        )
+      }
       expect(audits.rows).toHaveLength(3)
       expect(audits.rows.every((row) => row.result === 'blocked')).toBe(true)
       expect(await conversationCounts()).toEqual(countsBefore)
