@@ -2,7 +2,7 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 人工黄金集/双人复核；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 最近更新时间：2026-12-29（B09 完成：高动态屏区域契约落地——`screens.json` 只给 `chat` 与 `usage` 登记 `regions`（topbar/sidebar/main 与 topbar/header/panels，归一化 box + 逐区域容差 12）与 `ignore` 遮罩区（对话流、时段问候语、最近对话元信息、用量趋势绘图区）；`png_pixels.mjs` 新增按区域判定并输出区域名+相对区域原点偏移，`visual_regions.mjs` 统一注册表校验与判定入口，`visual_diff_changed.mjs` 两条比对路径改走 `evaluateImages`，登记屏全走区域判定、未登记屏仍走全页、禁混用；triage 对比同一处卡片标题改色：区域 1 步 / 1583ms 直接点名「区域 panels 偏移 x=+33px y=+440px」，全页 4 步 / 1162ms 且 1440/1024 因 0.084%/0.069% 低于 0.1% 阈值漏报；18 个 chat/usage 目标对 golden 区域判定 0.000% 不变，pages 104 张 golden 与 manifest 110 条未动；守卫+定向单测 18 例通过；§8 未决第 2 条结掉并改记为已采纳及适用范围）
+- 最近更新时间：2026-12-29（B09 完成：高动态屏区域契约落地——`screens.json` 只给 `chat` 与 `usage` 登记 `regions`（topbar/sidebar/main 与 topbar/header/panels，归一化 box + 逐区域容差 12）与 `ignore` 遮罩区（对话流、时段问候语、最近对话元信息、用量趋势绘图区）；`png_pixels.mjs` 新增按区域判定并输出区域名+相对区域原点偏移，`visual_regions.mjs` 统一注册表校验与判定入口，`visual_diff_changed.mjs` 两条比对路径改走 `evaluateImages`，登记屏全走区域判定、未登记屏仍走全页、禁混用；triage 对比同一处卡片标题改色：区域 1 步 / 1583ms 直接点名「区域 panels 偏移 x=+33px y=+440px」，全页 4 步 / 1162ms 且 1440/1024 因 0.084%/0.069% 低于 0.1% 阈值漏报；18 个 chat/usage 目标对 golden 区域判定 0.000% 不变，pages 104 张 golden 与 manifest 110 条未动；守卫+定向单测 18 例通过；§8 未决第 2 条结掉并改记为已采纳及适用范围；D14 阶段一素材落盘：新增 `golden_set_stage1.json`（10 篇 / 20 题）与 `scripts/check_eval_golden_set.mjs`，命令 `check:eval-set` 挂入约定链）
 - 前次更新：2026-12-29（B19 完成：#131d 补录 GET /resources/{id}/versions、GET /resources/{id}/versions/{version}、POST /agents/{id}/prompt-upgrade 及 Agent.prompt_version / prompt_latest_version 字段并重生成 api_types.ts；#131c 智能体详情新增提示词模板绑定、版本历史只读正文与显式升级确认，接口全走上述三条，绑定/升级后回读真实状态；web build、受影响单测/守卫、真实后端 e2e 通过；用户确认 1440/1024/390 绑定态/升级态截图，新增 6 张 golden 并登记 manifest（110 条）；CI 视觉差分基线段放行本次新增关键态在旧实现上的目标元素缺失；体积收窄第二步：34 个归档包体出库到仓库外目录，库内只留 archive/index.json，基线库 66.24MB→10.6MB、工作树 155→128 文件，守卫改断言「归档包回库即红」）
 - 再前次更新：2026-12-29（B05 历史组按批次打包归档完成：除 pages 104 张 7.9M 与 components 10 张 2.4M 外的 36 个历史目录打成 34 个 `docs/visual_baselines/archive/<batch>.tar.zst`（每包内附 `index.json`：批次、屏/态清单、sha256），工作树文件数 654→155、体积 73.15MB→66.24MB（归档 55.83MB，历史文件压缩比 89.3%）；manifest 收窄到 components 10 条、机检与确认清单重生成、`visual_baseline_guard` 补顶层防回潮断言并把认证页断言改认页面锚层清单；剩 11 个历史采集脚本默认输出迁到 `/tmp/agentstudio_visual`；口径写回 V01 §8.3）
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
@@ -16,15 +16,15 @@
 
 ### 未完成项
 
-| 路径                                      | ID       | 状态    | 真实卡点                                  | 依赖       |
-| ----------------------------------------- | -------- | ------- | ----------------------------------------- | ---------- |
-| 10 发布 > 评测 > D14 黄金集与双人复核     | M5-03    | blocked | 人工标注 40–60 篇、≥80 题 + 每轮 20% 盲评 | 人类动作   |
-| 10 发布 > 灾备 > 预发 PITR 与镜像构建推送 | M5-04    | blocked | 需可写 cgroup 环境与预发库                | 人类环境   |
-| 10 发布 > 验收补充 > M5-05～M5-06 共 2 项 | M5-05~06 | blocked | 连带依赖灾备演练                          | M5-04      |
-| 10 发布 > 发布准备 > M5-07～M5-12 共 6 项 | M5-07~12 | blocked | 连带依赖灾备演练与发布批准                | M5-04      |
-| 10 发布 > 发布演练 > M5-13～M5-16 共 4 项 | M5-13~16 | blocked | 连带依赖发布准备与人类发布批准            | M5-07~12   |
-| 10 发布 > 通知 > 首封邮件发信凭据         | OQ-01    | pending | 缺 SMTP 密码/密钥与测试收件箱             | 人类提供   |
-| 11 成本 > 竞品取色落盘证据                | #120     | pending | 条件触发项                                | 首次触发时 |
+| 路径                                      | ID       | 状态    | 真实卡点                                                                                                                                                                                                                                | 依赖       |
+| ----------------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 10 发布 > 评测 > D14 黄金集与双人复核     | M5-03    | blocked | 阶段一素材已就绪（tests/fixtures/eval/golden_set_stage1.json：10 篇文档 / 20 题，类别覆盖 6 类，anchor 与正文逐字对齐、校验脚本 check:eval-set 已挂约定链）；仍需补齐至 40–60 篇 / 90 题、工具调用类第二阶段，以及第二位复核人 20% 盲评 | 人类动作   |
+| 10 发布 > 灾备 > 预发 PITR 与镜像构建推送 | M5-04    | blocked | 需可写 cgroup 环境与预发库                                                                                                                                                                                                              | 人类环境   |
+| 10 发布 > 验收补充 > M5-05～M5-06 共 2 项 | M5-05~06 | blocked | 连带依赖灾备演练                                                                                                                                                                                                                        | M5-04      |
+| 10 发布 > 发布准备 > M5-07～M5-12 共 6 项 | M5-07~12 | blocked | 连带依赖灾备演练与发布批准                                                                                                                                                                                                              | M5-04      |
+| 10 发布 > 发布演练 > M5-13～M5-16 共 4 项 | M5-13~16 | blocked | 连带依赖发布准备与人类发布批准                                                                                                                                                                                                          | M5-07~12   |
+| 10 发布 > 通知 > 首封邮件发信凭据         | OQ-01    | pending | 缺 SMTP 密码/密钥与测试收件箱                                                                                                                                                                                                           | 人类提供   |
+| 11 成本 > 竞品取色落盘证据                | #120     | pending | 条件触发项                                                                                                                                                                                                                              | 首次触发时 |
 
 ### 批次
 
