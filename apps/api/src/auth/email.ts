@@ -34,6 +34,71 @@ export function hashValueHex(value: string, hmacKey: string, purpose: string): s
   return hashValue(value, hmacKey, purpose).toString('hex')
 }
 
+/** Returns true when the address is safe to use as a bare SMTP envelope / mail header mailbox. */
+export function isValidMailAddress(raw: string): boolean {
+  const value = raw.trim()
+  if (value.length === 0 || value.length > 254 || /[<>]/.test(value)) return false
+  return EMAIL_PATTERN.test(value)
+}
+
+export interface MailMessageInput {
+  from: string
+  fromName?: string
+  to: string
+  subject: string
+  text: string
+  html: string
+  messageId: string
+  date: Date
+}
+
+function encodeMailHeader(value: string): string {
+  if (/[\r\n]/.test(value)) throw new Error('mail header value contains a line break')
+  if (/^[\x20-\x7E]*$/.test(value)) return value
+  return `=?UTF-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`
+}
+
+function encodeMailBase64(value: string): string {
+  const encoded = Buffer.from(value, 'utf8').toString('base64')
+  return (encoded.match(/.{1,76}/g) ?? []).join('\r\n')
+}
+
+/** Builds a UTF-8 multipart/alternative (text + HTML) RFC 5322 message with CRLF line endings. */
+export function buildMailMessage(input: MailMessageInput): string {
+  if (!isValidMailAddress(input.from) || !isValidMailAddress(input.to)) {
+    throw new Error('invalid mail address')
+  }
+  const domain = input.from.slice(input.from.lastIndexOf('@') + 1)
+  const fromHeader = input.fromName
+    ? `${encodeMailHeader(input.fromName)} <${input.from}>`
+    : input.from
+  const boundary = `=_agentstudio_${input.messageId.replace(/[^a-zA-Z0-9]/g, '')}`
+  const headers = [
+    `From: ${fromHeader}`,
+    `To: ${input.to}`,
+    `Subject: ${encodeMailHeader(input.subject)}`,
+    `Date: ${input.date.toUTCString()}`,
+    `Message-ID: <${input.messageId}@${domain}>`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ]
+  const body = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    encodeMailBase64(input.text),
+    `--${boundary}`,
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    encodeMailBase64(input.html),
+    `--${boundary}--`,
+    '',
+  ].join('\r\n')
+  return `${headers.join('\r\n')}\r\n\r\n${body}`
+}
+
 export interface EmailCipher {
   encrypt(plaintext: string): Promise<string>
   decrypt(ciphertext: string): Promise<string>

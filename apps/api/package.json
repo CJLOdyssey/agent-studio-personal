@@ -11,6 +11,7 @@
     "storage:smoke": "node --env-file=../../.env.test dist/infra/storage-smoke.js",
     "start": "node --env-file=../../.env.test dist/main.js",
     "auth:smoke": "node --env-file=../../.env.test dist/auth/auth-smoke.js",
+    "mail:smoke": "node --env-file=../../.env.test dist/auth/mail-smoke.js",
     "models:smoke": "node --env-file=../../.env.test dist/models/providers-smoke.js"
   },
   "dependencies": {

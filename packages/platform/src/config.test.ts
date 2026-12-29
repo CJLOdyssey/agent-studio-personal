@@ -55,3 +55,57 @@ describe('loadConfig', () => {
     }
   })
 })
+
+describe('mail delivery configuration', () => {
+  it('accepts valid MAIL_TO / MAIL_FROM and a complete SMTP group', () => {
+    const cfg = loadConfig({
+      ...baseEnv,
+      MAIL_TO: 'inbox@example.com',
+      MAIL_FROM: ' noreply@example.com ',
+      MAIL_SMTP_HOST: 'smtp.example.com',
+      MAIL_SMTP_PORT: '465',
+      MAIL_SMTP_SECURE: 'true',
+      MAIL_SMTP_USER: 'smtp-user',
+      MAIL_SMTP_PASSWORD: 'smtp-password-value',
+    })
+    expect(cfg.MAIL_TO).toBe('inbox@example.com')
+    expect(cfg.MAIL_FROM).toBe('noreply@example.com')
+    expect(cfg.MAIL_SMTP_PORT).toBe(465)
+    expect(cfg.MAIL_SMTP_SECURE).toBe(true)
+    expect(cfg.MAIL_SMTP_PASSWORD).toBe('smtp-password-value')
+  })
+
+  it('leaves mail delivery optional when unset and defaults SMTP_SECURE to true', () => {
+    const cfg = loadConfig({ ...baseEnv, MAIL_TO: '', MAIL_FROM: '' })
+    expect(cfg.MAIL_TO).toBeUndefined()
+    expect(cfg.MAIL_FROM).toBeUndefined()
+    expect(cfg.MAIL_SMTP_HOST).toBeUndefined()
+    expect(cfg.MAIL_SMTP_PORT).toBeUndefined()
+    expect(cfg.MAIL_SMTP_SECURE).toBe(true)
+  })
+
+  it('rejects malformed MAIL_TO / MAIL_FROM without echoing values', () => {
+    try {
+      loadConfig({ ...baseEnv, MAIL_TO: 'not-an-email', MAIL_FROM: 'a@b' })
+      throw new Error('expected ConfigError')
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigError)
+      const message = (err as ConfigError).message
+      expect(message).toContain('MAIL_TO')
+      expect(message).toContain('MAIL_FROM')
+      expect(message).not.toContain('not-an-email')
+    }
+  })
+
+  it('requires MAIL_SMTP_HOST/USER/PASSWORD together', () => {
+    try {
+      loadConfig({ ...baseEnv, MAIL_SMTP_HOST: 'smtp.example.com', MAIL_SMTP_USER: 'u' })
+      throw new Error('expected ConfigError')
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigError)
+      const message = (err as ConfigError).message
+      expect(message).toContain('MAIL_SMTP_PASSWORD')
+      expect(message).not.toContain('smtp.example.com')
+    }
+  })
+})

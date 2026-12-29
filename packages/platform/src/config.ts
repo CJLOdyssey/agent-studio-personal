@@ -12,6 +12,23 @@ const optionalUrlFromEnv = z.preprocess(
   z.string().url().optional(),
 )
 
+const MAIL_ADDRESS_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/
+
+const optionalStringFromEnv = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().min(1).optional(),
+)
+
+const optionalMailAddressFromEnv = z.preprocess(
+  (value) => (typeof value === 'string' ? (value.trim() === '' ? undefined : value.trim()) : value),
+  z.string().max(254).regex(MAIL_ADDRESS_PATTERN, 'must be a valid email address').optional(),
+)
+
+const optionalPortFromEnv = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.coerce.number().int().min(1).max(65535).optional(),
+)
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -38,6 +55,16 @@ export const envSchema = z
     MAIL_REGION: z.string().min(1).default('cn-hangzhou'),
     MAIL_FROM_ADDRESS: z.string().min(3, 'MAIL_FROM_ADDRESS is required'),
     MAIL_FROM_NAME: z.string().min(1).max(15).default('AgentStudio'),
+    /** 真实发信冒烟收件箱；与 MAIL_FROM 同时配置后才允许发出首封邮件。 */
+    MAIL_TO: optionalMailAddressFromEnv,
+    /** 真实发信冒烟发件人（同时作为 SMTP 信封 MAIL FROM 地址）。 */
+    MAIL_FROM: optionalMailAddressFromEnv,
+    /** SMTP 直连发信参数（与 DirectMail API 通道独立）；HOST/USER/PASSWORD 需同时配置。 */
+    MAIL_SMTP_HOST: optionalStringFromEnv,
+    MAIL_SMTP_PORT: optionalPortFromEnv,
+    MAIL_SMTP_SECURE: booleanFromEnv.default(true),
+    MAIL_SMTP_USER: optionalStringFromEnv,
+    MAIL_SMTP_PASSWORD: optionalStringFromEnv,
     MAIL_PROVIDER_CONFIG: z.string().min(1, 'MAIL_PROVIDER_CONFIG is required'),
     ALIYUN_ACCESS_KEY_ID: z.string().min(1, 'ALIYUN_ACCESS_KEY_ID is required'),
     ALIYUN_ACCESS_KEY_SECRET: z.string().min(1, 'ALIYUN_ACCESS_KEY_SECRET is required'),
@@ -100,6 +127,23 @@ export const envSchema = z
         path: ['TOOL_RUNNER_URL'],
         message: 'TOOL_RUNNER_URL 必须为 HTTPS 地址',
       })
+    }
+    const smtpFields = [
+      ['MAIL_SMTP_HOST', config.MAIL_SMTP_HOST],
+      ['MAIL_SMTP_USER', config.MAIL_SMTP_USER],
+      ['MAIL_SMTP_PASSWORD', config.MAIL_SMTP_PASSWORD],
+    ] as const
+    const smtpPresentCount = smtpFields.filter(([, value]) => Boolean(value)).length
+    if (smtpPresentCount > 0 && smtpPresentCount < smtpFields.length) {
+      for (const [key, value] of smtpFields) {
+        if (!value) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'MAIL_SMTP_HOST/USER/PASSWORD 必须同时配置',
+          })
+        }
+      }
     }
   })
 
