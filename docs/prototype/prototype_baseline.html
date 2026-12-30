@@ -5654,6 +5654,10 @@ html[data-view="kb"] .main-header, html[data-view="kb-detail"] .main-header { di
   if (previewLock && previewLock.key === 'knowledge') {
     location.replace('knowledge_base.html?pv=knowledge-base#/knowledge-bases');
   }
+  /* 模型服务模块直接复用 RagBase 定稿模块（docs/prototype/model_service.html），不再维护第二套模型服务实现 */
+  if (previewLock && previewLock.key === 'models') {
+    location.replace('model_service.html?pv=model-service#/ai-services');
+  }
   function applyPreviewChrome() {
     if (!previewLock) return;
     /* 主导航 / 用户菜单只留本模块入口；非对话模块同时收起「新建对话」与最近对话区 */
@@ -6196,6 +6200,10 @@ html[data-view="kb"] .main-header, html[data-view="kb-detail"] .main-header { di
     if (previewLock && previewLock.views.indexOf(id) < 0) id = previewLock.fallback;
     if ((id === 'kb' || id === 'kb-detail') && location.pathname.indexOf('knowledge_base.html') < 0) {
       location.replace('knowledge_base.html?pv=knowledge-base#/knowledge-bases');
+      return;
+    }
+    if (id === 'models' && location.pathname.indexOf('model_service.html') < 0) {
+      location.replace('model_service.html?pv=model-service#/ai-services');
       return;
     }
     state.view = id;

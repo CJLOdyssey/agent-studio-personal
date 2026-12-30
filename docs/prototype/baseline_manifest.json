@@ -962,6 +962,29 @@
           "apps/web/src/lib/prototype_baseline_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "241069da70b21f7ca15668424cd1aa48db8575c3e6e74783c7c2cdbd34ef6800",
+      "bytes": 1638157,
+      "at": "2026-12-30",
+      "summary": "模型服务模块完全参考 RagBase 并直接复用为 model_service.html，preview=models 与主导航统一跳转；保留服务商/用量统计及全部交互",
+      "backflow": {
+        "pages": [
+          "models/服务商",
+          "models/用量统计"
+        ],
+        "docs": [
+          "docs/prototype/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/README.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts"
+        ]
+      }
     }
   ]
 }
