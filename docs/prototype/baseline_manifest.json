@@ -481,6 +481,34 @@
           "lib/prototype_baseline_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "9a2f4a62482e1e283a96cd33d2b6ecbdfa8a0e96482b8ce1325ac8a11486693c",
+      "bytes": 1602327,
+      "at": "2026-12-30",
+      "summary": "对话单模块预览定稿：顶栏标题居中、消息操作与思考块、输入区去智能体下拉与附件圆框、自适应行内编辑、侧栏图标与对齐整理、查看全部对话改为侧栏内展开",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程",
+          "chat/侧栏会话列表",
+          "chat/行内编辑",
+          "chat/思考块",
+          "chat/模型选择"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/README.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs",
+          "scripts/check_docs_layout.mjs"
+        ]
+      }
     }
   ]
 }
