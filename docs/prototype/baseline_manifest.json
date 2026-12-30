@@ -506,7 +506,8 @@
         "guards": [
           "apps/web/src/lib/prototype_baseline_guard.test.ts",
           "scripts/check_prototype_baseline.mjs",
-          "scripts/check_docs_layout.mjs"
+          "scripts/check_docs_layout.mjs",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
         ]
       }
     }

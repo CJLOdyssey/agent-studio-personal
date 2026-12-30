@@ -75,7 +75,7 @@ describe('prototype chat home mirrors production', () => {
     )
     expect(styleBlock).toMatch(/#view-chat \.input-toolbar \{[^}]*padding: 6px 12px 8px;/)
     expect(styleBlock).toMatch(
-      /#view-chat \.attach-btn \{[^}]*width: 32px; height: 32px;[^}]*border-radius: 50%;/,
+      /#view-chat \.attach-btn \{[^}]*width: 32px; height: 32px;[^}]*border: 0; border-radius: 8px; background: transparent;/,
     )
     expect(styleBlock).toMatch(
       /#view-chat \.send-btn \{[^}]*min-height: 36px; padding: 0 16px;[^}]*border-radius: 10px; font-size: 14px; font-weight: 600;/,
@@ -91,7 +91,9 @@ describe('prototype chat home mirrors production', () => {
     expect(render).not.toContain('conv-pin')
     expect(render).toContain('class="conv-more-btn"')
     expect(render).toContain('class="conv-menu"')
-    expect(render).toContain("' · ' + count + ' 条消息'")
+    expect(render).toContain('const sub = wsConvTimeLabel(c.updatedAt);')
+    expect(render).not.toContain('条消息')
+    expect(render).toContain("'查看全部对话（' + convs.length + '）'")
     expect(styleBlock).toMatch(/\.side-scroll > nav \{[^}]*gap: 2px;/)
     expect(styleBlock).toMatch(/\.side-scroll > \.conv-search-wrap \{[^}]*margin-top: 16px;/)
   })
