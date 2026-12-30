@@ -2,8 +2,9 @@
 
 - 当前里程碑：M5 全量验收与发布（M5 2/16；M5-01、M5-02 已完成；M5-03 `blocked` 于 D14 黄金集文档规模补齐与 RAG 实跑（90 题人工标注与双人复核已通过，复核人 CJLOdyssey）；M5-04 `blocked` 于预发恢复演练 AC-52；依赖/镜像/secret/构建扫描与本地 PITR 演练已完成，4 个候选镜像 Trivy 0 漏洞/0 secret）
 - 当前分支：`develop`（跟踪 `origin/develop`）
-- 本轮复查（2026-12-30）：未完成项 14 行 ↔ 批次 6 行、无游离（新增批次 25 原型调整 9 项 PV-01～PV-09）；卡点合计 6（等人类环境 2、连带阻塞 3、等你调整 1），无阻塞 0。
-- 最近更新时间：2026-12-30（登记批次 25「单模块预览下调整主原型」：未完成项新增 09 视觉基线 > 原型 > 单模块预览 9 行 PV-01～PV-09（pending、无依赖、卡点等你调整），批次表新增 B25 / L25，卡点归并新增「等你调整」；本次只写入账本与编号，未改原型与实现）
+- 本轮复查（2026-12-30）：未完成项 32 行 ↔ 批次 7 行、无游离（新增批次 26 知识库页面审计整改 18 项 KB-01～KB-18）；卡点合计 7（等人类环境 2、连带阻塞 3、等你调整 1、无阻塞 1）。
+- 最近更新时间：2026-12-30（登记批次 26「知识库页面审计整改」：未完成项新增 01 知识库 > 实现/原型/契约/测试 18 行 KB-01～KB-18（pending；KB-13 依赖 KB-03、KB-18 依赖 KB-01～KB-04，其余无依赖），批次表新增 B26 / L26，卡点归并新增「无阻塞」；取舍对照 FastGPT 源码（labring/FastGPT HEAD c36a801）后定案：引用上限按 token 预算（前端控件回到 500–20000、与定稿原型和 `limit` 一致，原型 tooltip「分块数量上限」为错文案同步修正）、结果重排缺省回退可用重排模型、导出与导入表头不同源故移除「备份导入」入口、`qa_prompt` 接通问答对抽取并删前端无入口死组件、头像持久化为 `icon` 列并展示、文件夹归属统一 `folder_id`；按用户拍板不采纳权限配置与协作者（FastGPT 有，本产品不做），删除移动弹窗「继承新文件夹的权限设置」文案与原型协作者残留；本次只写入账本与编号，未改实现与原型）
+- 前次更新：2026-12-30（登记批次 25「单模块预览下调整主原型」：未完成项新增 09 视觉基线 > 原型 > 单模块预览 9 行 PV-01～PV-09（pending、无依赖、卡点等你调整），批次表新增 B25 / L25，卡点归并新增「等你调整」；本次只写入账本与编号，未改原型与实现）
 - 前次更新：2026-12-29（B24 知识库模板下载、网站抓取同步与问题优化落地完成（用户已拍板通过三档 18 态并排截图）、#145~147 与 B24 移出未完成项/批次表：契约追加 `KB_QA_TEMPLATE_COLUMNS=['问题','答案','来源']`/文件名/sheet 名常量并重建 dist；`GET /v1/knowledge-bases/qa-template` 返回真实 XLSX（纯 TS 最小 XLSX 生成器，固定时间戳字节稳定），worker CSV/XLSX 导入解析列与模板共用同一常量并由 `kb_template_guard` 守卫；迁移 `0025_kb_websites.sql` 新增 `kb_websites` 与 `document_source_type='website'`；`GET /v1/knowledge-bases/:id/websites`、`POST /v1/knowledge-bases/:id/websites/sync` 复用 `validateOutboundUrl` + `safeHttpRequest` 做抓取（无自写请求逻辑），支持归一化去重、内容 sha256 相同跳过重训、变更取消旧 `kb_ingest` 递增 generation 重训、单站点异常隔离、站点级错误码与可重试；问题优化页签接真实对话模型列表与 `query_extension(_model_id/_prompt)` 保存（开启时默认选中首个可用模型、无可用模型拦截保存）；检索测试新增 `kb-rewrite-source` 来源条（已改写/失败回落/未产生改写/未开启）与参数表「问题优化」列；三处「未开放」提示全部替换为真实入口并覆盖加载/成功/失败/空态；前端样式仅用既有语义令牌；新增 10 个视觉态（模板导入、配置网站、确认同步、同步成功/失败、问题优化关/开/空、检索改写与回落）× 1440/390 入册并跑 `visual:sync`（manifest 154 条，新增 20、接受变化 0）；文档回写 `page_inventory.md`/`component_spec.md`/`api_contract.md`/`data_dictionary.md`；类型检查、lint、定向测试、build、原型指纹（d9cc6dd1/23 条）与约定守卫通过）
 - 前次更新：2026-12-29（B23 知识库图片数据集与导出落地完成（用户已拍板通过三档 24 张截图）、#143/#144 与 B23 移出未完成项/批次表：契约先行补 `POST /knowledge-bases/{id}/image-datasets` 与 `POST /knowledge-bases/{id}/export` 入 `docs/api_contract.md`/`docs/openapi.yaml`/幂等清单与 `VLM_NOT_CONFIGURED` 错误码，重生成 `api_types.ts`；后端新增图片数据集建库（逐图 `kb_document` + `kb_ingest` + 审计 `kb.image_dataset.create`）、图片扩展名/10 MB/魔法字节校验、Worker 图片理解模型转写（复用知识库既有 `vlm_model_id` 绑定）与 XLSX 导出（工作表 `分块`/`原文`，逐文档真实进度，写 `files(purpose=export)` 24h 与审计 `kb.export_completed`，大库全程异步）；前端详情-图片数据集弹窗、列表卡片与详情顶栏导出入口接入（上传中/解析中/失败重试、导出生成中/完成/失败真实反馈，无假进度）；文档回写 `page_inventory.md`/`component_spec.md`/`file_and_kb_spec.md`/`api_contract.md`；新增 8 个视觉态 × 三档入册（manifest 134 条，新增 24、接受变化 3：`knowledge_detail_390`/`knowledge_detail_search_tab_390`/`knowledge_upload_dialog_390` 因详情顶栏导出入口变化）并跑 `visual:sync`；类型检查、lint、定向测试 42、build、全部约定守卫通过；差异：详情顶栏「导出」入口为 #144 新增，原型未含该按钮（已拍板保留）；遗留：新接口与 Worker 端到端集成测试未在本机跑（无 PostgreSQL/Redis/MinIO），未新增 integration 用例，如需补测在具备依赖的 CI 环境另开批次）
 - 前次更新：2026-12-29（B21 知识库按定稿原型落地完成、#142 与 B21 移出未完成项/批次表：前端 18 个组件按定稿原型逐态落地并修复创建弹窗 390、列表 1024/390、详情 1024 并排、手机端配置页签与弹窗居中；删除协作者/协作管理全链路（前端、API 类型、后端控制器/服务、迁移、OpenAPI、契约与守卫）；补齐模版导入、空集合创建、资料文件夹前后端与契约双向守卫；原型回流手机端三页签居中+配置页签内嵌信息卡、删除信息卡协作者区并重新登记指纹；12 张知识库基线重采并 visual:sync；类型检查、lint、定向测试、设计守卫、build 通过；差异白名单：同一响应式档位下侧栏展开导致 1024 内容区窄于原型，表格保持 700px 横向滚动；实现侧图片数据集/知识库导出/模板下载/网站抓取同步/搜索配置问题优化页签为未开放提示；后续拍板（2026-12-29）：原型改动保留（指纹 d9cc6dd1、23 条，属有意设计修正）、协作整链删除确认保留、五处「未开放提示」转批次 B23/B24）
@@ -19,7 +20,7 @@
 - 工程规范落地（2026-12-22）：新增 `docs/git_conventions.md`、`docs/code_comment_conventions.md`，同步 `README.md`、`docs/README.md`、`docs/ai_execution_prompt.md` 与前后端/测试工程规范；新增 `scripts/check_process_references.mjs`、`scripts/check_commit_message.mjs`，接入根 `package.json` 与 CI `quality-gate`；清理 25 个运行时源文件/脚本与界面文案中的非必要过程编号与流程描述；提交 `1f0eaf2`、`be2f171`，远程 CI run `50977100228` 双 job success；M3 任务状态不变，M3-07 尚未开始
 - 调度模式：方案 A「进度拉动 + 定时心跳」；定时任务每 2 小时触发一次（Asia/Shanghai），时间只用于唤醒，不按日期/昼夜分配任务
 - 总体验收完成度：56 / 58（AC-01～51、53、55～58 通过；AC-52 预发 PITR 归 M5-04、AC-54 上线检查单/回滚收尾归 M5-04/M5-10）
-- 下一可领取任务：**1 个批次**（B25 单模块预览下调整主原型，等用户调整、先行；B22 等真实环境，B11 起等人类环境与连锁）。
+- 下一可领取任务：**2 个批次**（B25 单模块预览下调整主原型，等用户调整、先行；B26 知识库页面审计整改，待开工、无阻塞；B22 等真实环境，B11 起等人类环境与连锁）。
 
 ## 待执行队列（未完成项与批次）
 
@@ -38,6 +39,24 @@
 | 09 视觉基线 > 原型 > 单模块预览 > 消息中心调整        | PV-07    | pending | 待用户用 `?preview=notifications` 打开单模块预览，直接改主原型消息中心视图 | 无   |
 | 09 视觉基线 > 原型 > 单模块预览 > 用量统计调整        | PV-08    | pending | 待用户用 `?preview=usage` 打开单模块预览，直接改主原型用量统计视图（quota） | 无   |
 | 09 视觉基线 > 原型 > 单模块预览 > 系统设置调整        | PV-09    | pending | 待用户用 `?preview=settings` 打开单模块预览，直接改主原型系统设置视图（settings / audit） | 无   |
+| 01 知识库 > 实现 > 资料文件夹 > 本地文件上传归属文件夹 | KB-01 | pending | 文件夹内上传本地文件带 `folder_id` 被 `createDocumentSchema`（strict）拒绝 400；后端补 `folder_id` 并校验归属（`apps/api/src/kb/knowledge_bases_service.ts:116`、`apps/web/src/features/knowledge/kb_documents_tab.tsx:146`） | 无 |
+| 01 知识库 > 实现 > 搜索配置 > 引用上限对齐 token 预算 | KB-02 | pending | 网页控件 1–20 分块数提交为 `limit`，与后端 100–20000、定稿原型 500–20000/step 500 的 token 预算冲突，改动即 400；前端控件改回 500–20000 并提交 token 预算，测试参数表与原型 tooltip「分块数量上限」错文案同步改（`search_config_modal.tsx:33/63/72-82/206-226`、原型 19432、FastGPT search/type.ts 的 maxTokens/topk 分离） | 无 |
+| 01 知识库 > 实现 > 搜索配置 > 结果重排自动绑定重排模型 | KB-03 | pending | 开启重排未带 `rerank_model_id` 被 400 拒绝且前端无选模型入口；按 FastGPT（enabled 时 modelId 可省略、回退默认重排、无则报错）后端自动绑定用户可用重排模型，无可用时返回明确文案（`knowledge_bases_service.ts:1488-1492`、FastGPT search/runtime.ts:64-80） | 无 |
+| 01 知识库 > 原型与实现 > 模版导入 > 移除备份导入入口 | KB-04 | pending | 「备份导入」宣称可回导导出 XLSX，但导出表头（文档名称/分块序号/内容/启用）与导入解析（问题/答案）不同源必失败（`kb_export_file.ts:145-166`、`kb_chunker.ts:464`、`kb_ingest.ts:1151`）；按取舍删入口与文案（原型 19176/19638 与前端菜单），只留模版导入 | 无 |
+| 01 知识库 > 实现 > 问答对提取 > 自定义提示词接入抽取 | KB-05 | pending | `qa_prompt` 只存不读（worker `buildQaPrompt` 固定引导词，`kb_qa_extract.ts:206/257`），前端 `QaPromptDialog` 无入口（`kb_info_card.tsx:11/14`）；按 FastGPT `qaPrompt` 非空覆盖默认引导词、固定尾段不变（generateQA.ts:26-27）接入抽取并删前端死组件与 `onQaPrompt` | 无 |
+| 01 知识库 > 实现 > 详情-数据集 > 问答对降级标记可见 | KB-06 | pending | `chunk_mode_effective`/`qa_degrade_reason` 只写 staging/分块 metadata（`kb_ingest.ts:1305-1311`），文档视图不返回，前端仍按 `chunk_mode` 显示「问答对提取」（`knowledge_utils.ts:267-268`、`kb_dialogs.tsx:1264`）；补视图字段并前端显示生效模式 | 无 |
+| 01 知识库 > 实现 > 创建知识库 > 头像持久化与展示 | KB-07 | pending | 创建弹窗头像可切换但不提交、无列可存、卡片与信息卡固定 `book-open`（`create_kb_modal.tsx:31/60-68/145-160`、`kb_card.tsx:43`、`kb_info_card.tsx:25`）；按 FastGPT dataset.avatar 语义加 `icon` 列（默认 book-open）接收并展示 | 无 |
+| 01 知识库 > 实现 > 资料文件夹 > 新建导入归属当前文件夹 | KB-08 | pending | 空白/文本/模版导入/网站同步不带 `folder_id` 落根目录，当前文件夹视图看不到（`knowledge_bases_service.ts:285-290`、`kb_documents_tab.tsx:114`）；后端统一接收并前端透传（对齐图片数据集） | 无 |
+| 01 知识库 > 实现 > 详情-数据集 > 启用开关按索引状态禁用 | KB-09 | pending | 非 `indexed` 文档开关可点但后端 409（`kb_documents_tab.tsx:557-561`、`knowledge_bases_service.ts:2642-2644`）；前端按 `status === 'indexed'` 禁用 | 无 |
+| 01 知识库 > 实现 > 详情-数据集 > 导出分块全量翻页 | KB-10 | pending | 「导出分块」只取 `listChunks({ limit: 100 })` 第一页且不翻页，>100 块静默截断（`kb_documents_tab.tsx:156-167`、`knowledge_bases_service.ts:665-674`）；前端按 `next_cursor` 循环取全量 | 无 |
+| 01 知识库 > 实现 > 列表与详情 > 超过 100 条的游标加载 | KB-11 | pending | 知识库列表与资料列表固定 `limit: 100` 且不取 `next_cursor`，>100 条静默不可见（`knowledge_list_page.tsx:62`、`knowledge_detail_page.tsx:56`）；接入游标「加载更多」（原型+前端，三档截图拍板） | 无 |
+| 01 知识库 > 原型与实现 > 文案 > 移除权限继承文案与协作者残留 | KB-12 | pending | 按用户拍板不采纳权限配置与协作者（FastGPT 有 `inheritPermission`、`MemberManager.tsx`、`collaborator.ts`）；删除移动弹窗「将继承新文件夹的权限设置」文案（`kb_dialogs.tsx:1357`、`kb_move_dialog.tsx:68`、原型 19079/19652/19658/19677）并清原型 `kbnOpenCollab`/`kb.collaborators` 死代码，不新增任何权限字段 | 无 |
+| 01 知识库 > 实现 > 重新训练 > 重排提示文案对齐 | KB-13 | pending | 换索引确认弹窗写「确保系统已配置默认重排模型」，但系统无该设置（`kb_dialogs.tsx:1059`）；按 KB-03 实际行为改文案 | KB-03 |
+| 01 知识库 > 实现 > 图片数据集 > 预警文案指路信息卡 | KB-14 | pending | 预警写「请先在『编辑知识库』中配置」，编辑弹窗只有名称/介绍，模型在右侧信息卡（`kb_dataset_export_dialogs.tsx:221`、`kb_edit_dialog.tsx:19-22`）；改文案 | 无 |
+| 01 知识库 > 原型与实现 > 创建知识库 > 文本理解模型必填标记与说明对齐 | KB-15 | pending | 标签 `*` 必填但提交不校验、后端可空，tip 写「用于问答对提取与搜索测试」而搜索测试用 `query_extension_model_id`、`agent_model_id` 消费点是问答对提取与分块摘要（`create_kb_modal.tsx:100-113`、`kb_retrieval.ts:665-672`、`kb_ingest.ts:1087/1167`）；去 `*`、改 tip（原型 18971 同步） | 无 |
+| 01 知识库 > 实现 > 配置网站 > 地址校验仅 https | KB-16 | pending | 前端放行 `http://`（`kb_dialogs.tsx:763`），后端只允许 HTTPS:443（`packages/platform/src/outbound_url.ts:158-160`）；前端校验改仅 https | 无 |
+| 01 知识库 > 契约 > 文档同步 > 移除分段参数修改条款 | KB-17 | pending | `docs/api_contract.md:98` 写 PATCH `/documents/{id}` 可改 `chunk_mode/chunk_size/chunk_overlap` 并 `rebuild=true`，后端 strict schema 只收 `name/enabled/folder_id`（`knowledge_bases_service.ts:269-280`）；删该句，不实现分段参数修改 | 无 |
+| 01 知识库 > 测试 > 契约守卫 > 搜索配置范围与导入格式守卫 | KB-18 | pending | 前端测试把 `limit: 5` 写成请求断言且 mock API（`knowledge_pages.test.tsx:374`、`knowledge_b24_features.test.tsx:347`），断链测不出；补后端集成用例（文件夹上传、重排自动绑定、limit 范围）与前后端范围/导入表头同源守卫 | KB-01、KB-02、KB-03、KB-04 |
 | 10 发布 > 评测 > D14 黄金集与双人复核                 | M5-03    | blocked | 题库 90 题已完成逐题预审并修订 26 题（通过 64 / 修改 26；逐类通过数、修改数与原因见 `tests/fixtures/eval/README.md`；文档正文、chunk 与 anchor 未改，`node scripts/check_eval_golden_set.mjs` 通过（2 fixture / 99 题））；人工标注与双人复核已通过（90 题逐题复核通过 64 / 修改 26，复核人 CJLOdyssey，第二位复核人 20% 盲评通过 2026-12-29）；文档规模仍 10 篇 / 45 分段，距 40–60 篇 / 300–500 分段待补；RAG 实跑因本机缺 redis-server 且 PG/MinIO/Vault/API 全停未做 | 人类环境 |
 | 10 发布 > 灾备 > 预发 PITR 与镜像构建推送             | M5-04    | blocked | 需可写 cgroup 环境与预发库                                                                                                                                                                                                                                                                                                                                                                                                                                               | 人类环境 |
 | 10 发布 > 验收补充 > M5-05～M5-06 共 2 项             | M5-05~06 | blocked | 连带依赖灾备演练                                                                                                                                                                                                                                                                                                                                                                                                                                                         | M5-04    |
@@ -56,6 +75,7 @@
 | B14  | M5-13~16 | L14    | 发布演练与上线批准           | 等 B13、人类批准 |
 | B22  | M5-03    | L22    | 文档补齐 + 真实环境 RAG 实跑 | 等人类环境       |
 | B25  | PV-01~PV-09 | L25    | 单模块预览下改主原型 + 三视口截图拍板 + 指纹登记 | 等用户调整（先行；PV-01→PV-09） |
+| B26  | KB-01~KB-18 | L26    | 定向测试 + 三档截图拍板      | 待开工           |
 
 ### 卡点归并
 
@@ -64,6 +84,7 @@
 | 等人类环境 | 2    | B11、B22      | 预发库与可写 cgroup（本机无 docker、无 redis-server）；黄金集文档规模补齐与 RAG 实跑依赖 PostgreSQL/Redis/MinIO/Vault/API |
 | 连带阻塞   | 3    | B12、B13、B14 | 等 B11 与人类发布批准                                                                                                     |
 | 等你调整   | 1    | B25（PV-01～PV-09） | 用 `?preview=<key>` 打开单模块预览直接改主原型，按固定顺序逐窗口交回验收（PV-01→PV-09） |
+| 无阻塞     | 1    | B26（KB-01～KB-18） | 按开场提示词直接开窗，先 KB-04/KB-12 的原型与文案回流出入口，再依次处理 KB-01～KB-18 |
 
 ## 里程碑看板
 
