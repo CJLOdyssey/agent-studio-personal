@@ -46,7 +46,7 @@ describe('prototype chat home mirrors production', () => {
     expect(html).toContain("return '晚上好，想做点什么？'")
   })
 
-  it('输入框采用 RagBase 参考口径：问点什么吧…占位符、3 行 textarea、附件卡在输入框上方', () => {
+  it('输入框采用对话首页口径：问点什么吧…占位符、3 行 textarea、附件卡在输入框上方', () => {
     expect(chatHome).toContain('placeholder="问点什么吧..."')
     expect(chatHome).toMatch(/id="homeTextarea" rows="3"/)
     expect(chatHome).toMatch(
