@@ -939,6 +939,29 @@
           "apps/web/src/lib/prototype_chat_home_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "27c9a5c2a3dd571f599513f0f0ed8af181589ae38822dbae5b54a26034c4aca9",
+      "bytes": 1637707,
+      "at": "2026-12-30",
+      "summary": "知识库模块直接复用 RagBase 定稿模块（knowledge_base.html），preview=knowledge 与主导航统一跳转；移动端开关 30×16、复选框与字段对齐、详情顶栏面包屑去重",
+      "backflow": {
+        "pages": [
+          "knowledge/列表",
+          "knowledge/详情"
+        ],
+        "docs": [
+          "docs/prototype/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/README.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts"
+        ]
+      }
     }
   ]
 }
