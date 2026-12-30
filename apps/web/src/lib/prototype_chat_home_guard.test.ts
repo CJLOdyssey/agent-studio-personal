@@ -46,9 +46,12 @@ describe('prototype chat home mirrors production', () => {
     expect(html).toContain("return '晚上好，想做点什么？'")
   })
 
-  it('输入框沿用生产占位符与 3 行 textarea', () => {
-    expect(chatHome).toContain('placeholder="输入你的问题，或添加文本/代码附件一起分析…"')
+  it('输入框采用 RagBase 参考口径：问点什么吧…占位符、3 行 textarea、附件卡在输入框上方', () => {
+    expect(chatHome).toContain('placeholder="问点什么吧..."')
     expect(chatHome).toMatch(/id="homeTextarea" rows="3"/)
+    expect(chatHome).toMatch(
+      /<div class="chat-attach-list" data-chat-attachments><\/div>\s*<div class="input-card">/,
+    )
   })
 
   it('工具条顺序与生产一致：＋ 在左组，模型选择与发送在右组，发送图标在文字前', () => {
@@ -62,7 +65,8 @@ describe('prototype chat home mirrors production', () => {
     expect(iRight).toBeLessThan(iModel)
     expect(iModel).toBeLessThan(iSend)
     const send = toolbar.slice(iSend, toolbar.indexOf('</button>', iSend))
-    expect(send.indexOf('<svg')).toBeLessThan(send.indexOf('<span>发送</span>'))
+    expect(send.indexOf('ico-send')).toBeGreaterThanOrEqual(0)
+    expect(send.indexOf('ico-send')).toBeLessThan(send.indexOf('<span>发送</span>'))
   })
 
   it('输入区几何取自生产实测值', () => {
@@ -80,6 +84,106 @@ describe('prototype chat home mirrors production', () => {
     expect(styleBlock).toMatch(
       /#view-chat \.send-btn \{[^}]*min-height: 36px; padding: 0 16px;[^}]*border-radius: 10px; font-size: 14px; font-weight: 600;/,
     )
+  })
+
+  it('对话消息参考对齐：用户暖米灰气泡+附件卡+时间，模型无头像、思考块、正文 [n] 标记与底部引用文件卡片', () => {
+    expect(styleBlock).toContain('--color-user-bubble: #ece9e2;')
+    expect(styleBlock).toMatch(
+      /#view-chat \.msg-user \.msg-bubble \{[^}]*background: var\(--color-user-bubble\);[^}]*color: var\(--color-text-primary\)/,
+    )
+    expect(html).toContain('window.chatAttachCardHtml = chatAttachCardHtml;')
+    expect(html).toContain('class="msg-user-atts"')
+    expect(html).toContain('class="msg-time"')
+    expect(html).toContain('class="msg-thinking-head"')
+    expect(html).toContain('class="msg-cite-box"')
+    expect(html).toContain('class="msg-cite-ref"')
+    expect(html).toContain("renderMarkdown(m.text) + '</div>'")
+    expect(html).not.toContain('class="msg-inline-cite"')
+    expect(html).not.toContain('<span class="msg-avatar"')
+  })
+
+  it('附件与引用文件卡逻辑：上传不设数量上限、状态/异常提示、发送后全部展示附件、编辑保留附件、引用卡桌面 3 / 手机 2 超出 +N 展开', () => {
+    expect(html).not.toContain('CHAT_ATTACHMENT_LIMIT')
+    expect(html).not.toContain('超出上限已忽略')
+    expect(html).toContain("status: 'reading'")
+    expect(html).toContain("status: 'onlyName'")
+    expect(html).toContain("' · 通用附件 · ' + stateText")
+    expect(html).toContain('个同名附件')
+    expect(html).toContain('个空文件')
+    expect(html).toContain("btn.title = reading ? '附件读取中，请稍候' : '';")
+    expect(html).toContain("toast('附件仍在读取中，请稍候')")
+    expect(html).not.toContain('.msg-user-atts-toggle')
+    expect(html).not.toContain('userAtts.slice(0, 2)')
+    expect(html).toContain('userAtts.map(function (att) {')
+    expect(html).toContain('function renderMarkdown(src)')
+    expect(html).toContain('function renderCitationsHtml(m)')
+    expect(html).toContain('function updateCitationLayouts()')
+    expect(html).toContain('function toggleCiteFiles(btn)')
+    expect(html).toContain('class="msg-cite-box"')
+    expect(html).toContain('引用文件 · ')
+    expect(html).toContain('class="msg-cite-ref"')
+    expect(html).toContain('class="msg-cite-num"')
+    expect(html).toContain(
+      '.msg-cite-num { flex: none; min-width: 0; padding: 0; border-radius: 0; background: transparent;',
+    )
+    expect(html).toContain(
+      'border-radius: 4px; background: transparent; color: var(--color-text-muted);',
+    )
+    expect(html).toContain('class="msg-cite-tags"')
+    expect(html).toContain('class="msg-cite-more"')
+    expect(html).toContain('class="msg-cite-collapse"')
+    expect(html).toContain('条引用</span>')
+    expect(html).toContain('条上下文</span>')
+    expect(html).toContain("citeContexts: 2, citeElapsed: '19.66s'")
+    expect(html).toContain("window.matchMedia('(max-width: 640px)').matches) ? 2 : 3;")
+    expect(html).toContain('chips.length > limit')
+    expect(html).not.toContain('class="msg-inline-cite"')
+    expect(html).not.toContain('cite-preview-card')
+    expect(html).not.toContain('function citationPreviewHref(c)')
+    expect(html).not.toContain('function showCitePreview(tag)')
+    expect(html).toContain('const editAtts = Array.isArray(old.atts) ? old.atts.slice() : [];')
+    expect(html).toContain('attsSnapshot: editAtts')
+  })
+
+  it('智能体思考流以 Claude 为唯一参考：思考摘要条 + 能力盒内思考行与能力调用行交错，不显示第 N 轮/观察或调用计数', () => {
+    expect(html).toContain('function renderThinkingFlowHtml(trace)')
+    expect(html).toContain('function renderTraceActionHtml(call)')
+    expect(html).toContain('function renderThinkRowHtml(step)')
+    expect(html).toContain('function toggleThinkRow(btn)')
+    expect(html).toContain("kind: 'skill', kindLabel: '技能'")
+    expect(html).toContain("icon: 'ico-scroll'")
+    expect(html).toContain("icon: 'ico-book-open', name: '产品知识库'")
+    expect(html).toContain("icon: 'ico-globe'")
+    expect(html).toContain("icon: 'ico-connector'")
+    expect(html).toContain('.ico-scroll{--ico:')
+    expect(html).toContain('.ico-connector{--ico:')
+    expect(html).not.toContain('.ico-project{--ico:')
+    expect(html).not.toContain("icon: 'ico-sparkle', name: '需求拆解'")
+    expect(html).toContain("kind: 'kb', kindLabel: '知识库'")
+    expect(html).toContain("kind: 'tool', kindLabel: '工具'")
+    expect(html).toContain("kind: 'mcp', kindLabel: '外部服务'")
+    expect(html).toContain("title: '梳理「会员积分兑换」需求并核对规则'")
+    expect(html).toContain("lead: '我先用「需求拆解」技能梳理框架，再核对积分规则和项目边界。'")
+    expect(html).toContain("thought: '技能框架有了")
+    expect(html).toContain("thought: '知识库确认了抵扣上限")
+    expect(html).toContain('class="think-flow"')
+    expect(html).toContain('class="think-item think-item-thought"')
+    expect(html).toContain('class="think-row"')
+    expect(html).toContain('class="think-node is-dot"')
+    expect(html).toContain('class="msg-thinking-title"')
+    expect(html).toContain('class="think-row-meta"')
+    expect(html).toContain('trace.steps.map(function (step)')
+    expect(html).not.toContain('class="msg-thinking-count"')
+    expect(html).not.toContain('class="think-step"')
+    expect(html).not.toContain('class="think-text"')
+    expect(html).not.toContain('class="trace-round"')
+    expect(html).not.toContain('class="trace-obs"')
+    expect(html).not.toContain("flow: '思考 → 调用技能 → 观察'")
+    expect(html).toContain("kind: '技能', name: sk.id")
+    expect(html).toMatch(/#view-chat \.think-flow::before \{[^}]*left: 24px/)
+    expect(html).toMatch(/#view-chat \.think-row-label \{[^}]*text-overflow: ellipsis/)
+    expect(html).toMatch(/#view-chat \.think-row-main \{[^}]*min-width: 0/)
+    expect(html).toMatch(/#view-chat \.trace-detail-val \{[^}]*overflow-wrap: anywhere/)
   })
 
   it('侧栏最近对话区为生产扁平列表（无日期分组标签、无置顶徽标），操作为 ⋯ 菜单', () => {

@@ -510,6 +510,435 @@
           "apps/web/src/lib/prototype_chat_home_guard.test.ts"
         ]
       }
+    },
+    {
+      "kind": "change",
+      "sha256": "aa45979ec49f2bd7452836a776e5ce1d3f4c754a109cc5864f0c534e4f0481c6",
+      "bytes": 1607948,
+      "at": "2026-12-30",
+      "summary": "壳层顶栏收缩定稿（不属于 PV-02）：顶栏只保留折叠按钮 + 当前页面标题，右侧插槽留空，页面级主操作留在页内；知识库移动端接入该顶栏、桌面端隐藏全局顶栏；工作树同时保留知识库 901–1024 展开侧栏与详情容器查询等 PV-02 待确认适配",
+      "backflow": {
+        "pages": [
+          "全站/移动端顶栏",
+          "knowledge/列表（顶栏接入，PV-02 未确认）",
+          "knowledge/详情（顶栏接入，PV-02 未确认）"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/README.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "4fe9c42f9871da2e6d61e820628d559d2beb927f062f8a797a4287923b66c5f9",
+      "bytes": 1608374,
+      "at": "2026-12-30",
+      "summary": "壳层顶栏补充：对话页顶栏标题保持水平居中（右侧留等宽空位，三档中心与顶栏一致），其余模块标题左对齐",
+      "backflow": {
+        "pages": [
+          "全站/移动端顶栏",
+          "chat/对话首页"
+        ],
+        "docs": [
+          "docs/prototype_baseline.md",
+          "docs/README.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "171fe0306e101e01102fa6b2a78039b9f284aa3e6e0bfbc9be0535bda627b09f",
+      "bytes": 1617919,
+      "at": "2026-12-30",
+      "summary": "对话模块参考 RagBase 4 张截图补充调整（待拍板）：用户淡蓝气泡 + 气泡上方附件卡 + 下方复制/编辑/时间；模型输出无头像、「思考完成 用时 N 秒 收起/展开」思考块、[n] 行内引用角标与引用卡片、操作栏时间；首页输入框上方横排附件卡、占位改为问点什么吧...、纸飞机发送图标",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "1577ba54488f89b480303ad5c44d0024b6ca908a59a3fe4727f34bf520780c3e",
+      "bytes": 1623433,
+      "at": "2026-12-30",
+      "summary": "对话模块附件逻辑细节补齐（待拍板）：上限 5 与超限/同名/空文件忽略汇总提示；读取中/已读取/仅文件名状态与发送禁用；首页附件卡横向滚动；线程附件默认最多 2 张 + 展开其余 N 个附件/收起附件；带附件消息编辑回填正文并保留附件",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "ad81a3ee89d3a54e2dc3e595618fff8cfc462ba879cb7a95cb786577d35e6001",
+      "bytes": 1624600,
+      "at": "2026-12-30",
+      "summary": "对话模块附件与引用逻辑纠偏（待拍板）：上传不设数量上限（保留同名/空文件忽略与状态）；发送后线程附件全部展示不折叠；首页附件横向滚动全部展示；引用文件芯片默认单行、超出折叠为 +N 点击展开全部并可收起；带附件消息编辑保留附件",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "7314a9f4e35756752f83498ef4428855ebc33c8ef8b3ee4d1f0f8b9e86cc2e35",
+      "bytes": 1625001,
+      "at": "2026-12-30",
+      "summary": "对话模块引用卡按行业分档：桌面（容器≥560）默认最多 3 个文件芯片、手机（<560）默认最多 2 个且文件名省略（max-width 124px + title 全名），超出折叠 +N，点击展开全部并收起；附件上传不限数量、发送后全部展示保持",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "c6add0368e7c74a16170b53405d192780b817913afed7c8218dd32274b2899b5",
+      "bytes": 1635121,
+      "at": "2026-12-30",
+      "summary": "对话模块新增智能体执行轨迹：思考块下按技能/知识库/工具/外部服务展示能力调用与状态耗时，点击行展开参数/结果；思考正文自然提及所用能力；动态演示补充技能调用并统一为白底令牌色",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "32e0747768e1171d97fe4216aa7e9ebb2f1761c3bd21ad65d963f803b3ba95db",
+      "bytes": 1638403,
+      "at": "2026-12-30",
+      "summary": "对话模块智能体执行轨迹按 ReAct 多轮重做：每轮思考→调用→观察，修正单轮并列调用",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "68e5c854b89368e91587f16214beff13ccd4002f1fcc43501a1afdf91672606a",
+      "bytes": 1633664,
+      "at": "2026-12-30",
+      "summary": "对话模块思考流改为真实产品形态：思考段落与能力调用行交错，删除第N轮/观察调试标签",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "5c71d0192a25229294aa30c15c922b910cb88d8621332a53b4fb9248b4812334",
+      "bytes": 1635595,
+      "at": "2026-12-30",
+      "summary": "对话模块思考流按用户选定的 Claude 参考重做：顶部思考摘要条 + 边框能力盒内思考行与能力调用行交错",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "4f42c8c3ec65692b366bfea045eec8ed8da338805270a1ef0e4fe2ab8a534fca",
+      "bytes": 1635594,
+      "at": "2026-12-30",
+      "summary": "对话思考流技能行图标与资源库技能图标对齐为 ico-sparkle，复核所有图标同色与对齐",
+      "backflow": {
+        "pages": [
+          "chat/对话首页",
+          "chat/对话线程"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_baseline_guard.test.ts",
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts",
+          "scripts/check_prototype_baseline.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "95e1d54c98f4eb1f37609ababfb91c1c7e7bda1d7c24a8a8e8dbdc48fc13e58d",
+      "bytes": 1637346,
+      "at": "2026-12-30",
+      "summary": "思考流能力图标按 Claude 实际图标体系对齐（Skills 卷轴、Connectors 四小方块、Projects 托盘、Web search 地球）",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "4600ebc5c2d9b68decdd37bd435808266d3c452825ce4cde2e97cbfbc4bb426d",
+      "bytes": 1636867,
+      "at": "2026-12-30",
+      "summary": "思考流知识库「产品知识库」图标按用户指定改为分页书本 ico-book-open，移除自造的 ico-project",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/prototype_baseline.md",
+          "docs/page_inventory.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "1cc847908f35b98acde0ab99de0ae22fb90e51fbe7cbd8485a7d320d983a866c",
+      "bytes": 1637335,
+      "at": "2026-12-30",
+      "summary": "补齐回答末尾引用卡片的元信息行（2条引用 / 2条上下文 / 19.66s / 查看详情），并重新截取含引用卡的桌面与手机截图",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/README.md",
+          "docs/prototype_baseline.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "73ac3827fc004750c39c038c8bebae521404cf568939d7a155f4245c5f2cabcc",
+      "bytes": 1632183,
+      "at": "2026-12-30",
+      "summary": "回答引用按 Claude 参考改为正文内来源标签，移除底部引用卡片及其元信息行，同步守卫与三档截图",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "39b12af61d4e5414474304a1a4032ed2a3b372447e63c2b33fd407d6d1c8abdc",
+      "bytes": 1644345,
+      "at": "2026-12-30",
+      "summary": "正文内引用标签按 Claude 源码补齐悬停来源预览卡、点击新标签页打开文件与多引用分组，去掉标签前置图标并渐显 ArrowUpRight",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "e75a69fdb22a8d76f6537138ab40d8f7c85c944ace82e93f286c080065576b63",
+      "bytes": 1637248,
+      "at": "2026-12-30",
+      "summary": "按用户确认恢复底部「引用文件」卡片：正文 [n] 小号圆角编号标记、编号文件芯片桌面 3 / 手机 2 超出 +N 展开与收起、条数/上下文/耗时/查看详情元信息，移除正文内胶囊与悬停预览",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "8d4d535a3017b79b07f3f22de877361671c24b675064b984226317fabd0db969",
+      "bytes": 1637209,
+      "at": "2026-12-30",
+      "summary": "去掉正文 [n] 编号标记与引用文件芯片编号的背景色，改为透明底并同步截图、守卫与文档",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/prototype_baseline.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
+    },
+    {
+      "kind": "change",
+      "sha256": "0abbe6ff0201f2c96f9ee421662841a659de9f281c30dc7f05f4e4141a3d4b5a",
+      "bytes": 1637226,
+      "at": "2026-12-30",
+      "summary": "按用户确认把用户消息气泡由淡蓝改为暖米灰浅底（--color-user-bubble，浅色 #ECE9E2 / 深色 #2B2A27），桌面与手机同步并移除蓝色 color-mix 覆盖",
+      "backflow": {
+        "pages": [
+          "对话/线程页"
+        ],
+        "docs": [
+          "docs/page_inventory.md",
+          "docs/prototype_baseline.md",
+          "docs/execution_progress.md",
+          "docs/README.md"
+        ],
+        "guards": [
+          "apps/web/src/lib/prototype_chat_home_guard.test.ts"
+        ]
+      }
     }
   ]
 }
